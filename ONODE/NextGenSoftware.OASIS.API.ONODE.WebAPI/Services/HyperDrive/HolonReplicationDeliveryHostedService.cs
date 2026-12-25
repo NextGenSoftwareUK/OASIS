@@ -146,7 +146,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
 
         private const int MaximumListedObligations = 1000;
 
-        /// <summary>This host's identity for each per-host store it may poll.</summary>
+        /// <summary>This host's identity for each replica store it may poll whose completeness is tracked: its own per-host
+        /// files, and tracked server stores.</summary>
         private async Task<Dictionary<ProviderType, CosmicStorageIdentity>> ReadOwnPerHostStoresAsync(ProviderManager manager,
             CancellationToken cancellationToken)
         {
@@ -154,7 +155,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             foreach (var member in manager.GetAllRegisteredProviders().OfType<IOASISStorageProvider>().ToList())
             {
                 var type = member.ProviderType.Value;
-                if (!HolonReplicationRoutes.IsPerHostStore(type) || member is not IBoundCommittedHolonReplicaStorageProvider
+                if (!HolonReplicaRefill.IsTracked(type) || member is not IBoundCommittedHolonReplicaStorageProvider
                     || !ShouldPoll(member)) continue;
                 try
                 {
@@ -241,10 +242,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             {
                 if (target == sourceType || manager.GetStorageProvider(target) is not { } member || !ShouldPoll(member)) continue;
                 HolonReplicationRouteBinding route;
-                // A replica file that was never filled, or was retired, is marked incomplete. So is a server store: nothing
-                // yet proves that one was ever filled.
+                // A replica file or tracked store that was never filled, or was retired, is marked incomplete. So is any
+                // other server store: nothing proves that one was ever filled.
                 var filled = false;
-                if (HolonReplicationRoutes.IsPerHostStore(target))
+                if (HolonReplicationRoutes.IsPerHostStore(target)
+                    || HolonReplicaRefill.IsTracked(target) && catalogue is IHolonReplicationDestinationLifecycle)
                 {
                     if (catalogue is not IHolonReplicationDestinationLifecycle files || !own.TryGetValue(target, out var mine))
                         continue;
@@ -277,7 +279,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 }
                 var listed = unfinished.Result;
                 // Records found only on the file, or not verified, when it was filled are not served from it.
-                if (filled && refill != null && HolonReplicationRoutes.IsPerHostStore(target))
+                if (filled && refill != null)
                     listed = new HolonReplicationUnfinished(listed.Records.Concat(await refill.ReadUnservedRecordsAsync(
                         sourceStorage, route.TargetStorage, cancellationToken)), listed.IsComplete);
                 var marked = await replica.ConfirmCaughtUpAsync(route, asOf, listed, cancellationToken);
@@ -387,7 +389,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                             if(!olderRoutes.TryGetValue(head.TargetId,out binding))
                             {
                                 // Without a stored descriptor, an unknown per-host target may be another host's file.
-                                if(!olderComplete || ownStores.Keys.Any(type=>head.TargetId.StartsWith("hyperdrive-target-v2:"+type+":",StringComparison.Ordinal)))continue;
+                                if(!olderComplete || ownStores.Keys.Where(HolonReplicationRoutes.IsPerHostStore).Any(type=>head.TargetId.StartsWith("hyperdrive-target-v2:"+type+":",StringComparison.Ordinal)))continue;
                                 receiver=new ReconciliationTarget(head.TargetId,"COSMIC_REPLICATION_ROUTE_CHANGED");
                             }
                         }

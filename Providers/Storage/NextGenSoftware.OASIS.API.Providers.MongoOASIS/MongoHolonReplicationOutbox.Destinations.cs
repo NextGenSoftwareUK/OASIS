@@ -8,6 +8,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
@@ -52,7 +53,7 @@ public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDesti
         var approved = await RecordApprovalsAsync(enrollment, cancellationToken).ConfigureAwait(false);
         if (approved.IsError) return approved;
         foreach (var route in enrollment.NativeRoutes.Where(route =>
-                     HolonReplicationRoutes.IsPerHostStore(route.TargetStorage.Authority)))
+                     HolonReplicaRefill.IsTracked(route.TargetStorage.Authority)))
             await MongoDestinationBindings.FillIfEmptyAsync(_database,
                 MongoDestinationBindings.FileId(route.SourceStorage, route.TargetStorage), cancellationToken).ConfigureAwait(false);
         return approved;

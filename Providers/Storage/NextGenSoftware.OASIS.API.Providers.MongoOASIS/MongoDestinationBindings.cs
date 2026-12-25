@@ -35,6 +35,17 @@ internal static class MongoDestinationBindings
         {
             var source = group.First().SourceStorage;
             var target = ProviderType.SQLLiteDBOASIS;
+            // A tracked server store has one approval. A write that neither queues for it nor knows it already has the
+            // change leaves it incomplete.
+            foreach (var server in TrackedServers)
+            {
+                if (group.Any(route => route.TargetStorage.Authority == server)) continue;
+                var row = await approvals.Find(session, new BsonDocument("_id", Key(source, server)))
+                    .SingleOrDefaultAsync(token).ConfigureAwait(false);
+                if (row == null || holders != null && holders.Contains(TargetBinding(row, source, server))) continue;
+                await approvals.UpdateOneAsync(session, new BsonDocument { { "_id", Key(source, server) },
+                    { "$or", CompleteOrFilling() } }, Unfill(), cancellationToken: token).ConfigureAwait(false);
+            }
             var queued = new BsonArray(FileKeys(source, group.Where(route => route.TargetStorage.Authority == target)
                 .Select(route => route.TargetStorage.BindingFingerprint).Concat(holders ?? Array.Empty<string>())));
             await approvals.UpdateManyAsync(session, new BsonDocument {
@@ -44,6 +55,13 @@ internal static class MongoDestinationBindings
                 Unfill(), cancellationToken: token).ConfigureAwait(false);
         }
     }
+
+    private static IEnumerable<ProviderType> TrackedServers
+        => Enum.GetValues<ProviderType>().Where(HolonReplicaRefill.IsTrackedServerStore);
+
+    private static string TargetBinding(BsonDocument row, CosmicStorageIdentity source, ProviderType target)
+        => HolonDestinationBindingRecord.Read(row["RecordJson"].AsString, row["RecordDigest"].AsString, source, target)
+            .Route.TargetStorage.BindingFingerprint;
 
     private static BsonDocument SequenceId() => new BsonDocument("_id", "primary-holon-outbox-v1");
     private static BsonDocument UnqueuedIncrement() => new BsonDocument("$inc", new BsonDocument("Unqueued", 1L));
@@ -55,12 +73,14 @@ internal static class MongoDestinationBindings
 
     /// <summary>Files that are complete or being filled: a write that queues nothing must mark both.</summary>
     private static BsonDocument FilledFiles(IEnumerable<string> except = null) => new BsonDocument {
-        { "_id", new BsonDocument { { "$regex", ":" + ProviderType.SQLLiteDBOASIS + ":" },
+        { "_id", new BsonDocument { { "$regex", ":" + ProviderType.SQLLiteDBOASIS + ":|:("
+                + string.Join("|", TrackedServers) + ")$" },
             { "$nin", new BsonArray(except ?? Enumerable.Empty<string>()) } } },
         { "$or", CompleteOrFilling() } };
 
     internal static string FileId(CosmicStorageIdentity source, CosmicStorageIdentity file)
-        => Key(source, file.Authority) + ":" + file.BindingFingerprint;
+        => HolonReplicationRoutes.IsPerHostStore(file.Authority)
+            ? Key(source, file.Authority) + ":" + file.BindingFingerprint : Key(source, file.Authority);
 
     /// <summary>Commits the file as being filled, with a fresh run id, before anything is checked or copied. It updates the
     /// document every enrolled or unqueued write in a transaction updates, so one that overlaps is retried and sees it.</summary>
@@ -183,6 +203,15 @@ internal static class MongoDestinationBindings
         CosmicStorageIdentity source, CosmicStorageIdentity target, TimeSpan retireAfter, CancellationToken token)
     {
         var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
+        if (HolonReplicaRefill.IsTrackedServerStore(target.Authority))
+        {
+            // Never retired: there is one of it, whatever host delivers to it.
+            var server = await approvals.Find(session, new BsonDocument("_id", Key(source, target.Authority)))
+                .SingleOrDefaultAsync(token).ConfigureAwait(false);
+            return server != null && server.GetValue("Filled", false).ToBoolean()
+                && TargetBinding(server, source, target.Authority) == target.BindingFingerprint
+                ? HolonReplicaFileState.Filled : HolonReplicaFileState.Unfilled;
+        }
         var prefix = "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target.Authority)) + ":";
         var id = Key(source, target.Authority) + ":" + target.BindingFingerprint;
         var now = DateTime.UtcNow;
@@ -292,12 +321,13 @@ internal static class MongoDestinationBindings
             var source = proposed.SourceStorage;
             var target = proposed.TargetStorage.Authority;
             var perHost = HolonReplicationRoutes.IsPerHostStore(target);
+            var tracked = HolonReplicaRefill.IsTracked(target);
             var known = await ReadAllAsync(database, session, source, target, token).ConfigureAwait(false);
             var same = known.Bindings.FirstOrDefault(value =>
                 value.Route.TargetStorage.BindingFingerprint == proposed.TargetStorage.BindingFingerprint);
             if (!perHost && same == null && known.Bindings.Count > 0) throw new HolonDestinationRebindRequiredException();
             if (known.Recorded && same != null) continue;
-            var fileId = Key(source, target) + ":" + proposed.TargetStorage.BindingFingerprint;
+            var fileId = FileId(source, proposed.TargetStorage);
             if (perHost && same == null)
             {
                 var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
@@ -305,7 +335,10 @@ internal static class MongoDestinationBindings
                     continue; // Retired: it is never registered again.
                 if (known.Bindings.Count >= MaximumReplicaFiles)
                     throw new InvalidDataException("Too many replica files in use; unused files have not been retired yet.");
-                // A new file starts incomplete; FillIfEmptyAsync or a refill completes it after this commits.
+            }
+            if (tracked && same == null)
+            {
+                // A new file or tracked store starts incomplete; FillIfEmptyAsync or a refill completes it after this commits.
                 // Every enrolled write updates this document, so one planned before this registration is retried after it.
                 await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(session,
                     new BsonDocument("_id", "primary-holon-outbox-v1"),
@@ -324,12 +357,12 @@ internal static class MongoDestinationBindings
                 // transaction must fail, never silently replace the winning identity.
                 var document = new BsonDocument { { "_id", id }, { "RecordJson", json },
                     { "RecordDigest", HolonDestinationBindingRecord.Digest(json) } };
-                if (perHost)
+                if (tracked)
                 {
                     document.Add("Filled", false);
                     if (same == null && id == fileId) document.Add("Unchecked", true);
-                    document.Add("LastSeenUtcTicks", DateTime.UtcNow.Ticks);
                 }
+                if (perHost) document.Add("LastSeenUtcTicks", DateTime.UtcNow.Ticks);
                 await database.GetCollection<BsonDocument>("CosmicDestinationBinding").InsertOneAsync(session,
                     document, cancellationToken: token).ConfigureAwait(false);
                 added++;

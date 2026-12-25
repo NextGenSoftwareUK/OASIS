@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Configuration;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
 
@@ -87,6 +88,14 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         private const int MaximumListed = 10000;
         public const int MaximumCopyOnly = 1000;
         public const int MaximumNotVerified = 1000;
+
+        /// <summary>A server store whose completeness a source tracks, so that it can be filled, marked caught up and
+        /// served in an outage. There is one of it for all hosts.</summary>
+        public static bool IsTrackedServerStore(ProviderType type) => type == ProviderType.Neo4jOASIS;
+
+        /// <summary>A replica store whose completeness a source tracks: every per-host file, and a tracked server store.</summary>
+        public static bool IsTracked(ProviderType type)
+            => HolonReplicationRoutes.IsPerHostStore(type) || IsTrackedServerStore(type);
         private static readonly Guid RefillActor = new("5d1f0b7e-52a4-4c57-9a57-3f6f4f1f6a21");
 
         public static async Task RunBatchAsync(IHolonReplicaRefillSource refill, IOASISStorageProvider main,
