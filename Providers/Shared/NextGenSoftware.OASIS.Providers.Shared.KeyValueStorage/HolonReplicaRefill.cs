@@ -2,10 +2,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 {
@@ -15,9 +18,20 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         Task<IReadOnlyList<Guid>> ReadHolonIdsAfterAsync(Guid after, int take, CancellationToken cancellationToken = default);
     }
 
+    /// <summary>Replaces a record a replica holds at an older version with the main store's current one.</summary>
+    public interface IHolonReplicaStaleRecordRefresh
+    {
+        /// <summary>Writes only while the record is still at <paramref name="replacesVersionId"/>.</summary>
+        Task<OASISResult<IEnumerable<IHolon>>> RefreshBoundHolonReplicaAsync(CommittedHolonReplicaRequest request,
+            CosmicStorageIdentity expectedStorage, Guid replacesVersionId, CancellationToken cancellationToken = default);
+    }
+
     /// <summary>Progress of one filling run, kept with the source's approval of the replica file.</summary>
     public sealed record HolonReplicaRefillState(Guid RunId, bool CopyOnlyPhase, Guid After, int Failed, DateTime NotBeforeUtc,
-        IReadOnlyList<Guid> CopyOnly);
+        IReadOnlyList<Guid> CopyOnly, IReadOnlyList<Guid> NotVerified);
+
+    /// <summary>How long deliveries have waited for a file that is not complete, and how many are waiting.</summary>
+    public sealed record HolonReplicaRefillWait(DateTime? SinceUtc, long Waiting);
 
     public sealed record HolonReplicaRefillRecord(Guid Id, int Version, Guid VersionId);
 
@@ -31,27 +45,36 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         /// complete, retired or not registered.</summary>
         Task<HolonReplicaRefillState> BeginOrResumeRefillAsync(CosmicStorageIdentity source, CosmicStorageIdentity file,
             CancellationToken cancellationToken = default);
+        /// <summary>The unfinished deliveries to the file that name any of these records.</summary>
         Task<IReadOnlyList<HolonReplicaRefillDelivery>> ReadRefillDeliveriesAsync(string targetId,
+            IReadOnlyCollection<Guid> records, CancellationToken cancellationToken = default);
+        /// <summary>The unfinished deletes waiting for the file.</summary>
+        Task<IReadOnlyList<HolonReplicaRefillDelivery>> ReadRefillDeletesAsync(string targetId,
             CancellationToken cancellationToken = default);
+        /// <summary>Counts no further than <paramref name="maximum"/>.</summary>
+        Task<HolonReplicaRefillWait> ReadRefillWaitAsync(CosmicStorageIdentity source, CosmicStorageIdentity file,
+            string targetId, int maximum, CancellationToken cancellationToken = default);
         /// <summary>In one transaction, only while the file is still in this run: saves progress, completes the covered
         /// deliveries and, when asked, marks the file complete. False means a write cleared the run.</summary>
         Task<bool> SaveRefillAsync(CosmicStorageIdentity source, CosmicStorageIdentity file, HolonReplicaRefillState state,
             IReadOnlyCollection<string> coveredRowIds, bool filled, CancellationToken cancellationToken = default);
-        /// <summary>Records found only on the file when it was filled.</summary>
-        Task<IReadOnlyList<Guid>> ReadCopyOnlyRecordsAsync(CosmicStorageIdentity source, CosmicStorageIdentity file,
+        /// <summary>Records the file must not serve: found only on it, or not verified when it was filled.</summary>
+        Task<IReadOnlyList<Guid>> ReadUnservedRecordsAsync(CosmicStorageIdentity source, CosmicStorageIdentity file,
             CancellationToken cancellationToken = default);
     }
 
     /// <summary>
     /// Fills a replica file from the main store while the service runs. The caller delivers nothing to the file until it
-    /// is complete, so changes made meanwhile wait in the main store's queue. A file is marked complete only after every
-    /// record of the main store was found on it at the same revision or is named by a waiting delivery, and no write that
-    /// queues nothing was made since the run started. Anything else leaves it incomplete.
+    /// is complete, so changes made meanwhile wait in the main store's queue, up to the caller's limit. A file is marked
+    /// complete only after every record of the main store was read, and no write that queues nothing was made since the run
+    /// started. A record that differs or was skipped, and has no waiting delivery of its current version, is listed as not
+    /// verified and is not served from the file. An unreadable record, or too long a list, leaves the file incomplete.
     /// </summary>
     public static class HolonReplicaRefill
     {
         private const int MaximumListed = 10000;
         public const int MaximumCopyOnly = 1000;
+        public const int MaximumNotVerified = 1000;
         private static readonly Guid RefillActor = new("5d1f0b7e-52a4-4c57-9a57-3f6f4f1f6a21");
 
         public static async Task RunBatchAsync(IHolonReplicaRefillSource refill, IOASISStorageProvider main,
@@ -69,23 +92,35 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 
             var pause = TimeSpan.FromSeconds(1d / recordsPerSecond);
             var batch = Math.Min(500, recordsPerSecond * 10);
-            var rows = await refill.ReadRefillDeliveriesAsync(route.TargetId, cancellationToken).ConfigureAwait(false);
             // Records with a held or attempted delivery, or with changes the copy has not passed back, are not touched.
             var skip = (await ReadCopyUnfinishedAsync(copy, route, cancellationToken).ConfigureAwait(false)).ToHashSet();
-            skip.UnionWith(rows.Where(row => !row.Fresh).SelectMany(row => row.Records).Select(record => record.Id));
+
+            // The deliveries naming these records, and those naming any record they share a delivery with.
+            async Task<IReadOnlyList<HolonReplicaRefillDelivery>> ReadAround(IReadOnlyCollection<Guid> records)
+            {
+                if (records.Count == 0) return Array.Empty<HolonReplicaRefillDelivery>();
+                var found = await refill.ReadRefillDeliveriesAsync(route.TargetId, records, cancellationToken).ConfigureAwait(false);
+                var all = found.SelectMany(row => row.Records).Select(record => record.Id).Union(records).ToList();
+                if (all.Count > records.Count)
+                    found = await refill.ReadRefillDeliveriesAsync(route.TargetId, all, cancellationToken).ConfigureAwait(false);
+                skip.UnionWith(found.Where(row => !row.Fresh).SelectMany(row => row.Records).Select(record => record.Id));
+                return found;
+            }
 
             var loaded = new Dictionary<Guid, (bool Failed, IHolon Main, IHolon Copy)>();
+            async Task<(bool Failed, IHolon Main, IHolon Copy)> Both(Guid id)
+            {
+                if (loaded.TryGetValue(id, out var both)) return both;
+                await Task.Delay(pause, cancellationToken).ConfigureAwait(false);
+                var source = await ReplicaBackfill.LoadAsync(main, id).ConfigureAwait(false);
+                var replica = await ReplicaBackfill.LoadAsync(copy, id).ConfigureAwait(false);
+                return loaded[id] = (source.Failed || replica.Failed, source.Record, replica.Record);
+            }
             async Task<bool> Covered(HolonReplicaRefillDelivery row)
             {
                 foreach (var record in row.Records)
                 {
-                    if (!loaded.TryGetValue(record.Id, out var both))
-                    {
-                        await Task.Delay(pause, cancellationToken).ConfigureAwait(false);
-                        var source = await ReplicaBackfill.LoadAsync(main, record.Id).ConfigureAwait(false);
-                        var replica = await ReplicaBackfill.LoadAsync(copy, record.Id).ConfigureAwait(false);
-                        loaded[record.Id] = both = (source.Failed || replica.Failed, source.Record, replica.Record);
-                    }
+                    var both = await Both(record.Id).ConfigureAwait(false);
                     if (both.Failed) return false;
                     var gone = both.Main == null || both.Main.IsDeleted;
                     if (both.Copy == null) { if (!gone) return false; }
@@ -102,43 +137,87 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     if (await Covered(row).ConfigureAwait(false)) covered.Add(row.RowId);
                 return covered;
             }
+            // True only when a delivery that can still be made brings the record to the main store's current state.
+            async Task<bool> WaitingSettles(Guid id, IReadOnlyList<HolonReplicaRefillDelivery> current)
+            {
+                if (skip.Contains(id)) return false;
+                var waiting = current.Where(row => row.Records.Any(r => r.Id == id)).ToList();
+                if (waiting.Count == 0) return false;
+                var both = await Both(id).ConfigureAwait(false);
+                if (both.Failed) return false;
+                if (both.Main == null || both.Main.IsDeleted) return waiting.Any(row => row.IsDelete);
+                return waiting.Any(row => row.Records.Any(r => r.Id == id && r.VersionId == both.Main.VersionId));
+            }
+            var notVerified = state.NotVerified.ToHashSet();
+            // Returns one failure when the list is too long to keep, which leaves the file incomplete.
+            int LimitNotVerified()
+            {
+                if (notVerified.Count <= MaximumNotVerified) return 0;
+                report("Too many records on the copy are not verified to list; it stays incomplete.");
+                notVerified = notVerified.Take(MaximumNotVerified).ToHashSet();
+                return 1;
+            }
 
             if (!state.CopyOnlyPhase)
             {
+                var page = await refill.ReadHolonIdsAfterAsync(state.After, batch, cancellationToken).ConfigureAwait(false);
+                await ReadAround(page).ConfigureAwait(false);
                 var run = await ReplicaBackfill.RunAsync(new ReplicaBackfillOptions(RefillActor, route.SourceId,
                         route.SourceStorage.Authority, route.TargetStorage.Authority, true, batch, pause, state.After,
-                        RequireConfirmation: false), refill.ReadHolonIdsAfterAsync, main, copy,
+                        RequireConfirmation: false), (_, _, _) => Task.FromResult(page), main, copy,
                     (request, token) => receiver.InitializeBoundCommittedHolonReplicaAsync(request, route.TargetStorage, token),
                     skip, cancellationToken).ConfigureAwait(false);
                 // Read after the records, so every delivery up to the copied revisions is listed.
-                rows = await refill.ReadRefillDeliveriesAsync(route.TargetId, cancellationToken).ConfigureAwait(false);
+                var rows = await ReadAround(page).ConfigureAwait(false);
                 var verified = run.VerifiedIds.ToHashSet();
+                var differs = new List<Guid>();
+                foreach (var id in run.DifferentIds)
+                {
+                    // An older record nothing is waiting to change is brought up to date in place.
+                    if (copy is IHolonReplicaStaleRecordRefresh stale && !skip.Contains(id)
+                        && !rows.Any(row => row.Records.Any(r => r.Id == id))
+                        && await RefreshAsync(stale, route, await Both(id).ConfigureAwait(false), report, cancellationToken)
+                            .ConfigureAwait(false))
+                    {
+                        loaded.Remove(id);
+                        verified.Add(id);
+                    }
+                    else differs.Add(id);
+                }
+                foreach (var id in differs.Concat(run.SkippedIds))
+                    if (!await WaitingSettles(id, rows).ConfigureAwait(false) && notVerified.Add(id))
+                        report($"Record {id} is not verified on the copy and is not served from it.");
                 var done = await CoveredRows(row => row.Records.Any(r => verified.Contains(r.Id)), rows).ConfigureAwait(false);
-                // A difference with a delivery still waiting is that delivery's to settle; it is listed until it is.
-                var waiting = rows.SelectMany(row => row.Records).Select(record => record.Id).ToHashSet();
-                var differs = run.DifferentIds.Where(id => !waiting.Contains(id)).ToList();
                 foreach (var failure in run.Failed.Take(20)) report($"Record {failure.Id} was not copied: {failure.Code}.");
-                foreach (var id in differs.Take(20)) report($"Record {id} differs on the copy and was not overwritten.");
+                var tooMany = LimitNotVerified();
                 await refill.SaveRefillAsync(route.SourceStorage, route.TargetStorage, state with
                     {
                         CopyOnlyPhase = run.Finished, After = run.Finished ? Guid.Empty : run.LastId,
-                        Failed = state.Failed + run.Failed.Count + differs.Count
+                        Failed = state.Failed + run.Failed.Count + tooMany, NotVerified = notVerified.ToList()
                     }, done, false, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
             var ids = await copyListing.ReadHolonIdsAfterAsync(state.After, batch, cancellationToken).ConfigureAwait(false);
+            var queued = await ReadAround(ids).ConfigureAwait(false);
             var failed = state.Failed;
             var copyOnly = state.CopyOnly.ToHashSet();
-            foreach (var id in ids.Where(id => !skip.Contains(id)))
+            foreach (var id in ids)
             {
+                if (skip.Contains(id))
+                {
+                    notVerified.Add(id);
+                    continue;
+                }
                 await Task.Delay(pause, cancellationToken).ConfigureAwait(false);
                 var source = await ReplicaBackfill.LoadAsync(main, id).ConfigureAwait(false);
                 if (source.Failed) { failed++; continue; }
                 if (source.Record != null) continue;
                 var replica = await ReplicaBackfill.LoadAsync(copy, id).ConfigureAwait(false);
                 if (replica.Failed) failed++;
-                else if (replica.Record != null && !replica.Record.IsDeleted && copyOnly.Add(id))
+                else if (replica.Record != null && !replica.Record.IsDeleted
+                    // A record deleted during the fill, with its delete still to come, is not one the main store never had.
+                    && !queued.Any(row => row.IsDelete && row.Records.Any(r => r.Id == id)) && copyOnly.Add(id))
                     report($"Record {id} is only on the copy.");
             }
             if (copyOnly.Count > MaximumCopyOnly)
@@ -147,25 +226,52 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 copyOnly = copyOnly.Take(MaximumCopyOnly).ToHashSet();
                 failed++;
             }
+            failed += LimitNotVerified();
             if (ids.Count == batch)
             {
                 await refill.SaveRefillAsync(route.SourceStorage, route.TargetStorage,
-                    state with { After = ids[ids.Count - 1], Failed = failed, CopyOnly = copyOnly.ToList() },
+                    state with { After = ids[ids.Count - 1], Failed = failed, CopyOnly = copyOnly.ToList(),
+                        NotVerified = notVerified.ToList() },
                     Array.Empty<string>(), false, cancellationToken).ConfigureAwait(false);
                 return;
             }
-            rows = await refill.ReadRefillDeliveriesAsync(route.TargetId, cancellationToken).ConfigureAwait(false);
-            var deletes = rows.Where(row => row.IsDelete).SelectMany(row => row.Records).Select(record => record.Id).ToHashSet();
-            var settled = await CoveredRows(row => row.Records.All(r => deletes.Contains(r.Id)), rows).ConfigureAwait(false);
+            var deletes = (await refill.ReadRefillDeletesAsync(route.TargetId, cancellationToken).ConfigureAwait(false))
+                .SelectMany(row => row.Records).Select(record => record.Id).ToHashSet();
+            var settled = await CoveredRows(row => row.Records.All(r => deletes.Contains(r.Id)),
+                await ReadAround(deletes).ConfigureAwait(false)).ConfigureAwait(false);
             var complete = failed == 0;
-            var next = complete ? state with { Failed = 0, CopyOnly = copyOnly.ToList() }
+            var next = complete ? state with { Failed = 0, CopyOnly = copyOnly.ToList(), NotVerified = notVerified.ToList() }
                 : state with { CopyOnlyPhase = false, After = Guid.Empty, Failed = 0, CopyOnly = Array.Empty<Guid>(),
-                    NotBeforeUtc = DateTime.UtcNow.Add(retryAfter) };
+                    NotVerified = Array.Empty<Guid>(), NotBeforeUtc = DateTime.UtcNow.Add(retryAfter) };
             if (!complete)
                 report($"The copy stays incomplete: {failed} records could not be verified. It is tried again after {next.NotBeforeUtc:u}.");
             if (await refill.SaveRefillAsync(route.SourceStorage, route.TargetStorage, next, settled, complete, cancellationToken)
                     .ConfigureAwait(false) && complete)
                 report("The copy is complete.");
+        }
+
+        /// <summary>Only a live record the copy holds at a lower version is replaced; a copy that is ahead is left as it is.</summary>
+        private static async Task<bool> RefreshAsync(IHolonReplicaStaleRecordRefresh copy, HolonReplicationRouteBinding route,
+            (bool Failed, IHolon Main, IHolon Copy) both, Action<string> report, CancellationToken cancellationToken)
+        {
+            var (failed, current, held) = both;
+            if (failed || current == null || current.IsDeleted || held == null || held.Version >= current.Version) return false;
+            var operation = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"replica-refresh|{route.TargetStorage.Authority}|{current.Id:N}|{held.VersionId:N}|{current.VersionId:N}"))
+                .Take(16).ToArray());
+            try
+            {
+                var applied = await copy.RefreshBoundHolonReplicaAsync(new CommittedHolonReplicaRequest(operation, route.SourceId,
+                        route.SourceStorage.Authority, RefillActor, ConditionalHolonOperation.Save, new[] { current },
+                        saveChildren: false), route.TargetStorage, held.VersionId, cancellationToken).ConfigureAwait(false);
+                if (applied != null && !applied.IsError) return true;
+                report($"Record {current.Id} was not brought up to date: {applied?.ErrorCode ?? "NO_RESULT"}.");
+            }
+            catch (Exception cause) when (cause is ArgumentException or System.IO.InvalidDataException)
+            {
+                report($"Record {current.Id} was not brought up to date: SOURCE_NOT_REPLICABLE.");
+            }
+            return false;
         }
 
         /// <summary>The separate, confirmed step for records that exist only on a copy. A dry run lists them; applying

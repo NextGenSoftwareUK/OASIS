@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -17,7 +18,8 @@ public partial class HolonRepository
     private static CreateIndexModel<BsonDocument>[] PrimaryOutboxIndexes()=>new[]{
         new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("Sequence"),new CreateIndexOptions{Unique=true,Name="cosmic_holon_outbox_sequence_v1"}),
         new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("OperationId").Ascending("TargetId"),new CreateIndexOptions{Unique=true,Name="cosmic_holon_outbox_operation_target_v1"}),
-        new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("TargetId").Ascending("Sequence"),new CreateIndexOptions{Name="cosmic_holon_outbox_target_order_v1"})};
+        new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("TargetId").Ascending("Sequence"),new CreateIndexOptions{Name="cosmic_holon_outbox_target_order_v1"}),
+        new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("TargetId").Ascending("Records.Id"),new CreateIndexOptions{Name="cosmic_holon_outbox_target_records_v1"})};
     internal void EnsurePrimaryOutboxIndexes()
     {
         var database = _dbContext.MongoDB;
@@ -58,6 +60,11 @@ public partial class HolonRepository
         if(newest!=null && (!newest.TryGetValue("Sequence",out var highest) || !highest.IsInt64 || highest.AsInt64>sequence))
             throw new InvalidDataException("The primary outbox sequence regressed behind retained obligations.");
         var digest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+        // Listed on each row so a refill can find the deliveries for a record without reading payloads.
+        var delivery=CommittedHolonReplicaPayload.ReadForTarget(payload,enrollment.TargetIds[0]);
+        var records=new BsonArray(HolonGraphWritePlan.Create(delivery.Roots,delivery.SaveChildren,delivery.Recursive,delivery.MaxChildDepth,0)
+            .Nodes.Select(node=>new BsonDocument{{"Id",node.Snapshot.Id.ToString("D")},{"Version",node.Snapshot.Version},
+                {"VersionId",node.Snapshot.VersionId.ToString("D")}}));
         foreach(var target in enrollment.TargetIds)
         {
             sequence=checked(sequence+1);
@@ -69,7 +76,8 @@ public partial class HolonRepository
                 {"DeliveryState","Pending"},{"AttemptCount",0},{"LeaseToken",""},{"LeaseWorkerId",""},
                 {"LeaseUntilUtcTicks",0L},{"NextAttemptUtcTicks",0L},{"CompletedAtUtcTicks",0L},
                 {"LastErrorCode",BsonNull.Value},{"LastErrorMessage",BsonNull.Value},
-                {"RecoveryEvidenceJson",BsonNull.Value},{"RecoveryEvidenceDigest",BsonNull.Value}
+                {"RecoveryEvidenceJson",BsonNull.Value},{"RecoveryEvidenceDigest",BsonNull.Value},
+                {"Records",records},{"IsDelete",delivery.Operation!=ConditionalHolonOperation.Save}
             },cancellationToken:cancellationToken).ConfigureAwait(false);
         }
     }

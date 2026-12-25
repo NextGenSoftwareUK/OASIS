@@ -38,8 +38,20 @@ public partial class HolonRepository
         =>request==null ? ConditionalError("COSMIC_REPLICA_WRITE_INVALID","A committed source snapshot is required.")
             :ExecuteAtomicHolonWrite(null,request,token,initialReplicaBaseline:true,expectedStorage:expectedStorage);
 
+    /// <summary>A first copy written over a record still held at <paramref name="replacesVersionId"/>.</summary>
+    public OASISResult<IEnumerable<IHolon>> RefreshCommittedHolonReplica(CommittedHolonReplicaRequest request,
+        CosmicStorageIdentity expectedStorage,Guid replacesVersionId,CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(expectedStorage);
+        return request==null || replacesVersionId==Guid.Empty
+            ? ConditionalError("COSMIC_REPLICA_WRITE_INVALID","A committed source snapshot and the replaced version are required.")
+            : ExecuteAtomicHolonWrite(null,request,token,initialReplicaBaseline:true,expectedStorage:expectedStorage,
+                replacesVersionId:replacesVersionId);
+    }
+
     private void PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
-        Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete)
+        Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete,
+        Guid? replacesVersionId=null)
     {
         var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();
         if(plan.IsInitialBaseline)
@@ -53,6 +65,11 @@ public partial class HolonRepository
         foreach(var model in graph.Models)
         {
             persisted.TryGetValue(model.Id,out var current);
+            if(replacesVersionId.HasValue)
+            {
+                if(current==null || current.VersionId!=replacesVersionId.Value || current.Version>=model.Version)conflicts.Add(model.Id);
+                prior.Add(model.Id,current==null ? null:GetHolonFromEntity(current));continue;
+            }
             using var command=connection.CreateCommand();command.Transaction=native;
             command.CommandText="SELECT SourceId,SourceAuthority,SnapshotJson,SnapshotDigest,ProviderRevisionId,HardDeleted FROM CosmicReplicaHead WHERE HolonId=$id";
             command.Parameters.AddWithValue("$id",model.Id);

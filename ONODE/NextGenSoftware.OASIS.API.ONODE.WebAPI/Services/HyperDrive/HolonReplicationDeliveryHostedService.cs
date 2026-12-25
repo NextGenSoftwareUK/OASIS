@@ -36,6 +36,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 ?? new OASISHyperDriveConfig().ReplicaFileRetireAfterSeconds;
         internal Func<OASISHyperDriveConfig> RefillSettings { get; set; } = () =>
             OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OASISHyperDriveConfig ?? new OASISHyperDriveConfig();
+        // How many deliveries, and for how long, may wait for a file that is being filled before they resume.
+        internal int MaximumWaitingDeliveries { get; set; } = 10000;
+        internal TimeSpan MaximumDeliveryWait { get; set; } = TimeSpan.FromHours(24);
+        // One refill batch per file at a time, apart from the delivery pass so other stores are not kept waiting.
+        private readonly Dictionary<(ProviderType Source, ProviderType Target), Task> _refills = new();
+        internal Task RefillIdleAsync() => Task.WhenAll(_refills.Values);
         private readonly IHolonReplicationAuthorizationPolicy _authorization;
         // Authorization context schema, not a claim of persisted endpoint binding.
         private static readonly Guid AuthorizationContextVersion = new Guid("e1d13ed7-2146-4f40-a799-c2bbbfd9113f");
@@ -100,7 +106,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     catch (OperationCanceledException) { break; }
                 }
             }
-            finally { HolonReplicationRoutes.EnrolledWriteCommitted -= OnCommitted; }
+            finally
+            {
+                HolonReplicationRoutes.EnrolledWriteCommitted -= OnCommitted;
+                try { await RefillIdleAsync(); }
+                catch (OperationCanceledException) { }
+            }
         }
 
         private sealed class ReconciliationTarget(string target,string code) : IHyperDriveIdempotentReplicationTarget
@@ -156,9 +167,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             return own;
         }
 
-        /// <summary>Copies the next batch into each replica file of this host that is not complete, when refill is switched
+        /// <summary>Starts the next batch for each replica file of this host that is not complete, when refill is switched
         /// on, and returns the files that must receive no deliveries until they are complete: delivering to a partly filled
-        /// file would hold every change to a record not copied yet.</summary>
+        /// file would hold every change to a record not copied yet. Past the limit on waiting, deliveries resume and the
+        /// file stays incomplete.</summary>
         private async Task<HashSet<string>> RefillAsync(ProviderManager manager, ProviderType sourceType,
             IOASISStorageProvider source, CosmicStorageIdentity sourceStorage, IHolonReplicationRouteInventoryOutbox inventory,
             IReadOnlyDictionary<ProviderType, CosmicStorageIdentity> own, CancellationToken cancellationToken)
@@ -172,26 +184,44 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 if (target == sourceType || !own.TryGetValue(target, out var mine)) continue;
                 var state = await files.RenewDestinationAsync(mine, TimeSpan.FromSeconds(_retireFileAfterSeconds()), cancellationToken);
                 if (state.IsError || state.Result != HolonReplicaFileState.Unfilled) continue;
-                filling.Add(mine.BindingFingerprint);
-                try
+                var route = new HolonReplicationRouteBinding(sourceStorage, mine, _authorization.BindingIdentity);
+                var wait = await refill.ReadRefillWaitAsync(sourceStorage, mine, route.TargetId, MaximumWaitingDeliveries + 1,
+                    cancellationToken);
+                var overdue = wait.Waiting > MaximumWaitingDeliveries
+                    || wait.SinceUtc is { } since && DateTime.UtcNow - since > MaximumDeliveryWait;
+                if (!overdue) filling.Add(mine.BindingFingerprint);
+                else _logger.LogWarning("Refill {Source} -> {Target}: deliveries have waited too long or are too many; "
+                    + "they resume and the copy stays incomplete.", sourceType, target);
+
+                if (_refills.TryGetValue((sourceType, target), out var running) && !running.IsCompleted)
                 {
-                    var replica = manager.ResolveStorageProvider(target);
-                    if (replica.IsError || replica.Result == null)
+                    if (!overdue) continue;
+                    await running;
+                }
+                var replica = manager.ResolveStorageProvider(target);
+                if (replica.IsError || replica.Result == null)
+                {
+                    _logger.LogWarning("Refill {Source} -> {Target} waiting: {Message}", sourceType, target, replica.Message);
+                    continue;
+                }
+                async Task RunBatch()
+                {
+                    try
                     {
-                        _logger.LogWarning("Refill {Source} -> {Target} waiting: {Message}", sourceType, target, replica.Message);
-                        continue;
+                        await HolonReplicaRefill.RunBatchAsync(refill, source, replica.Result, route,
+                            settings.ReplicaRefillRecordsPerSecond, TimeSpan.FromSeconds(settings.ReplicaRefillRetrySeconds),
+                            message => _logger.LogWarning("Refill {Source} -> {Target}: {Message}", sourceType, target, message),
+                            cancellationToken);
                     }
-                    await HolonReplicaRefill.RunBatchAsync(refill, source, replica.Result,
-                        new HolonReplicationRouteBinding(sourceStorage, mine, _authorization.BindingIdentity),
-                        settings.ReplicaRefillRecordsPerSecond, TimeSpan.FromSeconds(settings.ReplicaRefillRetrySeconds),
-                        message => _logger.LogWarning("Refill {Source} -> {Target}: {Message}", sourceType, target, message),
-                        cancellationToken);
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                    catch (Exception cause)
+                    {
+                        _logger.LogWarning(cause, "Refill {Source} -> {Target} failed; the copy stays incomplete.", sourceType, target);
+                    }
                 }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-                catch (Exception cause)
-                {
-                    _logger.LogWarning(cause, "Refill {Source} -> {Target} failed; the copy stays incomplete.", sourceType, target);
-                }
+                // With deliveries resumed to this file, the batch and they take turns.
+                if (overdue) await RunBatch();
+                else _refills[(sourceType, target)] = Task.Run(RunBatch, cancellationToken);
             }
             return filling;
         }
@@ -246,9 +276,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     continue;
                 }
                 var listed = unfinished.Result;
-                // Records found only on the file when it was filled are not served from it.
+                // Records found only on the file, or not verified, when it was filled are not served from it.
                 if (filled && refill != null && HolonReplicationRoutes.IsPerHostStore(target))
-                    listed = new HolonReplicationUnfinished(listed.Records.Concat(await refill.ReadCopyOnlyRecordsAsync(
+                    listed = new HolonReplicationUnfinished(listed.Records.Concat(await refill.ReadUnservedRecordsAsync(
                         sourceStorage, route.TargetStorage, cancellationToken)), listed.IsComplete);
                 var marked = await replica.ConfirmCaughtUpAsync(route, asOf, listed, cancellationToken);
                 if (marked.IsError)
