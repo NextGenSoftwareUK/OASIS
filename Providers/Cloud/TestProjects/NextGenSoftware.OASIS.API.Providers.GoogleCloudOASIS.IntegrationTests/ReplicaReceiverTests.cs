@@ -30,7 +30,13 @@ public class ReplicaReceiverTests
             projectId: Conformance.Setting("OASIS_REPLICA_FIRESTORE_PROJECT"), enableStorage: false, enableFirestore: true, enableBigQuery: false);
         var activated = await provider.ActivateProviderAsync();
         if (activated.IsError || !activated.Result) throw new InvalidOperationException("Activation failed: " + activated.Message);
-        try { await scenario(provider); }
+        try
+        {
+            // A replica destination needs the persisted routing identity that enrolment captures.
+            var identity = await provider.CaptureStorageIdentityAsync();
+            if (identity.IsError || identity.Result == null) throw new InvalidOperationException("Storage identity failed: " + identity.Message);
+            await scenario(provider);
+        }
         finally { await provider.DeActivateProviderAsync(); }
     }
 }
