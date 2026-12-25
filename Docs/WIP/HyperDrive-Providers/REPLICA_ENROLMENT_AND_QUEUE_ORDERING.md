@@ -37,3 +37,12 @@ still blocks everything behind it. One claim looks past at most 200 unfinished o
   conditional write).
 
 Obligations already held stay held. Nothing is replayed, including 535 and 543.
+
+## Review of 25 December (OASISDocs Security/Review-PR836-Unseen-Replica-Records-2026-12-25.md)
+
+- "Removed here" means a removal the store can still show: a write receipt or archived version. **An ordinary hard delete
+  leaves neither, so such a record is currently copied back (RC-1). Not fixed.** The search limits on Neo4j and DynamoDB
+  also count the replica's own receipts (RC-4). Not fixed. Proposed for both: a marker keyed by record id, written by every
+  physical delete.
+- The backfill command runs only where `OASIS_SANDBOX` is `true`.
+- RC-6 (backfill does not check for waiting entries) and RC-7 (re-arm only at the front of a route) are open.
