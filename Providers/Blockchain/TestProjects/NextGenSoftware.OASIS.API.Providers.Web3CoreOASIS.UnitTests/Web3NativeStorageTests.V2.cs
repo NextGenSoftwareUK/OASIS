@@ -174,8 +174,8 @@ public partial class Web3NativeStorageTests
                 Assert.AreEqual("retained-"+id+"@example.invalid",nativeAvatar.Email);Assert.AreEqual(nativeAvatar.Email,sqlAvatar.Email);
                 foreach(var detail in new IAvatarDetail[] {nativeDetail,sqlDetail})
                 {Assert.AreEqual(817L,detail.XP);Assert.AreEqual(296L,detail.Karma);Assert.AreEqual("retained lifecycle seed",detail.Inventory.Single().Name);}
-                Assert.AreEqual(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound,(await polygon.LoadAvatarAsync(id)).ErrorCode);
-                Assert.AreEqual(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound,(await polygon.LoadAvatarDetailAsync(id)).ErrorCode);
+                Assert.IsTrue((await polygon.LoadAvatarAsync(id)).Result.IsDeleted);
+                Assert.IsTrue((await polygon.LoadAvatarDetailAsync(id)).Result.IsDeleted);
             }
             manager.IsAutoReplicationEnabled=false;manager.IsAutoFailOverEnabled=true;
             var conflictId=Guid.NewGuid();
