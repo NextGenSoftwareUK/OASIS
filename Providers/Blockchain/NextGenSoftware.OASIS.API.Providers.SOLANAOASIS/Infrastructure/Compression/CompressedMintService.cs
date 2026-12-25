@@ -69,14 +69,12 @@ public sealed class CompressedMintService(ISolanaMintRpc rpc, Account payer, Fun
         string warning = null;
         if (attempt != null)
         {
-            switch (await CheckAsync(attempt))
+            switch (await SettleAsync(rpc, attempt, PollInterval, ConfirmTimeout))
             {
                 case RecordedMintState.Succeeded:
                     return await ResultAsync(attempt, null);
                 case RecordedMintState.Unknown:
-                    // The same signed bytes can only ever execute once, so sending them again is safe.
-                    await rpc.SendAsync(Convert.FromBase64String(attempt.SignedTransactionBase64));
-                    return await ConfirmAsync(attempt, null);
+                    return Unconfirmed($"The compressed mint {attempt.Signature} is not finalized yet, so its outcome is unknown. Reconcile it before retrying; it is not minted again.");
                 default:
                     attempt = null;     // it failed, or its blockhash expired without it landing
                     break;
@@ -116,6 +114,18 @@ public sealed class CompressedMintService(ISolanaMintRpc rpc, Account payer, Fun
             // The node refused it; it is only final once the blockhash expires, which the next attempt checks.
             return Error($"Compressed mint was not accepted: {rejection} Transaction: {attempt.Signature}.");
         return await ConfirmAsync(attempt, warning);
+    }
+
+    /// <summary>
+    /// Decides a recorded mint before anything new is signed (compressed and normal mints alike). An undecided one is sent
+    /// again, byte for byte, which can only ever execute once. Failed or NeverLanded mean it is safe to sign a new one.
+    /// </summary>
+    public static async Task<RecordedMintState> SettleAsync(ISolanaMintRpc rpc, NftMintAttempt attempt, TimeSpan pollInterval, TimeSpan timeout)
+    {
+        var state = await CheckAsync(rpc, attempt.Signature, attempt.LastValidBlockHeight);
+        if (state != RecordedMintState.Unknown) return state;
+        await rpc.SendAsync(Convert.FromBase64String(attempt.SignedTransactionBase64));
+        return await ConfirmAsync(rpc, attempt.Signature, attempt.LastValidBlockHeight, pollInterval, timeout);
     }
 
     public Task<RecordedMintState> CheckAsync(NftMintAttempt attempt) =>

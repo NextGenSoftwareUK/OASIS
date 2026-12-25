@@ -266,6 +266,77 @@ public class SolanaSdkMintTests
         Assert.AreEqual(1,differences.Length);Assert.AreEqual((byte)1,metadata[0][differences[0]]);Assert.AreEqual((byte)0,metadata[1][differences[0]]);
     }
 
+    [DataTestMethod][DataRow("landed")][DataRow("expired")][DataRow("concurrent")]
+    public async Task ARetriedNormalMintChecksTheRecordedTransactionBeforeSigningAnother(string scenario)
+    {
+        var owner=new Account();var rpc=DispatchProxy.Create<IRpcClient,RetryProxy>();var proxy=(RetryProxy)(object)rpc;proxy.Scenario="lost-reply";
+        var journal=new MemoryJournal();var service=new SolanaService(owner,rpc);
+        MintWeb3NFTRequest Request()=>new(){Title="NFT",Symbol="NFT",JSONMetaDataURL="https://example.invalid/nft.json",MintJournal=journal};
+
+        if(scenario=="concurrent")
+        {
+            journal.Refuse=true;                              // another request recorded this mint first
+            var refused=await service.MintNftAsync(Request());
+            Assert.IsTrue(refused.IsError);Assert.AreEqual(0,proxy.Sends,"nothing may be sent without its record");
+            return;
+        }
+
+        var first=await service.MintNftAsync(Request());      // accepted, but the reply is lost
+        Assert.IsTrue(first.IsError);Assert.AreEqual(1,proxy.Sends);
+        var recorded=journal.Attempt!;
+        Assert.AreEqual(proxy.Signature,recorded.Signature);
+
+        proxy.Retrying=true;proxy.Scenario="finalized";proxy.Landed=scenario=="landed";
+        var retry=await service.MintNftAsync(Request());
+
+        if(scenario=="landed")
+        {
+            Assert.IsFalse(retry.IsError,retry.Message);Assert.AreEqual(1,proxy.Sends,"the retry must not mint");
+            Assert.AreEqual(recorded.Signature,retry.Result.TransactionHash);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(retry.Result.MintAccount));
+        }
+        else
+        {
+            Assert.AreEqual(2,proxy.Sends,"an expired transaction that never landed is signed again");
+            Assert.AreNotSame(recorded,journal.Attempt);
+        }
+    }
+
+    private sealed class MemoryJournal:NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.INftMintJournal
+    {
+        public NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintAttempt? Attempt;
+        public bool Refuse;
+        public NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintAttempt PriorAttempt=>Attempt!;
+        public Task<NextGenSoftware.OASIS.Common.OASISResult<bool>> RecordSignedAsync(NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintAttempt attempt)
+        {
+            if(!Refuse)Attempt=attempt;
+            return Task.FromResult(new NextGenSoftware.OASIS.Common.OASISResult<bool>(!Refuse){IsError=Refuse});
+        }
+    }
+
+    /// <summary>After <see cref="Retrying"/> it answers for the recorded transaction: finalized, or long expired and unseen.</summary>
+    public class RetryProxy:MintProxy
+    {
+        public bool Retrying,Landed;private bool _resigned;
+        protected override object? Invoke(MethodInfo? method,object?[]? args)
+        {
+            if(method!.Name=="SendTransactionAsync" && Retrying)_resigned=true;
+            var json=method.Name switch
+            {
+                "GetEpochInfoAsync"=>"{\"absoluteSlot\":100,\"blockHeight\":1000}",
+                "GetSignatureStatusesAsync" when Retrying && !_resigned=>Landed
+                    ?"{\"context\":{\"slot\":100},\"value\":[{\"slot\":99,\"err\":null,\"confirmationStatus\":\"finalized\"}]}"
+                    :"{\"context\":{\"slot\":100},\"value\":[null]}",
+                _=>null
+            };
+            if(json==null)return base.Invoke(method,args);
+            var resultType=method.ReturnType.GetGenericArguments()[0];var valueType=resultType.GetGenericArguments()[0];
+            var response=Activator.CreateInstance(resultType,new HttpResponseMessage(System.Net.HttpStatusCode.OK),JsonConvert.DeserializeObject(json,valueType));
+            resultType.GetProperty("WasRequestSuccessfullyHandled")!.SetValue(response,true);
+            return typeof(Task).GetMethod("FromResult")!.MakeGenericMethod(resultType).Invoke(null,new[] {response});
+        }
+    }
+
     public class MintProxy:SolanaCollectionSizeTests.CollectionProxy
     {
         public bool FailVerification,FailFollowupSimulation;public List<string> Submitted=new();

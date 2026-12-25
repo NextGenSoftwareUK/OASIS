@@ -574,6 +574,12 @@ Still open:
 - Fixed: a mint with no idempotency key got a random journal key, so a retry minted again; default batch entries shared one key and journal, so a batch made one NFT; a failed status read or a lagging node could end in a plain failure or a second signature; transfer/burn trusted the index after an unknown send; a compressed mint without a recipient went to the OASIS wallet.
 - Added: retry, concurrency and batch tests through NFTManager on SQLite; lost-reply round trip on the private chain.
 - NOT built or tested locally (builds paused after PC crashes); GitHub CI is the first build. The normal (uncompressed) Solana mint has no attempt journal: open follow-up.
+
+## 2026-12-24 - Atlas (Claude): retries of Solana mints
+
+- OASIS#814: only a request with an IdempotencyKey is treated as a retry of a compressed mint; identical keyless orders each mint.
+- Stacked PR: the normal Solana mint now records the signed transaction before sending (when a key is given) and checks it on retry.
+- Not built or tested locally (local builds paused); CI is the first build.
 ## 2026-12-24 (afternoon) - Atlas (Claude)
 
 - Blockscout: provider, Connext, Orion, zkPass, scripts and Core test moved to the official API (OASIS#832, #834). The later script and test changes are untested; the search across other repos is still open.
