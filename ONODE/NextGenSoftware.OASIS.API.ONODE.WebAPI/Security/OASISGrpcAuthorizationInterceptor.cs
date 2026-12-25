@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             throw new RpcException(new Status(outcome switch
             {
                 NftMintPermission.Outcome.Unauthenticated => StatusCode.Unauthenticated,
-                NftMintPermission.Outcome.PlanUnavailable or NftMintPermission.Outcome.NotYetAvailable or NftMintPermission.Outcome.FoundersUnverified => StatusCode.Unavailable,
+                NftMintPermission.Outcome.PlanUnavailable or NftMintPermission.Outcome.FoundersUnverified => StatusCode.Unavailable,
                 _ => StatusCode.PermissionDenied
             }, NftMintPermission.Message(outcome)));
         }

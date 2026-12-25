@@ -20,10 +20,6 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>The value <see cref="PaidPlanMaximumNumberToMint"/> takes when the DNA leaves it out or sets it below 1.</summary>
         public const int DefaultPaidPlanMaximumNumberToMint = 10;
 
-        /// <summary>Whether avatars on a paid plan may mint yet. While false only Wizards and the node's own paid orders
-        /// mint, and a paid user is told it is not available yet.</summary>
-        public bool PaidPlanMintingEnabled { get; set; } = false;
-
         /// <summary>The most NFTs one request may create for an avatar that is not a Wizard. Below 1 means the default.</summary>
         public int PaidPlanMaximumNumberToMint { get; set; } = DefaultPaidPlanMaximumNumberToMint;
 

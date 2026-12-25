@@ -421,8 +421,6 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// <summary>Monthly mint limits by active paid plan.</summary>
     public class MintLimitsConfig
     {
-        /// <summary>Off until minting enforces these limits; the plan catalogue shows the numbers only when on.</summary>
-        public bool Enabled { get; set; } = false;
         public MonthlyMintLimit Free { get; set; } = new MonthlyMintLimit();
         public MonthlyMintLimit Bronze { get; set; } = new MonthlyMintLimit { Normal = 2, Compressed = 50 };
         public MonthlyMintLimit Silver { get; set; } = new MonthlyMintLimit { Normal = 7, Compressed = 250 };

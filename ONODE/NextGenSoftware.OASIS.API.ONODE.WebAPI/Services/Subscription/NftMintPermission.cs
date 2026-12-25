@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     /// </summary>
     public static class NftMintPermission
     {
-        public enum Outcome { Allowed, Unauthenticated, PlanRequired, PlanUnavailable, NotYetAvailable, FoundersUnverified }
+        public enum Outcome { Allowed, Unauthenticated, PlanRequired, PlanUnavailable, FoundersUnverified }
 
         public static bool HasActivePaidPlan(SubscriptionRecord record, DateTime utcNow) =>
             record != null && record.IsBillingAdmissionOpen &&
@@ -41,7 +41,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     // A verified Founders holding also gives permission, once the quotas that count it are on.
                     var limits = dna?.OASIS?.SubscriptionConfig?.MintLimits;
                     var holdings = services.GetService<Founders.FounderHoldings>();
-                    if (limits?.Enabled != true || !limits.Founders.Enabled || holdings == null)
+                    if (limits?.Founders.Enabled != true || holdings == null)
                         return Outcome.PlanRequired;
                     var held = await holdings.TierAsync(avatar.Id);
                     if (held.IsError)
@@ -50,7 +50,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                         return Outcome.PlanRequired;
                 }
 
-                return dna?.OASIS?.NFT?.PaidPlanMintingEnabled == true ? Outcome.Allowed : Outcome.NotYetAvailable;
+                return Outcome.Allowed;
             }
             catch (Exception exception)
             {
@@ -76,14 +76,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             Outcome.Unauthenticated => "Unauthorized. Send a valid JWT in the Authorization: Bearer header (authenticate first).",
             Outcome.PlanUnavailable => NftMintPlanRule.PlanUnavailableMessage,
             Outcome.FoundersUnverified => Founders.FounderHoldings.CannotCheckMessage,
-            Outcome.NotYetAvailable => NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidMintingNotAvailableMessage,
             _ => NftMintPlanRule.PlanRequiredMessage
         };
 
         public static int StatusCode(Outcome outcome) => outcome switch
         {
             Outcome.Unauthenticated => StatusCodes.Status401Unauthorized,
-            Outcome.PlanUnavailable or Outcome.NotYetAvailable or Outcome.FoundersUnverified => StatusCodes.Status503ServiceUnavailable,
+            Outcome.PlanUnavailable or Outcome.FoundersUnverified => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status403Forbidden
         };
     }

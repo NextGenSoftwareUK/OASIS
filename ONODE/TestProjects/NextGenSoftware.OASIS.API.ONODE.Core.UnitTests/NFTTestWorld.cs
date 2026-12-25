@@ -40,7 +40,7 @@ internal sealed class NFTTestWorld : IDisposable
         {
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
-                NFT = new NFTSettings { PaidPlanMintingEnabled = true },
+                NFT = new NFTSettings(),
                 StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 5, ProviderMethodCallTimeOutSeconds = 10 }
             }
         };

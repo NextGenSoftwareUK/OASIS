@@ -43,15 +43,12 @@ public sealed class MintLimitTests
         Assert.Equal("MONTHLY_REQUEST_LIMIT_EXCEEDED", refused.Code);
     }
 
-    [Theory]
-    [InlineData(false, null)]
-    [InlineData(true, 22)]
-    public async System.Threading.Tasks.Task CatalogueShowsMintNumbersOnlyWhenSwitchedOn(bool enabled, int? goldNormal)
+    [Fact]
+    public async System.Threading.Tasks.Task CatalogueShowsEachPlansMintNumbers()
     {
-        var limits = new MintLimitsConfig { Enabled = enabled };
-        var plans = await new SubscriptionPlanCatalogue(new Prices(), () => limits).GetAllAsync();
+        var plans = await new SubscriptionPlanCatalogue(new Prices(), () => new MintLimitsConfig()).GetAllAsync();
         var gold = System.Linq.Enumerable.Single(plans, plan => plan.Id == "gold");
-        Assert.Equal(goldNormal, gold.MonthlyNormalMints);
+        Assert.Equal(22, gold.MonthlyNormalMints);
         Assert.Equal("GBP", gold.Currency);
         Assert.Equal(100, System.Linq.Enumerable.Single(plans, plan => plan.Id == "free").MaxStorageMB);
     }

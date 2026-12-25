@@ -420,7 +420,7 @@ GeoNFTs share each number; nothing rolls over.
 | Gold | 22 | 1,000 |
 | Enterprise | 0 until set | 0 until set |
 
-`MintLimits.Enabled` (default `false`): when on, the plan catalogue returns `MonthlyNormalMints` and `MonthlyCompressedMints`.
+These limits have no switch: they are what lets a paid plan mint. They need `OASIS.OASISSystemAccountId`, which owns the counters; without it paid plans are refused. The plan catalogue returns `MonthlyNormalMints` and `MonthlyCompressedMints`.
 
 ### MintLimits.Founders
 

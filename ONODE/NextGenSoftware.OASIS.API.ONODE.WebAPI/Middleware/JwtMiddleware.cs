@@ -97,8 +97,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             OASISRequestContext.CurrentAvatar = avatar.Result;
             OASISRequestContext.PaidPlanCheck = async () => await Services.Subscription.NftMintPermission.CheckAsync(context) switch
             {
-                // The manager applies the paid-plan switch itself, so a plan that is not switched on yet is still a paid plan.
-                Services.Subscription.NftMintPermission.Outcome.Allowed or Services.Subscription.NftMintPermission.Outcome.NotYetAvailable => true,
+                Services.Subscription.NftMintPermission.Outcome.Allowed => true,
                 Services.Subscription.NftMintPermission.Outcome.PlanUnavailable or Services.Subscription.NftMintPermission.Outcome.FoundersUnverified => null,
                 _ => false
             };

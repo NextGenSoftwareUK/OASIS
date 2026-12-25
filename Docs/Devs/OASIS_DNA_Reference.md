@@ -718,7 +718,6 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 
 | Key | Meaning |
 |---|---|
-| `PaidPlanMintingEnabled` | Whether avatars on a paid plan may mint yet (default `false`: only Wizards and paid OLAND orders mint). |
 | `PaidPlanMaximumNumberToMint` | Most NFTs one request may create for a paid plan (default 10). |
 | `PaidPlanMintChains` | The chains a paid plan may mint on (default `["SolanaOASIS"]`). |
 | `PaidPlanMintStorageProviders` | Where a paid plan may have NFT data saved. |
@@ -1910,7 +1909,6 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OLand.CoinGeckoDemoApiKey` | string | `""` |
 | `OASIS.OLand.Chains` | section |  |
 | `OASIS.NFT` | section |  |
-| `OASIS.NFT.PaidPlanMintingEnabled` | bool | `false` |
 | `OASIS.NFT.PaidPlanMaximumNumberToMint` | number | `10` |
 | `OASIS.NFT.MaximumNumberToMint` | number | `1024` |
 | `OASIS.NFT.PaidPlanMintChains` | list | `["SolanaOASIS"]` |

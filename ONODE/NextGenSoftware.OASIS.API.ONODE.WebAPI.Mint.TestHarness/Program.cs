@@ -14,6 +14,11 @@ public static class Program
             try { await run(world); Console.WriteLine("PASS " + name); }
             catch (Exception exception) { failures++; Console.WriteLine($"FAIL {name}: {exception.Message}"); }
         }
+        foreach (var (plan, meter, limit) in MintScenarios.PlanLimits)
+        {
+            try { await MintScenarios.APlanMintsUpToItsLimitThenIsRefused(world, plan, meter, limit); Console.WriteLine($"PASS {plan} {meter} {limit}"); }
+            catch (Exception exception) { failures++; Console.WriteLine($"FAIL {plan} {meter}: {exception.Message}"); }
+        }
         return failures == 0 ? 0 : 1;
     }
 }

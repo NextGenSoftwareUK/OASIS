@@ -78,16 +78,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             return service.Object;
         }
 
-        private static NextGenSoftware.OASIS.API.DNA.OASISDNA Dna(bool paidPlansOpen) => new()
+        private static NextGenSoftware.OASIS.API.DNA.OASISDNA Dna() => new()
         {
-            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { NFT = new NextGenSoftware.OASIS.API.DNA.NFTSettings { PaidPlanMintingEnabled = paidPlansOpen } }
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { NFT = new NextGenSoftware.OASIS.API.DNA.NFTSettings() }
         };
 
         private static DefaultHttpContext RequestOf(string caller)
         {
             var http = new DefaultHttpContext
             {
-                RequestServices = new ServiceCollection().AddSingleton(Subscriptions()).AddSingleton(Dna(true)).BuildServiceProvider()
+                RequestServices = new ServiceCollection().AddSingleton(Subscriptions()).AddSingleton(Dna()).BuildServiceProvider()
             };
             http.Items["Avatar"] = AvatarOf(caller);
             return http;
@@ -132,13 +132,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         private static string CallerOf(HttpContext context) =>
             context.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.Ordinal);
 
-        private static async Task<(WebApplication App, HttpClient Client)> HostAsync(ISolanaService solana, bool paidPlansOpen = true)
+        private static async Task<(WebApplication App, HttpClient Client)> HostAsync(ISolanaService solana)
         {
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Services.AddSingleton(solana);
             builder.Services.AddSingleton(Subscriptions());
-            builder.Services.AddSingleton(Dna(paidPlansOpen));
+            builder.Services.AddSingleton(Dna());
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddRestOperationDispatcher();
             builder.Services.AddControllers().ConfigureApplicationPartManager(parts =>
@@ -209,24 +209,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
                 unknown.Status.Should().Be(HttpStatusCode.ServiceUnavailable, url);
                 MessageOf(unknown.Body).Should().Be(NftMintPlanRule.PlanUnavailableMessage, url);
                 (await PostAsync(client, url, null)).Should().Be(HttpStatusCode.Unauthorized, url);
-            }
-            solana.Invocations.Should().BeEmpty();
-        }
-
-        [Theory]
-        [MemberData(nameof(MintRoutes))]
-        public async Task WhilePaidPlanMintingIsOffAPaidPlanIsToldItIsNotAvailableYet(string route)
-        {
-            var solana = new Mock<ISolanaService>(MockBehavior.Strict);
-            var (app, client) = await HostAsync(solana.Object, paidPlansOpen: false);
-            await using var _ = app;
-
-            foreach (var url in BothWaysIn(route))
-            {
-                var paid = await PostForBodyAsync(client, url, "paid");
-                paid.Status.Should().Be(HttpStatusCode.ServiceUnavailable, url);
-                MessageOf(paid.Body).Should().Be(NFTManager.PaidMintingNotAvailableMessage, url);
-                (await PostForBodyAsync(client, url, "free")).Status.Should().Be(HttpStatusCode.Forbidden, url);
             }
             solana.Invocations.Should().BeEmpty();
         }

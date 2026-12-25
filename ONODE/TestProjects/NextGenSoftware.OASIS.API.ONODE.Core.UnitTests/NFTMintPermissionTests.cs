@@ -198,19 +198,13 @@ public class NFTMintPermissionTests
     }
 
     [Fact]
-    public async Task APaidPlanMintsOnlyOnceSwitchedOnAndOnlyUpToItsMaximum()
+    public async Task APaidPlanMintsOnlyUpToItsPerRequestMaximum()
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         world.SignIn(user);
         var nfts = world.NFTs(user);
 
-        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
-        var closed = await nfts.MintNftAsync(Request(user));
-        closed.ErrorCode.Should().Be(NFTManager.PaidMintingNotAvailableErrorCode);
-        closed.Message.Should().Be(NFTManager.PaidMintingNotAvailableMessage);
-
-        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = true;
         var tooMany = Request(user);
         tooMany.NumberToMint = 11;
         var refused = await nfts.MintNftAsync(tooMany);
@@ -218,10 +212,6 @@ public class NFTMintPermissionTests
         refused.Message.Should().Contain("at most 10");
         world.Writes.Should().Be(0);
     }
-
-    [Fact]
-    public void PaidPlanMintingIsOffUntilTheSettingTurnsItOn() =>
-        new NextGenSoftware.OASIS.API.DNA.NFTSettings().PaidPlanMintingEnabled.Should().BeFalse();
 
     // An order already paid for must be delivered, whoever bought it, on whichever chain, however many parcels.
     [Theory]
@@ -235,7 +225,6 @@ public class NFTMintPermissionTests
     public async Task APaidOrderReachesTheChainForABuyerWhoMayNotMintThemselves(int parcels, ProviderType chain, bool duringARequest)
     {
         using var world = new NFTTestWorld();
-        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
         var buyer = Guid.NewGuid();
         if (duringARequest)
             world.SignIn(buyer);
@@ -294,10 +283,9 @@ public class NFTMintPermissionTests
 
     // The STAR CLI: the user's own machine and accounts, so none of the hosted paid-plan limits apply.
     [Fact]
-    public async Task ASingleUserProcessMintsOnAnyChainWithPaidPlanMintingOff()
+    public async Task ASingleUserProcessMintsOnAnyChain()
     {
         using var world = new NFTTestWorld();
-        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
         var user = Guid.NewGuid();
         var previous = AvatarManager.LoggedInAvatar;
         var minted = 0;

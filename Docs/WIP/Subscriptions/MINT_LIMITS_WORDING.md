@@ -1,7 +1,7 @@
 # Monthly mint limits: draft wording
 
 DRAFT. Do not publish. The limits and this wording go live together, and only once compressed minting is proven.
-Written 25 December 2026 by billing builder (Claude). Owner of the switch: `SubscriptionConfig.MintLimits.Enabled` in the DNA.
+Written 25 December 2026 by billing builder (Claude). There is no DNA switch: merging and releasing OASIS#842 with #769 turns the limits on.
 
 ## Refusal (every surface, exactly)
 
@@ -38,13 +38,13 @@ Under the table: "Allowances reset on the 1st of each month (UTC). Unused mints 
 
 ## Subscription API (docs and SDKs)
 
-- Plan fields: `MonthlyCompressedMints`, `MonthlyNormalMints` (returned only when the limits are on), `Currency` (GBP), `MaxStorageMB`.
+- Plan fields: `MonthlyCompressedMints`, `MonthlyNormalMints`, `Currency` (GBP), `MaxStorageMB`.
 - Mint errors: `MINT_LIMIT_REACHED`, `MINT_IN_PROGRESS`, `MINT_KEY_REUSED`, and the refusal above.
 - Retrying: send an `Idempotency-Key`; a repeat of a finished request returns the first result and uses no more of the allowance.
 
 ## Before publishing
 
 1. Compressed minting proven end to end on a public network.
-2. The check is on every mint path and `MintLimits.Enabled` is on.
+2. The check is on every mint path .
 3. An allowance endpoint exists for the OPORTAL line (not built yet).
 4. Unit, integration and harness tests pass against real engines in CI.

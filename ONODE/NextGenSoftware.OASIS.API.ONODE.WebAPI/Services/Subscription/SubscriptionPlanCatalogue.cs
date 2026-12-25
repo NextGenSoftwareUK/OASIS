@@ -155,7 +155,7 @@ public sealed class SubscriptionPlanCatalogue(ISubscriptionPlanPriceReader price
                 Id=definition.Id, Name=definition.Name, Features=FeaturesFor(definition), IsContactSales=definition.IsContactSales,
                 MaxRequestsPerMonth=definition.MaxRequestsPerMonth, MaxStorageGB=definition.MaxStorageGB, SupportLevel=definition.SupportLevel
             };
-            if (_mintLimits() is { Enabled: true } limits)
+            if (_mintLimits() is { } limits)
             {
                 var limit = definition.Id switch
                 {
