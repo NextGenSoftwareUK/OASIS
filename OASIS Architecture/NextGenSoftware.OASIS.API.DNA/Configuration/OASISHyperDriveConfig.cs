@@ -47,6 +47,9 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         /// copy is used without these checks.
         /// </summary>
         public bool ServeFromReplicaInOutage { get; set; } = false;
+        /// <summary>Queue account changes with each write and deliver them between the private stores of the
+        /// replication set. Off by default.</summary>
+        public bool ReplicateAccountsDurably { get; set; } = false;
 
         /// <summary>Not used at present: a replica serves a record only to its creator. Kept for when removals can be
         /// refused on a replica, to limit how old its last confirmation may be for anyone else.</summary>
