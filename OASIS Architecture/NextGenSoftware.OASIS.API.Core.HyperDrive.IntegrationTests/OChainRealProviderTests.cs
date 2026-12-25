@@ -631,6 +631,46 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
     [Theory]
     [InlineData(ProviderType.MongoDBOASIS)]
     [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task EverySendOfTheLastDayIsCountedInAFewReads(ProviderType type)
+    {
+        var manager = _stores.Manager(type, On());
+        var now = DateTime.UtcNow;
+        async Task StoreAsync(Guid id, string? window, int part, int parts, DateTime sentAt)
+        {
+            var anchor = OChainAnchor.Create(id, window, part, parts, new[] { OChainHash.Sha256(id.ToByteArray()) }, new[] { "SolanaOASIS" }, now);
+            anchor.Chains[0].Sends.Add(new OChainAnchorSend { At = sentAt, Fee = 0.5m });
+            var record = New("counted anchor");
+            record.Id = id;
+            record.MetaData["oasis_ochain_record"] = "anchor";
+            record.MetaData["oasis_ochain_anchor"] = Newtonsoft.Json.JsonConvert.SerializeObject(anchor);
+            using (SystemHolonWrites.Enter())
+            {
+                var created = await manager.SaveHolonAsync(record, _avatar, saveChildren: false);
+                Assert.False(created.IsError, created.Message);
+            }
+        }
+        // More on-demand anchors than one read asks for, one of them sent too long ago to count.
+        for (var number = 0; number < 18; number++) await StoreAsync(OChainAnchor.IdForDemand(now, number), null, 0, 1, number == 0 ? now.AddHours(-25) : now);
+        // An hour of three parts, with the second one gone. The third is still counted.
+        var hour = OChainAnchor.WindowOf(now.AddHours(-3));
+        await StoreAsync(OChainAnchor.IdFor(hour, 0), hour, 0, 3, now);
+        await StoreAsync(OChainAnchor.IdFor(hour, 2), hour, 2, 3, now);
+
+        var settings = new OChainAnchoringSettings();
+        (int Transactions, decimal Fees) counted = default;
+        if (type == ProviderType.MongoDBOASIS)
+        {
+            var finds = await _stores.ProfileFindsAsync(async () => counted = await manager.CountSendsAsync(settings, "SolanaOASIS"));
+            Assert.InRange(finds.Count, 1, 3); // The usual records, the later parts, and the next numbers of the busy day.
+        }
+        else counted = await manager.CountSendsAsync(settings, "SolanaOASIS");
+        Assert.Equal((19, 9.5m), counted);
+        Assert.Equal((19, 0m), await manager.CountSendsAsync(settings, "EthereumOASIS"));
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
     public async Task ALongHistoryIsReadWithinTheProvidersLimit(ProviderType type)
     {
         var manager = _stores.Manager(type, On());
