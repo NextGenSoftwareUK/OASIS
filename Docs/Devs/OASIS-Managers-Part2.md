@@ -45,11 +45,31 @@ list loaders, and returns the holons without children, in the order asked:
 
 - `Holons`: the holons the reader may see, cut down to the fields they may read.
 - `MissingIds`: ids that have no holon.
+- `DeletedIds`: soft-deleted holons the reader could otherwise see (see below). Empty when the call asks for deleted records.
 - `RefusedIds`: holons that exist but that the reader may not see. This tells you that they exist, so do not pass it on to the reader.
 
 If any id could not be read, the whole call is an error. An empty answer that does not confirm that the holon is absent is also an
 error (`HOLON_LOOKUP_INCONCLUSIVE`), never a missing id. MongoDB, PostgreSQL, SQLite and Neo4j answer up to 200 ids in one query; other
 providers are read one holon at a time.
+
+#### Soft-deleted holons and avatars
+
+The public loads of `HolonManager` and `AvatarManager` leave soft-deleted records out: by id, provider key, username or email, for a
+parent, in lists, in search, in the batch read and among loaded children.
+
+- A load of one deleted record returns no record, `IsError = true` and the error code `DeletedRecords.ErrorCode`
+  (`OASIS_RECORD_DELETED`). It is not `RecordNotFound`, because the id is still in use.
+  An API answers both with 404; `DeletedRecords.IsNothingToShow(errorCode)` covers the two.
+- Lists drop deleted records without an error. A live child of a deleted holon can still be loaded by itself.
+- To read deleted records as well, wrap the one load that needs them. Ask only where the deleted record itself matters, such as
+  saves, deletes, restores and history:
+
+```csharp
+var stored = await DeletedRecords.ReadAsync(() => HolonManager.Instance.LoadHolonAsync(id));
+bool isDeleted = stored.Result?.IsDeleted == true;
+```
+
+Signing in with a deleted account answers exactly like a wrong password, and its refresh, reset and verification tokens are refused.
 
 #### Usage Example:
 

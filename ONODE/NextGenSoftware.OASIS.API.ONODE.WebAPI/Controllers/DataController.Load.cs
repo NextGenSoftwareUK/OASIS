@@ -120,7 +120,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var mapped = MapHolonRead(result);
                 if (mapped.IsError)
                 {
-                    var failedStatus = mapped.ErrorCode == OASISResultErrorCodes.RecordNotFound
+                    var failedStatus = DeletedRecords.IsNothingToShow(mapped.ErrorCode)
                         ? System.Net.HttpStatusCode.NotFound : System.Net.HttpStatusCode.BadRequest;
                     var failed = HttpResponseHelper.FormatResponse(mapped, failedStatus, request.ShowDetailedSettings);
                     return requestContext == null ? failed : failed.BindRoutingPolicy(requestContext.Policy);

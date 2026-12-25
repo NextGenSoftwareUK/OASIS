@@ -1,7 +1,7 @@
 name: Loading several holons by id
 
 # Unit, real-engine integration and harness runs for HolonManager.LoadHolonsByIdsAsync on MongoDB, SQLite, Neo4j and LocalFile
-# (the default for a provider without a batch read). Uses only throwaway stores on this runner.
+# (the default for a provider without a batch read), and for leaving soft-deleted records out of the managers' loads. Uses only throwaway stores on this runner.
 on:
   pull_request:
     branches: [Development]
@@ -9,6 +9,7 @@ on:
       - '.github/workflows/holons-by-ids.yml'
       - 'OASIS Architecture/**/HolonsByIds*.cs'
       - 'OASIS Architecture/**/OwnerCheck*.cs'
+      - 'OASIS Architecture/**/DeletedRecords*.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness/**'
       - 'Providers/Storage/**/*HolonBatchRead*.cs'
   workflow_dispatch:
@@ -62,7 +63,7 @@ jobs:
       - name: Unit tests
         run: >-
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -c Release
-          --filter "FullyQualifiedName~HolonsByIdsTests|FullyQualifiedName~OwnerCheckBatchReadTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --filter "FullyQualifiedName~HolonsByIdsTests|FullyQualifiedName~OwnerCheckBatchReadTests|FullyQualifiedName~DeletedHolonTests|FullyQualifiedName~DeletedAvatarTests|FullyQualifiedName~Avatar|FullyQualifiedName~PasswordReset|FullyQualifiedName~SoftDelete|FullyQualifiedName~SystemRecord" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Build the harness
         if: ${{ !cancelled() }}
@@ -97,7 +98,7 @@ jobs:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
         run: >-
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" -c Release
-          --filter "FullyQualifiedName~HolonsByIdsRealProviderTests|FullyQualifiedName~OwnerCheckRealProviderTests|FullyQualifiedName~MessagingSqliteTests.Caller" -m:2 -nr:false -p:UseSharedCompilation=false
+          --filter "FullyQualifiedName~HolonsByIdsRealProviderTests|FullyQualifiedName~OwnerCheckRealProviderTests|FullyQualifiedName~DeletedRecordsRealProviderTests|FullyQualifiedName~MessagingSqliteTests" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=integration.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Neo4j integration test
         if: ${{ !cancelled() }}
@@ -119,11 +120,15 @@ jobs:
           python3 - "$RUNNER_TEMP/results" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          for name, least in (("unit", 36), ("integration", 26), ("neo4j", 1), ("children", 1)):
+          expected = {"unit": {"HolonsByIdsTests": 27, "OwnerCheckBatchReadTests": 9, "DeletedHolonTests": 9, "DeletedAvatarTests": 9},
+                      "integration": {"HolonsByIdsRealProviderTests": 8, "OwnerCheckRealProviderTests": 3, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 15},
+                      "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1}}
+          for name, classes in expected.items():
               rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
               bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
-              assert len(rows) >= least and not bad, (name, len(rows), bad)
-              print(name, len(rows), "passed")
+              found = {part: sum(part in row.get("testName") for row in rows) for part in classes}
+              assert not bad and all(found[part] >= least for part, least in classes.items()), (name, found, bad)
+              print(name, len(rows), "passed", found)
           PY
       - name: Remove the owned stores
         if: always()

@@ -79,6 +79,15 @@ try
     var allowed = await OwnerCheck(Graph(ids.Take(count).Append(absent)));
     Check("the owner may save their own holons and a new one", !allowed.IsError, allowed.Message);
     Check("a graph with someone else's holon is refused", (await OwnerCheck(Graph(ids))).ErrorCode == CallerHolonWrites.ForbiddenCode);
+    Console.WriteLine("Deleting one holon...");
+    var removed = new Holon { Id = Guid.NewGuid(), Name = "removed", CreatedByAvatarId = reader, IsActive = true };
+    Check("save the holon to delete", !(await provider.SaveHolonAsync(removed, saveChildren: false)).IsError);
+    var deletion = await manager.DeleteHolonAsync(removed.Id, reader);
+    Check("delete it", !deletion.IsError, deletion.Message);
+    Check("a load no longer returns it", (await manager.LoadHolonAsync(removed.Id)) is { Result: null, ErrorCode: DeletedRecords.ErrorCode });
+    Check("a load that asks for deleted records does", (await DeletedRecords.ReadAsync(() => manager.LoadHolonAsync(removed.Id))).Result?.IsDeleted == true);
+    var mixed = await manager.LoadHolonsByIdsAsync(new[] { removed.Id, ids[0] }, reader);
+    Check("a load of several names it as deleted", mixed.Result?.DeletedIds.SequenceEqual(new[] { removed.Id }) == true && mixed.Result.Holons.Count == 1, mixed.Message);
 
     const int rounds = 9;
     Console.WriteLine($"Timing {rounds} rounds of {count} holons, one by one and in one call...");
