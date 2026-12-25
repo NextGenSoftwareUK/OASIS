@@ -501,7 +501,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     entry.State = EntityState.Detached;
         }
 
-        private AvatarModel AddOrUpdateAvatar(AvatarModel incoming)
+        private AvatarModel AddOrUpdateAvatar(AvatarModel incoming, bool replica = false)
         {
             var existing = _dbContext.Avatars.Local.SingleOrDefault(row => row.Id == incoming.Id)
                 ?? _dbContext.Avatars.SingleOrDefault(row => row.Id == incoming.Id);
@@ -511,7 +511,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 return incoming;
             }
             incoming.CreatedProviderType = existing.CreatedProviderType;
-            NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.AccountSaveRevision.RequireDeclaredSuccessor(
+            if (!replica)
+                NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.AccountSaveRevision.RequireDeclaredSuccessor(
                 existing.Version,existing.VersionId,incoming.Version,incoming.VersionId,incoming.PreviousVersionId);
             incoming.HasCreatedProviderType = existing.HasCreatedProviderType;
             incoming.CreatedOASISType = existing.CreatedOASISType;
