@@ -10,6 +10,9 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.ProviderCoverage;
 
+// The WebAPI namespace has its own Avatar entity, which would win over the using above.
+using Avatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
+
 /// <summary>
 /// Turso's pipeline protocol and Supabase's PostgREST protocol on loopback (storage, native import and virtual queries), and
 /// the refusals each native reader makes before contacting anything. Tests in this assembly run one at a time, so the

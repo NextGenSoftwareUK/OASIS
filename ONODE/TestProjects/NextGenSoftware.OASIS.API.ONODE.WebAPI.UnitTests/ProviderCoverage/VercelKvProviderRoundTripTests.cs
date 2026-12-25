@@ -7,6 +7,9 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.ProviderCoverage;
 
+// The WebAPI namespace has its own Avatar entity, which would win over the using above.
+using Avatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
+
 /// <summary>The Vercel KV provider over the Upstash REST command protocol on loopback. Signed: Tess (Claude).</summary>
 public class VercelKvProviderRoundTripTests
 {
