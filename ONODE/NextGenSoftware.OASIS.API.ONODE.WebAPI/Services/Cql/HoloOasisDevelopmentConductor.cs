@@ -37,13 +37,16 @@ internal sealed class HoloOasisDevelopmentConductor
 
     private const string StateDirectory = "/data/COSMIC/HoloOasisCql";
     /// <summary>
-    /// The conductor's data root. It is thrown away and created empty at every start: re-opening a kept one made Holochain's
-    /// SQLite workers re-read the saved, encrypted databases for about three minutes (dev, 13 December 2026), while an empty
-    /// one is ready in about 20 seconds. ProvisionAsync re-creates the three teaching records, so nothing of value is lost.
+    /// The conductor's data root. It is thrown away and created empty at a start only while StateKindFile says it holds nothing
+    /// but the three teaching records, which ProvisionAsync re-creates: an empty root is ready in about 20 seconds. Anything else
+    /// saved through HoloOASIS is kept, although re-opening kept state makes Holochain's SQLite workers re-read the saved,
+    /// encrypted databases for minutes (dev, 13 December 2026: up to 254 s).
     /// </summary>
     internal const string ConductorDataDirectory = StateDirectory + "/state";
-    // The data root used before ConductorDataDirectory; removed once when found.
-    private static readonly string[] RetiredDataDirectories = [StateDirectory + "/databases", StateDirectory + "/ks"];
+    // Beside the data root. Only the exact text TeachingOnly lets a start wipe the root; anything else, or no file, keeps it.
+    internal const string StateKindFile = StateDirectory + "/state-kind";
+    internal const string TeachingOnly = "teaching-only";
+    internal const string HoldsData = "holds-data";
     private const string AdminEndpoint = "ws://127.0.0.1:65464";
     private const string PublicBootstrap = "https://dev-test-bootstrap2.holochain.org";
     private const string PublicRelay = "https://use1-1.relay.n0.iroh-canary.iroh.link/";
@@ -121,8 +124,56 @@ internal sealed class HoloOasisDevelopmentConductor
         var useBootLoader = configuration.GetValue<bool>("CQL_HOLOOASIS_LOCAL_DEMO:UseBootLoader");
         if (useBootLoader)
             ValidateBootLoaderConfiguration(configuration);
-        return new HoloOasisDevelopmentConductor(useBootLoader, configuration.GetValue("CQL_HOLOOASIS_LOCAL_DEMO:MemoryLimitMb", DefaultMemoryLimitMb),
+        var conductor = new HoloOasisDevelopmentConductor(useBootLoader, configuration.GetValue("CQL_HOLOOASIS_LOCAL_DEMO:MemoryLimitMb", DefaultMemoryLimitMb),
             IsOffline(configuration["OASIS_DNA_JSON"]));
+        CanonicalHoloOasis.BeforeWrite = conductor.MarkStateHoldsData;
+        return conductor;
+    }
+
+    private Guid[] _teachingIds = [];
+
+    /// <summary>Whether the kept state may hold more than the teaching records, so it is not wiped and opens slowly.</summary>
+    public static bool StateHoldsData => Directory.Exists(ConductorDataDirectory) && !IsTeachingOnly();
+
+    private static bool IsTeachingOnly() => IoFile.Exists(StateKindFile) && IoFile.ReadAllText(StateKindFile) == TeachingOnly;
+
+    /// <summary>Wipes the data root only when it is known to hold nothing of value; a new, empty one is marked as such.</summary>
+    internal static void PrepareState()
+    {
+        var fresh = !Directory.Exists(ConductorDataDirectory) || !Directory.EnumerateFileSystemEntries(ConductorDataDirectory).Any();
+        if (!fresh && !IsTeachingOnly())
+            return;
+        RemoveTeachingDirectory(ConductorDataDirectory);
+        Directory.CreateDirectory(ConductorDataDirectory);
+        WriteStateKind(TeachingOnly);
+    }
+
+    private static void WriteStateKind(string kind)
+    {
+        Directory.CreateDirectory(StateDirectory);
+        using var file = new FileStream(StateKindFile, FileMode.Create, FileAccess.Write, FileShare.Read);
+        file.Write(System.Text.Encoding.ASCII.GetBytes(kind));
+        file.Flush(flushToDisk: true);
+    }
+
+    // Runs before every HoloOASIS change. Saving a teaching record (provisioning) leaves the state disposable.
+    private void MarkStateHoldsData(Guid id, bool delete)
+    {
+        if (_teachingIds.Contains(id))
+        {
+            if (delete)
+                throw new InvalidOperationException("The HoloOASIS teaching records cannot be deleted.");
+            return;
+        }
+        try
+        {
+            if (!IoFile.Exists(StateKindFile) || IoFile.ReadAllText(StateKindFile) != HoldsData)
+                WriteStateKind(HoldsData);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException("Nothing was saved to HoloOASIS: it could not record that its state now holds data, so a restart could delete it.", error);
+        }
     }
 
     public bool UsesBootLoader => _useBootLoader;
@@ -200,11 +251,8 @@ internal sealed class HoloOasisDevelopmentConductor
             FileAccess.ReadWrite, FileShare.None);
         try
         {
-            // Under the lease, before the conductor runs: nothing else can have these folders open.
-            foreach (var retired in RetiredDataDirectories)
-                RemoveTeachingDirectory(retired);
-            RemoveTeachingDirectory(ConductorDataDirectory);
-            Directory.CreateDirectory(ConductorDataDirectory);
+            // Under the lease, before the conductor runs: nothing else can have the folder open.
+            PrepareState();
             var configPath = Path.Combine(StateDirectory, "conductor-config.yaml");
             if (_offline)
                 _relay = await HoloOasisLocalRelay.StartAsync(Path.Combine(StateDirectory, "relay"), cancellationToken);
@@ -303,6 +351,7 @@ internal sealed class HoloOasisDevelopmentConductor
             .SingleOrDefault(catalogue => catalogue.Provider == ProviderType.HoloOASIS)?.CopyRecordIds();
         if (ids is not { Length: 3 })
             throw new InvalidOperationException("The HoloOASIS teaching catalogue requires three reviewed public IDs.");
+        _teachingIds = ids;
 
         cancellationToken.ThrowIfCancellationRequested();
         const string appId = CanonicalHoloOasis.OASIS_HAPP_ID;
@@ -404,13 +453,13 @@ internal sealed class HoloOasisDevelopmentConductor
     }
 
     /// <summary>
-    /// Deletes one of the teaching conductor's own folders. Only the exact folders named in this class are accepted, and never
-    /// through a link, so no other /data path (the user conductor, avatars' data) can be removed by a wrong value.
+    /// Deletes the teaching conductor's data root. Only that exact folder is accepted, and never through a link, so no other
+    /// /data path (the downloaded conductor, the HoloNET sandbox's state) can be removed by a wrong value.
     /// </summary>
     internal static void RemoveTeachingDirectory(string path)
     {
         var full = Path.GetFullPath(path);
-        if (full != ConductorDataDirectory && !RetiredDataDirectories.Contains(full))
+        if (full != ConductorDataDirectory)
             throw new InvalidOperationException($"Refusing to delete {full}: it is not a HoloOASIS teaching conductor folder.");
         var folder = new DirectoryInfo(full);
         if (!folder.Exists)

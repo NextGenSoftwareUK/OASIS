@@ -38,6 +38,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (!IsOn) return Failed(404, "The HoloNET sandbox is not enabled on this server.");
             string state = "stopped", conductor = "running";
+            string message = null;
             long? expectedSeconds = null;       // what the last start of each part that is not running took; null until one has been measured
             void Expect(JsonElement part) { if (part.GetProperty("startupSeconds") is { ValueKind: JsonValueKind.Number } took) expectedSeconds = (expectedSeconds ?? 0) + took.GetInt64(); }
             if (HoloOasisOnDemand.Current != null)
@@ -45,6 +46,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var part = JsonSerializer.SerializeToElement(HoloOasisOnDemand.Current.Status());
                 conductor = part.GetProperty("state").GetString();
                 if (conductor != "running") Expect(part);
+                message = part.GetProperty("message").GetString();
             }
             using var sidecars = JsonDocument.Parse(await CqlSandboxSidecar.StatusAsync(HttpContext.RequestAborted) ?? "[]");
             foreach (var item in sidecars.RootElement.EnumerateArray())
@@ -54,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     if (state != "running") Expect(item);
                 }
             if (conductor != "running") state = conductor;       // the sandbox cannot work before the conductor does
-            return Ok(new OASISResult<object> { Result = new { ready = state == "running", state, expectedSeconds } });
+            return Ok(new OASISResult<object> { Result = new { ready = state == "running", state, expectedSeconds, message } });
         }
 
         /// <summary>The visitor's own keys and values, read back from Holochain.</summary>

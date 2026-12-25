@@ -30,6 +30,9 @@ internal sealed class HoloOasisOnDemand : IDisposable
     /// <summary>The node's instance, or null when the conductor is not run on demand.</summary>
     public static HoloOasisOnDemand Current { get; set; }
 
+    /// <summary>What to tell people waiting for a start, when there is something to say.</summary>
+    public Func<string> StartingMessage { get; init; }
+
     public HoloOasisOnDemand(Func<CancellationToken, Task> start, Func<Task> stop, TimeSpan idle,
         Func<DateTime> now = null, Action<string> log = null, Func<bool> isAlive = null,
         Func<Task<bool>> isNeeded = null)
@@ -147,7 +150,8 @@ internal sealed class HoloOasisOnDemand : IDisposable
         activeRequests = Volatile.Read(ref active),
         lastUsed = lastUsed == default ? (DateTime?)null : lastUsed,
         startupSeconds,
-        uptimeSeconds = running ? (long)(now() - startedAt).TotalSeconds : 0
+        uptimeSeconds = running ? (long)(now() - startedAt).TotalSeconds : 0,
+        message = starting ? StartingMessage?.Invoke() : null
     };
 
     public void Dispose() => timer?.Dispose();
