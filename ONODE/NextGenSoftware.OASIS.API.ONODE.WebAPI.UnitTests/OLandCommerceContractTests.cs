@@ -70,6 +70,16 @@ public sealed class OLandCommerceContractTests
         await Assert.ThrowsAsync<OLandCommerceException>(() => f.Service.Quote(f.Actor, Guid.NewGuid().ToString("D"), body, default));
         Assert.Empty(f.Store.Orders);
     }
+    [Fact] public async Task AQuoteNeverTakesMoreParcelsThanOneMintMayCreate()
+    {
+        var f = new Fixture(mintMaximum: 1); var body = f.Request();
+        body.ParcelIds.Add(OLandParcelGrid.At(21.163, -86.853).Id);
+        Assert.Equal("OLAND_SELECTION_INVALID",
+            (await Assert.ThrowsAsync<OLandCommerceException>(() => f.Service.Quote(f.Actor, Guid.NewGuid().ToString("D"), body, default))).Code);
+        Assert.Empty(f.Store.Orders);
+        await f.Service.Quote(f.Actor, Guid.NewGuid().ToString("D"), f.Request(), default);
+        Assert.Single(f.Store.Orders);
+    }
     [Fact] public async Task CompetingBuyersCannotReserveSameParcel()
     {
         var f = new Fixture();
@@ -182,7 +192,7 @@ public sealed class OLandCommerceContractTests
         public readonly Mock<IOLandNftIssuer> Issuer = new();
         public readonly OLandCommerceSettings Settings = new() { Enabled = true, PublicApiBaseUrl = "https://example.com/api", Chains = new() { ["SolanaOASIS"] = new() { ChainId = "test-genesis", NftStandard = "SPL" } } };
         public readonly OLandCommerceService Service;
-        public Fixture()
+        public Fixture(int mintMaximum = 1024)
         {
             var provider = new Mock<IOASISNFTProvider>();
             provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.SolanaOASIS));
@@ -192,7 +202,7 @@ public sealed class OLandCommerceContractTests
             Payments.Setup(p => p.VerifyStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("pending", (string)null, default(DateTime)));
             Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("native-mint-test", "Minted test fixture"));
             Service = new(Settings,
-                Store, Payments.Object, Issuer.Object, count => Task.FromResult(count * 17), () => new[] { provider.Object }, () => Now);
+                Store, Payments.Object, Issuer.Object, count => Task.FromResult(count * 17), () => new[] { provider.Object }, () => Now, () => mintMaximum);
         }
         public OLandQuoteRequest Request() => new() { ParcelIds = new() { OLandParcelGrid.At(21.1619, -86.8515).Id },
             PaymentMethod = "stripe", ProviderType = "SolanaOASIS", ReceivingWallet = "test-wallet", Email = "buyer@example.com", IntendedUse = "Plant a virtual garden" };
