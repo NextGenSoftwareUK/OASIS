@@ -296,6 +296,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var approvals = await HolonReplicationRoutes.ApproveDestinationsAsync(manager, _approvedDestinations,
                 type => manager.GetStorageProvider(type) is { } member ? ShouldPoll(member) : !IsAsleep(type), cancellationToken);
             if (approvals.IsError) _logger.LogWarning("{Message}", approvals.Message);
+            // Account changes first: they include ended sessions. Does nothing unless switched on.
+            var accounts = await AccountReplication.DeliverAsync(manager, manager.OASISDNA, cancellationToken);
+            if (accounts.IsError) _logger.LogWarning("{Message}", accounts.Message);
             var ownStores = await ReadOwnPerHostStoresAsync(manager, cancellationToken);
             // Another host's file is that host's to deliver: claiming its obligation here would hold it.
             bool BelongsToAnotherHost(HolonReplicationRouteBinding route)
