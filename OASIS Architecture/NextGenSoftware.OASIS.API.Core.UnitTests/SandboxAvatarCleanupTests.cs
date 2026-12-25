@@ -295,6 +295,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             Assert.True(limiter.TryAcquire("1.1.1.1", out _));
             Assert.False(limiter.TryAcquire("1.1.1.1", out var refusal));
             Assert.Contains("per hour", refusal);
+            Assert.Contains("try again in 60 minutes", refusal);
             Assert.True(limiter.TryAcquire("2.2.2.2", out _));
 
             now = now.AddMinutes(61);
@@ -302,6 +303,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             Assert.True(limiter.TryAcquire("3.3.3.3", out _));
             Assert.False(limiter.TryAcquire("4.4.4.4", out var daily));
             Assert.Contains("24 hours", daily);
+            Assert.Contains("try again in about 23 hours", daily);
 
             now = now.AddHours(25);
             Assert.True(limiter.TryAcquire("4.4.4.4", out _), "the daily window slides too");
