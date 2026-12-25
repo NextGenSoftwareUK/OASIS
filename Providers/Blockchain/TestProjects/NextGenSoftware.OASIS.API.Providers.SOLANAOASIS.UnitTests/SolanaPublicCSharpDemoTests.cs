@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests;
 [TestClass]
 public class SolanaPublicCSharpDemoTests
 {
-    [TestMethod, TestCategory("SolanaPublicCSharpDemoNative")]
+    [TestMethod, TestCategory("SolanaPublicCSharpDemoNative"), TestCategory("RequiresSetting")]
     public async Task PublishedCSharpLinqSampleRunsVerbatimAgainstThreeAndTwoRealPublicAccounts()
     {
         var path = Environment.GetEnvironmentVariable("OASIS_SOLANA_PUBLIC_SOURCE")

@@ -152,7 +152,7 @@ jobs:
             "$OASIS_SOLANA_AGAVE_RPC" | jq -e '.result > 0'
           cat /etc/ssl/certs/ca-certificates.crt "$fixture/cert.pem" > "$fixture/ca-bundle.pem"
           SSL_CERT_FILE="$fixture/ca-bundle.pem" dotnet test \
-            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests \
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests -p:RunRequiresSetting=true \
             --filter FullyQualifiedName~SolanaAgaveNativeImportTests --artifacts-path "$fixture/build" \
             --results-directory "$fixture/results" --logger "trx;LogFileName=solana-agave-import.trx" \
             -m:2 -nr:false -p:UseSharedCompilation=false

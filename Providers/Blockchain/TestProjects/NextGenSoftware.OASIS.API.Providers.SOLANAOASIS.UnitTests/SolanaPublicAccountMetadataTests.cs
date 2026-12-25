@@ -137,7 +137,7 @@ public sealed class SolanaPublicAccountMetadataTests
         Assert.AreEqual(0, transport.Methods.Count);
     }
 
-    [TestMethod, TestCategory("SolanaPublicAccountsNative")]
+    [TestMethod, TestCategory("SolanaPublicAccountsNative"), TestCategory("RequiresSetting")]
     public async Task ActualFinalizedPublicAccountSourceReturnsThreeAndTwoWithoutWalletOrAccountData()
     {
         var path = Environment.GetEnvironmentVariable("OASIS_SOLANA_PUBLIC_SOURCE")
