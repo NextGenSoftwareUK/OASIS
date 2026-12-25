@@ -8,6 +8,7 @@ using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.Utilities;
 using Xunit;
+using Avatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
 
