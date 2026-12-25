@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,13 +12,15 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using Xunit;
 using Neo4jStore = NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Neo4jOASIS;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive;
 
-/// <summary>Neo4j as the shared second store: it is filled from a MongoDB that already holds records, MongoDB is then
-/// stopped, saves and deletes land on Neo4j, and when MongoDB returns both stores are compared.</summary>
+/// <summary>Neo4j as the shared second store, with SQLite files as third stores. Neo4j is filled from a MongoDB that
+/// already holds records, fills a SQLite file from itself and passes on the changes it receives. MongoDB is then stopped,
+/// saves and deletes land on Neo4j, and when MongoDB returns the stores are compared.</summary>
 [Collection("replica-mongo")]
 public sealed class Neo4jOutageReplicationTests
 {
@@ -43,6 +46,16 @@ public sealed class Neo4jOutageReplicationTests
         Assert.False(activated.IsError, activated.Message);
         var activatedNeo = await neo.ActivateProviderAsync();
         Assert.False(activatedNeo.IsError, activatedNeo.Message);
+        var folder = Directory.CreateTempSubdirectory("outage-neo4j-");
+        SQLLiteDBOASIS SqliteFile(string name)
+            => new($"Data Source={Path.Combine(folder.FullName, name)};Pooling=False");
+        var file = SqliteFile("third.db");
+        var lateFile = SqliteFile("late.db");
+        foreach (var store in new[] { file, lateFile })
+        {
+            var opened = await store.ActivateProviderAsync();
+            Assert.False(opened.IsError, opened.Message);
+        }
         var settings = new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
         {
             ServeFromReplicaInOutage = true, ReplicaCaughtUpWindowSeconds = 3600, ReplicaRefillEnabled = true,
@@ -88,16 +101,28 @@ public sealed class Neo4jOutageReplicationTests
         using var worker = new HolonReplicationDeliveryHostedService(
             new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => providers, () => true, () => 1);
         worker.RefillSettings = () => settings;
-        async Task Deliver()
+        // A host with Neo4j and a SQLite file but no MongoDB: the file is known to Neo4j alone, so only Neo4j can fill
+        // it and pass changes on to it.
+        var fileHost = Host(neo, file);
+        using var fileWorker = new HolonReplicationDeliveryHostedService(
+            new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => fileHost, () => true, () => 1);
+        fileWorker.RefillSettings = () => settings;
+        var lateHost = Host(neo, lateFile);
+        using var lateWorker = new HolonReplicationDeliveryHostedService(
+            new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => lateHost, () => true, () => 1);
+        lateWorker.RefillSettings = () => settings;
+        async Task DeliverOn(HolonReplicationDeliveryHostedService host)
         {
-            await worker.DeliverAsync(CancellationToken.None);
-            await worker.RefillIdleAsync();
+            await host.DeliverAsync(CancellationToken.None);
+            await host.RefillIdleAsync();
         }
-        async Task Until(Func<Task<bool>> done, string what)
+        async Task Deliver() => await DeliverOn(worker);
+        async Task Until(Func<Task<bool>> done, string what, params HolonReplicationDeliveryHostedService[] others)
         {
             for (var attempt = 0; attempt < 90; attempt++)
             {
                 await Deliver();
+                foreach (var other in others) await DeliverOn(other);
                 if (await done()) return;
                 await Task.Delay(TimeSpan.FromSeconds(2));
             }
@@ -105,30 +130,57 @@ public sealed class Neo4jOutageReplicationTests
         }
         async Task<bool> CopyComplete()
             => (await neo.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result?.Unfinished.IsComplete == true;
+        async Task<bool> Filled(SQLLiteDBOASIS store)
+            => (await store.ReadCaughtUpMarkAsync(neo.ProviderType.Value)).Result?.Unfinished.IsComplete == true;
 
         await Until(async () => await CopyComplete()
             && await Name(neo, kept.Id) == kept.Name && await Name(neo, removed.Id) == removed.Name,
             "Neo4j is refilled and marked complete");
+        await Until(async () => await Filled(file)
+            && await Name(file, kept.Id) == kept.Name && await Name(file, removed.Id) == removed.Name,
+            "the SQLite file is filled from Neo4j", fileWorker);
+
         var edited = await Save(holons, new Holon { Name = "edited in the outage, before" });
         var deleted = await Save(holons, new Holon { Name = "deleted in the outage" });
         await Until(async () => await CopyComplete()
             && await Name(neo, edited.Id) == edited.Name && await Name(neo, deleted.Id) == deleted.Name,
             "a save reaches Neo4j while MongoDB is up");
+        await Until(async () => await Name(file, edited.Id) == edited.Name && await Name(file, deleted.Id) == deleted.Name,
+            "Neo4j passes a save it received on to the SQLite file", fileWorker);
+        var dropped = await Save(holons, new Holon { Name = "deleted while MongoDB is up" });
+        await Until(async () => await Name(file, dropped.Id) == dropped.Name, "the record reaches the file", fileWorker);
+        var droppedResult = await holons.DeleteHolonAsync(dropped.Id, actor, softDelete: false);
+        Assert.False(droppedResult.IsError, droppedResult.Message);
+        await Until(async () => await Name(file, dropped.Id) == null && await Name(neo, dropped.Id) == null,
+            "Neo4j passes a delete it received on to the SQLite file", fileWorker);
+
+        // Writes in the outage are queued from Neo4j for MongoDB and for the file.
+        var all = new HolonManager(mongo, dna, Host(mongo, neo, file));
 
         Holon during;
         Docker("stop");
         try
         {
-            Assert.Equal(kept.Name, (await holons.LoadHolonAsync(kept.Id, loadChildren: false)).Result?.Name);
-            during = await Save(holons, new Holon { Name = "saved in the outage" });
+            Assert.Equal(kept.Name, (await all.LoadHolonAsync(kept.Id, loadChildren: false)).Result?.Name);
+            during = await Save(all, new Holon { Name = "saved in the outage" });
             edited.Name = "edited in the outage";
-            await Save(holons, edited);
+            await Save(all, edited);
             foreach (var id in new[] { deleted.Id, removed.Id })
             {
-                var gone = await holons.DeleteHolonAsync(id, actor, softDelete: false);
+                var gone = await all.DeleteHolonAsync(id, actor, softDelete: false);
                 Assert.False(gone.IsError, gone.Message);
             }
             Assert.Equal(during.Name, await Name(neo, during.Id));
+            // A file registered now can only be filled by Neo4j.
+            for (var attempt = 0; ; attempt++)
+            {
+                await DeliverOn(lateWorker);
+                if (await Filled(lateFile) && await Name(lateFile, during.Id) == during.Name
+                    && await Name(lateFile, edited.Id) == edited.Name) break;
+                Assert.True(attempt < 90, "Not reached: a file registered in the outage is filled from Neo4j");
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+            Assert.Null(await Name(lateFile, deleted.Id));
         }
         finally { Docker("start"); }
 
@@ -138,13 +190,13 @@ public sealed class Neo4jOutageReplicationTests
             try { await client.GetDatabase("admin").ListCollectionNamesAsync(); break; }
             catch when (attempt < 30) { await Task.Delay(2000); }
         }
-        var ids = new[] { kept.Id, removed.Id, edited.Id, deleted.Id, during.Id };
+        var ids = new[] { kept.Id, removed.Id, edited.Id, deleted.Id, during.Id, dropped.Id };
         await Until(async () =>
         {
             foreach (var id in ids)
-                if (await Name(mongo, id) != await Name(neo, id)) return false;
+                if (await Name(mongo, id) != await Name(neo, id) || await Name(neo, id) != await Name(file, id)) return false;
             return await Name(mongo, during.Id) == during.Name;
-        }, "both stores are equal after MongoDB returns");
+        }, "the stores are equal after MongoDB returns", fileWorker);
         Assert.Equal(kept.Name, await Name(mongo, kept.Id));
         Assert.Equal(edited.Name, await Name(mongo, edited.Id));
         Assert.Null(await Name(mongo, removed.Id));

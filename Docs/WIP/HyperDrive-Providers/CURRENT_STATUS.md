@@ -5,9 +5,12 @@
     unfinished records, records destination approvals, and can be refilled from MongoDB.
   - MongoDB tracks whether the Neo4j copy is complete, as it does for SQLite files. Neo4j is one server store shared by
     every host, so it has one approval and is never retired.
-  - New outage test with real MongoDB and Neo4j (`Neo4jOutageReplicationTests`); result pending its first CI run.
-  - Still open: refilling SQLite files or MongoDB from Neo4j; queuing a change Neo4j receives onward to a third store;
-    two hosts can refill the shared Neo4j copy at the same time, which is untested.
+  - Neo4j is also a refill source for SQLite files (per-file approvals and file lifecycle on its outbox), queues a
+    change it receives onward to its other destinations, and marks a copy incomplete when a write misses it.
+  - New outage test with real MongoDB, Neo4j and SQLite (`Neo4jOutageReplicationTests`); result pending its first CI run.
+  - Still open: refilling MongoDB from Neo4j (server stores have no refill target); two hosts can refill the shared
+    Neo4j copy at the same time, which is untested; an unqueued write overlapping the very first file registration on
+    Neo4j is not guarded.
 
 - 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
   - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
