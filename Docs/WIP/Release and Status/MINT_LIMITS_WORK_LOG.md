@@ -74,3 +74,9 @@ needs adding: the defaults are in code.
 - Without `OASIS.OASISSystemAccountId` there is nowhere to count, so paid plans are refused (503); Wizards and paid orders still mint.
 - Added a test per plan and meter (Free, Bronze, Silver, Gold, Enterprise): mints up to the limit, then `MINT_LIMIT_REACHED`.
 - Uncompiled until CI.
+
+## 25 December 2026, API surfaces - billing builder (Claude)
+- Added `GET /api/subscription/mint-allowance` (REST, GraphQL `myMintAllowance`, gRPC `GetMyMintAllowance`), NFT-API docs, the
+  Postman collection, and the JavaScript SDK (draft OASIS-API-Javascipt-Package-WEB4#31, tests not run).
+- MCP: no typed tool; the MCP server reaches REST routes through its generic `web4_request`.
+- Still to do: the public docs and learn websites, and the OPORTAL allowance line.
