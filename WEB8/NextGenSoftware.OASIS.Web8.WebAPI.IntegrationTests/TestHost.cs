@@ -25,11 +25,27 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.IntegrationTests
 
         internal static WebApplicationFactory<Program> Factory { get; private set; }
 
+        /// <summary>
+        /// Points the boot loader at the test DNA. OASIS boots once per process and this assembly holds both MSTest and xUnit
+        /// tests, so every host must call this before it starts, whichever framework runs first. Otherwise the default DNA
+        /// boots and every request waits on a MongoDB that is not there.
+        /// </summary>
+        internal static void UseTestDna()
+        {
+            lock (typeof(TestHost))
+            {
+                if (_folder != null)
+                    return;
+
+                _folder = Directory.CreateTempSubdirectory("oasis-web8-host-").FullName;
+                NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNAPath = WriteTestDna(_folder);
+            }
+        }
+
         [AssemblyInitialize]
         public static void Start(TestContext context)
         {
-            _folder = Directory.CreateTempSubdirectory("oasis-web8-host-").FullName;
-            NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNAPath = WriteTestDna(_folder);
+            UseTestDna();
             Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");

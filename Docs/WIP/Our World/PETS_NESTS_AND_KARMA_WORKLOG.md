@@ -23,6 +23,10 @@ The server side of the Our World pets work. The game's own log is `Docs/WIP/OurW
 - The generated gRPC and GraphQL code, MCP route catalogue and Postman collection were regenerated. The generators ordered files differently on Windows and Linux, which would have made the CI staleness check fail; the order is now fixed.
 - Tests: 627 selected Core, 78 selected WEB4 (2 skipped), 734 MCP and 107 OGEngineClient (2 skipped) passed. WEB5 builds with no errors.
 
+## 2026-12-25
+
+- Fixed: `TendSeed` refused avatars who rescued Fern alone in a park, because only the Cross-Time gate saved the rescue. `Story` and `TendSeed` now accept Fern in the inventory as proof and save it, which also repairs existing avatars. No request or response changed. 22 selected Core tests passed. Hosted check open.
+
 ## Open
 
 - Run the checks in the game's `Docs/OUR_WORLD_PLAYTEST.md` against the development servers after they deploy.
