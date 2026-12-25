@@ -1,0 +1,86 @@
+name: Merge branch verification
+
+# One run that builds and tests a branch which merges code across the public and private repositories.
+on:
+  push:
+    branches: ['merge/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-branch-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+      OASIS_OWNED_RECOVERY_REPLICA_URI: mongodb://127.0.0.1:27029/?directConnection=true&serverSelectionTimeoutMS=2000
+      OASIS_MONGO_METADATA_URI: mongodb://127.0.0.1:27029/?directConnection=true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Checkout exact sibling dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Start throwaway MongoDB and Neo4j
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name usage-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all --setParameter enableTestCommands=1
+          ready() { docker exec usage-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
+          for attempt in $(seq 1 60); do ready 'db.adminCommand({ping:1})' && break; sleep 1; done
+          ready 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in $(seq 1 60); do ready 'if(!db.hello().isWritablePrimary) quit(1)' && break; sleep 1; done
+          ready 'if(!db.hello().isWritablePrimary) quit(1)'
+          docker run --detach --name ancestor-neo4j -p 127.0.0.1:7687:7687 -e NEO4J_AUTH=neo4j/oasis-local-test-only neo4j:5.26-community
+          for attempt in $(seq 1 90); do docker exec ancestor-neo4j cypher-shell -u neo4j -p oasis-local-test-only 'RETURN 1' >/dev/null 2>&1 && break; sleep 2; done
+          docker exec ancestor-neo4j cypher-shell -u neo4j -p oasis-local-test-only 'RETURN 1'
+      - name: Pinned source graph
+        run: python3 Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+      - name: Build WEB4
+        run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Debug -m:1
+      - name: Core unit tests
+        if: ${{ !cancelled() }}
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj" -m:2
+      - name: Core private tests
+        if: ${{ !cancelled() }}
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj" -m:1
+      - name: ONODE Core unit tests
+        if: ${{ !cancelled() }}
+        run: dotnet test ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj -m:2
+      - name: WEB4 unit tests
+        if: ${{ !cancelled() }}
+        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj -m:2 --filter "Category!=LocalMongoSoak"
+      - name: STAR WebAPI unit tests
+        if: ${{ !cancelled() }}
+        run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj" -m:2
+      - name: WEB6 MCP tool tests
+        if: ${{ !cancelled() }}
+        run: dotnet test WEB6/NextGenSoftware.OASIS.MCP.Tools.Tests -m:2
+      - name: Inherited read rule on SQLite, MongoDB and Neo4j
+        if: ${{ !cancelled() }}
+        env:
+          OASIS_CQL_ANCESTOR_NEO4J: bolt://127.0.0.1:7687
+        run: |
+          set -euo pipefail
+          P=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers
+          dotnet test $P.SQLLiteDBOASIS.IntegrationTests -m:2 --filter FullyQualifiedName~NativeCqlAncestor --logger "console;verbosity=normal"
+          dotnet test $P.MongoDBOASIS.IntegrationTests -m:2 --filter FullyQualifiedName~NativeMongoInheritedReads --logger "console;verbosity=normal"
+          dotnet test $P.Neo4jOASIS.IntegrationTests -m:2 --filter FullyQualifiedName~CqlAncestorAcceptanceTests --logger "console;verbosity=normal"
