@@ -164,7 +164,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
                     OASISRequestContext.CurrentAvatarId = caller.Id;
                     OASISRequestContext.PaidPlanCheck = async () => await NftMintPermission.CheckAsync(context) switch
                     {
-                        NftMintPermission.Outcome.Allowed or NftMintPermission.Outcome.NotYetAvailable => true,
+                        NftMintPermission.Outcome.Allowed => true,
                         NftMintPermission.Outcome.PlanUnavailable => null,
                         _ => false
                     };
