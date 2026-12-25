@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PgVectorOASIS
 {
     /// <summary>Atomic optimistic concurrency, unit of work, unique keys and recovery over the pgvector JSONB
     /// document table, using the engine shared with PostgreSQLOASIS.</summary>
-    public partial class PgVectorOASIS : IConditionalHolonStorageProvider, IConditionalHolonUnitOfWorkStorageProvider,
+    public partial class PgVectorOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IConditionalHolonStorageProvider, IConditionalHolonUnitOfWorkStorageProvider,
         ICosmicUniqueKeyStorageProvider, IConditionalHolonWriteRecoveryStorageProvider
     {
         private PostgresConditionalEngine? _conditionalEngine;

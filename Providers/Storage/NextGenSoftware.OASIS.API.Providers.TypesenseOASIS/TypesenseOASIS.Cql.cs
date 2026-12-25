@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.TypesenseOASIS;
 
-public partial class TypesenseOASIS : ICosmicQueryStorageProvider
+public partial class TypesenseOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static TypesenseOASIS ForOwnedSandboxQueries(string key, Guid probeId)
         => new OwnedSandboxReadSource(key, probeId);

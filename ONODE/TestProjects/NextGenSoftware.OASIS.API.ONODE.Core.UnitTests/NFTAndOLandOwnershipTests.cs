@@ -59,7 +59,8 @@ public sealed class NFTAndOLandOwnershipTests
         var mine = world.Seed(Owner, type);
         var anyones = world.Seed(Other, type);
 
-        var byOwner = await Delete(world.NFTs(Owner), type, Owner, mine.Id);
+        // Burning is signed by the server and needs a Wizard, so the owner deletes without it.
+        var byOwner = await Delete(world.NFTs(Owner), type, Owner, mine.Id, burn: false);
         var byWizard = await Delete(world.NFTs(Wizard), type, Wizard, anyones.Id);
 
         byOwner.IsError.Should().BeFalse(byOwner.Message);
@@ -282,11 +283,11 @@ public sealed class NFTAndOLandOwnershipTests
         result.IsError.Should().BeTrue();
     }
 
-    private static Task<OASISResult<bool>> Delete(NFTManager nfts, HolonType type, Guid actor, Guid id) => type switch
+    private static Task<OASISResult<bool>> Delete(NFTManager nfts, HolonType type, Guid actor, Guid id, bool burn = true) => type switch
     {
-        HolonType.Web4NFT => nfts.DeleteWeb4NFTAsync(actor, id),
-        HolonType.Web4GeoNFT => nfts.DeleteWeb4GeoNFTAsync(actor, id),
-        HolonType.Web3NFT => nfts.DeleteWeb3NFTAsync(actor, id),
+        HolonType.Web4NFT => nfts.DeleteWeb4NFTAsync(actor, id, burnChildWeb3NFTs: burn),
+        HolonType.Web4GeoNFT => nfts.DeleteWeb4GeoNFTAsync(actor, id, burnChildWeb3NFTs: burn),
+        HolonType.Web3NFT => nfts.DeleteWeb3NFTAsync(actor, id, burnWeb3NFT: burn),
         HolonType.Web4NFTCollection => nfts.DeleteWeb4NFTCollectionAsync(actor, id, deleteChildWeb4NFTs: true, deleteChildWeb3NFTs: true, burnChildWebNFTs: true),
         HolonType.Web4GeoNFTCollection => nfts.DeleteWeb4GeoNFTCollectionAsync(actor, id, deleteChildWeb4GeoNFTs: true, deleteChildWeb3NFTs: true, burnChildWebNFTs: true),
         _ => throw new ArgumentOutOfRangeException(nameof(type))
@@ -321,6 +322,7 @@ public sealed class NFTAndOLandOwnershipTests
             _loadBalancing = ProviderManager.Instance.IsAutoLoadBalanceEnabled;
             ProviderManager.Instance.IsAutoLoadBalanceEnabled = false;
 
+            _provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // as the real database providers are
             _provider.SetupAllProperties();
             _provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
             _provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);

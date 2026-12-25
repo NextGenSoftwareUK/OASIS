@@ -217,8 +217,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
             }
         }
 
-        public static IHostBuilder CreateHostBuilder(string[] args) =>
-            Host.CreateDefaultBuilder(args)
+        public static IHostBuilder CreateHostBuilder(string[] args)
+        {
+            // This host is shared: callers never choose the files or programs the managers use. It is set here rather
+            // than in Main so the shell-only commands, which run beside a live host, never empty that host's folder.
+            NextGenSoftware.OASIS.API.ONODE.Core.Managers.ServerFiles.UseServerMode();
+
+            return Host.CreateDefaultBuilder(args)
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
                     webBuilder.UseStartup<Startup>();
@@ -231,5 +236,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                         options.ListenAnyIP(port, o => o.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2);
                     });
                 });
+        }
     }
 }

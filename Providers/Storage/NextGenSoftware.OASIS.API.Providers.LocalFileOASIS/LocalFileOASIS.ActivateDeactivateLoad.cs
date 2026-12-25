@@ -492,6 +492,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                     result.IsError = false;
                     result.IsLoaded = false;
                     result.Message = "Avatar file not found";
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                 }
             }
             catch (Exception ex)

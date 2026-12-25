@@ -151,4 +151,20 @@ public sealed class SettingsRecordReclaimTests
             folder.Delete(recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData(true, "Web6ChannelBindingKey")]
+    [InlineData(false, "Web6ChannelBindingKey")]
+    [InlineData(true, "a2aRecordId")]
+    [InlineData(false, "a2aRecordId")]
+    public Task ASettingNameCannotTurnSettingsIntoAnotherManagersRecord(bool conditional, string name) => WithStoreAsync(async (holons, provider) =>
+    {
+        var owner = Guid.NewGuid();
+
+        var saved = await SettingsSaveAsync(holons, owner, conditional, new() { [name] = "planted" });
+
+        saved.IsError.Should().BeTrue();
+        saved.ErrorCode.Should().Be("SYSTEM_HOLON_WRITE_DENIED");
+        (await provider.LoadHolonAsync(SettingsId(owner, Category))).Result?.MetaData.Should().NotContainKey(name);
+    });
 }

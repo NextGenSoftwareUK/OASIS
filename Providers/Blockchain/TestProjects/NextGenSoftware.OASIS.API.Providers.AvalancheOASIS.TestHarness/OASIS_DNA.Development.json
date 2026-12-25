@@ -13,6 +13,13 @@
     "Explorer": "https://testnet.snowtrace.io"
   },
   "OASIS": {
+    "NFT": {
+      "PaidPlanMintingEnabled": false,
+      "MaximumNumberToMint": 1024,
+      "PaidPlanMaximumNumberToMint": 10,
+      "PaidPlanMintChains": [ "SolanaOASIS" ],
+      "PaidPlanMintStorageProviders": [ "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" ]
+    },
     "UsageVisibility": {
       "OwnerViewEnabled": true,
       "WarningsEnabled": true,
@@ -225,6 +232,7 @@
         "UseLocalNode": true,
         "UseHoloNetwork": true,
         "HoloNetworkURI": "https://holo.host/",
+        "HostedConductorNetwork": "Offline",
         "LocalNodeURI": "ws://localhost:8888",
         "HoloNETORMUseReflection": false,
         "STARBasePath": "",
@@ -1272,9 +1280,6 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
-    },
-    "NFT": {
-      "MaximumNumberToMint": 1024
     },
     "IsProduction": false,
     "Competition": {

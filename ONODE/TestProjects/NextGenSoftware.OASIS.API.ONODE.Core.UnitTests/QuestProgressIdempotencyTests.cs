@@ -152,6 +152,7 @@ public sealed class QuestProgressIdempotencyTests
     private static Mock<IOASISStorageProvider> CreateProvider()
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // as the real database providers are
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);

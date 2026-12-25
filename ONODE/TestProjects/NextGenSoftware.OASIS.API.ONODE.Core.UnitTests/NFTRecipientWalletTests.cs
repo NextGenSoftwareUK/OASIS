@@ -178,6 +178,7 @@ public sealed class NFTRecipientWalletTests
     private static IAvatar AvatarWithLinkedAddressOnly()
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // as the real database providers are
         provider.SetupAllProperties();
         var local = provider.As<IOASISLocalStorageProvider>();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);

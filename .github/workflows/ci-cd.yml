@@ -939,10 +939,27 @@ jobs:
         dotnet build "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-restore
         dotnet build "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests.csproj" --no-restore
     
-    - name: Run Integration Tests
+    # The hosts boot from the default DNA, which names MongoDB on localhost:27017; both ports reach one throwaway set.
+    - name: Start a throwaway MongoDB replica set
       run: |
-        dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal --filter "Category!=RetainedNativeRuntime"
-        dotnet test "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal
+        set -euo pipefail
+        docker run --detach --name integration-mongo -p 127.0.0.1:27029:27029 -p 127.0.0.1:27017:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+        ready() { docker exec integration-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
+        for attempt in $(seq 1 60); do ready 'db.adminCommand({ping:1})' && break; sleep 1; done
+        ready 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+        for attempt in $(seq 1 60); do ready 'if (!db.hello().isWritablePrimary) quit(1)' && exit 0; sleep 1; done
+        exit 1
+
+    - name: Run ONODE WebAPI integration tests
+      env:
+        SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+      run: dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal --filter "Category!=RetainedNativeRuntime"
+
+    - name: Run STAR WebAPI integration tests
+      if: ${{ !cancelled() }}
+      env:
+        SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+      run: dotnet test "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal
 
   # STARAPIClient Unit + Integration + Harness
   test-starapi-client:

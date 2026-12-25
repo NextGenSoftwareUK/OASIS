@@ -1,5 +1,12 @@
 {
   "OASIS": {
+    "NFT": {
+      "PaidPlanMintingEnabled": false,
+      "MaximumNumberToMint": 1024,
+      "PaidPlanMaximumNumberToMint": 10,
+      "PaidPlanMintChains": [ "SolanaOASIS" ],
+      "PaidPlanMintStorageProviders": [ "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" ]
+    },
     "VersionPurge": {"Enabled": false, "ApplyToAll": false, "PurgeAfterDays": 30, "BatchSize": 25, "CycleSeconds": 300, "BackupRetentionDays": 0}, "HolonSeal": {
       "Enabled": false,
       "Key": "",
@@ -220,6 +227,7 @@
         "UseLocalNode": true,
         "UseHoloNetwork": true,
         "HoloNetworkURI": "https://holo.host/",
+        "HostedConductorNetwork": "Offline",
         "LocalNodeURI": "ws://localhost:8888",
         "HoloNETORMUseReflection": false,
         "STARBasePath": "",
@@ -1267,9 +1275,6 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
-    },
-    "NFT": {
-      "MaximumNumberToMint": 1024
     },
     "IsProduction": false,
     "Competition": {

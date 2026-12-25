@@ -13,7 +13,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS;
 
-public partial class LanceDBOASIS : ICosmicQueryStorageProvider
+public partial class LanceDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static LanceDBOASIS ForOwnedSandboxQueries()
         => new OwnedSandboxReadSource();
