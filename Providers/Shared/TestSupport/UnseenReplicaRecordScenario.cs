@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 /// <summary>
 /// Records that existed before replication was switched on reach a replica at a later version with no predecessor
@@ -66,6 +67,19 @@ public static class UnseenReplicaRecordScenario
             await WriteAsync(target, targetType, actor, Copy(softened), softened, ConditionalHolonOperation.HardDelete);
             var again = await EditAsync(source, actor, await WriteAsync(source, SourceType, actor, Copy(removed), null), "source");
             Refused(await ApplyAsync(target, sourceId, actor, again), "a record the target removed itself");
+
+            // A record never written again has no obligation; the operator's backfill copies it, once.
+            var idle = await WriteAsync(source, SourceType, actor, New(), null);
+            Task<IReadOnlyList<Guid>> List(Guid after, int take, System.Threading.CancellationToken token)
+                => Task.FromResult<IReadOnlyList<Guid>>(after == Guid.Empty ? new[] { idle.Id } : Array.Empty<Guid>());
+            var options = new ReplicaBackfillOptions(actor, sourceId, SourceType, targetType, DateTime.UtcNow,
+                Apply: false, Limit: 10, Pause: TimeSpan.Zero, After: Guid.Empty);
+            var dry = await ReplicaBackfill.RunAsync(options, List, source, target);
+            Require(dry.Missing == 1 && dry.Copied == 0, "a dry run only counts");
+            var run = await ReplicaBackfill.RunAsync(options with { Apply = true }, List, source, target);
+            Require(run.Copied == 1 && run.Failed.Count == 0 && run.Finished, "the backfill copies the record");
+            var rerun = await ReplicaBackfill.RunAsync(options with { Apply = true }, List, source, target);
+            Require(rerun.Present == 1 && rerun.Copied == 0, "a repeated run copies nothing");
 
             Console.WriteLine($"UNSEEN_REPLICA|{targetType}|PASS");
         }
