@@ -73,6 +73,16 @@ try
     Check("the other person's holon is refused", loaded.Result.RefusedIds.SequenceEqual(ids.Skip(count)));
     Check("the unknown id is missing", loaded.Result.MissingIds.SequenceEqual(new[] { absent }));
 
+    Console.WriteLine("Deleting one holon...");
+    var removed = new Holon { Id = Guid.NewGuid(), Name = "removed", CreatedByAvatarId = reader, IsActive = true };
+    Check("save the holon to delete", !(await provider.SaveHolonAsync(removed, saveChildren: false)).IsError);
+    var deletion = await manager.DeleteHolonAsync(removed.Id, reader);
+    Check("delete it", !deletion.IsError, deletion.Message);
+    Check("a load no longer returns it", (await manager.LoadHolonAsync(removed.Id)) is { Result: null, ErrorCode: DeletedRecords.ErrorCode });
+    Check("a load that asks for deleted records does", (await DeletedRecords.ReadAsync(() => manager.LoadHolonAsync(removed.Id))).Result?.IsDeleted == true);
+    var mixed = await manager.LoadHolonsByIdsAsync(new[] { removed.Id, ids[0] }, reader);
+    Check("a load of several names it as deleted", mixed.Result?.DeletedIds.SequenceEqual(new[] { removed.Id }) == true && mixed.Result.Holons.Count == 1, mixed.Message);
+
     const int rounds = 9;
     Console.WriteLine($"Timing {rounds} rounds of {count} holons, one by one and in one call...");
     List<double> singles = new(), batches = new();

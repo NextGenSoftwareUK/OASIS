@@ -50,7 +50,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
                 // Same read rule as load-holon: whole holon or only the fields this avatar may read.
                 RequestTiming.Mark(HttpContext, RequestTiming.Phase.HolonLookup);
-                var latest = await HolonManager.LoadHolonAsync(id, false, false, 0, true, false, HolonType.All, 0);
+                // The history of a deleted holon includes its deletion, so deleted versions are read too.
+                var latest = await DeletedRecords.ReadAsync(() => HolonManager.LoadHolonAsync(id, false, false, 0, true, false, HolonType.All, 0));
                 if (latest == null || latest.IsError || latest.Result == null)
                     return TestDataHelper.CreateErrorResponse<HolonAuditTrailResponse>("Holon not found.", null, System.Net.HttpStatusCode.NotFound);
                 RequestTiming.Mark(HttpContext, RequestTiming.Phase.PermissionCheck);
@@ -65,7 +66,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 RequestTiming.Mark(HttpContext, RequestTiming.Phase.HistoryVersions);
                 for (var v = Math.Max(1, from - 1); v <= to; v++)
                 {
-                    var loaded = v == latestVersion ? latest : await HolonManager.LoadHolonAsync(id, false, false, 0, true, false, HolonType.All, v);
+                    var version = v;
+                    var loaded = v == latestVersion ? latest : await DeletedRecords.ReadAsync(() => HolonManager.LoadHolonAsync(id, false, false, 0, true, false, HolonType.All, version));
                     var holon = loaded?.Result;
                     if (holon == null || loaded.IsError) continue; // a missing version is skipped, never invented
                     if (!wizard)
