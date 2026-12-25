@@ -413,3 +413,30 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - PR 735: fixed two real bugs found by CI (`dotnet restore` rejected `--self-contained` in seven Dockerfiles; a ledger test still expected apps without overrides). Not yet CI-verified.
 - PR 792: the WEB7 session purge listed sessions as an anonymous reader and so purged nothing. The review (OASISDocs Security) then found that a record with missing details would have been deleted, including a Permanent one. The fix reads the deciding fields strictly, skips and counts unreadable records, and adds two tests. Tests queued for a local run; not pushed, so 792 must not merge yet. No record found that the purge script was ever run.
 - PR 709: still not merged; Integration Tests was queued at the last check (07:39 UTC).
+
+### 24 Dec 2026, later - Tess (Claude)
+
+- PR 709: Integration Tests and MinIO passed. Not pushed again: Solution Integrity also fails on Development (DenoDeployOASIC and Web7SignalPurge are in no solution) until PR 775 merges; the Development merge is ready (fcc873a8af) and passes the pin checks.
+- Coverage on PR 709: besides Blockscout being unreachable, 11 projects are below floor (ONODE.Core, DenoDeploy, DuckDB, MinIO, Nile, PlanetScale, RavenDB, Solr, Supabase, Turso, VercelKV). "OASIS.Core < 100.01" in the job log is the gate's own unit test, not a real result. Follow-up: the combined coverage PR (668, 638, 649, 674), then tests for what is still below.
+- OASIS-WEB6 PR 80 merged (GraphQL operations and MCP tool catalogue, both were stale output); PR 788 now pins it.
+- PR 792: the strict purge fix and its two tests are waiting on a local test run.
+
+### 24 Dec 2026, evening - Tess (Claude)
+
+- PR 792: strict purge fix and two tests pushed (f3d1ed6cd8). STAR WebAPI test fixture fix is STAR-ODK PR 65. Neither is compiled or run locally: the .NET 10.0.404 compiler crashes on this PC (ExecutionEngineException, "Illegal instruction") building Core and HoloNET-ORM. CI must pass before either merges.
+- YamlDotNet advisory is covered by PR 709. PR 709 stays unpushed until PR 775 merges.
+
+### 24 Dec 2026, late - Tess (Claude)
+
+- CI queue: draft PR 824 stops a dependency pin change starting every provider workflow (on a push to Development, Core 97 to 16, Libraries 78 to 12). The other 120 run on the following night, or by hand with Scripts/CI/pin_full_run.py until the workflow reaches master. Approved by the Tech Lead; merge waits for secret scan run 51643734368.
+- PR 792 and STAR-ODK PR 65 still wait for CI. PR 709 still waits for PR 775.
+
+### 24 Dec 2026, CI speed - Tess (Claude)
+
+- One snapshot: 353 runs queued, about 6 jobs running; the Free plan documents 20. Cause not explained; support question in ACTIONS-FOR-DAVID.
+- Draft PR 827 (WEB7 tests once per commit), PR 828 (drafts not tested and say so; native CQL restarts only when affected; marked ready), draft PR 829 (ONODE and STAR unit tests once; waits for a green Code coverage on Development). None has passed CI yet.
+
+### 25 Dec 2026 - Tess (Claude)
+
+- PR 824 secret scan passed (run 51643734368); ready for the Tech Lead to merge.
+- STAR-ODK PR 65 proven: coverage run 51642333364 passed STAR WebAPI 150/150. Its only failed test project is BlockscoutOASIS.UnitTests (live explorer).

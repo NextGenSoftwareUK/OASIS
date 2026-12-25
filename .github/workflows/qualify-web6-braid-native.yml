@@ -1,16 +1,15 @@
 name: Qualify native WEB6 BRAID inspection
 
 on:
+  workflow_dispatch:
   push:
     branches: [Development, 'work/nova-track10', 'work/sage-track10-braid-development']
     paths:
       - WEB6
-      - Docker/oasis-dependency-versions.env
       - .github/workflows/qualify-web6-braid-native.yml
   pull_request:
     paths:
       - WEB6
-      - Docker/oasis-dependency-versions.env
       - .github/workflows/qualify-web6-braid-native.yml
 
 permissions:

@@ -4,10 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
       - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS/StorageService/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS/NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS.csproj'
       - '.github/workflows/scuttlebutt-native-data.yml'
