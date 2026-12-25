@@ -84,7 +84,7 @@ public sealed class BlockscoutNativeTransactionReader : INativeDataQueryProvider
     private static async Task<NativeRecord> ReadTransactionAsync(HttpClient client, string hash, CancellationToken token)
     {
         using var response = await client.GetAsync("api/v2/transactions/" + hash, token);
-        response.EnsureSuccessStatusCode();
+        BlockscoutApi.EnsureAnswered(response);
         using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
         var row = document.RootElement;
         if (!string.Equals(row.GetProperty("hash").GetString(), hash, StringComparison.OrdinalIgnoreCase) ||
@@ -132,12 +132,19 @@ public sealed class BlockscoutNativeTransactionReader : INativeDataQueryProvider
                 BaseAddress = settings.Endpoint,
                 MaxResponseContentBufferSize = 256 * 1024
             };
-            if (!string.IsNullOrEmpty(settings.ApiKey))
-                client.DefaultRequestHeaders.Add("x-api-key", settings.ApiKey);
+            BlockscoutApi.RequireKey(settings.Endpoint, settings.ApiKey);
+            if (!string.IsNullOrWhiteSpace(settings.ApiKey))
+                client.DefaultRequestHeaders.Authorization = BlockscoutApi.Authorization(settings.ApiKey);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(NativeImportOptions.ReadTimeout);
             var token = deadline.Token;
             return new OASISResult<T>(await read(settings, client, token)) { IsLoaded = true };
+        }
+        catch (BlockscoutRefusedException error)
+        {
+            // The reader uses the caller's connection, so it names the connection fields rather than DNA.
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", error.Message.Split(" Set OASIS.")[0] +
+                " Supply apiKey (from https://dev.blockscout.com) and an endpoint such as https://api.blockscout.com/1/ in the connection.");
         }
         catch (NativeConnectionRefusedException error)
         {

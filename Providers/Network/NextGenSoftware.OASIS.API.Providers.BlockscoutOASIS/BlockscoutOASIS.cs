@@ -20,17 +20,22 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
     public partial class BlockscoutOASIS : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly HttpClient _http;
+        private readonly string _apiKey;
 
-        public BlockscoutOASIS(string baseUrl = "https://eth.blockscout.com/api/v2", string apiKey = "")
-            : this(new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") })
+        public BlockscoutOASIS(string baseUrl = BlockscoutApi.DefaultBaseUrl, string apiKey = "")
+            : this(new HttpClient { BaseAddress = Root(baseUrl) })
         {
-            if (!string.IsNullOrEmpty(apiKey))
-                _http.DefaultRequestHeaders.Add("x-api-key", apiKey);
+            _apiKey = apiKey;
+            if (!string.IsNullOrWhiteSpace(apiKey))
+                _http.DefaultRequestHeaders.Authorization = BlockscoutApi.Authorization(apiKey);
         }
+
+        private static Uri Root(string baseUrl) =>
+            new((string.IsNullOrWhiteSpace(baseUrl) ? BlockscoutApi.DefaultBaseUrl : baseUrl).TrimEnd('/') + "/");
 
         /// <summary>Test seam: the public API behind a caller-supplied handler (for example a request guard).</summary>
         internal BlockscoutOASIS(string baseUrl, HttpMessageHandler handler)
-            : this(new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") }) { }
+            : this(new HttpClient(handler, disposeHandler: false) { BaseAddress = Root(baseUrl) }) { }
 
         private BlockscoutOASIS(HttpClient client)
         {
@@ -46,8 +51,9 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
         {
             if (addressesBackend != null)
                 throw new NotSupportedException("Use the configured public address query catalogue.");
-            var resp = await _http.GetAsync(path);
-            resp.EnsureSuccessStatusCode();
+            BlockscoutApi.RequireKey(_http.BaseAddress, _apiKey);
+            using var resp = await _http.GetAsync(path);
+            BlockscoutApi.EnsureAnswered(resp);
             return JObject.Parse(await resp.Content.ReadAsStringAsync());
         }
 
