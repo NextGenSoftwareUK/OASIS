@@ -232,6 +232,42 @@ def compare(database, folder, budget, batch):
     return result
 
 
+def verify_copy(folder, expected, name):
+    """This PC can return wrong data, so each written file is read back twice and compared with the hash taken on the
+    service, and SQLite's integrity check is run on a throwaway copy. A failed copy is left in place, unmarked."""
+    failed = f"THE COPY FAILED VERIFICATION and must not be relied on; do not restart the service. Folder: {folder}"
+    for part, digest in expected.items():
+        for _ in range(2):
+            with open(os.path.join(folder, part), "rb") as f:
+                if hashlib.sha256(f.read()).hexdigest() != digest:
+                    raise SystemExit(f"{part} read back differently. {failed}")
+    with tempfile.TemporaryDirectory(dir=folder) as work:
+        for part in expected:
+            shutil.copy2(os.path.join(folder, part), os.path.join(work, part))
+        try:
+            con = sqlite3.connect(os.path.join(work, name))
+            try:
+                answer = [r[0] for r in con.execute("PRAGMA integrity_check")]
+            finally:
+                con.close()
+        except sqlite3.DatabaseError:
+            answer = []
+        if answer != ["ok"]:
+            raise SystemExit(f"SQLite integrity check failed. {failed}")
+
+
+def refuse_unsafe_folder(folder):
+    """The copies hold user data: never inside a git repository or a synced folder."""
+    path = os.path.realpath(folder)
+    synced = ("onedrive", "dropbox", "google drive", "icloud")
+    if any(word in part.lower() for part in path.split(os.sep) for word in synced):
+        raise SystemExit(f"{path} looks like a synced folder; nothing was copied")
+    while os.path.dirname(path) != path:
+        if os.path.exists(os.path.join(path, ".git")):
+            raise SystemExit(f"{path} is a git repository; nothing was copied")
+        path = os.path.dirname(path)
+
+
 def copy_files(run, folder, path):
     """run(command list) -> stdout text, run inside the service. path is the SQLite file named by the connection string,
     or None for the provider's default. Copies it and its -wal file (SQLite rebuilds -shm), checking by SHA-256 that
@@ -264,8 +300,9 @@ def copy_files(run, folder, path):
     for p, data in contents.items():
         with open(os.path.join(folder, p.rsplit("/", 1)[1]), "xb") as f:
             f.write(data)
-    with open(os.path.join(folder, SOURCE), "w", encoding="utf-8") as f:
-        json.dump({"file": name}, f)
+    verify_copy(folder, {p.rsplit("/", 1)[1]: h for p, h in before.items()}, name)
+    with open(os.path.join(folder, SOURCE), "w", encoding="utf-8") as f:  # written only for a copy that passed
+        json.dump({"file": name, "sha256": {p.rsplit("/", 1)[1]: h for p, h in before.items()}}, f)
     return wanted
 
 
@@ -316,6 +353,7 @@ def main():
         if configured and not match:
             raise SystemExit("The SQLite connection string has no Data Source; nothing was copied")
         folder = os.path.join(KEEP, a.env, a.service.split()[0], time.strftime("%Y%m%d-%H%M%S"))
+        refuse_unsafe_folder(folder)
         files = copy_files(run, folder, match.group(1).strip() if match else None)
         print(f"{a.env} {a.service}: copied {', '.join(files)} to {folder}" if files else
               f"{a.env} {a.service}: no SQLite file at the configured path; nothing to copy")

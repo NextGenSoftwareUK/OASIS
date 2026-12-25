@@ -133,7 +133,38 @@ class CompareTests(unittest.TestCase):
             c.compare(self.database, self.folder.name, c.Budget(10, 0), batch=10)
 
 
+def database_bytes():
+    with tempfile.TemporaryDirectory() as folder:
+        make_sqlite(folder, [(uuid.uuid4(), 1, DATE) for _ in range(50)])
+        with open(os.path.join(folder, NAME), "rb") as f:
+            return f.read()
+
+
 class CopyTests(unittest.TestCase):
+    def test_a_corrupt_database_fails_verification_and_is_not_marked(self):
+        data = bytearray(database_bytes())
+        data[100:4096] = os.urandom(3996)
+        with tempfile.TemporaryDirectory() as root:
+            folder = os.path.join(root, "copy")
+            with self.assertRaisesRegex(SystemExit, "integrity check failed"):
+                c.copy_files(self.service({"/app/" + NAME: bytes(data)}), folder, "/app/" + NAME)
+            self.assertFalse(os.path.exists(os.path.join(folder, c.SOURCE)))
+
+    def test_a_file_that_reads_back_differently_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, NAME), "wb") as f:
+                f.write(b"changed")
+            with self.assertRaisesRegex(SystemExit, "read back differently"):
+                c.verify_copy(folder, {NAME: hashlib.sha256(b"original").hexdigest()}, NAME)
+
+    def test_refuses_a_git_or_synced_folder(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "repo", ".git"))
+            for folder, reason in ((os.path.join(root, "repo", "copy"), "git repository"),
+                                   (os.path.join(root, "OneDrive", "copy"), "synced folder")):
+                with self.assertRaisesRegex(SystemExit, reason):
+                    c.refuse_unsafe_folder(folder)
+
     def service(self, files, damage=False, connected=True):
         def run(command):
             if command[0] == "printenv":
@@ -152,7 +183,7 @@ class CopyTests(unittest.TestCase):
         return run
 
     def test_copies_the_file_and_its_journal_but_not_shm(self):
-        files = {"/data/" + NAME: os.urandom(5000), "/data/" + NAME + "-wal": os.urandom(200),
+        files = {"/data/" + NAME: database_bytes(), "/data/" + NAME + "-wal": os.urandom(200),
                  "/data/" + NAME + "-shm": os.urandom(10)}
         with tempfile.TemporaryDirectory() as root:
             folder = os.path.join(root, "copy")
@@ -164,7 +195,7 @@ class CopyTests(unittest.TestCase):
     def test_resolves_relative_and_default_paths(self):
         for configured, location in ((NAME, "/app/" + NAME), (None, "/root/.local/share/Database/" + c.DEFAULT_NAME)):
             with tempfile.TemporaryDirectory() as root:
-                copied = c.copy_files(self.service({location: b"x"}), os.path.join(root, "copy"), configured)
+                copied = c.copy_files(self.service({location: database_bytes()}), os.path.join(root, "copy"), configured)
                 self.assertEqual(copied, [location])
 
     def test_keeps_nothing_when_a_transfer_is_damaged(self):
