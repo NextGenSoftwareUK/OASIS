@@ -90,9 +90,10 @@ public sealed class StarnetPublishingTests : IDisposable
 
     private async Task EditAsync(STARHolonManager manager, Guid itemId, string description)
     {
-        var dna = (STARNETDNA)(await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA;
+        var item = (await manager.LoadAsync(_publisher, itemId)).Result;
+        var dna = (STARNETDNA)item.STARNETDNA;
         dna.Description = description;
-        var edited = await manager.EditAsync(itemId, dna, _publisher);
+        var edited = await manager.EditAsync(_publisher, item, dna);
         edited.IsError.Should().BeFalse(edited.Message);
         edited.Result.STARNETDNA.Description.Should().Be(description);
     }
@@ -228,7 +229,7 @@ public sealed class StarnetPublishingTests : IDisposable
 
         var dna = (STARNETDNA)stored.STARNETDNA;
         dna.Description = "taken";
-        (await manager.EditAsync(itemId, dna, _other)).IsError.Should().BeTrue();
+        (await manager.EditAsync(_other, stored, dna)).IsError.Should().BeTrue();
         WriteSource("1.0.1", "theirs");
         (await PublishAsync(manager, _other)).IsError.Should().BeTrue();
         stored.STARNETDNA.Version = "1.0.1";
