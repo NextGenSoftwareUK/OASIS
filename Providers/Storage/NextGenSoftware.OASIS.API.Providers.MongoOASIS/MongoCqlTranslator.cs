@@ -267,11 +267,13 @@ internal sealed partial class MongoCqlTranslator
         }
         var empty=Guid.Empty.ToString("D");
         BsonValue Id(string field)=>new BsonDocument("$toLower",new BsonDocument("$ifNull",new BsonArray {"$"+field,empty}));
+        // A parent equal to the holon's own creator is only the default: it is never walked to.
+        BsonValue Parent()=>Choose(Op("$eq",Id("ParentHolonId"),Id("CreatedByAvatarId")),Literal(empty),Id("ParentHolonId"));
         foreach(var pair in ancestorFields.ToArray())
         {
             var field=pair.Value;var next=field+"Next";var up=field+"Up";
             var predicate=Translate(pair.Key.Predicate,0);
-            pipeline.Add(new("$set",new BsonDocument {{field,Literal(false)},{next,Id("ParentHolonId")}}));
+            pipeline.Add(new("$set",new BsonDocument {{field,Literal(false)},{next,Parent()}}));
             for(var level=0;level<pair.Key.Traversal.MaximumDepth;level++)
             {
                 // Once matched, stop looking: point at nothing.
@@ -281,7 +283,7 @@ internal sealed partial class MongoCqlTranslator
                     {"pipeline",new BsonArray {
                         new BsonDocument("$match",new BsonDocument("$expr",Op("$and",Op("$ne","$$p",Literal(empty)),Op("$eq",Id("HolonId"),"$$p")))),
                         new BsonDocument("$limit",1),
-                        new BsonDocument("$project",new BsonDocument {{"_id",0},{"matched",predicate},{"parent",Id("ParentHolonId")}})}},
+                        new BsonDocument("$project",new BsonDocument {{"_id",0},{"matched",predicate},{"parent",Parent()}})}},
                     {"as",up}}));
                 BsonValue Pluck(string name)=>new BsonDocument("$map",new BsonDocument {{"input","$"+up},{"as","a"},{"in","$$a."+name}});
                 pipeline.Add(new("$set",new BsonDocument {
