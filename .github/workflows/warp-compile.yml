@@ -1,0 +1,56 @@
+name: Compile only
+
+on:
+  push:
+    branches: [work/warp-compile]
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [work/warp-two-way, work/warp-two-way-providers]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          ref: ${{ matrix.ref }}
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build every project the two-way replication work touches
+        working-directory: OASIS
+        run: |
+          set -uo pipefail
+          failed=0
+          while read -r project; do
+            echo "=== $project"
+            dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false -v:q -clp:ErrorsOnly || failed=1
+          done < <(git ls-files '*Tests.csproj' | grep -E 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.(Unit|Integration)Tests/|API.Core.UnitTests|KeyValueStorage.UnitTests|(Neo4j|Mongo|SQLLiteDB|IPFS|LocalFile)OASIS\.[A-Za-z]*Tests' | grep -vE 'Aura|OASIS2')
+          exit $failed
