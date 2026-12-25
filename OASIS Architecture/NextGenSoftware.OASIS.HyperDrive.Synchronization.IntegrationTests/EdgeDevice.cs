@@ -44,7 +44,7 @@ namespace OASIS.TestSupport
             (await Store.LoadEntityAsync("note", entityId, CancellationToken.None)).Result;
 
         public async Task<int> PendingAsync() =>
-            (await Store.GetPendingOperationCountAsync(CancellationToken.None)).Result;
+            (int)(await Store.GetPendingOperationCountAsync(CancellationToken.None)).Result;
 
         public void Dispose()
         {

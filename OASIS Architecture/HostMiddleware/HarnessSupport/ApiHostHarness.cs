@@ -68,6 +68,11 @@ namespace NextGenSoftware.OASIS.API.HostMiddleware.HarnessSupport
 
                 NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNAPath = WriteDna(folder.FullName);
 
+                // A console app has no test content-root manifest, and the host's source folder cannot be guessed: its
+                // published files are beside the harness.
+                string host = typeof(TProgram).Assembly.GetName().Name.ToUpperInvariant().Replace(".", "_");
+                Environment.SetEnvironmentVariable($"ASPNETCORE_TEST_CONTENTROOT_{host}", AppContext.BaseDirectory);
+
                 using WebApplicationFactory<TProgram> factory = new WebApplicationFactory<TProgram>().WithWebHostBuilder(builder =>
                 {
                     builder.UseEnvironment("Testing");
