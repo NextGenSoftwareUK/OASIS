@@ -194,6 +194,10 @@ public sealed class StarnetPublishingTests : IDisposable
         first.IsError.Should().BeFalse(first.Message);
         first.IsWarning.Should().BeTrue();
         first.Message.Should().Contain("was not saved to the SQLLiteDBOASIS provider");
+        // The package record that stays behind must not stop the list of items loading.
+        var all = await new HolonManager(_provider, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.STARHolon);
+        all.IsError.Should().BeFalse(all.ErrorCode + " " + all.Message);
+        all.Result.Should().Contain(x => x.Id == itemId);
         (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("None");
 
         WriteSource("1.0.1", "two");
@@ -220,10 +224,12 @@ public sealed class StarnetPublishingTests : IDisposable
         try
         {
             var manager = await ManagerAsync(hyperDriveV2);
-            await CreateAsync(manager);
+            var itemId = await CreateAsync(manager);
             WriteSource("1.0.0", "one");
 
             var published = await PublishAsync(manager, _publisher, ProviderType.MongoDBOASIS);
+            var all = await new HolonManager(mongo, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.STARHolon, providerType: ProviderType.MongoDBOASIS);
+            all.IsError.Should().BeFalse(all.ErrorCode + " " + all.Message);
 
             published.IsError.Should().BeFalse(published.Message);
             published.IsWarning.Should().BeFalse(published.Message);
