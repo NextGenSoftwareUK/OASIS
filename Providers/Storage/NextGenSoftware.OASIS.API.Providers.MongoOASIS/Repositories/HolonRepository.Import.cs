@@ -303,9 +303,15 @@ public partial class HolonRepository
                     }
                 }
                 if(replica!=null)
+                {
                     await WriteCommittedReplicaHeadsAsync(database,session,bodies,replica,cancellation).ConfigureAwait(false);
+                    await WriteOnwardObligationsAsync(database,session,conditional.Received,conditional.ExpectedStorage,replica,
+                        bodies,now,cancellation).ConfigureAwait(false);
+                }
                 if(replicationPayload!=null)
                     await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,now,cancellation).ConfigureAwait(false);
+                else if(edit!=null)
+                    await MongoDestinationBindings.UnfillUnqueuedAsync(database,session,cancellation).ConfigureAwait(false);
                 if(conditional!=null)
                 {
                     var committedReceipt=new BsonDocument{{"_id",conditional.Plan.OperationId.ToString("D")},

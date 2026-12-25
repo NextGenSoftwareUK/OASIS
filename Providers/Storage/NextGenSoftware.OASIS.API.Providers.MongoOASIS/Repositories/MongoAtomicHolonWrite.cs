@@ -16,6 +16,8 @@ internal sealed class MongoAtomicHolonWrite
     internal CancellationToken CancellationToken { get; }
     internal NextGenSoftware.OASIS.API.Core.Interfaces.CosmicStorageIdentity ExpectedStorage { get; set; }
     internal Func<string> CaptureReplicationPayload {get;}
+    /// <summary>The delivery being received, so it can be passed on to this store's other destinations.</summary>
+    internal NextGenSoftware.OASIS.API.Core.Interfaces.CommittedHolonReplicaRequest Received { get; set; }
     internal MongoAtomicHolonWrite(IAtomicHolonWritePlan plan, Guid actorId,
         Func<IReadOnlyDictionary<Guid,BsonDocument>,IReadOnlyDictionary<Guid,BsonDocument>,DateTime,string> capture,
         Action<string> replay, CancellationToken cancellationToken,

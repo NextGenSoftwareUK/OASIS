@@ -50,11 +50,12 @@ public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationUnfin
                 }
                 catch (InvalidDataException) { complete = false; break; }
             }
-            // A change received from another store is not passed on yet, so that replica may not have it.
+            // A change received from another store and not queued onward may be missing from that replica.
             if (complete)
             {
-                var elsewhere = new BsonDocument("SourceId",
-                    new BsonDocument("$ne", HolonReplicationRouteBinding.NativeSourceId(target)));
+                var elsewhere = new BsonDocument {
+                    { "SourceId", new BsonDocument("$ne", HolonReplicationRouteBinding.NativeSourceId(target)) },
+                    { "Forwarded", new BsonDocument("$ne", true) } };
                 var heads = _database.GetCollection<BsonDocument>("CosmicReplicaHead");
                 var found = session == null ? heads.Find(elsewhere) : heads.Find(session, elsewhere);
                 var received = await found.Project<BsonDocument>(new BsonDocument("_id", 1)).Limit(maximumObligations + 1)

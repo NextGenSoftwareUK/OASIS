@@ -161,10 +161,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             CancellationToken cancellationToken)
         {
             // With replication off, writes are not queued, so an empty queue says nothing about a replica.
-            if (!manager.IsAutoReplicationEnabled || inventory is not IHolonReplicationDestinationCatalogue catalogue
+            var replicating = manager.GetQueuedReplicationProviders();
+            if (replicating.Count == 0 || inventory is not IHolonReplicationDestinationCatalogue catalogue
                 || inventory is not IHolonReplicationUnfinishedRecords queue) return;
 
-            foreach (var target in manager.GetProvidersThatAreAutoReplicating().Select(value => value.Value).Distinct())
+            foreach (var target in replicating)
             {
                 if (target == sourceType || manager.GetStorageProvider(target) is not { } member || !ShouldPoll(member)) continue;
                 HolonReplicationRouteBinding route;

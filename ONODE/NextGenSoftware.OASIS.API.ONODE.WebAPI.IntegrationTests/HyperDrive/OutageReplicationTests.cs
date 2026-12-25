@@ -77,6 +77,21 @@ public sealed class OutageReplicationTests
             var holons = new HolonManager(mongo, dna, providers);
             var lateHolons = new HolonManager(mongo, dna, lateProviders);
             var actor = Guid.NewGuid();
+            NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actor;
+            // What a caller or an avatar's saved settings might send to narrow replication.
+            var narrowed = new NextGenSoftware.OASIS.API.Core.Configuration.ProviderRoutingOverrides(
+                autoReplicationEnabled: false, replicationProviders: new[] { mongo.ProviderType.Value });
+            async Task Narrowed(bool byAvatar, Func<Task> check)
+            {
+                if (byAvatar) NextGenSoftware.OASIS.API.Core.OASISRequestContext.AvatarRoutingOverrides = narrowed;
+                else NextGenSoftware.OASIS.API.Core.OASISRequestContext.RequestRoutingOverrides = narrowed;
+                try { await check(); }
+                finally
+                {
+                    NextGenSoftware.OASIS.API.Core.OASISRequestContext.AvatarRoutingOverrides = null;
+                    NextGenSoftware.OASIS.API.Core.OASISRequestContext.RequestRoutingOverrides = null;
+                }
+            }
 
             async Task DeliverOn(ProviderManager host)
             {
@@ -122,7 +137,7 @@ public sealed class OutageReplicationTests
             async Task<string> Name(NextGenSoftware.OASIS.API.Core.Interfaces.IOASISStorageProvider store, Guid id)
                 => (await store.LoadHolonAsync(id, loadChildren: false)).Result?.Name;
 
-            Holon before = null, toDelete = null, during = null, edited = null;
+            Holon before = null, toDelete = null, during = null, edited = null, contested = null, shared = null;
             await Step("workers register their SQLite files while MongoDB is empty", async () =>
             {
                 await Deliver();
@@ -132,6 +147,9 @@ public sealed class OutageReplicationTests
             {
                 before = await Save("before the outage"); toDelete = await Save("deleted in the outage");
                 edited = await Save("edited in the outage, before");
+                contested = await Save("changed on both sides, before");
+                shared = new Holon { Name = "public before the outage", IsPublic = true };
+                Assert.False((await holons.SaveHolonAsync(shared, actor)).IsError);
                 await Deliver();
                 Assert.Equal(before.Name, await Name(sqlite, before.Id));
                 Assert.Equal(toDelete.Name, await Name(sqlite, toDelete.Id));
@@ -176,6 +194,28 @@ public sealed class OutageReplicationTests
                 }
                 finally { serving.ServeFromReplicaInOutage = true; }
             });
+            await Step("narrowing replication by request or avatar setting does not open the copy", async () =>
+            {
+                serving.ServeFromReplicaInOutage = false;
+                try
+                {
+                    foreach (var byAvatar in new[] { false, true })
+                        await Narrowed(byAvatar, async () =>
+                        {
+                            Assert.True((await holons.LoadHolonAsync(toDelete.Id, loadChildren: false)).IsError);
+                            Assert.True((await holons.LoadAllHolonsAsync()).IsError);
+                            Assert.True((await holons.SaveHolonAsync(new Holon { Name = "refused" }, actor)).IsError);
+                            Assert.True((await holons.DeleteHolonAsync(toDelete.Id, actor, softDelete: false)).IsError);
+                        });
+                }
+                finally { serving.ServeFromReplicaInOutage = true; }
+            });
+            await Step("another avatar is not served by the copy", async () =>
+            {
+                NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = Guid.NewGuid();
+                try { Assert.True((await holons.LoadHolonAsync(before.Id, loadChildren: false)).IsError); }
+                finally { NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actor; }
+            });
             await Step("a copy that is not complete refuses reads, saves and soft deletes", async () =>
             {
                 Assert.True((await lateHolons.LoadHolonAsync(before.Id, loadChildren: false)).IsError);
@@ -190,6 +230,16 @@ public sealed class OutageReplicationTests
             });
             await Step("save succeeds while MongoDB is down", async () => during = await Save("saved in the outage"));
             await Step("delete succeeds while MongoDB is down", () => Delete(toDelete.Id));
+            await Step("a record is unshared while MongoDB is down", async () =>
+            {
+                shared.IsPublic = false;
+                Assert.False((await holons.SaveHolonAsync(shared, actor)).IsError);
+            });
+            await Step("a record to be changed on both sides is changed on the copy", async () =>
+            {
+                contested.Name = "changed on the copy";
+                Assert.False((await holons.SaveHolonAsync(contested, actor)).IsError);
+            });
             await Step("read succeeds while MongoDB is down", async () =>
             {
                 var loaded = await holons.LoadHolonAsync(before.Id, loadChildren: false);
@@ -205,17 +255,34 @@ public sealed class OutageReplicationTests
                     catch when (attempt < 30) { await Task.Delay(2000); }
                 }
             });
+            await Step("the same record is changed on MongoDB before delivery", async () =>
+            {
+                var current = (await mongo.LoadHolonAsync(contested.Id, loadChildren: false)).Result;
+                current.Name = "changed on MongoDB";
+                var saved = await holons.SaveHolonAsync(current, actor);
+                Assert.False(saved.IsError, saved.Message);
+            });
             await Step("delivery runs after the outage", async () => { await Deliver(); await Deliver(); });
             await Step("outage save is copied to MongoDB", async () => Assert.Equal(during.Name, await Name(mongo, during.Id)));
             await Step("outage delete reaches MongoDB", async () => Assert.Null(await Name(mongo, toDelete.Id)));
             await Step("outage delete stays deleted on SQLite", async () => Assert.Null(await Name(sqlite, toDelete.Id)));
             await Step("outage edit of a record first saved on MongoDB reaches MongoDB",
                 async () => Assert.Equal("edited on the copy", await Name(mongo, edited.Id)));
-            await Step("a change from one file is on the second file, or that file is not trusted for it", async () =>
+            await Step("changes from one file reach the second file through MongoDB", async () =>
             {
-                var mark = (await otherFile.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result;
-                Assert.True(await Name(otherFile, edited.Id) == "edited on the copy"
-                    || !mark.Unfinished.IsComplete || mark.Unfinished.Records.Contains(edited.Id));
+                Assert.Equal("edited on the copy", await Name(otherFile, edited.Id));
+                Assert.Equal(during.Name, await Name(otherFile, during.Id));
+                Assert.Null(await Name(otherFile, toDelete.Id));
+            });
+            await Step("the unshare reaches MongoDB and the second file", async () =>
+            {
+                Assert.False((await mongo.LoadHolonAsync(shared.Id, loadChildren: false)).Result.IsPublic);
+                Assert.False((await otherFile.LoadHolonAsync(shared.Id, loadChildren: false)).Result.IsPublic);
+            });
+            await Step("a record changed on both sides is held, not overwritten", async () =>
+            {
+                Assert.Equal("changed on MongoDB", await Name(mongo, contested.Id));
+                Assert.Equal("changed on the copy", await Name(sqlite, contested.Id));
             });
             await Step("a later MongoDB edit of that record reaches SQLite", async () =>
             {
@@ -225,10 +292,20 @@ public sealed class OutageReplicationTests
                 await Deliver();
                 Assert.Equal(edited.Name, await Name(mongo, edited.Id));
                 Assert.Equal(edited.Name, await Name(sqlite, edited.Id));
+                await DeliverOn(otherProviders);
+                Assert.Equal(edited.Name, await Name(otherFile, edited.Id));
             });
+            await Step("a save with replication narrowed still reaches both files", async () =>
+                await Narrowed(false, async () =>
+                {
+                    var saved = await Save("saved with narrowed settings");
+                    await Deliver();
+                    Assert.Equal(saved.Name, await Name(sqlite, saved.Id));
+                    Assert.Equal(saved.Name, await Name(otherFile, saved.Id));
+                }));
             await Step("both stores hold the same records", async () =>
             {
-                foreach (var record in new[] { before, toDelete, during, edited })
+                foreach (var record in new[] { before, toDelete, during, edited, shared })
                     Assert.Equal(await Name(mongo, record.Id), await Name(sqlite, record.Id));
             });
             await Step("unseen files are retired and stay incomplete when they return", async () =>

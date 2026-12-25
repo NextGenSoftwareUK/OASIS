@@ -40,6 +40,42 @@ internal static class MongoDestinationBindings
         }
     }
 
+    /// <summary>A write that queues nothing leaves every registered file incomplete. It also updates the document a
+    /// file registration updates, so of two that overlap one is retried and sees the other.</summary>
+    internal static async Task UnfillUnqueuedAsync(IMongoDatabase database, IClientSessionHandle session,
+        CancellationToken token)
+    {
+        await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(session,
+            new BsonDocument("_id", "primary-holon-outbox-v1"),
+            new BsonDocument("$inc", new BsonDocument("Unqueued", 1L)),
+            new UpdateOptions { IsUpsert = true }, token).ConfigureAwait(false);
+        await database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateManyAsync(session,
+            new BsonDocument {
+                { "_id", new BsonDocument("$regex", ":" + ProviderType.SQLLiteDBOASIS + ":") },
+                { "Filled", true } },
+            new BsonDocument("$set", new BsonDocument("Filled", false)), cancellationToken: token).ConfigureAwait(false);
+    }
+
+    /// <summary>Every destination approved for this source that has not been retired.</summary>
+    internal static async Task<IReadOnlyList<HolonReplicationRouteBinding>> ReadApprovedAsync(IMongoDatabase database,
+        IClientSessionHandle session, CosmicStorageIdentity source, CancellationToken token)
+    {
+        var rows = await database.GetCollection<BsonDocument>("CosmicDestinationBinding").Find(session, new BsonDocument {
+                { "_id", new BsonDocument("$regex", "^" + System.Text.RegularExpressions.Regex.Escape(source.BindingFingerprint) + ":") },
+                { "Retired", new BsonDocument("$ne", true) } })
+            .Sort(new BsonDocument { { "LastSeenUtcTicks", -1 }, { "_id", 1 } }).Limit(MaximumReplicaFiles)
+            .ToListAsync(token).ConfigureAwait(false);
+        return rows.Select(row =>
+        {
+            var parts = row["_id"].AsString.Split(':');
+            if (parts.Length < 2 || !Enum.TryParse(parts[1], out ProviderType target)
+                || !row.TryGetValue("RecordJson", out var json) || !json.IsString
+                || !row.TryGetValue("RecordDigest", out var digest) || !digest.IsString)
+                throw new InvalidDataException("Invalid native destination approval record.");
+            return HolonDestinationBindingRecord.Read(json.AsString, digest.AsString, source, target).Route;
+        }).ToList();
+    }
+
     internal static async Task<HolonReplicaFileState> RenewAsync(IMongoDatabase database, IClientSessionHandle session,
         CosmicStorageIdentity source, CosmicStorageIdentity target, TimeSpan retireAfter, CancellationToken token)
     {
@@ -56,12 +92,23 @@ internal static class MongoDestinationBindings
                 { "_id", new BsonDocument("$regex", prefix) },
                 { "LastSeenUtcTicks", new BsonDocument("$exists", false) } },
             new BsonDocument("$set", new BsonDocument("LastSeenUtcTicks", now.Ticks)), cancellationToken: token).ConfigureAwait(false);
-        await approvals.UpdateManyAsync(session, new BsonDocument {
+        var unused = new BsonDocument {
                 { "_id", new BsonDocument { { "$regex", prefix }, { "$ne", id } } },
                 { "LastSeenUtcTicks", new BsonDocument("$lt", now.Subtract(retireAfter).Ticks) },
-                { "Retired", new BsonDocument("$ne", true) } },
+                { "Retired", new BsonDocument("$ne", true) } };
+        var retiring = await approvals.Find(session, unused).ToListAsync(token).ConfigureAwait(false);
+        await approvals.UpdateManyAsync(session, unused,
             new BsonDocument("$set", new BsonDocument { { "Retired", true }, { "Filled", false } }),
             cancellationToken: token).ConfigureAwait(false);
+        // Nothing waiting for a retired file can ever be used, and each row holds a full copy. Only rows never
+        // started are removed; a held delivery is left for its operator.
+        var closed = new BsonArray(retiring.Where(row => row.Contains("RecordJson") && row.Contains("RecordDigest"))
+            .Select(row => HolonDestinationBindingRecord.Read(row["RecordJson"].AsString, row["RecordDigest"].AsString,
+                source, target.Authority).Route.TargetId));
+        if (closed.Count > 0)
+            await database.GetCollection<BsonDocument>("CosmicHolonOutbox").DeleteManyAsync(session, new BsonDocument {
+                    { "TargetId", new BsonDocument("$in", closed) }, { "DeliveryState", "Pending" }, { "AttemptCount", 0 } },
+                cancellationToken: token).ConfigureAwait(false);
         if (own == null) return HolonReplicaFileState.Unfilled;
         if (own.GetValue("Retired", false).ToBoolean()) return HolonReplicaFileState.Retired;
         return own.GetValue("Filled", false).ToBoolean() ? HolonReplicaFileState.Filled : HolonReplicaFileState.Unfilled;
@@ -86,9 +133,11 @@ internal static class MongoDestinationBindings
             ? new BsonDocument("$regex", "^" + System.Text.RegularExpressions.Regex.Escape(key) + "(:|$)")
             : (BsonValue)key);
         var known = new BsonDocument(keys) { { "Retired", new BsonDocument("$ne", true) } };
-        var rows = await approvals.Find(session, known).Sort(new BsonDocument("_id", 1)).Limit(257)
+        // Never a failure: a save uses the most recently seen files, and every file it does not queue for is marked
+        // incomplete in the same transaction.
+        var rows = await approvals.Find(session, known)
+            .Sort(new BsonDocument { { "LastSeenUtcTicks", -1 }, { "_id", 1 } }).Limit(MaximumReplicaFiles)
             .ToListAsync(token).ConfigureAwait(false);
-        if (rows.Count > 256) throw new InvalidDataException("Too many approved destinations; retire unused files.");
         // Retired files must never come back from the delivery history below.
         if (rows.Count == 0 && await approvals.Find(session, keys).Limit(1).AnyAsync(token).ConfigureAwait(false))
             return (Array.Empty<HolonReplicationDestinationBinding>(), true);

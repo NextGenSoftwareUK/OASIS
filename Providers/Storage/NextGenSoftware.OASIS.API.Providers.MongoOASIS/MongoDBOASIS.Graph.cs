@@ -22,7 +22,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
             (List<IHolon> Roots, List<PlannedHolonWrite> Nodes)? capturedGraph = null, CosmicStorageIdentity expectedStorage = null,
             MongoDB.Driver.IClientSessionHandle ambient = null,Repositories.HolonRepository.ConcreteWriteObservation concreteObservation=null,
             Repositories.HolonRepository.ConcreteReadOwner replicaConcreteOwner=null,
-            Core.Queries.CosmicConcreteTypeWriteCapture replicaConcreteCapture=null, Action markReplicaReceiptReplay=null)
+            Core.Queries.CosmicConcreteTypeWriteCapture replicaConcreteCapture=null, Action markReplicaReceiptReplay=null,
+            CommittedHolonReplicaRequest received=null)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
             var prepared = false;
@@ -78,6 +79,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                             Core.Queries.CosmicConcreteTypeReplicaBinding.FromCapture(concreteObservation?.Capture,conditionalPlan.Nodes.Select(node=>node.Snapshot.Id)))):null);
 
                 if (conditional != null) conditional.ExpectedStorage = expectedStorage??concreteObservation?.Source.Catalog.StorageIdentity;
+                if (conditional != null) conditional.Received = received;
                 var saved = await _holonRepository.ImportAtomicAsync(entries, PreserveCreationAuditFields, preparedEntries =>
                 {
                     var acknowledgements = preparedEntries.ToDictionary(entry => entry.HolonId,
