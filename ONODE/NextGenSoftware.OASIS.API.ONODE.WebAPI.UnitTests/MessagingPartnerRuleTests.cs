@@ -22,6 +22,8 @@ public sealed class MessagingPartnerRuleTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        // Another test may have left its own SQLite provider in the shared registry; this collection runs alone, so clear the slot.
+        NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.UnRegisterProvider(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS);
         _provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(_folder.FullName, "messages.db")};Pooling=False");
         var activation = await _provider.ActivateProviderAsync();
         Assert.False(activation.IsError, activation.Message);

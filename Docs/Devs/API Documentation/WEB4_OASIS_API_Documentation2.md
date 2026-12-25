@@ -926,47 +926,27 @@ Authorization: Bearer YOUR_TOKEN
 ```json
 {
   "result": {
-    "success": true,
-    "data": {
-      "avatarId": "123e4567-e89b-12d3-a456-426614174000",
-      "totalKarma": 1250,
-      "karmaLevel": "Expert",
-      "reputationScore": 4.2,
-      "rank": 15,
-      "percentile": 85.5,
-      "breakdown": {
-        "helpful": {
-          "total": 300,
-          "average": 15.0,
-          "count": 20
-        },
-        "creative": {
-          "total": 250,
-          "average": 25.0,
-          "count": 10
-        },
-        "collaborative": {
-          "total": 200,
-          "average": 20.0,
-          "count": 10
-        }
-      },
-      "trends": {
-        "last30Days": 150,
-        "last7Days": 50,
-        "today": 10
-      },
-      "achievements": [
-        "First Karma",
-        "Helpful Helper",
-        "Creative Contributor",
-        "Expert Level"
-      ]
-    },
-    "message": "Karma statistics retrieved successfully"
+    "totalKarma": 1250,
+    "totalEarned": 1100,
+    "totalSpent": 50,
+    "netKarma": 1050,
+    "unrecordedKarma": 200,
+    "transactionCount": 42,
+    "sourceDistribution": {},
+    "recentActivity": [
+      {
+        "sourceType": "Game",
+        "amount": 10,
+        "description": "Walked 100 steps",
+        "timestamp": "2026-12-24T12:00:00Z"
+      }
+    ],
+    "averageTransaction": 27.4,
+    "largestEarning": 500,
+    "largestSpending": 50
   },
   "isError": false,
-  "message": "Success"
+  "message": "Karma statistics retrieved from durable storage."
 }
 ```
 
