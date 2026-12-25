@@ -15,6 +15,9 @@ holochain --version
 hc --version
 # A sandbox conductor with no app installed (the provider installs the hApp itself), admin port fixed so the harness can reach it.
 (cd "$dir" && echo pass | hc sandbox --piped -f=18888 create --root "$dir" --in-process-lair -d oasis-harness network mem)
+# 'network mem' still configures the public test bootstrap server, so dead peers of other runs are found and calls time out.
+sed -i "s#bootstrap_url:.*#bootstrap_url: http://127.0.0.1:9/#" "$dir"/oasis-harness/conductor-config.yaml
+grep -q "bootstrap_url: http://127.0.0.1:9/" "$dir"/oasis-harness/conductor-config.yaml
 (cd "$dir" && nohup sh -c 'echo pass | hc sandbox --piped -f=18888 run --all' >"$dir/conductor.log" 2>&1 &)
 for attempt in $(seq 1 90); do
   if (exec 3<>/dev/tcp/127.0.0.1/18888) 2>/dev/null; then break; fi
