@@ -469,3 +469,11 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - OGEditorSDK: failed STAR portal push returns -7 and sidecar append is idempotent; adapter load/detect failures are reported; BUILD player start kept; BUILD/Wolf3D map or warn per entity; UDMF keeps tid/special/args, other targets warn.
 - WEB6 Web6ApiIntegrationTests fail with "NOT RUN" when settings are missing. No workflow runs that project against an instance.
 - Nothing built or run (PC memory fault). CI to verify.
+
+## 2026-12-25 — first CI results and the batch run (Tess, Claude)
+
+- work/tess-coverage-gaps: Core integration tests and the WEB5 skipped-test job passed. Two test-setup faults fixed on work/tess-reading-fixes (access log service missing from the file upload test host; a wrong type name in StarnetVersionAndEditTests); not yet verified.
+- All three unit test coverage shards passed; the merged coverage gate is still queued.
+- Temporary batch workflow .github/workflows/tess-batch-tests.yml (project list Scripts/CI/tess-batch-projects.txt) builds and runs the new test projects; delete both before merge. Still queued.
+- ONODE release workflow now runs the new Client, Service and Manager tests (not yet run).
+- Open: ONODE setup assumes C:\Source\OASIS2 when no root path is set.
