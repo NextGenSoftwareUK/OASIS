@@ -7,6 +7,9 @@ on:
   push:
     branches: [Development, work/hd-matrix-wiring]
     paths:
+      # Priority provider: a shared pin change starts it (Scripts/CI/pin_path_filters.py).
+      - 'Docker/oasis-dependency-versions.env'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - '.github/workflows/local-stores-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/**'
