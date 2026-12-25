@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TigrisOASIS.IntegrationTests/TigrisPublicObjectImportTests.cs'

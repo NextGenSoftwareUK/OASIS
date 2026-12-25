@@ -5,7 +5,6 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/FunctionsRouterReadClient.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.csproj'
       - '.github/workflows/chainlink-functions-native-data.yml'
