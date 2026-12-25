@@ -22,10 +22,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 {
     public class Mutation
     {
+        [GraphQLName("incubateEgg")]
+        public async Task<PlacesGraphQlResult> IncubateEgg(Guid eggId,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await NextGenSoftware.OASIS.API.Core.Managers.EggsManager.Instance.IncubateAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),eggId));
+
+        [GraphQLName("petCare")]
+        public async Task<PlacesGraphQlResult> PetCare(NextGenSoftware.OASIS.API.Core.Managers.SanctuaryCommand command,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await NextGenSoftware.OASIS.API.Core.Managers.EggsManager.Instance.CareAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),command));
+
+        [GraphQLName("petArena")]
+        public async Task<PlacesGraphQlResult> PetArena(NextGenSoftware.OASIS.API.Core.Managers.ArenaCommand command,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager.PlayAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),command));
+
+        [GraphQLName("crossTime")]
+        public async Task<PlacesGraphQlResult> CrossTime(CrossTimeCommand command,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await CrossTimeManager.PlayAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),command));
+
         [GraphQLName("observePlace")]
         public async Task<PlacesGraphQlResult> ObservePlace(Guid id, string placeId, double latitude, double longitude,
             DateTime observedUtc, [Service] PlaceVisitService places, [Service] IHttpContextAccessor http,
-            CancellationToken token, string sourceApp = "Our World")
+            CancellationToken token, string sourceApp = "Our World", bool warmEggs=false, bool rescueStegosaurus=false)
             => PlacesGraphQlResult.From(await places.Observe(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),
                 new PlaceObservation
                 {
@@ -34,6 +50,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                     Latitude = latitude,
                     Longitude = longitude,
                     ObservedUtc = observedUtc,
+                    WarmEggs=warmEggs, RescueStegosaurus=rescueStegosaurus,
                     SourceApp = sourceApp
                 }, token));
 
@@ -68,18 +85,43 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             string lastName,
             string email,
             string password,
-            string username)
+            string username,
+            [Service] IHttpContextAccessor httpContext)
         {
+            // Same rule as the REST and gRPC register routes: the verification token is in the reply only for a Wizard caller.
+            // GraphQL has no flag to skip the verification email, so that is never a reason to show it.
+            bool callerIsWizard = (httpContext?.HttpContext?.Items["Avatar"] as IAvatar)?.AvatarType?.Value == AvatarType.Wizard;
             var result = await AvatarManager.RegisterAsync(
                 title, firstName, lastName, email, password, username,
-                AvatarType.User, OASISType.OASISAPIGraphQL);
+                AvatarType.User, OASISType.OASISAPIGraphQL, callerIsWizard: callerIsWizard);
+            result = Services.ProgrammaticVerificationPolicy.RegistrationReply(AvatarManager, result,
+                Services.ProgrammaticVerificationPolicy.MayReceiveVerificationToken(callerIsWizard, false));
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<IAvatar?> Authenticate(string username, string password)
+        public async Task<IAvatar?> Authenticate(string username, string password, [Service] IHttpContextAccessor httpContext)
         {
-            var result = await AvatarManager.AuthenticateAsync(username, password, "GraphQL");
+            var result = await AvatarManager.AuthenticateAsync(username, password, Security.ClientAddress.Of(httpContext.HttpContext));
             return result.IsError ? null : result.Result;
+        }
+
+        /// <summary>
+        /// Second sign-in step, as REST POST api/avatar/authenticate-mfa: when authenticate returns an avatar with mfaRequired,
+        /// send its mfaChallengeToken with a code from the authenticator app (or a recovery code). Returns the signed-in avatar
+        /// with its JWT and refresh token.
+        /// </summary>
+        public async Task<IAvatar?> AuthenticateMfa(string challengeToken, string? code, string? recoveryCode,
+            [Service] NextGenSoftware.OASIS.API.Core.Security.Mfa.MfaService mfa, [Service] IHttpContextAccessor httpContext)
+        {
+            if (!mfa.IsEnabled)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage("MFA is not enabled on this node.").SetCode("MFA_NOT_ENABLED").Build());
+            var verified = await mfa.VerifyAsync(challengeToken, code, recoveryCode);
+            if (!verified.Success)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(verified.Error ?? "Authentication failed.").SetCode("AUTH_NOT_AUTHENTICATED").Build());
+            var result = await AvatarManager.CompleteSecondFactorAsync(verified.AvatarId, Security.ClientAddress.Of(httpContext.HttpContext));
+            if (result.IsError || result.Result == null)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(result.Message ?? "Authentication failed.").SetCode("AUTH_NOT_AUTHENTICATED").Build());
+            return result.Result;
         }
 
         public async Task<IAvatar?> UpdateAvatar(
@@ -90,16 +132,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             string? email = null,
             string? username = null)
         {
-            var loadResult = await AvatarManager.LoadAvatarAsync(id);
-            if (loadResult.IsError || loadResult.Result == null)
+            // Applied to a fresh copy of the account, retried if another request saves first (see AvatarManager.UpdateAvatarAsync).
+            var saveResult = await AvatarManager.UpdateAvatarAsync(id, avatar =>
+            {
+                if (title != null) avatar.Title = title;
+                if (firstName != null) avatar.FirstName = firstName;
+                if (lastName != null) avatar.LastName = lastName;
+                if (email != null) avatar.Email = email;
+                if (username != null) avatar.Username = username;
                 return null;
-            var avatar = loadResult.Result;
-            if (title != null) avatar.Title = title;
-            if (firstName != null) avatar.FirstName = firstName;
-            if (lastName != null) avatar.LastName = lastName;
-            if (email != null) avatar.Email = email;
-            if (username != null) avatar.Username = username;
-            var saveResult = await AvatarManager.SaveAvatarAsync(avatar);
+            });
             return saveResult.IsError ? null : saveResult.Result;
         }
 
@@ -109,13 +151,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
-        public async Task<string?> ForgotPassword(string email)
+        // The same reply for every email; returnUrl, when given, must be an approved reset page (see the REST route).
+        public async Task<string?> ForgotPassword(string email, string? returnUrl = null)
         {
-            var result = await AvatarManager.ForgotPasswordAsync(email);
+            var result = await AvatarManager.ForgotPasswordAsync(email, returnUrl: returnUrl);
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<string?> ResetPassword(string token, string oldPassword, string newPassword)
+        // The emailed token is the proof of ownership: oldPassword is optional and ignored.
+        public async Task<string?> ResetPassword(string token, string newPassword, string? oldPassword = null)
         {
             var result = await AvatarManager.ResetPasswordAsync(token, oldPassword, newPassword);
             return result.IsError ? null : result.Result;
@@ -277,14 +321,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Social ────────────────────────────────────────────────────────────────
 
-        public async Task<bool> RegisterSocialProvider(Guid avatarId, string providerName, string accessToken)
+        public async Task<bool> RegisterSocialProvider(Guid avatarId, string providerName, string accessToken, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.RegisterSocialProviderAsync(avatarId, providerName, accessToken);
             return !result.IsError;
         }
 
-        public async Task<bool> ShareHolon(Guid avatarId, Guid holonId, string message)
+        public async Task<bool> ShareHolon(Guid avatarId, Guid holonId, string message, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.ShareHolonAsync(avatarId, holonId, message);
             return !result.IsError;
         }
@@ -323,55 +369,65 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Chat ──────────────────────────────────────────────────────────────────
 
-        public async Task<string?> StartChatSession(List<Guid> participantIds, string? sessionName = null)
+        /// <summary>Starts a session the authenticated caller takes part in (as its first participant).</summary>
+        public async Task<string?> StartChatSession(List<Guid> participantIds, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, string? sessionName = null)
         {
+            if (!Helpers.ChatParticipants.TryPutCallerFirst(participantIds, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext)))
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(Helpers.ChatParticipants.NotAParticipantMessage).SetCode("CHAT_SESSION_FORBIDDEN").Build());
             var result = await ChatManager.Instance.StartNewChatSessionAsync(participantIds, sessionName);
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<bool> SendChatMessage(string sessionId, Guid senderId, string message)
+        /// <summary>Sends as the authenticated caller: there is no sender argument to name anyone else.</summary>
+        public async Task<bool> SendChatMessage(string sessionId, string message, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await ChatManager.Instance.SendMessageAsync(sessionId, senderId, message);
+            var result = await ChatManager.Instance.SendMessageAsync(sessionId, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), message);
             return !result.IsError;
         }
 
-        public async Task<bool> EndChatSession(string sessionId, Guid endedById)
+        /// <summary>Ends a session as the authenticated caller.</summary>
+        public async Task<bool> EndChatSession(string sessionId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await ChatManager.Instance.EndChatSessionAsync(sessionId, endedById);
+            var result = await ChatManager.Instance.EndChatSessionAsync(sessionId, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             return !result.IsError;
         }
 
         // ── Messaging ─────────────────────────────────────────────────────────────
 
-        public async Task<bool> SendMessage(Guid fromAvatarId, Guid toAvatarId, string content)
+        /// <summary>Sends as the authenticated caller: there is no sender argument to name anyone else.</summary>
+        public async Task<bool> SendMessage(Guid toAvatarId, string content, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
             NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging.MessagingPushService.EnsureSubscribed(MessagingManager.Instance);
-            var result = await MessagingManager.Instance.SendMessageToAvatarAsync(fromAvatarId, toAvatarId, content);
+            var result = await MessagingManager.Instance.SendMessageToAvatarAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), toAvatarId, content);
             return !result.IsError;
         }
 
-        public async Task<bool> MarkMessagesAsRead(Guid avatarId, List<Guid> messageIds)
+        /// <summary>Marks messages read as the authenticated caller: there is no avatar argument to name anyone else.</summary>
+        public async Task<bool> MarkMessagesAsRead(List<Guid> messageIds, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.MarkMessagesAsReadAsync(avatarId, messageIds);
+            var result = await MessagingManager.Instance.MarkMessagesAsReadAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), messageIds);
             return !result.IsError;
         }
 
-        public async Task<bool> PublishDeviceKey(Guid avatarId, Guid deviceId, string publicKey)
+        /// <summary>Publishes a device key for the authenticated caller: there is no avatar argument to name anyone else.</summary>
+        public async Task<bool> PublishDeviceKey(Guid deviceId, string publicKey, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.PublishDeviceKeyAsync(avatarId,
+            var result = await MessagingManager.Instance.PublishDeviceKeyAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext),
                 new PublishDeviceKeyRequest { DeviceId = deviceId, PublicKey = publicKey });
             return !result.IsError;
         }
 
-        public async Task<bool> RevokeDeviceKey(Guid avatarId, Guid deviceId)
+        /// <summary>Revokes one of the authenticated caller's devices.</summary>
+        public async Task<bool> RevokeDeviceKey(Guid deviceId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.RevokeDeviceKeyAsync(avatarId, deviceId);
+            var result = await MessagingManager.Instance.RevokeDeviceKeyAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), deviceId);
             return !result.IsError;
         }
 
-        public async Task<bool> MarkNotificationsAsRead(Guid avatarId, List<Guid> notificationIds)
+        /// <summary>Marks notifications read as the authenticated caller.</summary>
+        public async Task<bool> MarkNotificationsAsRead(List<Guid> notificationIds, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.MarkNotificationsAsReadAsync(avatarId, notificationIds);
+            var result = await MessagingManager.Instance.MarkNotificationsAsReadAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), notificationIds);
             return !result.IsError;
         }
 
@@ -459,7 +515,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         {
             var manager = CreateKeyManager();
             var pt = Enum.TryParse<ProviderType>(providerType, true, out var parsed) ? parsed : ProviderType.Default;
-            var result = manager.LinkProviderPrivateKeyToAvatarById(walletId, avatarId, pt, providerPrivateKey);
+            // A Wizard-only surface: a key linked for any avatar other than the caller is linked on its behalf and never becomes its default.
+            var result = manager.LinkProviderPrivateKeyToAvatarById(walletId, avatarId, pt, providerPrivateKey,
+                linkedOnBehalfOfAnotherAvatar: NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId != avatarId);
             return !result.IsError;
         }
 
@@ -467,18 +525,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         {
             var manager = CreateKeyManager();
             var pt = Enum.TryParse<ProviderType>(providerType, true, out var parsed) ? parsed : ProviderType.Default;
-            var result = manager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarId, pt);
+            // A Wizard-only surface: a key pair generated for any avatar other than the caller is linked on its behalf and never becomes its default.
+            var result = manager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarId, pt,
+                linkedOnBehalfOfAnotherAvatar: NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId != avatarId);
             return !result.IsError;
         }
 
         // ── Wallet ────────────────────────────────────────────────────────────────
+        // Wizard-only (ApiSurfaceAuthorization). The new wallet comes back without its private key or recovery phrase.
 
         public async Task<IProviderWallet?> CreateWallet(Guid avatarId, string name, string description, string walletProviderType)
         {
             var manager = CreateWalletManager();
             var pt = Enum.TryParse<ProviderType>(walletProviderType, true, out var parsed) ? parsed : ProviderType.Default;
             var result = await manager.CreateWalletForAvatarByIdAsync(avatarId, name, description, pt);
-            return result.IsError ? null : result.Result;
+            return result.IsError ? null : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<IProviderWallet?> CreateWalletByUsername(string username, string name, string description, string walletProviderType)
@@ -486,7 +547,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             var manager = CreateWalletManager();
             var pt = Enum.TryParse<ProviderType>(walletProviderType, true, out var parsed) ? parsed : ProviderType.Default;
             var result = await manager.CreateWalletForAvatarByUsernameAsync(username, name, description, pt);
-            return result.IsError ? null : result.Result;
+            return result.IsError ? null : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<IProviderWallet?> CreateWalletByEmail(string email, string name, string description, string walletProviderType)
@@ -494,7 +555,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             var manager = CreateWalletManager();
             var pt = Enum.TryParse<ProviderType>(walletProviderType, true, out var parsed) ? parsed : ProviderType.Default;
             var result = await manager.CreateWalletForAvatarByEmailAsync(email, name, description, pt);
-            return result.IsError ? null : result.Result;
+            return result.IsError ? null : manager.WithoutKeyMaterial(result.Result);
         }
 
         // ── Competition ───────────────────────────────────────────────────────────
@@ -605,9 +666,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return new SeedsManager(result.Result, avatarId);
         }
 
-        public async Task<SeedTransaction?> SaveSeedTransaction(Guid avatarId, string avatarUsername, int amount, string memo)
+        public async Task<SeedTransaction?> SaveSeedTransaction(Guid avatarId, string avatarUsername, int amount, string memo, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var manager = CreateSeedsManager(avatarId);
+            var manager = CreateSeedsManager(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             var result = await manager.SaveSeedTransactionAsync(avatarId, avatarUsername, amount, memo);
             return result.IsError ? null : result.Result;
         }
@@ -693,8 +754,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         }
 
         // Map
-        public async Task<bool> VisitLocation(Guid avatarId, Guid locationId, string purpose)
+        public async Task<bool> VisitLocation(Guid avatarId, Guid locationId, string purpose, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).VisitLocationAsync(avatarId, locationId, purpose);
             return !r.IsError;
         }
@@ -709,18 +771,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
-        public async Task<bool> DeleteOland(Guid olandId, Guid avatarId)
+        public async Task<bool> DeleteOland(Guid olandId,
+            [GraphQLDescription("Kept for existing clients and ignored: the authenticated caller is the acting avatar.")] Guid avatarId,
+            [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor http)
         {
-            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(Guid.Empty), Guid.Empty);
-            var r = await manager.DeleteOlandAsync(olandId, avatarId);
+            var caller = Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext);
+            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(caller), caller);
+            var r = await manager.DeleteOlandAsync(olandId, caller);
             return !r.IsError;
         }
 
-        public async Task<bool> SaveOland(string olandJson)
+        public async Task<bool> SaveOland(string olandJson, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor http)
         {
             var oland = System.Text.Json.JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.Oland>(olandJson);
             if (oland == null) return false;
-            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(Guid.Empty), Guid.Empty);
+            var caller = Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext);
+            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(caller), caller);
             var r = await manager.SaveOlandAsync(oland);
             return !r.IsError;
         }

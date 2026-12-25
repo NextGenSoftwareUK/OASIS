@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware;
 using Xunit;
 
@@ -14,7 +15,7 @@ public sealed class JwtMiddlewareTests
         {
             nextCalled = true;
             return Task.CompletedTask;
-        });
+        }, NullLogger<JwtMiddleware>.Instance);
         var context = new DefaultHttpContext();
         context.Request.Headers.Authorization = "Bearer definitely-not-a-jwt";
 

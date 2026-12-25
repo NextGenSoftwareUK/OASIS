@@ -31,6 +31,11 @@ public sealed class OLandPaymentGateway : IOLandPaymentGateway
     private StripeClient Client() => new(SubscriptionStripeConfiguration.SecretKey(configuration) ?? throw Error("Stripe is not configured."));
     public async Task<(string SessionId, string Url)> CreateStripe(OLandOrder order, CancellationToken token)
     {
+        try { return await CreateStripeCore(order, token); }
+        catch (Exception ex) when (IsTransportFailure(ex, token)) { throw Unavailable(ex); }
+    }
+    private async Task<(string SessionId, string Url)> CreateStripeCore(OLandOrder order, CancellationToken token)
+    {
         if (!StripeAvailable) throw Error("Stripe checkout is not configured.");
         var service = new SessionService(Client());
         Session session;
@@ -74,10 +79,49 @@ public sealed class OLandPaymentGateway : IOLandPaymentGateway
     public async Task<(string Status, string PaymentIdentity, DateTime PaidUtc)> VerifyStripe(OLandOrder order, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(order.StripeSessionId)) throw Error("No Stripe session is attached to this order.");
-        var session = await new SessionService(Client()).GetAsync(order.StripeSessionId, cancellationToken: token);
-        ValidateStripe(order, session);
-        if (session.PaymentStatus == "paid") return ("paid", "stripe:" + session.Id, DateTime.UtcNow);
-        return (session.Status == "expired" ? "expired" : "pending", null, default);
+        try
+        {
+            var client = Client();
+            var session = await new SessionService(client).GetAsync(order.StripeSessionId, cancellationToken: token);
+            ValidateStripe(order, session);
+            if (session.PaymentStatus == "paid")
+            {
+                // The session stays "paid" after a refund or a dispute, so the payment itself decides whether it can still be granted.
+                string reversal = await Reversal(client, session.PaymentIntentId, token);
+                return (reversal ?? "paid", "stripe:" + session.Id, DateTime.UtcNow);
+            }
+            return (session.Status == "expired" ? "expired" : "pending", null, default);
+        }
+        catch (Exception ex) when (IsTransportFailure(ex, token)) { throw Unavailable(ex); }
+    }
+    // "refunded" for a payment that was refunded in full, "disputed" while a dispute is open or lost, otherwise null.
+    private static async Task<string> Reversal(StripeClient client, string paymentIntentId, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(paymentIntentId)) return null;
+        var intent = await new PaymentIntentService(client).GetAsync(paymentIntentId, new PaymentIntentGetOptions { Expand = new List<string> { "latest_charge" } }, cancellationToken: token);
+        var charge = intent.LatestCharge;
+        if (charge == null) return null;
+        if (charge.Refunded) return "refunded";
+        if (!charge.Disputed) return null;
+        var disputes = await new DisputeService(client).ListAsync(new DisputeListOptions { PaymentIntent = paymentIntentId, Limit = 10 }, cancellationToken: token);
+        if (disputes.Data.Any(d => d.Status == "lost")) return "refunded";
+        return disputes.Data.Any(d => d.Status is not ("won" or "warning_closed")) ? "disputed" : null;
+    }
+    public async Task ExpireStripe(string sessionId, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId)) return;
+        try { await new SessionService(Client()).ExpireAsync(sessionId, cancellationToken: token); }
+        catch (Exception ex) when (IsTransportFailure(ex, token)) { /* The session ends on its own at its expiry; it is never granted to an expired order. */ }
+    }
+    // A provider that is slow or down is "unavailable", not an invalid payment: callers keep the hold and answer 503 instead of failing a read.
+    private static bool IsTransportFailure(Exception ex, CancellationToken token) =>
+        ex is StripeException || ex is System.Net.Http.HttpRequestException || (ex is TaskCanceledException or OperationCanceledException && !token.IsCancellationRequested);
+    private static OLandCommerceException Unavailable(Exception cause) => new("OLAND_PAYMENT_UNAVAILABLE", "The card payment provider is not available. Try again shortly.");
+    public async Task<string> OrderIdForPayment(string paymentIntentId, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(paymentIntentId)) return null;
+        var sessions = await new SessionService(Client()).ListAsync(new SessionListOptions { PaymentIntent = paymentIntentId, Limit = 2 }, cancellationToken: token);
+        return sessions.Data.Select(s => s.Metadata?.GetValueOrDefault("oland_order_id")).FirstOrDefault(id => !string.IsNullOrEmpty(id));
     }
     internal static void ValidateStripe(OLandOrder order, Session session)
     {

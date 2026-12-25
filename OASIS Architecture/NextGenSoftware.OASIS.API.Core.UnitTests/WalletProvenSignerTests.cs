@@ -1,5 +1,6 @@
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Responses;
@@ -26,6 +27,7 @@ public sealed class WalletProvenSignerTests
     private sealed class Fixture
     {
         public WalletManager Manager = null!;
+        public Mock<IOASISStorageProvider> Storage = null!;
         public int Sends;
         public string? SentFrom;
         public int Burns;
@@ -82,6 +84,7 @@ public sealed class WalletProvenSignerTests
         providers.RegisterProvider(storage.Object); providers.RegisterProvider(chainProvider.Object);
         providers.SetAndActivateCurrentStorageProvider(storage.Object);
         fixture.Manager = new WalletManager(null, dna, providers);
+        fixture.Storage = storage;
         return fixture;
     }
 
@@ -161,7 +164,7 @@ public sealed class WalletProvenSignerTests
         var avatarId = Guid.NewGuid();
         var f = Build(avatarId, ProviderType.EOSIOOASIS, WatchOnly(avatarId, ProviderType.EOSIOOASIS, "srvacct", isDefault: true));
 
-        var result = synchronous ? f.Manager.BurnToken(BurnRequest(avatarId)) : await f.Manager.BurnTokenAsync(BurnRequest(avatarId));
+        var result = synchronous ? f.Manager.BurnToken(avatarId, BurnRequest(avatarId)) : await f.Manager.BurnTokenAsync(avatarId, BurnRequest(avatarId));
 
         Assert.True(result.IsError);
         Assert.Equal(KeyManager.WalletOwnershipNotProvenErrorCode, result.ErrorCode);
@@ -177,7 +180,7 @@ public sealed class WalletProvenSignerTests
         var proven = Proven(avatarId, ProviderType.EOSIOOASIS, "aliceaccount1", isDefault: false);
         var f = Build(avatarId, ProviderType.EOSIOOASIS, WatchOnly(avatarId, ProviderType.EOSIOOASIS, "srvacct", isDefault: true), proven);
 
-        var result = synchronous ? f.Manager.BurnToken(BurnRequest(avatarId)) : await f.Manager.BurnTokenAsync(BurnRequest(avatarId));
+        var result = synchronous ? f.Manager.BurnToken(avatarId, BurnRequest(avatarId)) : await f.Manager.BurnTokenAsync(avatarId, BurnRequest(avatarId));
 
         Assert.False(result.IsError, result.Message);
         Assert.Equal(1, f.Burns);
@@ -192,9 +195,104 @@ public sealed class WalletProvenSignerTests
         var avatarId = Guid.NewGuid();
         var f = Build(avatarId, ProviderType.EOSIOOASIS, Proven(avatarId, ProviderType.EOSIOOASIS, "aliceaccount1"));
 
-        var result = await f.Manager.BurnTokenAsync(BurnRequest(avatarId, "server-account-key"));
+        var result = await f.Manager.BurnTokenAsync(avatarId, BurnRequest(avatarId, "server-account-key"));
 
         Assert.True(result.IsError);
         Assert.Equal(0, f.Burns);
+    }
+
+    // PB-5: a burn, lock or unlock signs with the named avatar's stored wallet key, so only that avatar (the
+    // authenticated caller) or a caller whose stored role is Wizard may name it. The pre-fix manager took the acting
+    // avatar from the request alone, so any caller could burn another avatar's tokens with the victim's own key.
+    private static void StoreAvatar(Fixture f, Guid id, AvatarType type)
+    {
+        var avatar = new Avatar { Id = id, Username = "stored-" + id.ToString("N"), AvatarType = new EnumValue<AvatarType>(type) };
+        f.Storage.Setup(p => p.LoadAvatarAsync(id, It.IsAny<int>())).ReturnsAsync(() => new OASISResult<IAvatar>(avatar));
+        f.Storage.Setup(p => p.LoadAvatar(id, It.IsAny<int>())).Returns(() => new OASISResult<IAvatar>(avatar));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BurnOfAnotherAvatarsTokensIsRefusedBeforeItsKeyIsUsed(bool synchronous)
+    {
+        var victim = Guid.NewGuid();
+        var caller = Guid.NewGuid();
+        var f = Build(victim, ProviderType.EOSIOOASIS, Proven(victim, ProviderType.EOSIOOASIS, "victimacct11"));
+        StoreAvatar(f, caller, AvatarType.User);
+
+        var result = synchronous ? f.Manager.BurnToken(caller, BurnRequest(victim)) : await f.Manager.BurnTokenAsync(caller, BurnRequest(victim));
+
+        Assert.True(result.IsError);
+        Assert.Equal(WalletManager.TokenOperationForbiddenErrorCode, result.ErrorCode);
+        Assert.Equal(0, f.Burns);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACallerWhoseStoredRoleIsWizardCanBurnForTheNamedAvatar(bool synchronous)
+    {
+        var owner = Guid.NewGuid();
+        var wizard = Guid.NewGuid();
+        var f = Build(owner, ProviderType.EOSIOOASIS, Proven(owner, ProviderType.EOSIOOASIS, "owneracct111"));
+        StoreAvatar(f, wizard, AvatarType.Wizard);
+
+        var result = synchronous ? f.Manager.BurnToken(wizard, BurnRequest(owner)) : await f.Manager.BurnTokenAsync(wizard, BurnRequest(owner));
+
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(1, f.Burns);
+        Assert.Equal("owneracct111", f.Burned!.GetType().GetProperty("FromWalletAddress")?.GetValue(f.Burned));
+    }
+
+    [Fact]
+    public async Task AnOmittedBurnAvatarIsTheCaller()
+    {
+        var caller = Guid.NewGuid();
+        var f = Build(caller, ProviderType.EOSIOOASIS, Proven(caller, ProviderType.EOSIOOASIS, "calleracct11"));
+
+        var request = BurnRequest(Guid.Empty);
+        var result = await f.Manager.BurnTokenAsync(caller, request);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(1, f.Burns);
+        Assert.Equal(caller, request.BurntByAvatarId);
+    }
+
+    [Fact]
+    public async Task ABurnWithNoAuthenticatedCallerIsRefused()
+    {
+        var owner = Guid.NewGuid();
+        var f = Build(owner, ProviderType.EOSIOOASIS, Proven(owner, ProviderType.EOSIOOASIS, "owneracct111"));
+
+        var result = await f.Manager.BurnTokenAsync(Guid.Empty, BurnRequest(owner));
+
+        Assert.True(result.IsError);
+        Assert.Equal(WalletManager.TokenOperationForbiddenErrorCode, result.ErrorCode);
+        Assert.Equal(0, f.Burns);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task LockAndUnlockForAnotherAvatarAreRefused(bool synchronous, bool unlock)
+    {
+        var victim = Guid.NewGuid();
+        var caller = Guid.NewGuid();
+        var f = Build(victim, ProviderType.EOSIOOASIS, Proven(victim, ProviderType.EOSIOOASIS, "victimacct11"));
+        StoreAvatar(f, caller, AvatarType.User);
+        var locking = new LockWeb4TokenRequest { ProviderType = new EnumValue<ProviderType>(ProviderType.EOSIOOASIS), LockedByAvatarId = victim,
+            LockId = Guid.NewGuid(), Amount = 1, TokenAddress = "eosio.token", EscrowContractAddress = "escrow" };
+        var unlocking = new UnlockWeb4TokenRequest { ProviderType = locking.ProviderType, UnlockedByAvatarId = victim,
+            LockId = locking.LockId, TokenAddress = "eosio.token", EscrowContractAddress = "escrow" };
+
+        var result = unlock
+            ? synchronous ? f.Manager.UnlockToken(caller, unlocking) : await f.Manager.UnlockTokenAsync(caller, unlocking)
+            : synchronous ? f.Manager.LockToken(caller, locking) : await f.Manager.LockTokenAsync(caller, locking);
+
+        Assert.True(result.IsError);
+        Assert.Equal(WalletManager.TokenOperationForbiddenErrorCode, result.ErrorCode);
     }
 }

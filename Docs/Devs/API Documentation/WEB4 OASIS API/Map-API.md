@@ -2,6 +2,12 @@
 
 This reference follows the shipping MapController, MapRoutesController and PlacesController. The API exposes recorded locations, routes and visits for OASIS apps. Our World is one client. Source presence does not certify every renderer/provider or hosted configuration.
 
+## Our World egg incubation
+
+For an already active nature visit, send a fresh observation to POST `/api/places/observe` with `warmEggs` true (gRPC `warm_eggs`, field 7). The catalogue must still resolve the avatar within 50 metres. The first check starts a window. Each following check within 75 seconds credits one additional second per elapsed second, clamped to readiness. Repeat approximately every 30 seconds. This mode returns the existing visit without issuing arrival Karma. Omit the flag for regular visits.
+
+Use POST `/api/eggs/discover` with the visit UUID as `locationId`, `locationName=Our World Nest`, `name=Egg`, `discoveryMethod=OurWorldNest` and JSON body `0`. The server selects the element and size. GET `/api/eggs/my-eggs` returns the avatar collection. Filter for `nest` and use its UTC deadline `readyUtc`. POST `/api/eggs/hatch/{eggId}` persists the pet under `hatchedPets`. WEB5 uses the existing EggCollection leaderboard and tournament operations.
+
 ## Authentication and results
 
 Use the WEB4 base URL and an authenticated avatar bearer. Read `OASISResult.isError`, `message` and `result`; an HTTP200 alone does not acknowledge a successful operation. Actor ownership comes from the authenticated session. Source-app labels do not grant access, establish app identity or confer route rewards.
@@ -99,5 +105,9 @@ The legacy renderer/control operations below require a configured compatible map
 | GET | `/api/places/visits` |
 
 ## References
+
+### Green portal rescue
+
+POST `/api/places/observe` with the normal observation fields and `rescueStegosaurus: true` (gRPC `rescue_stegosaurus`, field 8). Do not combine with warmEggs. Requires an active visit at the same catalogued nature place within 50 metres and a UTC observation within two minutes. Returns the existing visit without arrival Karma. The inventory manager receives a stable operation ID per avatar for Fern the Stegosaurus, a non-stacking quest item. Confirm via GET `/api/avatar/inventory` before displaying success, including after uncertain responses.
 
 [Full generated WEB4 Postman collection](WEB4-Full-API.postman_collection.json) · [Overpass resource guidance](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html). gRPC/GraphQL/MCP coverage of existing operations remains tracked in `Scripts/api_surface_backlog.json`; this optional JSON field adds no new route or tool and does not claim unimplemented surface parity.

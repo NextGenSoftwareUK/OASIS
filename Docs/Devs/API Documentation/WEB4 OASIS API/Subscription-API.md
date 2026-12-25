@@ -8,6 +8,10 @@ Use `GET /api/subscription/checkout/pending` to list the signed-in owner's unfin
 
 When Stripe is unconfigured, checkout session status, reconciliation, and cancellation that require Stripe return HTTP 503 with `CHECKOUT_PROVIDER_UNAVAILABLE`. The operation stays pending so the owner can review the original attempt later. Web4 checks reconciliation and cancellation ownership before checking whether Stripe is configured.
 
+## Return addresses and error replies
+
+`successUrl`, `cancelUrl` (checkout) and `returnUrl` (billing portal) must be on an allowed origin (DNA `SubscriptionConfig.AllowedReturnOrigins`, override `STRIPE_RETURN_ORIGINS`); anything else is refused with HTTP 400 `RETURN_URL_NOT_ALLOWED`, and a malformed `customerEmail` with `INVALID_CUSTOMER_EMAIL`. When Stripe definitely refuses a checkout the reservation is released and the reply is HTTP 502 `CHECKOUT_REJECTED`, so the owner can try again straight away. `GET /api/subscription/plans` returns HTTP 503 `SUBSCRIPTION_PRICES_UNAVAILABLE` when prices cannot be read. Replies never repeat provider error text. Pay-as-you-go cannot be switched on while a failed overage payment is unresolved (HTTP 409).
+
 ## Usage protocol
 
 All paths below are relative to `/api/subscription`. Public clients use the consuming service with a validated bearer and stable `Idempotency-Key`; only trusted consuming services call WEB4's mutating protocol directly.
