@@ -280,3 +280,5 @@ Replaces the 24 December "Left" table. Numbers are report numbers.
 | 64 | Part done (STARNET#3) | Merge of work/lumen-track11 |
 | 78 | Not done | A Unity build report |
 | 107 | Not done | Merge of the holochain-client-csharp sandbox branch |
+
+**2026-12-25 12:26 UTC.** Browser tests pass on GitHub for oasisweb4.com#10, including the password-change message. Oportal-Old#1 is still queued after an hour. OPORTAL-JS#22 shows no browser test run (private repo; Actions billing).
