@@ -141,6 +141,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 Environment.ExitCode = await Services.HyperDrive.HeldHeadRearmCommand.RunAsync(args);
                 return;
             }
+            if (args.Length > 0 && args[0] == "--cosmic-refill-copy-back")
+            {
+                Environment.ExitCode = await Services.HyperDrive.ReplicaRefillCopyBackCommand.RunAsync(args);
+                return;
+            }
 
             // WEB4 is shared, so the managers keep every file inside this host's own folders and never at a path a
             // caller names (ServerFiles is server mode unless a process opts out). Fail at startup if anything opted out.

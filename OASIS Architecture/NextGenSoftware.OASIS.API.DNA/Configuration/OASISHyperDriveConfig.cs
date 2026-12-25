@@ -58,6 +58,19 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         [Range(60, 31536000)]
         public int ReplicaFileRetireAfterSeconds { get; set; } = 86400;
 
+        /// <summary>Off (the default): a replica file added to a main store that already holds records stays incomplete.
+        /// On: the host that owns the file copies the main store into it while running, and delivers nothing to it until
+        /// it is complete. If it cannot be completed, deliveries to it stay queued; switching this off resumes them.</summary>
+        public bool ReplicaRefillEnabled { get; set; } = false;
+
+        /// <summary>Records a refill reads from the main store each second at most.</summary>
+        [Range(1, 50)]
+        public int ReplicaRefillRecordsPerSecond { get; set; } = 5;
+
+        /// <summary>How long a refill that could not verify every record waits before it goes through them again.</summary>
+        [Range(1, 604800)]
+        public int ReplicaRefillRetrySeconds { get; set; } = 3600;
+
         [Required]
         public string DefaultStrategy { get; set; } = "Auto";
 

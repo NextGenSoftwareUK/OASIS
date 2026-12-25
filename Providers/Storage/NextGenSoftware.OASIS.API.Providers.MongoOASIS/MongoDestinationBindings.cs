@@ -40,19 +40,72 @@ internal static class MongoDestinationBindings
             await approvals.UpdateManyAsync(session, new BsonDocument {
                     { "_id", new BsonDocument { { "$regex", "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target)) + ":" },
                         { "$nin", queued } } },
-                    { "Filled", true } },
-                new BsonDocument("$set", new BsonDocument("Filled", false)), cancellationToken: token).ConfigureAwait(false);
+                    { "$or", CompleteOrFilling() } },
+                Unfill(), cancellationToken: token).ConfigureAwait(false);
         }
     }
 
     private static BsonDocument SequenceId() => new BsonDocument("_id", "primary-holon-outbox-v1");
     private static BsonDocument UnqueuedIncrement() => new BsonDocument("$inc", new BsonDocument("Unqueued", 1L));
-    private static BsonDocument Unfill() => new BsonDocument("$set", new BsonDocument("Filled", false));
+    // A file being filled has a run id; clearing it makes that run start again.
+    private static BsonDocument Unfill() => new BsonDocument {
+        { "$set", new BsonDocument("Filled", false) }, { "$unset", new BsonDocument("RefillId", "") } };
+    private static BsonArray CompleteOrFilling() => new BsonArray {
+        new BsonDocument("Filled", true), new BsonDocument("RefillId", new BsonDocument("$exists", true)) };
 
+    /// <summary>Files that are complete or being filled: a write that queues nothing must mark both.</summary>
     private static BsonDocument FilledFiles(IEnumerable<string> except = null) => new BsonDocument {
         { "_id", new BsonDocument { { "$regex", ":" + ProviderType.SQLLiteDBOASIS + ":" },
             { "$nin", new BsonArray(except ?? Enumerable.Empty<string>()) } } },
-        { "Filled", true } };
+        { "$or", CompleteOrFilling() } };
+
+    internal static string FileId(CosmicStorageIdentity source, CosmicStorageIdentity file)
+        => Key(source, file.Authority) + ":" + file.BindingFingerprint;
+
+    /// <summary>Commits the file as being filled, with a fresh run id, before anything is checked or copied. It updates the
+    /// document every enrolled or unqueued write in a transaction updates, so one that overlaps is retried and sees it.</summary>
+    internal static async Task<bool> BeginFillingAsync(IMongoDatabase database, string fileId, string run,
+        BsonDocument progress, CancellationToken token)
+    {
+        using var session = await database.Client.StartSessionAsync(cancellationToken: token).ConfigureAwait(false);
+        session.StartTransaction(new TransactionOptions(readConcern: ReadConcern.Snapshot,
+            writeConcern: WriteConcern.WMajority.With(journal: true)));
+        await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(session, SequenceId(),
+            new BsonDocument("$inc", new BsonDocument("Registrations", 1L)), new UpdateOptions { IsUpsert = true }, token)
+            .ConfigureAwait(false);
+        var set = new BsonDocument(progress ?? new BsonDocument()) { { "RefillId", run } };
+        var filter = new BsonDocument { { "_id", fileId },
+            { "Filled", new BsonDocument("$ne", true) }, { "Retired", new BsonDocument("$ne", true) } };
+        // A refill keeps the run it has. The registration check (no progress) takes over a run a stopped process left.
+        if (progress != null) filter.Add("RefillId", new BsonDocument("$exists", false));
+        var begun = await database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateOneAsync(session,
+            filter, new BsonDocument("$set", set), cancellationToken: token).ConfigureAwait(false);
+        await session.CommitTransactionAsync(token).ConfigureAwait(false);
+        return begun.MatchedCount == 1;
+    }
+
+    /// <summary>A newly registered file is complete only when the main store is empty. The check is made after the file is
+    /// committed as being filled, and counts only if no write cleared that run in the meantime.</summary>
+    internal static async Task FillIfEmptyAsync(IMongoDatabase database, string fileId, CancellationToken token)
+    {
+        var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var run = Guid.NewGuid().ToString("D");
+            if (!await approvals.Find(new BsonDocument { { "_id", fileId }, { "Unchecked", true } }).Limit(1)
+                    .AnyAsync(token).ConfigureAwait(false)) return;
+            if (!await BeginFillingAsync(database, fileId, run, null, token).ConfigureAwait(false)) return;
+            var empty = !await database.GetCollection<BsonDocument>(Repositories.MongoDbContext.HolonCollectionName)
+                    .Find(new BsonDocument()).Limit(1).AnyAsync(token).ConfigureAwait(false)
+                && !await database.GetCollection<BsonDocument>("CosmicWriteReceipt")
+                    .Find(new BsonDocument()).Limit(1).AnyAsync(token).ConfigureAwait(false);
+            var update = new BsonDocument("$unset", new BsonDocument { { "RefillId", "" }, { "Unchecked", "" } });
+            if (empty) update["$set"] = new BsonDocument("Filled", true);
+            var done = await approvals.UpdateOneAsync(new BsonDocument { { "_id", fileId }, { "RefillId", run },
+                    { "Retired", new BsonDocument("$ne", true) } }, update, cancellationToken: token).ConfigureAwait(false);
+            if (done.MatchedCount == 1) return;
+        }
+    }
 
     /// <summary>A write that queues nothing leaves every registered file incomplete, except those of
     /// <paramref name="source"/> named in <paramref name="holders"/> as already having the change. It also updates the
@@ -145,7 +198,8 @@ internal static class MongoDestinationBindings
                 { "Retired", new BsonDocument("$ne", true) } };
         var retiring = await approvals.Find(session, unused).ToListAsync(token).ConfigureAwait(false);
         await approvals.UpdateManyAsync(session, unused,
-            new BsonDocument("$set", new BsonDocument { { "Retired", true }, { "Filled", false } }),
+            new BsonDocument { { "$set", new BsonDocument { { "Retired", true }, { "Filled", false } } },
+                { "$unset", new BsonDocument("RefillId", "") } },
             cancellationToken: token).ConfigureAwait(false);
         // Nothing waiting for a retired file can ever be used, and each row holds a full copy. Only rows never
         // started are removed; a held delivery is left for its operator.
@@ -241,7 +295,6 @@ internal static class MongoDestinationBindings
             if (!perHost && same == null && known.Bindings.Count > 0) throw new HolonDestinationRebindRequiredException();
             if (known.Recorded && same != null) continue;
             var fileId = Key(source, target) + ":" + proposed.TargetStorage.BindingFingerprint;
-            var filled = false;
             if (perHost && same == null)
             {
                 var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
@@ -249,11 +302,7 @@ internal static class MongoDestinationBindings
                     continue; // Retired: it is never registered again.
                 if (known.Bindings.Count >= MaximumReplicaFiles)
                     throw new InvalidDataException("Too many replica files in use; unused files have not been retired yet.");
-                // A new file is complete only when there was nothing to copy into it. No refill exists yet.
-                filled = !await database.GetCollection<BsonDocument>(Repositories.MongoDbContext.HolonCollectionName)
-                        .Find(session, new BsonDocument()).Limit(1).AnyAsync(token).ConfigureAwait(false)
-                    && !await database.GetCollection<BsonDocument>("CosmicWriteReceipt")
-                        .Find(session, new BsonDocument()).Limit(1).AnyAsync(token).ConfigureAwait(false);
+                // A new file starts incomplete; FillIfEmptyAsync or a refill completes it after this commits.
                 // Every enrolled write updates this document, so one planned before this registration is retried after it.
                 await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(session,
                     new BsonDocument("_id", "primary-holon-outbox-v1"),
@@ -274,7 +323,8 @@ internal static class MongoDestinationBindings
                     { "RecordDigest", HolonDestinationBindingRecord.Digest(json) } };
                 if (perHost)
                 {
-                    document.Add("Filled", filled && id == fileId);
+                    document.Add("Filled", false);
+                    if (same == null && id == fileId) document.Add("Unchecked", true);
                     document.Add("LastSeenUtcTicks", DateTime.UtcNow.Ticks);
                 }
                 await database.GetCollection<BsonDocument>("CosmicDestinationBinding").InsertOneAsync(session,
