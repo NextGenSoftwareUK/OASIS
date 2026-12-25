@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -52,6 +53,10 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
         // development endpoints), redirects are not followed, and the response body is never read.
         private static readonly Lazy<HttpClient> PublicRelayClient = new Lazy<HttpClient>(() => CreateRelayClient(allowPrivate: false));
         private static readonly Lazy<HttpClient> DevelopmentRelayClient = new Lazy<HttpClient>(() => CreateRelayClient(allowPrivate: true));
+
+        // Liveness is short-lived state, so it stays in memory and a heartbeat saves nothing. A node is only saved when it
+        // is registered or its links change. After a restart nodes count as live again from their next heartbeat.
+        private static readonly ConcurrentDictionary<Guid, DateTime> Heartbeats = new ConcurrentDictionary<Guid, DateTime>();
 
         /// <summary>A node not heard from within this window is treated as down for routing purposes.</summary>
         public TimeSpan LivenessWindow { get; set; } = TimeSpan.FromMinutes(5);
@@ -239,19 +244,7 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
                 return result;
             }
 
-            (GalacticNode node, Dictionary<Guid, double> adjacency) = ReadNodeFromMetaData(owned.Result);
-            node.LastSeenUtc = DateTime.UtcNow;
-            WriteNodeToMetaData(owned.Result, node, adjacency);
-
-            OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(owned.Result, AvatarId, false);
-
-            if (saveResult.IsError)
-            {
-                OASISErrorHandling.HandleError($"WEB8 heartbeat save failed: {saveResult.Message}");
-                OASISErrorHandling.HandleError(ref result, "The heartbeat could not be saved.");
-                return result;
-            }
-
+            Heartbeats[nodeId] = DateTime.UtcNow;
             result.Result = true;
             return result;
         }
@@ -618,6 +611,9 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
                 RegisteredUtc = holon.MetaData.TryGetValue("RegisteredUtc", out object r) && r != null && DateTime.TryParse(r.ToString(), null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime rd) ? rd : DateTime.UtcNow,
                 LastSeenUtc = holon.MetaData.TryGetValue("LastSeenUtc", out object l) && l != null && DateTime.TryParse(l.ToString(), null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime ld) ? ld : DateTime.UtcNow
             };
+
+            if (Heartbeats.TryGetValue(holon.Id, out DateTime heard) && heard > node.LastSeenUtc)
+                node.LastSeenUtc = heard;
 
             if (holon.MetaData.TryGetValue("Type", out object t) && Enum.TryParse(t?.ToString(), true, out Enums.NodeType nodeType))
                 node.Type = nodeType;
