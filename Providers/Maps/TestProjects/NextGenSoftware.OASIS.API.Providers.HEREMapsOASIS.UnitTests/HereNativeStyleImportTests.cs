@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 namespace NextGenSoftware.OASIS.API.Providers.HEREMapsOASIS.UnitTests;
 
 [TestClass]
+[TestCategory("RequiresSetting")]
 public sealed class HereNativeStyleImportTests
 {
     [TestMethod]
