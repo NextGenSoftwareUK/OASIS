@@ -53,3 +53,15 @@ caller opts in. Karma and plain settings opt in with the warning; subscription, 
 `SaveProtectedSettingAsync` and refuse. MongoDB, SQLite and Neo4j have the capability. Later fix for karma: separate
 summed entries. Tested locally: Core 6386 passed on batch 8 and 6399 on the leaderboard branch, none failed, 5 skipped;
 HerzID counter 4 of 4. Both pushed; the GitHub runs still decide the merge.
+## 2026-12-24 - Release readiness and staging database (Claude)
+
+- Release readiness file updated: known CI fixes, the `OASIS_WEB6_BASE_URL` variable to add, review status per pull request.
+- Staging database: owner steps added (`STAGING-DATABASE-2026-12-24` in ACTIONS-FOR-DAVID). Draft pull requests 812 (database name script, dry run passed) and 811 (start only on the primary storage provider, WEB4); merge 812 with 813. Nothing applied.
+- Open: CI on 796, 811, 812; leaderboard tests queued behind a build hold; 640, 648, 650, 668, 691 not green; 811 covers WEB4 only.
+
+## 24 December 2026: updates refuse without revision checks
+
+A record update on a provider without revision-checked writes is now refused and writes nothing unless the caller opts in.
+Karma and plain settings opt in with the warning; subscription, eggs, leagues and tournaments refuse. Later fix for karma:
+separate summed entries. Development merged in; Core 6386 passed, none failed, 5 skipped. WebAPI 2214 passed, 2 failed
+only because this worktree has no WEB6 submodule checked out; the GitHub run decides the merge.

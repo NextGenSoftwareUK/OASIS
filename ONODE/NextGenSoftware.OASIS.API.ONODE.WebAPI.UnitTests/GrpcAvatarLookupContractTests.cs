@@ -96,6 +96,8 @@ public sealed class GrpcAvatarLookupContractTests
                 StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30, LogSwitchingProviders = false }
             }
         };
+        // Another test may have left its own HoloOASIS provider in the shared registry; this collection runs alone, so clear the slot.
+        NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.UnRegisterProvider(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS);
         Assert.True(shared.RegisterProvider(provider.Object));
         try
         {

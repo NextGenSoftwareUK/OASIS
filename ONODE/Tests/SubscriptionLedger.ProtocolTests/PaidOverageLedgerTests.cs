@@ -63,6 +63,9 @@ public sealed class PaidOverageLedgerTests : IAsyncLifetime
     public async Task ChoosingTheFreePlanKeepsTheOveragePaymentBlock()
     {
         await Block();
+        // Free can only be chosen once the paid subscription has ended.
+        await _client.GetDatabase(_dbName).GetCollection<SubscriptionRecord>("subscription_records")
+            .UpdateOneAsync(x=>x.UserId==_user,Builders<SubscriptionRecord>.Update.Set(x=>x.Status,"canceled"));
         await _ledger.SaveSubscriptionAsync(new SubscriptionRecord{UserId=_user,PlanId="free",Status="active"});
         Assert.True((await Stored()).OveragePaymentBlocked);
     }

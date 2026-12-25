@@ -394,6 +394,7 @@ GET /api/karma/get-karma-stats/{avatarId}
 GET /api/karma/get-karma-stats/{avatarId}/{providerType}/{setGlobally}
 GET /api/karma/get-karma-history/{avatarId}?limit=50&offset=0
 GET /api/karma/get-karma-history/{avatarId}/{providerType}/{setGlobally}?limit=50&offset=0
+GET /api/karma/activity?limit=50&offset=0
 ```
 
 **Parameters:**
