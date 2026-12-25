@@ -1,8 +1,9 @@
 """One build slot, in order: WEB4 build, the unit suites, the private Core tests and the ancestor-query tests.
 
-Usage: python run_build_slot_suites.py <log folder> <onode: full|no-onet|imports>
+Usage: python run_build_slot_suites.py <log folder>
 Run from a clean checkout. It starts one loopback MongoDB container for the database tests (only when the Unity editor is
-closed), and removes only what it started. "full" needs the ONODE.Core tests to listen on loopback only (LoopbackOnly.cs).
+closed), and removes only what it started. The ONODE.Core tests run with the one filter this PC allows: the ONET and
+ONODEManager classes open listeners and are reported as not run.
 """
 import os
 import re
@@ -11,8 +12,8 @@ import subprocess
 import sys
 import time
 
-LOGS, ONODE_MODE = sys.argv[1], sys.argv[2]
-assert ONODE_MODE in ('full', 'no-onet', 'imports')
+LOGS = sys.argv[1]
+ONODE_FILTER = 'FullyQualifiedName!~ONET&FullyQualifiedName!~ONODEManager'
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 os.chdir(ROOT)
 os.makedirs(LOGS, exist_ok=True)
@@ -120,17 +121,14 @@ say(f'head {output("git", "rev-parse", "HEAD").strip()}')
 assert not output('git', 'status', '--porcelain', '--untracked-files=no').strip(), 'the checkout has uncommitted changes'
 assert not running('dotnet.exe', 'testhost.exe', 'msbuild.exe'), 'another build is running'
 assert shutil.disk_usage(ROOT).free > 15 * 2 ** 30, 'under 15 GB free'
-if ONODE_MODE == 'full':
-    assert os.path.exists(ONODE_TESTS + '/LoopbackOnly.cs'), 'the full suite would listen on every interface'
 clean_outputs()
 
 docker_started = False
 try:
     if step('build-web4', ['build', WEB + '/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj']):
         step('core-unit', ['test', CORE + '.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj'])
-        onode_filter = {'full': [], 'no-onet': ['--filter', 'FullyQualifiedName!~ONET'],
-                        'imports': ['--filter', 'FullyQualifiedName~NFTImportOwnershipTests']}[ONODE_MODE]
-        step('onode-unit', ['test', ONODE_TESTS + '/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj'] + onode_filter)
+        step('onode-unit', ['test', ONODE_TESTS + '/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj',
+                            '--filter', ONODE_FILTER])
         step('web4-unit', ['test', WEB + '.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj'])
         step('sqlite-ancestor', ['test', STORAGE + 'SQLLiteDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests.csproj',
                                  '--filter', 'FullyQualifiedName~NativeCqlAncestor'])
@@ -149,5 +147,6 @@ finally:
     clean_outputs()
     for name, code, totals in results:
         say(f'RESULT {name}: exit {code}. {totals}')
-    say(f'ONODE.Core suite mode: {ONODE_MODE}. NOT RUN: Neo4j ancestor test (GitHub later); M4 HTTP tests (M4 is not in this set).')
+    say('NOT RUN: ONODE.Core ONET and ONODEManager classes (listeners); Neo4j ancestor test (GitHub later); '
+        'M4 HTTP tests (M4 is not in this set).')
     say('done')
