@@ -1,0 +1,64 @@
+name: Shipped DNA templates boot
+
+on:
+  push:
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader*/**'
+      - 'STAR ODK'
+      - '.github/workflows/shipped-dna-boot.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    name: Boot ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: API.DNA Default
+            dna: OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json
+          - name: STARDNA Default
+            dna: STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/Default/OASIS_DNA.json
+          - name: OAPP Console NuGet
+            dna: STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet/OASIS_DNA.json
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Boot the template as shipped
+        working-directory: OASIS
+        env:
+          DNA: ${{ matrix.dna }}
+        run: timeout 600 dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness" -c Release -- --shipped-dna "$DNA"
