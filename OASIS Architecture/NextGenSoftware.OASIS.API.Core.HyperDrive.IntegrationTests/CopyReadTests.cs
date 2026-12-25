@@ -44,7 +44,7 @@ public sealed class CopyReadTests
             Assert.False((await copy.ActivateProviderAsync()).IsError);
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } };
-            var providers = new ProviderManager(main, dna);
+            var providers = new ProviderManager(null, dna);
             providers.RegisterProvider(main);
             providers.RegisterProvider(copy);
             providers.IsAutoReplicationEnabled = false;
@@ -98,7 +98,7 @@ public sealed class CopyReadTests
 
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } };
-            var providers = new ProviderManager(main, dna);
+            var providers = new ProviderManager(null, dna);
             providers.RegisterProvider(main);
             providers.RegisterProvider(copy);
             providers.IsAutoReplicationEnabled = false;
