@@ -435,3 +435,8 @@ Next, in order: read the coverage gate on the Development run once it completes 
 
 - One snapshot: 353 runs queued, about 6 jobs running; the Free plan documents 20. Cause not explained; support question in ACTIONS-FOR-DAVID.
 - Draft PR 827 (WEB7 tests once per commit), PR 828 (drafts not tested and say so; native CQL restarts only when affected; marked ready), draft PR 829 (ONODE and STAR unit tests once; waits for a green Code coverage on Development). None has passed CI yet.
+
+### 25 Dec 2026 - Tess (Claude)
+
+- PR 824 secret scan passed (run 51643734368); ready for the Tech Lead to merge.
+- STAR-ODK PR 65 proven: coverage run 51642333364 passed STAR WebAPI 150/150. Its only failed test project is BlockscoutOASIS.UnitTests (live explorer).

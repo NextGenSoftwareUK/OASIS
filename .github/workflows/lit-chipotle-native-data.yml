@@ -6,7 +6,6 @@ on:
     paths:
       - 'Core'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmPublicAccountMetadataSource.cs'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/LitChipotlePublicContractMetadataSource.cs'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.csproj'
       - '.github/workflows/lit-chipotle-native-data.yml'
