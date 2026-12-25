@@ -1,0 +1,65 @@
+name: Copy read rule
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/warp-copy-reads-web4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copy-read-rule-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start a throwaway MongoDB replica set
+        run: |
+          set -euo pipefail
+          docker run -d --name copy-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          for attempt in {1..60}; do
+            if docker exec copy-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q '^1$'; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec copy-mongo mongosh --port 27029 --quiet --eval "rs.initiate({_id:'oasisRecoveryRs',members:[{_id:0,host:'127.0.0.1:27029'}]})"
+      - name: Old copies are never read (MongoDB and SQLite)
+        env:
+          SUBSCRIPTION_TEST_MONGODB_URI: 'mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000'
+        run: dotnet test "OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" --filter "FullyQualifiedName~CopyReadTests" -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Core unit tests
+        if: ${{ !cancelled() }}
+        run: dotnet test "OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false
