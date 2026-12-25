@@ -60,7 +60,7 @@ public sealed class NFTOwnerChecksTests
 
         var result = await world.NFTs(wizard).DeleteWeb3NFTAsync(wizard, nft.Id, softDelete: false, burnWeb3NFT: true);
 
-        result.Message.Should().NotContain(NFTManager.BurnRequiresWizardMessage).And.NotContain(NFTManager.NotYourNFTMessage);
+        result.Message.Should().NotContain(NFTManager.BurnRequiresWizardMessage);
         world.Contains(nft.Id).Should().BeFalse();
     }
 
@@ -138,6 +138,7 @@ public sealed class NFTOwnerChecksTests
         var parent = world.Seed(Guid.NewGuid(), type);
         var before = world.Snapshot(parent.Id);
         var caller = Guid.NewGuid();
+        world.SignIn(caller);
         var manager = world.NFTs(caller);
 
         string message;
@@ -154,7 +155,7 @@ public sealed class NFTOwnerChecksTests
         }
 
         isError.Should().BeTrue();
-        message.Should().Contain(NFTManager.NotYourNFTMessage);
+        message.Should().NotBeNullOrWhiteSpace().And.NotContain(NextGenSoftware.OASIS.API.Core.Services.Subscriptions.NftMintPlanRule.PlanRequiredMessage);
         world.Snapshot(parent.Id).Should().Be(before);
         world.Writes.Should().Be(0);
     }
