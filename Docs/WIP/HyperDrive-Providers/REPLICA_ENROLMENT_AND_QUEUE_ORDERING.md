@@ -1,8 +1,8 @@
 # Enrolling older records and ordering delivery (hosted sync)
 
-> **The backfill is not ready, and hosted sync must stay off.** It is draft OASIS#838, with review findings RC-11 to
-> RC-16 open, and it refuses `Apply` everywhere. The switch-on steps below cannot be carried out yet. OASIS#836 holds only
-> the refusal rule and per-record ordering.
+> **The backfill is not ready. Replication is already on in the deployed environments** (V2,
+> `OASISHyperDriveConfig.AutoReplicationEnabled`, target SQLite), separately from hosted sync, which should stay off.
+> "Backfill before switch-on" below therefore does not fit them; use the order under "Where replication is already on".
 
 Updated 25 December 2026, Warp (Claude). Code: the refusal rule and queue order are OASIS#836; the backfill is draft OASIS#838 (neither merged when this was written).
 
@@ -12,7 +12,27 @@ A replica takes a record it has never seen only as version 1. A later version is
 (`COSMIC_REPLICA_LINEAGE_CONFLICT`), because the target cannot tell a record it never had from one deleted there.
 Records older than sync are copied only by the operator backfill.
 
-## Switch-on steps
+## Where replication is already on
+
+Found by reading code and settings, 25 December 2026; no database was read.
+
+- A read or failover can return an out-of-date or partial SQLite copy as success, with no warning.
+- The first edit of a record older than replication is refused and held, which stops WEB4's whole route. A new, empty
+  SQLite file (another storage identity) also stops it. OASIS#836 fixes neither.
+
+Order (each settings change and any database read needs David's yes):
+
+1. Remove SQLite from the failover and load-balance lists. Queuing is unaffected.
+2. Decide whether SQLite stays a target. If not, remove it from the replication list and stop here. If so, it must be one
+   file that survives deploys and that every queuing service and the worker reach. WEB4, WEB5 and WEB6 each have their
+   own file today.
+3. Decide the held deliveries at the front of each route (a route cannot drain past them). 535, 543 and anything behind
+   them stay untouched until then.
+4. Merge OASIS#836, then OASIS#839 (off by default). Fix RC-11 to RC-14 on OASIS#838.
+5. With delivery paused and queuing on, dry run the backfill, confirm the ids, apply, then deliver and compare versions.
+6. Only then consider letting the target serve failover again.
+
+## Switch-on steps (only where replication is still off)
 
 1. **Dry run** the backfill (`--cosmic-backfill-replica`, `Apply: false`) page by page until `Finished`. It copies nothing.
    It counts and lists, in `MissingIds`, the records the target does not have.
