@@ -450,7 +450,7 @@ public interface IOASISBatchHolonReader
 ```
 - Return the holons without children, with the same content `LoadHolon` and `LoadHolonsForParent` return for each.
 - Leave out an id that has no holon. Return an error if anything could not be read: a missing holon and a failed read must not look the same.
-- Hide the same records `LoadHolon` hides, such as deleted ones, and no others.
+- Return a holon by id exactly when `LoadHolon` does, soft-deleted ones included.
 - For a single `LoadHolon`, answer an unknown id with the error code `OASISResultErrorCodes.RecordNotFound`. Any other empty answer is
   treated as a failed read.
 - Never return a holon that was not asked for, or the same holon twice. HyperDrive rejects such an answer.
