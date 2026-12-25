@@ -109,8 +109,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
                     OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar {id} not found.");
-                else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar {id} has been deleted.");
                 else
                     result.Result = doc;
             }
@@ -389,8 +387,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
                 var doc = await GetDocAsync<Holon>(CollHolons, id.ToString());
                 if (doc == null)
                     OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Holon {id} not found.");
-                else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Holon {id} has been deleted.");
                 else
                     result.Result = doc;
             }
