@@ -17,20 +17,20 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 internal static partial class MongoNativeRecordWriter
 {
-    internal static async Task<OASISResult<T>> SaveAsync<T>(IMongoCollection<T> records,T holon,bool updating,bool synchronous,bool preserveChildren=false,bool retainAccountHistory=false,PlannedHolonWrite childRoleWrite=null) where T:HolonBase
+    internal static async Task<OASISResult<T>> SaveAsync<T>(IMongoCollection<T> records,T holon,bool updating,bool synchronous,bool preserveChildren=false,bool retainAccountHistory=false,PlannedHolonWrite childRoleWrite=null,IReadOnlyList<ProviderType> accountTargets=null) where T:HolonBase
     {
         // An overlapping plain holon save loses the compare-and-set and writes nothing, so it is re-observed and
         // re-staged from the winner's record. Account saves declare the revision they follow and are never re-run.
         for(var attempt=1;;attempt++)
         {
             var race=new MongoTransactionRetry.State();
-            var result=await SaveOnceAsync(records,holon,updating,synchronous,preserveChildren,retainAccountHistory,childRoleWrite,race).ConfigureAwait(false);
+            var result=await SaveOnceAsync(records,holon,updating,synchronous,preserveChildren,retainAccountHistory,childRoleWrite,race,accountTargets).ConfigureAwait(false);
             if(!race.TransientConflict || typeof(T)!=typeof(Holon) || attempt>=MongoTransactionRetry.MaxAttempts) return result;
             await MongoTransactionRetry.Delay(attempt,System.Threading.CancellationToken.None).ConfigureAwait(false);
         }
     }
 
-    private static async Task<OASISResult<T>> SaveOnceAsync<T>(IMongoCollection<T> records,T holon,bool updating,bool synchronous,bool preserveChildren,bool retainAccountHistory,PlannedHolonWrite childRoleWrite,MongoTransactionRetry.State race) where T:HolonBase
+    private static async Task<OASISResult<T>> SaveOnceAsync<T>(IMongoCollection<T> records,T holon,bool updating,bool synchronous,bool preserveChildren,bool retainAccountHistory,PlannedHolonWrite childRoleWrite,MongoTransactionRetry.State race,IReadOnlyList<ProviderType> accountTargets) where T:HolonBase
     {
         var entered=false;var validatingPayload=false;
         try
@@ -114,6 +114,8 @@ internal static partial class MongoNativeRecordWriter
                         replacement.Add(children, retained.DeepClone());
                 }
             }
+            if(accountTargets is {Count:>0} && (typeof(T)==typeof(Avatar)||typeof(T)==typeof(AvatarDetail)))
+                MongoAccountQueue.Stage(replacement,observed,typeof(T)==typeof(Avatar),accountTargets);
             if(typeof(T)==typeof(Holon)) MongoHolonSeal.Apply(replacement,observed,MongoHolonSeal.Owner(holon.CreatedByAvatarId));
             var writer=raw.WithWriteConcern(WriteConcern.WMajority.With(journal:true));
             if(updating && typeof(T)==typeof(Holon))MongoNativeHolonHistory.Stage(replacement,observed);

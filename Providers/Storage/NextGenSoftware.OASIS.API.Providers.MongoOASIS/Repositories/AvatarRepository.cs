@@ -49,16 +49,16 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         }
 
         public Task<OASISResult<Avatar>> AddAsync(Avatar avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,false,retainAccountHistory:_retainAccountHistory());
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,false,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets());
 
         public Task<OASISResult<AvatarDetail>> AddAsync(AvatarDetail avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,false,false,retainAccountHistory:_retainAccountHistory());
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,false,false,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets());
 
         public OASISResult<Avatar> Add(Avatar avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,true,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets()).GetAwaiter().GetResult();
 
         public OASISResult<AvatarDetail> Add(AvatarDetail avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,false,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,false,true,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets()).GetAwaiter().GetResult();
 
         public async Task<OASISResult<Avatar>> GetAvatarAsync(Guid id)
         {
@@ -262,10 +262,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         }
 
         public Task<OASISResult<Avatar>> UpdateAsync(Avatar avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,false,retainAccountHistory:_retainAccountHistory());
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,false,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets());
 
         public Task<OASISResult<AvatarDetail>> UpdateAsync(AvatarDetail avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,true,false,retainAccountHistory:_retainAccountHistory());
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,true,false,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets());
 
         public OASISResult<AvatarDetail> GetAvatarDetail(Expression<Func<AvatarDetail, bool>> expression)
         {
@@ -416,10 +416,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         }
 
         public OASISResult<Avatar> Update(Avatar avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,true,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets()).GetAwaiter().GetResult();
 
         public OASISResult<AvatarDetail> Update(AvatarDetail avatar)
-            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,true,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,true,true,retainAccountHistory:_retainAccountHistory(),accountTargets:AccountTargets()).GetAwaiter().GetResult();
 
         public Task<OASISResult<bool>> DeleteAsync(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.RunAsync(() => DeleteGraphAsync(id, softDelete, false));
         public Task<OASISResult<bool>> DeleteDetailAsync(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.RunAsync(() => DeleteGraphAsync(id, softDelete, true));
@@ -485,6 +485,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");
                         }
                     }
+                    var removals=RemovalRows(id,detailOnly);
+                    if(removals.Length>0) await RemovalQueue.InsertManyAsync(session,removals);
                     commitAttempted = true;
                     await session.CommitTransactionAsync();
                     result.Result = true;
@@ -580,6 +582,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");
                         }
                     }
+                    var removals=RemovalRows(id,detailOnly);
+                    if(removals.Length>0) RemovalQueue.InsertMany(session,removals);
                     commitAttempted = true;
                     session.CommitTransaction();
                     result.Result = true;

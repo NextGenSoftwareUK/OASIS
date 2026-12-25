@@ -21,6 +21,7 @@ public partial class MongoDBOASIS
             SerializerRegister.GetInstance().RegisterSTARNETDNADiscriminator();
             var avatars=new AvatarRepository(database,()=>IsVersionControlEnabled,
                 ()=>TimeSpan.FromSeconds(Math.Max(1,OASISDNA?.OASIS?.StorageProviders?.ProviderMethodCallTimeOutSeconds ?? 10)));
+            avatars.AccountTargets=()=>_accountTargets;
             var holons=new HolonRepository(database);
             var search=new SearchRepository(database);
             if(synchronous)
