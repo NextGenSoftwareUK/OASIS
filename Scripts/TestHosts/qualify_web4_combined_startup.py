@@ -8345,20 +8345,12 @@ const limits = () => ({
             if browser.returncode:
                 # Name the holons behind any blocked replica delivery; the owned database is removed after this run.
                 blocked_rows = r"""
-const keep = /^(id|name|holontype|version|versionid|previousversionid)$/i;
-function holons(node, found) {
-    if (node === null || typeof node !== 'object') return found;
-    const keys = Object.keys(node);
-    if (keys.some(key => key.toLowerCase() === 'versionid'))
-        found.push(Object.fromEntries(keys.filter(key => keep.test(key)).map(key => [key, node[key]])));
-    keys.forEach(key => holons(node[key], found));
-    return found;
-}
+const secret = /key|secret|token|password|credential|mnemonic|seed/i;
+const redact = (key, value) => secret.test(key) && typeof value === 'string' ? '[redacted]' : value;
 db.adminCommand({listDatabases: 1}).databases.forEach(entry => {
-    db.getSiblingDB(entry.name).CosmicHolonOutbox.find().sort({_id: 1}).limit(40).forEach(row => {
-        const facts = Object.fromEntries(Object.entries(row).filter(([key]) => /operation|sequence|state|status|error|target|authority|baseline/i.test(key)));
-        const payload = Object.entries(row).find(([key]) => /payloadjson/i.test(key));
-        print(EJSON.stringify({database: entry.name, ...facts, holons: payload ? holons(JSON.parse(payload[1]), []) : null}));
+    db.getSiblingDB(entry.name).CosmicHolonOutbox.find({LastErrorCode: {$ne: null}}).sort({Sequence: 1}).limit(3).forEach(row => {
+        const text = JSON.stringify(row, redact).replace(/\\?"([^"\\]*(?:key|secret|token|password|mnemonic|seed)[^"\\]*)\\?":\\?"[^"\\]*\\?"/gi, '"$1":"[redacted]"');
+        print('BLOCKED ' + entry.name + ' ' + text.slice(0, 6000));
     });
 });
 """
