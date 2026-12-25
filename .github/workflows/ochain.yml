@@ -22,6 +22,8 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/**'
       - 'Scripts/TestHosts/run-local-ochain-evm-anchor.cjs'
       - 'Scripts/TestHosts/with-local-agave.sh'
+  push:
+    branches: [work/ochain-anchoring] # Runs this workflow alone while the follow-up work on anchoring is not in a pull request.
   workflow_dispatch:
 
 permissions:
@@ -139,7 +141,7 @@ jobs:
           python3 - "$RUNNER_TEMP/ochain" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          for name, least in (("unit", 57), ("integration", 34), ("seal", 1), ("api", 28), ("boot", 4), ("cli", 23)):
+          for name, least in (("unit", 60), ("integration", 36), ("seal", 1), ("api", 28), ("boot", 4), ("cli", 23)):
               rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
               bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
               assert len(rows) >= least and not bad, (name, len(rows), bad)
