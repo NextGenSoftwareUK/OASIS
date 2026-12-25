@@ -26,7 +26,9 @@ public sealed class NFTImportOwnershipTests
         {
             Id = _other.Id, Title = "import", MintedByAvatarId = _other.CreatedByAvatarId,
             OnChainProvider = new EnumValue<ProviderType>(ProviderType.SolanaOASIS),
-            OffChainProvider = new EnumValue<ProviderType>(ProviderType.None)
+            OffChainProvider = new EnumValue<ProviderType>(ProviderType.None),
+            NFTOffChainMetaType = new EnumValue<NFTOffChainMetaType>(NFTOffChainMetaType.OASIS),
+            NFTStandardType = new EnumValue<NFTStandardType>(NFTStandardType.SPL)
         });
 
         Assert.False(result.IsError, result.Message);
@@ -41,7 +43,10 @@ public sealed class NFTImportOwnershipTests
         {
             Id = _other.Id, Title = "import", MintedByAvatarId = _other.CreatedByAvatarId,
             OnChainProvider = new EnumValue<ProviderType>(ProviderType.SolanaOASIS),
-            OffChainProvider = new EnumValue<ProviderType>(ProviderType.None)
+            OffChainProvider = new EnumValue<ProviderType>(ProviderType.None),
+            NFTOffChainMetaType = new EnumValue<NFTOffChainMetaType>(NFTOffChainMetaType.OASIS),
+            NFTStandardType = new EnumValue<NFTStandardType>(NFTStandardType.SPL),
+            GeoNFTMetaDataProvider = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS)
         });
 
         Assert.False(result.IsError, result.Message);
