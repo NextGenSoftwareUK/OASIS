@@ -194,7 +194,14 @@ public sealed partial class SolanaService
     /// <summary>The result of a recorded mint that landed, read from the signed transaction itself.</summary>
     private async Task<OASISResult<MintNftResult>> RecordedMintResultAsync(IMintWeb3NFTRequest request, NftMintAttempt attempt)
     {
-        var transaction = Solnet.Rpc.Models.Transaction.Deserialize(Convert.FromBase64String(attempt.SignedTransactionBase64));
+        var signed = Convert.FromBase64String(attempt.SignedTransactionBase64);
+        var transaction = Solnet.Rpc.Models.Transaction.Deserialize(signed);
+        // The stored body must be the transaction that was looked up: same signature, paid for and signed by this server.
+        var signature = signed.Length > 1 + 64 * signed[0] && signed[0] > 0 ? signed.AsSpan(1, 64).ToArray() : null;
+        if (signature == null || Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(signature) != attempt.Signature
+            || transaction.FeePayer?.Key != oasisAccount.PublicKey.Key
+            || !oasisAccount.PublicKey.Verify(signed.AsSpan(1 + 64 * signed[0]).ToArray(), signature))
+            return HandleError<MintNftResult>($"The recorded mint {attempt.Signature} does not match its transaction, so nothing was delivered.");
         // Keys are the fee payer, then the only other signer: the new mint account.
         var mint = Solnet.Rpc.Models.Message.Deserialize(transaction.CompileMessage()).AccountKeys[1].Key;
         string verifyTransaction = null, warning = null;

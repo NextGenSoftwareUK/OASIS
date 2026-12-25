@@ -82,7 +82,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 : new OASISResult<string>(claimed.Result.ToString());
         }
 
-        private OASISResult<T> Off<T>() => Refused<T>(StatusCodes.Status503ServiceUnavailable, "Founders allowances are not available yet.");
+        private OASISResult<T> Off<T>() => Refused<T>(StatusCodes.Status503ServiceUnavailable, "Founders allowances are switched off on this server.");
 
         private OASISResult<T> Answer<T>(OASISResult<T> result)
         {

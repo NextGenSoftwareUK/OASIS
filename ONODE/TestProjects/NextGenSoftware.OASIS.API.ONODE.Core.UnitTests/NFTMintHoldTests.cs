@@ -72,3 +72,29 @@ public class NFTMintHoldTests
         => NFTManager.PlanByMeter(new[] { (true, 2), (false, 1), (true, 3) })
             .OrderBy(item => item.Meter).Should().Equal((MintMeter.Normal, 1), (MintMeter.Compressed, 5));
 }
+
+// Changes the host's allowance, so it runs alone.
+[CollectionDefinition("Mint allowance off", DisableParallelization = true)]
+public sealed class MintAllowanceOffCollection { }
+
+[Collection("Mint allowance off")]
+public class NFTMintUncountedHostTests
+{
+    [Fact]
+    public async Task AHostThatCountsNothingRefusesAPlanMint()
+    {
+        using var world = new NFTTestWorld();
+        var caller = Guid.NewGuid();
+        world.SignIn(caller);
+        var counted = NFTManager.MintAllowance;
+        NFTManager.MintAllowance = null;
+        try
+        {
+            var minted = await world.NFTs(caller).CountDirectMintAsync<string>(() => throw new InvalidOperationException("must not mint"));
+
+            minted.ErrorCode.Should().Be(NFTManager.MintPlanUnavailableErrorCode);
+            minted.Message.Should().Be(NFTManager.MintNotCountedHereMessage);
+        }
+        finally { NFTManager.MintAllowance = counted; }
+    }
+}

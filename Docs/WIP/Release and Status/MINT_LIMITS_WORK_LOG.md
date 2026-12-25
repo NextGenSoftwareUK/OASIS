@@ -116,3 +116,9 @@ Still open: no browser tests for the two new screens; the STARNET page has not b
 - The Tech Lead moved the shared mint check (#769) to the billing builder. Development merged in; fixed the two failing WebAPI tests (four caller-signed routes listed with reasons; the test server now sets the caller context as the sign-in middleware does), regenerated the MCP tool catalogue and synced the STAR Railway pin. Head `219594252d`.
 - That head is merged into this branch (`a5ee50a244`). Protected record types now use `OwnedRecordTypes` constants, with the mint allowance, mint attempt and Founders types (including `founderSold`, which was not listed before).
 - Open: CI for both is queued behind a GitHub runner backlog, so neither is proven. Solution Integrity stays red until the Core, ONODE Core, STAR and WEB6 branches merge. Core Development `580dfed493` (sign-in fix) must go into #769's Core branch with the next push.
+
+## 2026-12-25: fixes from the private review (billing builder, Claude)
+
+- The three faults the review held the change on are fixed, with tests; details are in the private report in OASISDocs. Also reworded three refusals that said "available yet".
+- Not done: a failed mint without proof that nothing was sent still keeps its slot until the month ends.
+- Not proven: no CI run has finished on these commits.

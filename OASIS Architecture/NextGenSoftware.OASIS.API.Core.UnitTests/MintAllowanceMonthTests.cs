@@ -50,6 +50,26 @@ public sealed class MintAllowanceMonthTests
     }
 
     [Fact]
+    public void ARetryHoldsAgainWhatItMayStillMintUnderTheLimit()
+    {
+        var month = new MintAllowanceMonth();
+        month.Reserve("a", "f", 10, 10, Now);
+        month.Settle("a", 1, 9, null, Now);
+
+        month.Resume("a", "other", 10, Now).ErrorCode.Should().Be(MintAllowanceMonth.KeyReusedCode);
+        month.Reserve("b", "f", 1, 10, Now);
+        month.Resume("a", "f", 10, Now).ErrorCode.Should().Be(MintAllowanceMonth.LimitReachedCode);
+        month.Reserved.Should().Be(1);
+
+        month.Resume("a", "f", 11, Now).Result.Should().BeTrue();
+        month.Reserved.Should().Be(10);
+        month.Settle("a", 10, 0, "done", Now);
+        month.Used.Should().Be(10);
+        month.Resume("a", "f", 11, Now).Result.Should().BeFalse("everything is minted, so a repeat only replays");
+        month.Find("a")!.Open.Should().Be(0);
+    }
+
+    [Fact]
     public void ARequestThatMintedNothingMayBeRetried()
     {
         var month = new MintAllowanceMonth();

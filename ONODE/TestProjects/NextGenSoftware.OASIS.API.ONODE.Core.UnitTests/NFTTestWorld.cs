@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Objects.NFT;
 using Moq;
 using Newtonsoft.Json;
 using NextGenSoftware.OASIS.API.Core;
@@ -28,6 +29,8 @@ internal sealed class NFTTestWorld : IDisposable
     private readonly IAvatar? _previousAvatar = OASISRequestContext.CurrentAvatar;
     private readonly Guid? _previousAvatarId = OASISRequestContext.CurrentAvatarId;
     private readonly Func<Task<bool?>>? _previousPaidPlanCheck = OASISRequestContext.PaidPlanCheck;
+    // A host that counts mints (without one only Wizards may mint). Set once and left set: test classes run in parallel.
+    static NFTTestWorld() => NFTManager.MintAllowance = new NoLimit();
     private readonly HashSet<Guid> _wizards = new();
 
     public OASISDNA Dna { get; }
@@ -41,6 +44,7 @@ internal sealed class NFTTestWorld : IDisposable
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
                 NFT = new NFTSettings(),
+                Security = new SecuritySettings { RecordIdKey = "nft-test-world-record-id-key" },
                 StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 5, ProviderMethodCallTimeOutSeconds = 10 }
             }
         };
@@ -88,6 +92,19 @@ internal sealed class NFTTestWorld : IDisposable
 
         OASISRequestContext.CurrentAvatar = null;
         OASISRequestContext.CurrentAvatarId = null;
+    }
+
+    private sealed class NoLimit : IMintAllowance
+    {
+        public Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey,
+            string requestFingerprint, bool retrySafe = false)
+            => Task.FromResult(new OASISResult<MintReserveOutcome>(new MintReserveOutcome(
+                new MintReservation(avatarId, meter, "2026-12", idempotencyKey ?? "once", count), null)));
+
+        public Task<OASISResult<bool>> SettleAsync(MintReservation reservation, int minted, int provenFailed, string completedResult)
+            => Task.FromResult(new OASISResult<bool>(true));
+
+        public Task<OASISResult<MintAllowanceView>> GetAsync(Guid avatarId, MintMeter meter) => throw new NotSupportedException();
     }
 
     public void Dispose()

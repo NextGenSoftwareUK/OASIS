@@ -139,7 +139,7 @@ public class NFTMintPermissionTests
         {
             error.Should().BeTrue();
             code.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
-            message.Should().Be($"Minting on {chain} isn't available on your plan yet. Please choose Solana.");
+            message.Should().Be($"Paid plans mint on Solana, not {chain}. Please choose Solana.");
         }
         world.Writes.Should().Be(0);
     }
@@ -191,7 +191,7 @@ public class NFTMintPermissionTests
         world.Dna.OASIS.NFT.PaidPlanMintChains = new[] { "SolanaOASIS", "PolygonOASIS" };
         (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.PolygonOASIS })).Should().BeNull();
         (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.EthereumOASIS }))
-            .Should().Be("Minting on Ethereum isn't available on your plan yet. Please choose Solana or Polygon.");
+            .Should().Be("Paid plans mint on Solana or Polygon, not Ethereum. Please choose Solana or Polygon.");
 
         world.SignIn(wizard);
         (await world.NFTs(wizard).RefuseMintChainAsync(new[] { ProviderType.EthereumOASIS })).Should().BeNull();
