@@ -19,7 +19,7 @@ Send a bearer token. Never pass an avatar ID. Generate random UUIDs for sessionI
 
 ## Fern's Seed
 
-After the rescue, action `TendSeed` waters the caller's own seed once per UTC day. Send a random `sessionId` and `operationId`; no gate or visit is needed. Both `Story` and `TendSeed` return `seedDays` (0 to 3) and `seedTended` (already watered today). A repeat on the same day changes nothing. The count is private to the avatar and awards no Karma or items.
+After the rescue, through a gate or alone in a park, action `TendSeed` waters the caller's own seed once per UTC day. Send a random `sessionId` and `operationId`; no gate or visit is needed. Both `Story` and `TendSeed` return `seedDays` (0 to 3) and `seedTended` (already watered today). A repeat on the same day changes nothing. The count is private to the avatar and awards no Karma or items. If the avatar has Fern in their inventory but no saved rescue, `Story` and `TendSeed` save it first.
 
 ## Limits
 

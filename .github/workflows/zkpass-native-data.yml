@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/zkPassOASIS.cs'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/ZkPassPublicAttestationQuerySource.cs'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/NextGenSoftware.OASIS.API.Providers.zkPassOASIS.csproj'

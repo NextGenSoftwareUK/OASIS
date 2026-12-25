@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS/SOLIDOASIS.NativeDataImport.cs'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.UnitTests/SolidPublicResourceImportTests.cs'
       - '.github/workflows/solid-public-resource-native-import.yml'
