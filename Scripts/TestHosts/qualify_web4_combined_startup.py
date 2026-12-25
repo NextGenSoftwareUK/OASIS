@@ -8342,6 +8342,27 @@ const limits = () => ({
                         ready.write_text(json.dumps({'ownerId': owner, 'ids': private_ids}), encoding='ascii')
                         ready.replace(state / 'ready.json')
                         browser = running.result()
+            if browser.returncode:
+                # Name the holons behind any blocked replica delivery; the owned database is removed after this run.
+                blocked_rows = r"""
+const keep = /^(id|name|holontype|version|versionid|previousversionid)$/i;
+function holons(node, found) {
+    if (node === null || typeof node !== 'object') return found;
+    const keys = Object.keys(node);
+    if (keys.some(key => key.toLowerCase() === 'versionid'))
+        found.push(Object.fromEntries(keys.filter(key => keep.test(key)).map(key => [key, node[key]])));
+    keys.forEach(key => holons(node[key], found));
+    return found;
+}
+db.adminCommand({listDatabases: 1}).databases.forEach(entry => {
+    db.getSiblingDB(entry.name).CosmicHolonOutbox.find().sort({_id: 1}).limit(40).forEach(row => {
+        const facts = Object.fromEntries(Object.entries(row).filter(([key]) => /operation|sequence|state|status|error|target|authority|baseline/i.test(key)));
+        const payload = Object.entries(row).find(([key]) => /payloadjson/i.test(key));
+        print(EJSON.stringify({database: entry.name, ...facts, holons: payload ? holons(JSON.parse(payload[1]), []) : null}));
+    });
+});
+"""
+                print(docker('exec', mongo, 'mongosh', '--quiet', '--eval', blocked_rows, check=False, timeout=30).stdout, flush=True)
             if browser.returncode and not browser.stdout.strip():
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
             proof = json.loads(browser.stdout)
