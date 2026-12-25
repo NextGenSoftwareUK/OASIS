@@ -6,7 +6,6 @@ on:
     paths:
       - 'Core'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.MidenOASIS/MidenPublicBlockHeaders.proto'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.MidenOASIS/MidenPublicBlockHeaderClient.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.MidenOASIS/NextGenSoftware.OASIS.API.Providers.MidenOASIS.csproj'
       - '.github/workflows/miden-native-data.yml'
