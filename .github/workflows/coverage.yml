@@ -25,9 +25,15 @@ permissions:
   contents: read
 
 jobs:
-  coverage:
+  # The test projects run in three parallel shards (every third project each); the gate job merges their reports, so the
+  # table and the no-drop check are still over everything at once.
+  tests:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -155,7 +161,9 @@ jobs:
           )
           # Every project runs even when one fails, so a single run reports every failure; the step then fails.
           failed=()
-          for project in "${test_projects[@]}"; do
+          for index in "${!test_projects[@]}"; do
+            (( index % 3 == ${{ matrix.shard }} )) || continue
+            project="${test_projects[$index]}"
             # The Cosmos tests run the real signing SDK from the build output, so its packages are installed there first.
             if [[ "$project" == *CosmosBlockChainOASIS.UnitTests* ]]; then
               dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
@@ -170,6 +178,32 @@ jobs:
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
           if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage-raw-${{ matrix.shard }}
+          path: ${{ runner.temp }}/coverage/**/coverage.cobertura.xml
+          retention-days: 3
+
+  coverage:
+    needs: tests
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: coverage-raw-*
+          path: ${{ runner.temp }}/coverage
       - name: Per-project coverage table and no-drop gate
         if: ${{ !cancelled() }}
         working-directory: OASIS
@@ -183,6 +217,9 @@ jobs:
           cat "$RUNNER_TEMP/coverage-summary/coverage-summary.md" >> "$GITHUB_STEP_SUMMARY"
           [[ -z "$UPDATE_BASELINE" ]] || cp Scripts/CI/coverage-baseline.json "$RUNNER_TEMP/coverage-summary/"
           exit "$status"
+      - name: Fail if any shard failed
+        if: ${{ needs.tests.result != 'success' }}
+        run: exit 1
       - name: HTML report
         if: always()
         run: |
