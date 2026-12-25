@@ -253,3 +253,17 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - **24 December, Libraries PR 4 (Cosmo (Claude)):** the two failing cut-connection tests now pass in CI with a test server that resets the TCP connection. The harness then crashed cutting an already closed connection; fixed in 85777d62, CI pending.
 - **24 December, stage 4 green (Cosmo (Claude)):** with the status and slow-read fixes deployed to the dev sandbox (deploy bc97b8dc, by railway up; a push to work/sandbox-web4 did not redeploy it), all 9 browser jobs pass on holochain-client-csharp PR 39 (three sizes, three engines, 477/477 baselines). PR 39 is not merged.
 - **25 December, sandbox API tests and a test race (Cosmo (Claude)):** HoloNET PR 39 gained tests of every HTTP route through the real host (sessions, refusals, rate limit) and README notes; GitHub result still pending. Fixed a race in the idle stop integration test (status says `asleep` while processes are still stopping), on PR 39 and `work/sandbox-web4`. One Client test on Windows fails at times on a cut connection; Libraries PR 4 fixes it. OASIS PR 773 now has Development (PR 831) and the STAR ODK pin; checks pending.
+
+### 25 December 2026: HoloOASIS saved data (Cosmo (Claude))
+
+- PR 773 (hosted conductor offline) merged into Development.
+- Found: the hosted conductor wiped its state at every start, although WEB4 HoloOASIS writes to it. Fix in PR 853, port onto the live WEB4 version on `fix/holo-keep-data-live`. CI not yet read; nothing deployed.
+- Design for HoloOASIS as a HyperDrive provider: `Docs/WIP/HyperDrive-Providers/HOLOOASIS_CONDUCTOR_DESIGN.md`.
+- Draft PR 855 measures two conductors running together.
+- Open: green CI, then split the conductors, find the slow start, zome guarantees with Warp. Finish holochain-client-csharp PR 39.
+
+### 25 December 2026: sandbox board slow to read (Cosmo (Claude))
+
+- PR 39 WebKit failures: reading the board took 30 to 35 s on dev (one conductor call per message), longer than the tests wait.
+- Fix on `work/sandbox-e2e-stage4` (e99582f0) and `work/sandbox-web4` (f9162cba): each message is read once. Deployed to the dev sandbox; reads of just-posted messages take 0.3 to 0.5 s. Browser test result not yet read.
+- Kept-state start-time measurement written on `test/holo-kept-start-time` (not run yet).

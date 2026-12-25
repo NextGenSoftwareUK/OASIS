@@ -248,3 +248,19 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - LanceDB passed on the real engine (run 51797204837): 10/11.
 - The six provider breadth runs passed again with their unit tests and harness builds. PR 799 MongoDB is green at c5e4d9ddc0; the rest of its CI is queued.
 - Chroma now filters names and typed metadata natively (36b049f0e2 on `cosmo/phase2-next`). Not yet compiled or proven: run 51807565966 is queued.
+
+## 25 December 2026: STAR Omniverse save fault; PR 799 merge (Cosmo (Claude))
+
+- Fault found by Tess (CI 51784906012): STAR could not save on a fresh store, because Core rebuilds its staged copy from JSON and STAR's dimension classes have no parameterless constructor. Fixed for any holon type (OASIS-API-Core#96, OASIS#852). Live WEB5's Core f759a795ca has the same code.
+- `Development` merged into PR 799 (96437a9ffc); two stale ONODE test paths corrected.
+- Open: neither is built or proven yet; CI pending. Merge Core#96 before OASIS#852.
+
+## 25 December 2026, about 12:05: Chroma proven (Cosmo (Claude))
+
+- Chroma content filtering passed on the real engine (run 51807565966): 7/11. Every provider that can be worked without an owner schema step has now been taken up.
+- CI for PRs 799 and 852 is queued.
+
+## 25 December 2026: one entity-type key (audit 72) (Cosmo (Claude))
+
+- Core and WEB6 now share `SystemHolonKeys.EntityType`, pushed with `[skip ci]` to `cosmo/entity-type-key` in OASIS-API-Core and OASIS-WEB6. Not built.
+- Open: no pull request or pin change yet (GitHub runners are short); land Core first, then WEB6, then the pins.
