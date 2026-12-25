@@ -13,10 +13,10 @@ JavaScript sites and the Python tools are not counted here yet.
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 290/305 |
-| Integration test project | 281/305 |
-| Test harness project | 283/305 |
-| All three | 278/305 |
+| Unit test project | 291/305 |
+| Integration test project | 285/305 |
+| Test harness project | 287/305 |
+| All three | 283/305 |
 
 ## By area
 
@@ -32,12 +32,12 @@ JavaScript sites and the Python tools are not counted here yet.
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
 | Providers/Identity | 8 | 7/8 | 7/8 | 7/8 |
 | OASIS Omniverse | 7 | 4/7 | 5/7 | 5/7 |
-| STAR ODK | 6 | 5/6 | 5/6 | 5/6 |
+| STAR ODK | 6 | 5/6 | 6/6 | 5/6 |
 | ONODE | 5 | 5/5 | 5/5 | 5/5 |
 | Providers/Shared | 4 | 1/4 | 0/4 | 0/4 |
 | Scripts | 4 | 4/4 | 4/4 | 4/4 |
 | Tools | 4 | 4/4 | 4/4 | 4/4 |
-| WEB6 | 4 | 3/4 | 1/4 | 0/4 |
+| WEB6 | 4 | 4/4 | 4/4 | 4/4 |
 | Tests | 3 | 0/3 | 0/3 | 0/3 |
 | Native EndPoint | 2 | 2/2 | 2/2 | 2/2 |
 | Providers/AI | 2 | 2/2 | 2/2 | 2/2 |
@@ -335,7 +335,7 @@ JavaScript sites and the Python tools are not counted here yet.
 | Web7SignalPurge | `Scripts/Web7SignalPurge` | 1 | 1 | yes |
 | NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 12 | 1 | yes |
 | NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | 3 | yes |
-| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 21 | - | yes |
+| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 21 | 2 | yes |
 | NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | 5 | 1 | yes |
 | NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 131 | 17 | yes |
 | NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 0 tests | - |
@@ -349,10 +349,10 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
 | NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | 3 | 1 | yes |
 | NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | 6 | 7 | yes |
-| NextGenSoftware.OASIS.MCP.Server | `WEB6/NextGenSoftware.OASIS.MCP.Server` | 5 | - | - |
-| NextGenSoftware.OASIS.MCP.Tools | `WEB6/NextGenSoftware.OASIS.MCP.Tools` | 94 | - | - |
-| NextGenSoftware.OASIS.Web6.Core | `WEB6/NextGenSoftware.OASIS.Web6.Core` | 267 | - | - |
-| NextGenSoftware.OASIS.Web6.WebAPI | `WEB6/NextGenSoftware.OASIS.Web6.WebAPI` | - | 38 | - |
+| NextGenSoftware.OASIS.MCP.Server | `WEB6/NextGenSoftware.OASIS.MCP.Server` | 5 | 1 | yes |
+| NextGenSoftware.OASIS.MCP.Tools | `WEB6/NextGenSoftware.OASIS.MCP.Tools` | 94 | 3 | yes |
+| NextGenSoftware.OASIS.Web6.Core | `WEB6/NextGenSoftware.OASIS.Web6.Core` | 267 | 3 | yes |
+| NextGenSoftware.OASIS.Web6.WebAPI | `WEB6/NextGenSoftware.OASIS.Web6.WebAPI` | 11 | 38 | yes |
 | NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | 8 | 21 | yes |
 | NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | 7 | 15 | yes |
 | NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | 7 | 17 | yes |
