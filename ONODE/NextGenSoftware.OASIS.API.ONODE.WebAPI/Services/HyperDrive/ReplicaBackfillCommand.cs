@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive;
 internal static class ReplicaBackfillCommand
 {
     internal sealed record Request(Guid OperatorId, string SourceStoreIdentity, string TargetProvider,
-        string TargetStoreIdentity, DateTime WrittenBeforeUtc, bool Apply, int Limit, int RecordsPerSecond, Guid After);
+        string TargetStoreIdentity, DateTime WrittenBeforeUtc, bool Apply, int Limit, int RecordsPerSecond, Guid After, Guid[] ConfirmedIds = null);
 
     internal static async Task<int> RunAsync(string[] args)
     {
@@ -72,12 +72,14 @@ internal static class ReplicaBackfillCommand
             if (activated.IsError || activated.IsWarning || receiving.IsError || receiving.IsWarning)
                 throw new InvalidOperationException("Provider activation failed.");
             using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(30));
+            var undelivered = await source.ReadUndeliveredRecordsAsync(deadline.Token);
             return await ReplicaBackfill.RunAsync(new ReplicaBackfillOptions(request.OperatorId,
                     "hyperdrive-source:" + ProviderType.MongoDBOASIS, ProviderType.MongoDBOASIS, targetType,
                     request.WrittenBeforeUtc, request.Apply, request.Limit,
-                    TimeSpan.FromSeconds(1d / request.RecordsPerSecond), request.After),
+                    TimeSpan.FromSeconds(1d / request.RecordsPerSecond), request.After, request.ConfirmedIds),
                 source.ReadHolonIdsAfterAsync, source, target, deadline.Token,
-                await source.ReadRecordsAwaitingDeliveryAsync(deadline.Token));
+                undelivered.Awaiting, undelivered.Refused,
+                (id, version, token) => source.RetireEnrolledAsync(id, version, request.OperatorId, token));
         }
         finally
         {

@@ -42,7 +42,7 @@ public partial class HolonRepository
         Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete)
     {
         var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();
-        // A batch's parent receipt names no record; its save and delete parts have their own receipts.
+        if(plan.IsInitialBaseline)
         {
             using var formats=connection.CreateCommand();formats.Transaction=native;
             formats.CommandText="SELECT 1 FROM CosmicWriteReceipt WHERE CASE WHEN json_type(ResultJson,'$.graph')='text' "
@@ -59,8 +59,7 @@ public partial class HolonRepository
             using var reader=command.ExecuteReader();
             if(!reader.Read())
             {
-                // A record this replica has never seen arrives whole, so a later version is copied as its first one.
-                if(plan.IsInitialBaseline || model.Version!=1)
+                if(plan.IsInitialBaseline)
                 {
                     reader.Close();
                     using var previous=connection.CreateCommand();previous.Transaction=native;
@@ -70,10 +69,9 @@ public partial class HolonRepository
                         +"SELECT 1 FROM CosmicWriteReceipt r,json_each(CASE WHEN json_type(r.ResultJson,'$.graph')='text' "
                         +"THEN json_extract(r.ResultJson,'$.graph') ELSE r.ResultJson END,'$.nodes') n WHERE json_extract(n.value,'$.id')=$id LIMIT 1";
                     previous.Parameters.AddWithValue("$id",model.Id);
-                    if(current!=null || !plan.IsInitialBaseline && plan.Operation==ConditionalHolonOperation.HardDelete
-                        || previous.ExecuteScalar()!=null)conflicts.Add(model.Id);
+                    if(current!=null || previous.ExecuteScalar()!=null)conflicts.Add(model.Id);
                 }
-                else if(current!=null)conflicts.Add(model.Id);
+                else if(current!=null || model.Version!=1 || model.PreviousVersionId!=Guid.Empty)conflicts.Add(model.Id);
                 prior.Add(model.Id,null);continue;
             }
             if(plan.IsInitialBaseline){conflicts.Add(model.Id);continue;}

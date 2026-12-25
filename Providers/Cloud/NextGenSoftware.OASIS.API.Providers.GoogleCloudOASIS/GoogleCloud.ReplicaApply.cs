@@ -52,7 +52,6 @@ public partial class GoogleCloudOASIS : IBoundCommittedHolonReplicaStorageProvid
                 throw new InvalidOperationException("Activate Firestore before applying a replica.");
 
             var receipt = database.Collection(ReplicaReceiptCollection).Document(plan.OperationId.ToString("D"));
-            var writtenHere = await ReadWrittenHereAsync(database, plan, cancellationToken).ConfigureAwait(false);
             var roots = await RunFirestoreIdentityTransactionAsync<IReadOnlyList<IHolon>>(database, receipt.Path,
                 async transaction =>
                 {
@@ -89,9 +88,7 @@ public partial class GoogleCloudOASIS : IBoundCommittedHolonReplicaStorageProvid
                         var fields = current == null ? null : DecodeFirestoreIdentityFields(current);
                         if (prior == null)
                         {
-                            // A record older than replication arrives whole. One this store wrote or removed itself still conflicts.
-                            if (current != null || record.Version != 1
-                                && (plan.Operation == ConditionalHolonOperation.HardDelete || writtenHere.Contains(record.Id)))
+                            if (current != null || record.Version != 1)
                                 throw ReplicaLineageConflict();
                         }
                         else
@@ -237,31 +234,6 @@ public partial class GoogleCloudOASIS : IBoundCommittedHolonReplicaStorageProvid
 
     private static FirestoreReplicaConflict ReplicaLineageConflict()
         => new("COSMIC_REPLICA_LINEAGE_CONFLICT", "The Firestore replica lineage does not match the committed source.");
-
-    /// <summary>Which records older than replication this database has itself written or removed. Records with a replica
-    /// head are not looked up, so the receipts are only read when a record is first enrolled.</summary>
-    private async Task<HashSet<Guid>> ReadWrittenHereAsync(FirestoreDb database, CommittedHolonReplicaPlan plan,
-        CancellationToken cancellationToken)
-    {
-        var unseen = new List<Guid>();
-        foreach (var node in plan.Nodes.Where(node => node.Snapshot.Version != 1))
-            if (!(await database.Collection("cosmicReplicaHeads").Document(node.Snapshot.Id.ToString("D"))
-                    .GetSnapshotAsync(cancellationToken).ConfigureAwait(false)).Exists)
-                unseen.Add(node.Snapshot.Id);
-        var written = new HashSet<Guid>();
-        if (unseen.Count == 0) return written;
-        var receipts = await database.Collection(ConditionalReceiptCollection).Select("resultJson").Limit(10001)
-            .GetSnapshotAsync(cancellationToken).ConfigureAwait(false);
-        // Bounded: a collection this cannot search completely is refused, never assumed clean.
-        if (receipts.Count > 10000)
-            throw new InvalidOperationException("Firestore holds too many write receipts to prove these records were never written here.");
-        foreach (var document in receipts.Documents)
-        {
-            var json = document.GetValue<string>("resultJson");
-            written.UnionWith(unseen.Where(id => json.Contains(ConditionalHolonReceipt.RecordMarker(id), StringComparison.Ordinal)));
-        }
-        return written;
-    }
 
     private sealed class FirestoreReplicaConflict(string code, string message) : InvalidOperationException(message)
     {

@@ -424,7 +424,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
                 }
 
                 var heads = GetReplicaObject(catalogue, "replicaHeads");
-                var previousCids = await ValidateReplicaHeadsAsync(records, heads, GetReplicaObject(catalogue, "conditionalReceipts"), plan, cancellationToken).ConfigureAwait(false);
+                var previousCids = await ValidateReplicaHeadsAsync(records, heads, plan, cancellationToken).ConfigureAwait(false);
                 var snapshots = plan.Nodes.ToDictionary(node => node.Snapshot.Id, node => node.Snapshot);
                 foreach (var record in snapshots.Values)
                     await StageReplicaRecordAsync(record, previousCids[record.Id], plan, records, heads, cancellationToken)
@@ -463,7 +463,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
     }
 
     private async Task<Dictionary<Guid, string>> ValidateReplicaHeadsAsync(Dictionary<string, HolonResume> records,
-        JObject heads, JObject writeReceipts, CommittedHolonReplicaPlan plan, CancellationToken cancellationToken)
+        JObject heads, CommittedHolonReplicaPlan plan, CancellationToken cancellationToken)
     {
         var previousCids = new Dictionary<Guid, string>();
         var currentCids = records.Where(entry => entry.Value.RecordKind == "holon")
@@ -476,10 +476,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
             var head = heads[record.Id.ToString("D")];
             if (head == null)
             {
-                // A record older than replication arrives whole. One this store wrote or removed itself still conflicts.
-                if (currentCid != null || record.Version != 1 && (plan.Operation == ConditionalHolonOperation.HardDelete
-                    || writeReceipts.Properties().Any(written => ReplicaText(written.Value)
-                        .Contains(ConditionalHolonReceipt.RecordMarker(record.Id), StringComparison.Ordinal))))
+                if (currentCid != null || record.Version != 1)
                     throw new ReplicaLineageConflictException("The IPFS replica does not begin at an unused version-one identity.");
                 previousCids.Add(record.Id, null);
                 continue;

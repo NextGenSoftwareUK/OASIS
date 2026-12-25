@@ -28,9 +28,6 @@ public static class ConditionalHolonReceipt
         var json=Write(acknowledgedRoots,plan.OperationId,plan.Fingerprint,delta);
         _=Read(json,plan,out _);return json;
     }
-    /// <summary>The text every receipt holds for a record it wrote or removed. A record snapshot is a nested JSON string,
-    /// so its own ids are escaped and never match.</summary>
-    public static string RecordMarker(Guid id)=>"\"id\":\""+id.ToString("D")+"\"";
     private static string Write(IEnumerable<IHolon> acknowledgedRoots,Guid operation,string intent,HolonCommittedDelta delta=null)
     {
         var graph=HolonGraphWritePlan.Create(acknowledgedRoots,true,true,0,0);

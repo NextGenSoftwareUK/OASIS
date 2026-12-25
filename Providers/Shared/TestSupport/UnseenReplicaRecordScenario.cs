@@ -12,8 +12,7 @@ using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 /// <summary>
-/// Records that existed before replication was switched on reach a replica at a later version with no predecessor
-/// there. Run against a real SQLite source and a real MongoDB, SQLite or Neo4j target.
+/// Delivery refuses a later version of a record a replica has never seen; the operator backfill enrols it. Run against a real SQLite source and a real MongoDB, SQLite or Neo4j target.
 /// </summary>
 public static class UnseenReplicaRecordScenario
 {
@@ -32,27 +31,14 @@ public static class UnseenReplicaRecordScenario
             Succeeded(await source.ActivateProviderAsync(), "activate source");
             Succeeded(await target.ActivateProviderAsync(), "activate target");
 
-            // Created and edited before the target ever saw it: the latest revision is copied whole.
+            // Created after replication was switched on: it copies normally from version 1.
+            var fresh = await WriteAsync(source, SourceType, actor, New(), null);
+            Succeeded(await ApplyAsync(target, sourceId, actor, fresh), "a new record at version 1");
+
+            // Created and edited before the target ever saw it: delivery refuses it and reports why.
             var first = await WriteAsync(source, SourceType, actor, New(), null);
             var second = await EditAsync(source, actor, first, "second");
-            var copied = await ApplyAsync(target, sourceId, actor, second);
-            Succeeded(copied, "a later version of a record the replica has never seen");
-            Require(copied.Result.Single().VersionId == second.VersionId && copied.Result.Single().Version == 2, "the copy is the sent version");
-
-            // From then on it follows the lineage, and an older revision is still a conflict.
-            var third = await EditAsync(source, actor, second, "third");
-            var fourth = await EditAsync(source, actor, third, "fourth");
-            Refused(await ApplyAsync(target, sourceId, actor, fourth), "a skipped revision of a known record");
-            Succeeded(await ApplyAsync(target, sourceId, actor, third), "the next revision");
-            Succeeded(await ApplyAsync(target, sourceId, actor, fourth), "the revision after it");
-            Refused(await ApplyAsync(target, sourceId, actor, first), "an older revision of a known record");
-
-            // A delete of a never-seen record arrives as its tombstone.
-            var doomed = await WriteAsync(source, SourceType, actor, New(), null);
-            var tombstone = await WriteAsync(source, SourceType, actor, Copy(doomed), doomed, ConditionalHolonOperation.SoftDelete);
-            var deleted = await ApplyAsync(target, sourceId, actor, tombstone, ConditionalHolonOperation.SoftDelete);
-            Succeeded(deleted, "a delete of a record the replica has never seen");
-            Require(deleted.Result.Single().IsDeleted, "the copy is deleted");
+            Refused(await ApplyAsync(target, sourceId, actor, second), "a later version of a record the replica has never seen");
 
             // A hard delete of a never-seen record has nothing to remove and is reported.
             var gone = await WriteAsync(source, SourceType, actor, New(), null);
@@ -61,32 +47,42 @@ public static class UnseenReplicaRecordScenario
             Refused(await ApplyAsync(target, sourceId, actor, goneHard, ConditionalHolonOperation.HardDelete),
                 "a hard delete of a record the replica has never seen");
 
-            // The target's own live record with the same id is a real conflict.
-            var local = New();
-            await WriteAsync(target, targetType, actor, Copy(local), null);
-            var mine = await EditAsync(source, actor, await WriteAsync(source, SourceType, actor, Copy(local), null), "source");
-            Refused(await ApplyAsync(target, sourceId, actor, mine), "a record the target wrote itself");
+            // The target writes a batch of its own first; its parent receipt must not block enrolment.
+            var batched = New();
+            Succeeded(await ((IConditionalHolonUnitOfWorkStorageProvider)target).ExecuteConditionalHolonUnitOfWorkAsync(
+                new ConditionalHolonUnitOfWorkRequest(new ConditionalHolonWrite(Guid.NewGuid(), actor, targetType,
+                    new[] { new HolonWriteCondition(batched.Id, null) }),
+                    new[] { new ConditionalHolonUnitOfWorkEntry(batched, ConditionalHolonOperation.Save) })), "a batch on the target");
 
-            // So is one the target wrote and then removed: absence of the live record is not absence of lineage.
+            // The operator's dry run lists it, nothing is copied until its id is confirmed, and then it carries on.
+            Task<IReadOnlyList<Guid>> List(Guid after, int take, System.Threading.CancellationToken token)
+                => Task.FromResult<IReadOnlyList<Guid>>(after == Guid.Empty ? new[] { second.Id } : Array.Empty<Guid>());
+            var options = new ReplicaBackfillOptions(actor, sourceId, SourceType, targetType, DateTime.UtcNow,
+                Apply: false, Limit: 10, Pause: TimeSpan.Zero, After: Guid.Empty);
+            var dry = await ReplicaBackfill.RunAsync(options, List, source, target);
+            Require(dry.MissingIds.Single() == second.Id && dry.Copied == 0 && dry.Warning != null, "a dry run lists and warns");
+            var other = await ReplicaBackfill.RunAsync(options with { Apply = true, ConfirmedIds = new[] { Guid.NewGuid() } },
+                List, source, target);
+            Require(other.Copied == 0 && other.Failed.Count == 0, "an unconfirmed record is not copied");
+            var confirmed = options with { Apply = true, ConfirmedIds = new[] { second.Id } };
+            var run = await ReplicaBackfill.RunAsync(confirmed, List, source, target);
+            Require(run.Copied == 1 && run.Failed.Count == 0 && run.Finished,
+                "the backfill copies the confirmed record: " + string.Join(",", run.Failed.Select(failure => failure.Code)));
+            var rerun = await ReplicaBackfill.RunAsync(confirmed, List, source, target);
+            Require(rerun.Present == 1 && rerun.Copied == 0, "a repeated run copies nothing");
+            var third = await EditAsync(source, actor, second, "third");
+            Succeeded(await ApplyAsync(target, sourceId, actor, third), "the next revision after enrolment");
+            var fourth = await EditAsync(source, actor, third, "fourth");
+            var fifth = await EditAsync(source, actor, fourth, "fifth");
+            Refused(await ApplyAsync(target, sourceId, actor, fifth), "a skipped revision");
+
+            // A record the target wrote itself, then removed, is never taken back by delivery.
             var removed = New();
             var written = await WriteAsync(target, targetType, actor, Copy(removed), null);
             var softened = await WriteAsync(target, targetType, actor, Copy(written), written, ConditionalHolonOperation.SoftDelete);
             await WriteAsync(target, targetType, actor, Copy(softened), softened, ConditionalHolonOperation.HardDelete);
             var again = await EditAsync(source, actor, await WriteAsync(source, SourceType, actor, Copy(removed), null), "source");
             Refused(await ApplyAsync(target, sourceId, actor, again), "a record the target removed itself");
-
-            // A record never written again has no obligation; the operator's backfill copies it, once.
-            var idle = await WriteAsync(source, SourceType, actor, New(), null);
-            Task<IReadOnlyList<Guid>> List(Guid after, int take, System.Threading.CancellationToken token)
-                => Task.FromResult<IReadOnlyList<Guid>>(after == Guid.Empty ? new[] { idle.Id } : Array.Empty<Guid>());
-            var options = new ReplicaBackfillOptions(actor, sourceId, SourceType, targetType, DateTime.UtcNow,
-                Apply: false, Limit: 10, Pause: TimeSpan.Zero, After: Guid.Empty);
-            var dry = await ReplicaBackfill.RunAsync(options, List, source, target);
-            Require(dry.Missing == 1 && dry.Copied == 0, "a dry run only counts");
-            var run = await ReplicaBackfill.RunAsync(options with { Apply = true }, List, source, target);
-            Require(run.Copied == 1 && run.Failed.Count == 0 && run.Finished, "the backfill copies the record");
-            var rerun = await ReplicaBackfill.RunAsync(options with { Apply = true }, List, source, target);
-            Require(rerun.Present == 1 && rerun.Copied == 0, "a repeated run copies nothing");
 
             await HeldRecordStopsOnlyItsOwnWritesAsync(target, targetType, actor);
 
