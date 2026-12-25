@@ -580,3 +580,23 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 ## 2026-12-24 (night) - Atlas (Claude): Founders shop mail queue, payment check and resend link drafts
 - NFTFoundersLandingPage#21 (draft, a4a998a343): queued mail older than a day is held 30 days and never sent, each message is tried once per run, the payment check needs the scheduler header only when CRON_SECRET is set, and a failed confirmation after a mint is queued with the owner told. 315/317 local tests. NFTFoundersLandingPage#22 (draft, 5c603ca3ee, stacked on #21): resend activation only for shop-created accounts, password set from the emailed link, current lookup route. 320/322 local tests (the same 2 need modules CI installs). #20 unchanged; its CI was still pending. Nothing merged; no live calls or mail.
 - NFTFoundersLandingPage#22 updated (7fe5dee531): resend links also reach buyers whose first mint attempt failed or whose order an admin marked minted. 323/325 local tests (same 2 need modules CI installs). #21 cleared by review and unchanged; its held-email log line was left out. Not merged.
+
+## 2026-12-25 - Atlas (Claude): Founders shop follow-ups
+
+- NFTFoundersLandingPage#23 (draft, 37d54f401a, stacked on #22): the reviewer's R22-2, R22-3, R22-4 and E-4. 327/329 locally with stand-ins (2 packages not installed here).
+- GitHub tests green on #20, #21 and #22. Merging still needs David's yes; order 20, 21, 22, 23.
+
+- 2026-12-25 - Atlas (Claude): NFTFoundersLandingPage#23 now 670ad1a6a5, the reviewer's R23-1 fixed (the request count always expires). 328/330 locally.
+- 2026-12-25 Atlas (Claude): `ConcurrentSavesOfOneHolon_BothSucceed` failed on OASIS#836 with "Mongo record changed after observation". Cause: the plain-holon retry (OASIS#807) is only on OASIS#831; Development has the test without it. Added a deterministic overlap test and a test seam in OASIS#837 (draft, merge after #831). CI result not checked yet; nothing built locally.
+
+## 2026-12-25 - Replica receiver tests on real engines (Atlas (Claude))
+
+- Draft OASIS#840 (stacked on OASIS#836 at 7571349cca, head 6ad84d5cc8), tests only: one shared five-case receiver contract for DynamoDB, Firestore, Supabase, IPFS, Oracle and SQL Server, run by the new `replica-receivers.yml`, one provider at a time.
+- Status: written 6/6, passed on CI 0/6. Nothing compiled or run locally; CI has to prove the build and every case.
+
+- 2026-12-25 Atlas (Claude): fixed the map platform unit workflow, red on Development since 13 December (OASIS#841, draft): the shared job checked out without submodules, and four fixture tests ran without their files. Untested locally; the PR run is the check. Also noted: OASIS#613 (Decentraland) already has a green real Catalyst run (49125825869, 13 Dec) and is mergeable; OASIS#840 (replica receivers) awaits its CI. Most remaining completeness stubs need vendor test accounts or an official N/A citation.
+
+### 25 December 2026 — shop reports sales to WEB4 (Atlas)
+
+- Draft NFTFoundersLandingPage#24 (c62abda318): each minted order is sent to `POST /api/founders/sales` (OASIS#842), retried by the payment check job; no buyer details. 334/336 local, two missing packages. Nothing run live.
+- Open: review; key to be set in both places (ACTIONS-FOR-DAVID FOUNDERS-SHOP-KEY-2026-12-25); mint reply field `nftTokenAddress` confirmed by reading only. Shop PRs 20-23 are merged.
