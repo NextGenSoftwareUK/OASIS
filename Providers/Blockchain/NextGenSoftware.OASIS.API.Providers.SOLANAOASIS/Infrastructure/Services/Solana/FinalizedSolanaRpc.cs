@@ -19,6 +19,9 @@ public class FinalizedSolanaRpc:DispatchProxy
     private Exception _submissionFailure;
     /// <summary>Runs on the signed bytes before they are first sent; if it throws, nothing is sent.</summary>
     internal Func<byte[],Task> BeforeSend {get;set;}
+    private bool _sendStarted;
+    /// <summary>True once any signed transaction has been handed to the node: from then on it may land.</summary>
+    public bool SendStarted {get{lock(_stateGate)return _sendStarted;}}
     public IReadOnlyList<string> FinalizedSignatures {get{lock(_stateGate)return _finalized.ToArray();}}
     public Exception SubmissionFailure {get{lock(_stateGate)return _submissionFailure;}}
     internal Exception DescribeFailure(Exception error)
@@ -61,6 +64,7 @@ public class FinalizedSolanaRpc:DispatchProxy
                 : frozen is string encoded ? Convert.FromBase64String(encoded)
                 : throw new ArgumentException("Unsupported Solana SDK transaction encoding.");
             if(BeforeSend!=null)await BeforeSend(bytes);
+            lock(_stateGate)_sendStarted=true;
             var signature=await _submissions.SubmitSignedTransactionAsync(bytes);
             lock(_stateGate)_finalized.Add(signature);
             using var response=new HttpResponseMessage(HttpStatusCode.OK);

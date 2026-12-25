@@ -178,6 +178,21 @@ public class SolanaSdkMintTests
     }
 
     [TestMethod]
+    public async Task AMintThatFailsBeforeSendingSaysNothingWasSent()
+    {
+        var rpc=DispatchProxy.Create<IRpcClient,MintProxy>();var proxy=(MintProxy)(object)rpc;proxy.Scenario="finalized";
+        var rejected=await new SolanaService(new Account(),rpc).MintNftAsync(new MintWeb3NFTRequest
+            {Title="bad royalty",Symbol="OWN",JSONMetaDataURL="https://example.invalid/bad.json",RoyaltyPercentage=101});
+        Assert.AreEqual(NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintErrorCodes.NothingSent,rejected.ErrorCode);
+
+        proxy.Scenario="lost-reply";
+        var unknown=await new SolanaService(new Account(),rpc).MintNftAsync(new MintWeb3NFTRequest
+            {Title="lost",Symbol="OWN",JSONMetaDataURL="https://example.invalid/lost.json"});
+        Assert.IsTrue(unknown.IsError);
+        Assert.AreNotEqual(NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintErrorCodes.NothingSent,unknown.ErrorCode);
+    }
+
+    [TestMethod]
     public async Task ActualSdkMintWaitsForFinalizedStatusWithoutSecondBroadcast()
     {
         var owner=new Account();var rpc=DispatchProxy.Create<IRpcClient,MintProxy>();var proxy=(MintProxy)(object)rpc;proxy.Scenario="pending";
@@ -266,7 +281,7 @@ public class SolanaSdkMintTests
         Assert.AreEqual(1,differences.Length);Assert.AreEqual((byte)1,metadata[0][differences[0]]);Assert.AreEqual((byte)0,metadata[1][differences[0]]);
     }
 
-    [DataTestMethod][DataRow("landed")][DataRow("expired")][DataRow("concurrent")]
+    [DataTestMethod][DataRow("landed")][DataRow("expired")][DataRow("concurrent")][DataRow("altered")]
     public async Task ARetriedNormalMintChecksTheRecordedTransactionBeforeSigningAnother(string scenario)
     {
         var owner=new Account();var rpc=DispatchProxy.Create<IRpcClient,RetryProxy>();var proxy=(RetryProxy)(object)rpc;proxy.Scenario="lost-reply";
@@ -286,7 +301,17 @@ public class SolanaSdkMintTests
         var recorded=journal.Attempt!;
         Assert.AreEqual(proxy.Signature,recorded.Signature);
 
-        proxy.Retrying=true;proxy.Scenario="finalized";proxy.Landed=scenario=="landed";
+        proxy.Retrying=true;proxy.Scenario="finalized";proxy.Landed=scenario!="expired";
+        if(scenario=="altered")
+        {
+            // The recorded signature over a body naming another mint: the second account key follows the fee payer.
+            var bytes=Convert.FromBase64String(recorded.SignedTransactionBase64);
+            bytes[1+64*bytes[0]+3+1+32]^=1;
+            recorded.SignedTransactionBase64=Convert.ToBase64String(bytes);
+            var altered=await service.MintNftAsync(Request());
+            Assert.IsTrue(altered.IsError);Assert.IsNull(altered.Result);Assert.AreEqual(1,proxy.Sends,"nothing may be minted or delivered");
+            return;
+        }
         var retry=await service.MintNftAsync(Request());
 
         if(scenario=="landed")

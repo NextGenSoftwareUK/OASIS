@@ -1,8 +1,10 @@
+using NextGenSoftware.OASIS.API.Core.Holons;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
+using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.Common;
@@ -13,7 +15,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 public class NFTMintHoldTests
 {
     // Records what the hold asks for. The stored counter itself is tested in Core.
-    private sealed class RecordingAllowance : IMintAllowance
+    internal sealed class RecordingAllowance : IMintAllowance
     {
         public readonly List<(MintMeter Meter, int Minted, int Released)> Settled = new();
         public int LimitFor = int.MaxValue;
@@ -47,6 +49,18 @@ public class NFTMintHoldTests
         await hold.SettleAsync();
         await hold.SettleAsync();
         allowance.Settled.Should().Equal((MintMeter.Normal, 2, 2));
+    }
+
+    [Fact]
+    public void AMintAttemptIsReadOnlyFromTheJournalsOwnRecord()
+    {
+        var planted = new Holon { Id = Guid.NewGuid() };
+        planted.MetaData = new Dictionary<string, object> { ["nftMintAttempt"] = "{\"Signature\":\"s\"}" };
+        NFTManager.HolonNftMintJournal.Read(planted).IsError.Should().BeTrue();
+
+        planted.MetaData["oasisEntityType"] = "nftMintAttempt";
+        NFTManager.HolonNftMintJournal.Read(planted).Result.Signature.Should().Be("s");
+        NFTManager.HolonNftMintJournal.Read(null).IsError.Should().BeFalse();
     }
 
     [Fact]
@@ -94,6 +108,28 @@ public class NFTMintUncountedHostTests
 
             minted.ErrorCode.Should().Be(NFTManager.MintPlanUnavailableErrorCode);
             minted.Message.Should().Be(NFTManager.MintNotCountedHereMessage);
+        }
+        finally { NFTManager.MintAllowance = counted; }
+    }
+
+    [Theory]
+    [InlineData(NftMintErrorCodes.NothingSent, 1)]
+    [InlineData(null, 0)]
+    public async Task AFailedDirectMintGivesItsSlotBackOnlyWhenNothingWasSent(string? code, int released)
+    {
+        using var world = new NFTTestWorld();
+        var caller = Guid.NewGuid();
+        world.SignIn(caller);
+        var allowance = new NFTMintHoldTests.RecordingAllowance();
+        var counted = NFTManager.MintAllowance;
+        NFTManager.MintAllowance = allowance;
+        try
+        {
+            var failed = await world.NFTs(caller).CountDirectMintAsync(() => Task.FromResult(
+                new OASISResult<string> { IsError = true, ErrorCode = code, Message = "no." }));
+
+            allowance.Settled.Should().Equal((MintMeter.Normal, 0, released));
+            failed.Message.Should().Be(released == 1 ? "no." : "no. " + NFTManager.MintOutcomeUnknownMessage);
         }
         finally { NFTManager.MintAllowance = counted; }
     }

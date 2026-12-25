@@ -43,6 +43,8 @@ public sealed partial class SolanaService
     public async Task<OASISResult<MintNftResult>> MintNftAsync(IMintWeb3NFTRequest mintNftRequest)
     {
         FinalizedSolanaRpc submissionState=null;
+        // True while an earlier recorded transaction has landed or still may.
+        var earlierMayHaveMinted = mintNftRequest?.MintJournal?.PriorAttempt != null;
         try
         {
             ArgumentNullException.ThrowIfNull(mintNftRequest);
@@ -65,6 +67,7 @@ public sealed partial class SolanaService
                     return HandleError<MintNftResult>(unknown.Message, unknown);
                 }
                 // It failed, or its blockhash expired without it landing: sign a new one.
+                earlierMayHaveMinted = false;
             }
             Account mintAccount = new();
 
@@ -172,7 +175,10 @@ public sealed partial class SolanaService
         catch (Exception ex)
         {
             var evidence=submissionState?.DescribeFailure(ex) ?? ex;
-            return HandleError<MintNftResult>(evidence.Message,evidence);
+            var failed = HandleError<MintNftResult>(evidence.Message,evidence);
+            if (!earlierMayHaveMinted && submissionState?.SendStarted != true)
+                failed.ErrorCode = NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintErrorCodes.NothingSent;
+            return failed;
         }
     }
 
