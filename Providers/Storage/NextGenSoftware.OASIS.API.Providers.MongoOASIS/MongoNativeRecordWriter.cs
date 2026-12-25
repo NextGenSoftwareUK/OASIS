@@ -13,10 +13,15 @@ using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.Utilities;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests")]
+
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 internal static partial class MongoNativeRecordWriter
 {
+    /// <summary>Test seam: runs between observing a record and replacing it, so a test can force an overlapping save.</summary>
+    internal static readonly System.Threading.AsyncLocal<Func<Task>> BeforeReplace=new();
+
     internal static async Task<OASISResult<T>> SaveAsync<T>(IMongoCollection<T> records,T holon,bool updating,bool synchronous,bool preserveChildren=false,bool retainAccountHistory=false,PlannedHolonWrite childRoleWrite=null) where T:HolonBase
     {
         // An overlapping plain holon save loses the compare-and-set and writes nothing, so it is re-observed and
@@ -121,6 +126,11 @@ internal static partial class MongoNativeRecordWriter
             entered=true;
             if(updating)
             {
+                if(BeforeReplace.Value is {} overlap)
+                {
+                    if(synchronous) overlap().GetAwaiter().GetResult();
+                    else await overlap().ConfigureAwait(false);
+                }
                 var replaced=synchronous ? writer.ReplaceOne(expected,replacement):await writer.ReplaceOneAsync(expected,replacement).ConfigureAwait(false);
                 if(!replaced.IsAcknowledged) throw new InvalidDataException("Mongo record update was not acknowledged.");
                 if(replaced.MatchedCount==0)
