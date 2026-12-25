@@ -82,4 +82,7 @@ jobs:
             echo "::endgroup::"
           done
           printf '%s\n' "## Shard $SHARD: ${#failed[@]} of ${#projects[@]} failed" "${failed[@]}" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$SHARD" == 0 ]]; then
+            { echo "## Not run here: each needs a live service this job does not start"; tr -d '\r' < Scripts/CI/tess-batch-not-run.txt; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi

@@ -1,0 +1,7 @@
+HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.IntegrationTests/NextGenSoftware.Holochain.HoloNET.ORM.IntegrationTests.csproj : needs a live Holochain conductor (HOLONET_LIVE_ADMIN_URI)
+HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.TestHarness/NextGenSoftware.Holochain.HoloNET.ORM.TestHarness.csproj : needs a live Holochain conductor (HOLONET_LIVE_ADMIN_URI)
+OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.IntegrationTests/NextGenSoftware.OGEngine.Client.Edge.IntegrationTests.csproj : needs a live ONODE (OGENGINE_TEST_ONODE_URL)
+OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.TestHarness/NextGenSoftware.OGEngine.Client.Edge.TestHarness.csproj : needs a live ONODE (OGENGINE_TEST_ONODE_URL)
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.IntegrationTests/OGEngine.Shared.IntegrationTests.csproj : needs a live WEB4 API and test avatar (OGENGINE_TEST_WEB4_URL)
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.TestHarness/OGEngine.Shared.TestHarness.csproj : needs a live WEB4 API and test avatar (OGENGINE_TEST_WEB4_URL)
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.TestHarness/OGEngineClient.TestHarness.csproj : needs a live OASIS API

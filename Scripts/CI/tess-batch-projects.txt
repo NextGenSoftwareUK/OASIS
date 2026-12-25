@@ -1,6 +1,4 @@
 OASIS Architecture/NextGenSoftware.OASIS.API.Core.IntegrationTests/NextGenSoftware.OASIS.API.Core.IntegrationTests.csproj
-HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.IntegrationTests/NextGenSoftware.Holochain.HoloNET.ORM.IntegrationTests.csproj
-HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.TestHarness/NextGenSoftware.Holochain.HoloNET.ORM.TestHarness.csproj
 HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.UnitTests/NextGenSoftware.Holochain.HoloNET.ORM.UnitTests.csproj
 Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.IntegrationTests/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.IntegrationTests.csproj
 Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.TestHarness/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.TestHarness.csproj
@@ -28,13 +26,8 @@ OASIS Omniverse/OGEditorSDK.Native.TestHarness/OGEditorSDK.Native.TestHarness.cs
 OASIS Omniverse/OGEditorSDK.Native.UnitTests/OGEditorSDK.Native.UnitTests.csproj
 OASIS Omniverse/OGEditorSDK.TestHarness/OGEditorSDK.TestHarness.csproj
 OASIS Omniverse/OGEditorSDK.UnitTests/OGEditorSDK.UnitTests.csproj
-OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.IntegrationTests/NextGenSoftware.OGEngine.Client.Edge.IntegrationTests.csproj
-OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.TestHarness/NextGenSoftware.OGEngine.Client.Edge.TestHarness.csproj
 OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.UnitTests/NextGenSoftware.OGEngine.Client.Edge.UnitTests.csproj
-OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.IntegrationTests/OGEngine.Shared.IntegrationTests.csproj
-OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.TestHarness/OGEngine.Shared.TestHarness.csproj
 OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.IntegrationTests/OGEngineClient.IntegrationTests.csproj
-OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.TestHarness/OGEngineClient.TestHarness.csproj
 ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client.IntegrationTests/NextGenSoftware.OASIS.ONODE.Client.IntegrationTests.csproj
 ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client.TestHarness/NextGenSoftware.OASIS.ONODE.Client.TestHarness.csproj
 ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client.UnitTests/NextGenSoftware.OASIS.ONODE.Client.UnitTests.csproj
