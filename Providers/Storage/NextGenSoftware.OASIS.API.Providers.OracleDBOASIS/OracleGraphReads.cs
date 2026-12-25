@@ -54,7 +54,7 @@ public partial class OracleDBOASIS
     private async Task<List<IHolon>> ProjectHolonRootsAsync(IEnumerable<IHolon> roots,bool children,bool recursive,int maxDepth,int initialDepth,bool fromProvider,bool rootsAreChildren=false)
     {
         var selected=roots.ToList();
-        var pool=children&&fromProvider?(await ReadRecordCollectionAsync<Holon>("OASIS_HOLONS",0)).Cast<IHolon>():selected;
+        var pool=children&&fromProvider?(await ReadRecordCollectionAsync<Holon>("OASIS_HOLONS",0)).Cast<IHolon>().Concat(selected.Where(root=>root.IsDeleted)):selected;
         var project=HolonGraphProjection.Create(pool,children,recursive,maxDepth,initialDepth,fromProvider,
             source=>Core.Serialization.StoredRecordJson.Project<Holon>(source),rootsAreChildren:rootsAreChildren);
         return selected.Select(project).ToList();
