@@ -267,3 +267,15 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - PR 39 WebKit failures: reading the board took 30 to 35 s on dev (one conductor call per message), longer than the tests wait.
 - Fix on `work/sandbox-e2e-stage4` (e99582f0) and `work/sandbox-web4` (f9162cba): each message is read once. Deployed to the dev sandbox; reads of just-posted messages take 0.3 to 0.5 s. Browser test result not yet read.
 - Kept-state start-time measurement written on `test/holo-kept-start-time` (not run yet).
+
+### 25 December 2026: web4 qualification and replica lineage (Cosmo (Claude))
+
+- Qualification run 51813504585 on Development b223a019ed failed: after the conductor was stopped at its 500 MB limit the sandbox did not come back. It passed at 263ace36, before PR 773. Cause not found; `fix/sandbox-qualification-logs` prints the answers and logs on the next run.
+- HoloOASIS zome: lineage-checked replica writes with remembered deletes on hApp `work/holo-replica-head` (4917a93f); not compiled or tested yet.
+
+### 25 December 2026: demo visitor limit (Cosmo (Claude))
+
+- A screenshot that grew 24 px showed dev WEB4 refusing a new visitor (20 an hour per address).
+- Browser tests now reuse one demo visitor per browser, size and backend (`work/sandbox-e2e-stage4` 928b7ec5); the page headline names the limit (also on dev sandbox, 503398a6). Tests not yet run.
+- The message says when to try again in OASIS-API-Core PR 98 (needs merge and pointer bump; test on `test/sandbox-limit-says-when`).
+- PR 853 and the live port: compile fix pushed (8b386f73, 94c40d71); CI runs paused by the Tech Lead, not yet green.

@@ -440,3 +440,10 @@ Next, in order: read the coverage gate on the Development run once it completes 
 
 - PR 824 secret scan passed (run 51643734368); ready for the Tech Lead to merge.
 - STAR-ODK PR 65 proven: coverage run 51642333364 passed STAR WebAPI 150/150. Its only failed test project is BlockscoutOASIS.UnitTests (live explorer).
+
+### 25 Dec 2026, deleted clans - Tess (Claude)
+
+- A deleted clan was still returned: ClanManager marked it deleted but never checked the mark. Fixed in draft PR 856 (Core branch work/tess-clan-delete), with a test on LocalFile, SQLite and MongoDB.
+- Open: the test run (51822830962) is still queued, so nothing is proven; remove the temporary tess-clan-delete.yml before merge.
+
+- 25 Dec, later: ClanDeleteTests passed 3/3 on LocalFile, SQLite and MongoDB (run 51822830962). PR 856 is ready for review; its other checks have not run (queue hold).
