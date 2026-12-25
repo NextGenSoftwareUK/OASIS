@@ -214,12 +214,12 @@ public class GoogleNativeDetailTests
             Assert.IsFalse((await provider.SaveAvatarDetailAsync(pairedDetail)).IsError);
             var deleted=await provider.DeleteAvatarByUsernameAsync("OWNED-AVATAR");Assert.IsFalse(deleted.IsError,deleted.Message);
             Assert.IsTrue(NextGenSoftware.OASIS.API.Core.Helpers.AvatarTombstoneEvidence.TryGet(deleted,out var committedTombstone));
-            Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,(await provider.LoadAvatarAsync(avatarId)).ErrorCode);
+            Assert.IsTrue((await provider.LoadAvatarAsync(avatarId)).Result.IsDeleted);
             var tombstone=await db.Collection("avatars").Document(avatarId.ToString()).GetSnapshotAsync();
             var stored=NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.OasisJson.Deserialize<Avatar>(tombstone.GetValue<string>("data_json"));
             Assert.IsFalse(stored.IsActive);Assert.AreEqual(DateTimeKind.Utc,stored.DeletedDate.Kind);
             Assert.AreEqual("profile-value",stored.MetaData["profile-field"]);
-            Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,(await provider.LoadAvatarDetailAsync(avatarId)).ErrorCode);
+            Assert.IsTrue((await provider.LoadAvatarDetailAsync(avatarId)).Result.IsDeleted);
             var detailTombstone=await db.Collection("avatarDetails").Document(avatarId.ToString()).GetSnapshotAsync();
             var storedDetail=NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.OasisJson.Deserialize<AvatarDetail>(detailTombstone.GetValue<string>("data_json"));
             Assert.IsFalse(storedDetail.IsActive);Assert.AreEqual(stored.DeletedDate,storedDetail.DeletedDate);

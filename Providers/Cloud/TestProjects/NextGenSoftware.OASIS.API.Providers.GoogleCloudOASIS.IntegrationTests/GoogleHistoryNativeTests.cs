@@ -142,7 +142,7 @@ public partial class GoogleHistoryNativeTests
             }
             var repeated=await provider.DeleteAvatarAsync(id,true);Assert.IsFalse(repeated.IsError,repeated.Exception?.ToString());Assert.IsTrue(repeated.IsDeleted);Assert.IsFalse(repeated.IsSaved);
             Assert.AreEqual(revisions[0],(await profile.GetSnapshotAsync()).UpdateTime!.Value);Assert.AreEqual(revisions[1],(await detail.GetSnapshotAsync()).UpdateTime!.Value);
-            Assert.IsNull((await provider.LoadAvatarAsync(id)).Result);Assert.IsNull((await provider.LoadAvatarDetailAsync(id)).Result);
+            Assert.IsTrue((await provider.LoadAvatarAsync(id)).Result.IsDeleted);Assert.IsTrue((await provider.LoadAvatarDetailAsync(id)).Result.IsDeleted);
             var historicalProfile=provider.LoadAvatar(id,1);Assert.IsFalse(historicalProfile.IsError,historicalProfile.Exception?.ToString());Assert.IsTrue(historicalProfile.Result.IsActive);Assert.IsFalse(historicalProfile.Result.IsDeleted);
             var historicalDetail=await provider.LoadAvatarDetailAsync(id,1);Assert.IsFalse(historicalDetail.IsError,historicalDetail.Exception?.ToString());Assert.AreEqual(123L,historicalDetail.Result.XP);Assert.IsFalse(historicalDetail.Result.IsDeleted);
             var hard=await provider.DeleteAvatarAsync(id,false);Assert.IsFalse(hard.IsError,hard.Exception?.ToString());Assert.IsTrue(hard.IsDeleted);

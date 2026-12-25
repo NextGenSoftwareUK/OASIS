@@ -148,7 +148,7 @@ public partial class GoogleCloudOASIS : IAvatarTombstoneStorageProvider
             if(ready.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool,IAvatar>(ready);
             var document=await _firestoreDb.Collection("avatars").Document(id.ToString()).GetSnapshotAsync();
             var avatar=document.Exists ? await ReadFirestoreHistoryAsync<Avatar>(document.ToDictionary(),document.Id,version):null;
-            if(avatar==null || avatar.DeletedDate!=DateTime.MinValue) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Firestore avatar not found.";}
+            if(avatar==null) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Firestore avatar not found.";}
             else {result.Result=avatar;result.LoadedCount=1;result.IsLoaded=true;}
         }
         catch(Exception cause) {OASISErrorHandling.HandleError(ref result,cause.Message,cause);}
