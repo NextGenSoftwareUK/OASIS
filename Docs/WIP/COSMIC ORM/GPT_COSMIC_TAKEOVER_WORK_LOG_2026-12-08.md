@@ -258,3 +258,8 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 
 - Core and WEB6 now share `SystemHolonKeys.EntityType`, pushed with `[skip ci]` to `cosmo/entity-type-key` in OASIS-API-Core and OASIS-WEB6. Not built.
 - Open: no pull request or pin change yet (GitHub runners are short); land Core first, then WEB6, then the pins.
+
+## 25 December 2026, about 13:05: STAR fix was on stale Core; corrected (Cosmo (Claude))
+
+- OASIS#852's build failed because the Core submodule here fetches only `main`, so the `origin/Development` the fix was branched from was stale. Real Core Development (580dfed493) merged into Core#96; #852 repinned (5a8dd1f83f). CI pending; Solution Integrity stays red until Core#96 merges.
+- Audit 72 was already fixed on Development (`OwnedRecordTypes.EntityTypeKey`): my Core branch is deleted; WEB6 `cosmo/entity-type-key` (ab5bffb2be, no PR) points at that constant.
