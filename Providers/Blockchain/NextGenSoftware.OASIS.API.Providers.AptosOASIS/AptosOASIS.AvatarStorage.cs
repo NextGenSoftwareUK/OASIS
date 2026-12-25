@@ -98,7 +98,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
                     return result;
                 }
                 var avatar = await GetRecordAsync<Avatar>(AvatarRecordType, providerKey);
-                if (avatar == null || avatar.IsDeleted)
+                if (avatar == null)
                 {
                     result.Message = $"Aptos avatar '{providerKey}' was not found.";
                     OASISErrorHandling.HandleError(ref result, result.Message); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
@@ -190,6 +190,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
                 {
                     var avatar = await GetRecordAsync<Avatar>(AvatarRecordType, providerKey);
                     avatar.DeletedDate = DateTime.UtcNow;
+                    avatar.IsActive = false;
                     await UpsertRecordAsync(AvatarRecordType, providerKey, avatar);
                 }
                 else
@@ -245,7 +246,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
                     return result;
                 }
                 var detail = await GetRecordAsync<AvatarDetail>(AvatarDetailRecordType, key);
-                if (detail == null || detail.IsDeleted)
+                if (detail == null)
                 {
                     result.Message = $"Aptos avatar detail '{key}' was not found.";
                     OASISErrorHandling.HandleError(ref result, result.Message); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
