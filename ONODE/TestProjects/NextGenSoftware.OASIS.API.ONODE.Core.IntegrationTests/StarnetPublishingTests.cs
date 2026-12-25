@@ -58,7 +58,7 @@ public sealed class StarnetPublishingTests : IDisposable
         foreach (var id in new[] { _publisher, _other })
         {
             OASISRequestContext.CurrentAvatarId = id;
-            var saved = await AvatarManager.Instance.SaveAvatarAsync(new Avatar { Id = id, Username = "u" + id.ToString("N"), Email = id.ToString("N") + "@example.test" });
+            var saved = await AvatarManager.Instance.SaveAvatarAsync(new Avatar { Id = id, Username = "u" + id.ToString("N"), Email = id.ToString("N") + "@example.test", Password = "made-up-test-password" });
             saved.IsError.Should().BeFalse(saved.Message);
         }
 
