@@ -85,3 +85,4 @@ checked here.
   transaction, keeping its operation id.
 - Only a running delivery worker registers a destination file; one not seen for a set time is retired. A new file is
   not complete until it has been filled.
+- A retired file that comes back is filled again before it is marked complete.
