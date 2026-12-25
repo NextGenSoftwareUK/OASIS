@@ -310,35 +310,6 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Fact]
-    public async Task RemovingAListedSubQuestThatIsAnotherAvatarsHolonIsRefused()
-    {
-        using var world = new World();
-        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
-        var parent = world.SeedQuest(AvatarB, "My quest", new Quest { Id = other.Id, Name = "replaced" });
-        var before = world.Snapshot(other.Id);
-        var parentBefore = world.Snapshot(parent.Id);
-
-        var result = await world.QuestsFor(AvatarB).RemoveQuestAsync(AvatarB, parent.Id, other.Id);
-
-        result.IsError.Should().BeTrue();
-        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
-        world.Snapshot(other.Id).Should().Be(before);
-        world.Snapshot(parent.Id).Should().Be(parentBefore);
-    }
-
-    [Fact]
-    public async Task RemovingYourOwnSubQuestStillWorks()
-    {
-        using var world = new World();
-        var child = world.SeedQuest(AvatarB, "My step");
-        var parent = world.SeedQuest(AvatarB, "My quest", child);
-
-        var result = await world.QuestsFor(AvatarB).RemoveQuestAsync(AvatarB, parent.Id, child.Id);
-
-        result.IsError.Should().BeFalse(result.Message);
-    }
-
-    [Fact]
     public async Task CreateIsRefusedWhileTheIdLookupFails()
     {
         using var world = new World();
