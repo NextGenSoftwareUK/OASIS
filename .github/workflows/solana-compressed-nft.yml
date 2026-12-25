@@ -105,6 +105,12 @@ jobs:
           export OASIS_CNFT_RPC="$rpc" OASIS_CNFT_PUBLIC_KEY="$public" OASIS_CNFT_PRIVATE_KEY="$private"
           export OASIS_CNFT_TREE="$(jq -r .MerkleTree <<<"$created")"
           export OASIS_CNFT_COLLECTION="$(jq -r .CoreCollection <<<"$created")"
+          # Two trees of 8 leaves in the same collection, for the full-tree and rollover test.
+          for name in OASIS_CNFT_SMALL_TREE OASIS_CNFT_SMALL_TREE_NEXT; do
+            small="$(node Scripts/Solana/cnft/create-tree.mjs --rpc "$rpc" --keypair "$fixture/payer.json" \
+              --collection "$OASIS_CNFT_COLLECTION" --depth 3 --buffer 8 --canopy 0 --confirm | grep '^{')"
+            export "$name=$(jq -r .MerkleTree <<<"$small")"
+          done
 
           # A local validator has no DAS indexer; this one answers from the tree's own transactions.
           node Scripts/Solana/cnft/local-das.mjs --rpc "$rpc" --tree "$OASIS_CNFT_TREE" --port 8897 >"$fixture/das.log" 2>&1 &

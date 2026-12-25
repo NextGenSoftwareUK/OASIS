@@ -45,7 +45,9 @@ public static class CompressedNftRoundTrip
 
         var buyer = new Account();
         var request = Mint(buyer.PublicKey.Key);
-        var minted = Check(await provider.MintNFTAsync(request), "mint");
+        var first = await provider.MintNFTAsync(request);
+        if (first.IsError) await DescribeAsync(rpc, ((Journal)request.MintJournal).PriorAttempt);
+        var minted = Check(first, "mint");
         var repeated = Check(await provider.MintNFTAsync(request), "repeat");
         if (minted.Result.TransactionResult != repeated.Result.TransactionResult
             || minted.Result.Web3NFT.NFTTokenAddress != repeated.Result.Web3NFT.NFTTokenAddress)
@@ -118,6 +120,24 @@ public static class CompressedNftRoundTrip
             throw new InvalidOperationException($"A compressed mint without a tree must fail: {unset.Message}");
 
         Console.WriteLine($"Compressed NFTs {direct} and {held}: minted, transferred, read back and burnt.");
+    }
+
+    /// <summary>What the node says about a mint that did not confirm, so a failed run shows why.</summary>
+    private static async Task DescribeAsync(string rpc, NftMintAttempt attempt)
+    {
+        if (attempt == null) return;
+        var chain = new SolanaMintRpc(ClientFactory.GetClient(rpc));
+        try
+        {
+            var block = await chain.GetFinalizedBlockAsync();
+            var status = await chain.GetSignatureStatusAsync(attempt.Signature);
+            Console.WriteLine($"Mint {attempt.Signature}: found {status.Found}, finalized {status.Finalized}, error {status.Error}, " +
+                $"status slot {status.Slot}, finalized slot {block.Slot}, block height {block.Height}, last valid {attempt.LastValidBlockHeight}.");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Mint {attempt.Signature}: the node could not be read: {e.Message}");
+        }
     }
 
     private static MintWeb3NFTRequest Mint(string to) => new()

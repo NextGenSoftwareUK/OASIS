@@ -652,3 +652,9 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - sign: HTTP 403 from mainnet-rpc.sign.global. ensoffchain: HTTP 429 from the public ENS off-chain endpoint. bittensor: HTTP 503 from the OnFinality public RPC. All passed on 13-14 December; no code change. Open: confirm on the next run that they pass again.
 - eigenlayer: HTTP 403 (Cloudflare) from eth.blockscout.com. OASIS#834 moves the probe to api.blockscout.com; needs the Blockscout key (BLOCKSCOUT-API-KEY in David's actions).
 - Cosmo told.
+
+## 2026-12-25 - Atlas (Claude): compressed mint go-live page and validator tests
+
+- Page: `Docs/WIP/Provider-Completeness/COMPRESSED_MINT_GO_LIVE_2026-12-25.md`.
+- Added validator tests for a full tree with rollover and for a dropped mint signed again after expiry; a failed first mint now prints the node's view.
+- Not built or run (every push skips CI). The validator workflow has never passed; run 51766353492 stopped at the first mint, not finalized within 90 s, cause unknown.
