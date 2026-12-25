@@ -9,9 +9,9 @@ type Plan = {
 };
 
 const plans: Plan[] = [
-  { id: 'bronze', name: 'Bronze', price: '$9/mo', features: ['Starter API limits', 'Community support'] },
-  { id: 'silver', name: 'Silver', price: '$29/mo', features: ['Higher API limits', 'Email support', 'Basic analytics'] },
-  { id: 'gold', name: 'Gold', price: '$99/mo', features: ['Premium API limits', 'Priority support', 'Advanced analytics'] },
+  { id: 'bronze', name: 'Bronze', price: '£9/mo', features: ['Starter API limits', 'Community support'] },
+  { id: 'silver', name: 'Silver', price: '£29/mo', features: ['Higher API limits', 'Email support', 'Basic analytics'] },
+  { id: 'gold', name: 'Gold', price: '£99/mo', features: ['Premium API limits', 'Priority support', 'Advanced analytics'] },
   { id: 'enterprise', name: 'Enterprise', price: 'Contact us', features: ['Custom limits', 'SLA & SSO', 'Dedicated support'] }
 ];
 

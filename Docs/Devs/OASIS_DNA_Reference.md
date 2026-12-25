@@ -320,9 +320,9 @@ Controls billing tiers, quotas, and payment integration for OPORTAL subscribers.
 | Plan | Requests/month | Daily calls (before karma) | Daily tokens | Monthly budget |
 |---|---:|---:|---:|---:|
 | Free | 30,000 | 1,000 | 50,000 | $1 |
-| Bronze | 300,000 | 10,000 | 250,000 | $10 |
-| Silver | 3,000,000 | 100,000 | 1,000,000 | $50 |
-| Gold | 30,000,000 | 1,000,000 | 5,000,000 | $250 |
+| Bronze | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Unlimited | Unlimited | Unlimited | Unlimited |
 
 ### SubscriptionConfig.PlatformExposure
