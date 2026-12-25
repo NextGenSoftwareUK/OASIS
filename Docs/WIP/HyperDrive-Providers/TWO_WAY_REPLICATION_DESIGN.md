@@ -8,20 +8,24 @@ Agreed 25 December 2026. Replication set: MongoDB, Neo4j and SQLite. A save on a
    delivery rows in the same transaction as the data.
 2. **Destination approvals are written at startup**, so a save during an outage can still queue.
 3. **One held record holds only itself**, in every delivery worker.
-4. **Caught-up mark.** Each target keeps a mark, written by its delivery worker with the ids of held records,
-   and confirmed regularly while the main store is up. A copy decides access only while its last complete
-   confirmation is under the window (60 seconds, typed DNA) old at the time of the request; after that it serves a
-   record only to its creator. On a copy only the creator saves or deletes. A held or waiting record is never served
-   from the copy. Serving from a copy stays off until every service that writes to the main store queues every change.
-   Until avatars have their own queue and mark, a copy answers nothing about roles, sessions or sign-in.
+4. **Outage rule.** Each target keeps a caught-up mark, written by its delivery worker with the ids of held records.
+   - A copy that was caught up when the outage began keeps serving for the whole outage, and changes made on it take
+     effect there at once.
+   - While both stores are up, a removal (access taken away, session ended, account disabled, record made private or
+     deleted) is confirmed only once the copy has it, or the reply says it is pending. A pending removal is kept
+     durably and that record or session is refused on the copy.
+   - Where this copy cannot see other services' changes (a file per service, no shared store), the service reports
+     reduced mode: signed-in people keep their own records; other people's private records are refused.
+   - Always refused from a copy during an outage: reading or exporting keys, sending or minting, payments, changing
+     a password or email address, granting access, and admin actions.
+   - How long a session is trusted without a fresh confirmation is a typed DNA setting; the default is the session's
+     own expiry.
+   - A held or waiting record is never served from the copy. Serving from a copy stays off until every writer queues.
 5. **Shared second store.** Each service has its own SQLite file, so during an outage anything another service could
    have changed is served from Neo4j in preference.
 6. **Conflicts are reported, never overwritten.** Two saves of the same record during an outage are a conflict for an
    operator to resolve.
 7. **A store that has lost its data** is recognised and refilled before it counts as caught up.
-
-Consequence: signed-in use stops about 60 seconds into a main store outage. A longer window keeps the service
-usable for longer, and also keeps ended sessions and removed access working for that long.
 
 **Destinations.** Approvals are kept per destination store, not per provider type, and a delivery worker takes only
 the routes for its own store. This comes before a second worker runs.
