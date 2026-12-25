@@ -6,8 +6,8 @@ Olly (Claude), 24 December 2026. Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DE
 
 - Stages 1 and 2 are both built and are in the same pull requests. Stage 1 cannot be released without the stage 2 code. That is safe, because everything is off by default, and anchoring has its own switch.
 - The OCHAIN workflow passed on `424272ccd5` (run `51460057285`): SQLite, MongoDB, a local EVM chain and a local Solana validator.
-- Still open: HyperDrive contract validation. The route list is fixed in `096c365e57`, and CI has not checked it yet.
-- The independent review found 4 blockers and 6 should-fix items, in both stages. All ten are fixed in the code on `work/ochain`, but not compiled or run yet. The reviewer gets the commit when CI is green.
+- With the review fixes (`d43fcb4ca2`), the main OCHAIN job, EVM anchoring and HyperDrive contract validation passed. Anchoring on the local Solana validator failed; the fix is in `2f49064fba`, and CI has not finished on it yet.
+- The independent review found 4 blockers and 6 should-fix items, in both stages. All ten are fixed on `work/ochain`. The reviewer gets the commit when CI is green.
 - `Verified` is now only answered when the caller kept an earlier root or commitment and it is still the current one. Other matching data is `Consistent`, with a list of what is not proven.
 - Stages 3 (validators) and 4 (token) are not started. Both need David's decision.
 
@@ -36,7 +36,7 @@ The stage 2 routes are in the same files, so they go out together.
 
 | Surface | What changes | Pull request |
 |---|---|---|
-| REST | `GET /api/ochain/verify/{holonId}`, `GET /api/ochain/proof/{holonId}/{version}`; `includeProofs` in CQL requests. Stage 2: `anchors/{window}`, `anchor/{anchorId}`, `anchor-proof/{holonId}/{version}` `POST anchor/{holonId}` and `POST anchor/{anchorId}/retry` (both Wizard only) | OASIS 739 |
+| REST | `GET /api/ochain/verify/{holonId}`, `GET /api/ochain/proof/{holonId}/{version}`; `includeProofs` in CQL requests. Stage 2: `anchors/{window}`, `anchor/{anchorId}`, `anchor-proof/{holonId}/{version}`, `POST anchor/{holonId}` and `POST anchor/{anchorId}/retry` (both Wizard only) | OASIS 739 |
 | gRPC and GraphQL | The same operations, generated from the controllers | OASIS 739 |
 | Postman | `WEB4-Full-API.postman_collection.json` | OASIS 739 |
 | Docs in the OASIS repo | `OChain-API.md` (new), `CQL-API.md`, `Data-API.md`, WEB4 `README.md`, `OCHAIN_DESIGN.md`, `OASIS_DNA_Reference.md`, `RAILWAY_AND_DNA_VARIABLES.md`, `CQL_WEB4_AND_STAR_CLI.md`, `STAR_CLI_Comprehensive_Guide.md` | OASIS 739 |
