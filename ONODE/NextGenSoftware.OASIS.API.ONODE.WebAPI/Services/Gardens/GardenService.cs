@@ -44,6 +44,16 @@ public sealed class GardenService
     private readonly WorldscapePlaceCatalogue places;
     private readonly Lazy<Task> indexes;
     private readonly string prefix="";
+    private readonly Func<Guid,Task<string>> companion = _ => Task.FromResult(string.Empty);
+
+    private static async Task<string> FollowingElement(Guid actor)
+    {
+        var collection=await EggsManager.Instance.GetAllEggsAsync(actor);
+        if(collection.IsError || collection.Result==null)
+            throw new InvalidOperationException("Could not check your companion. Try again in a moment.");
+        return GardenRules.FollowingElement(actor,collection.Result);
+    }
+
     private readonly Func<string,double,double,CancellationToken,Task<WorldscapePlace>> resolve;
     private readonly Func<Guid,Guid,Guid,int,string,DateTime,Task<NextGenSoftware.OASIS.Common.OASISResult<long>>> credit;
     private IMongoCollection<BsonDocument> Plants=>db.GetCollection<BsonDocument>(prefix+"plants");
@@ -56,6 +66,7 @@ public sealed class GardenService
         client=NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration));
         db=client.GetDatabase("oasis_gardens").WithWriteConcern(WriteConcern.WMajority);
         this.places=places;
+        companion=FollowingElement;
         GardenRules.Configure(configuration.GetSection("Gardens:Species").Get<SeedSpecies[]>());
         resolve=async(id,lat,lon,t)=>{var place=await places.Resolve(id,lat,lon,t);await OsmPlaceGeometry.Enrich(place,t);return place;};
         credit=(a,o,p,n,d,t)=>KarmaManager.Instance.CreditGardenRewardAsync(a,o,p,n,d,t);
@@ -117,7 +128,7 @@ public sealed class GardenService
             var g=await Gardener(s,actor,t);await SaveGardener(s,g,t);return g;
         },token);
         var delivery=await Settle(actor,token);
-        return new{Water=gardener["water"].AsInt32,Capacity=GardenRules.WaterCapacity,Reset="Daily at 00:00 UTC",
+        return new{Water=gardener["water"].AsInt32,Capacity=Math.Max(GardenRules.WaterCapacity,gardener["water"].AsInt32),Reset="Daily at 00:00 UTC",
             Seeds=gardener["seeds"].AsBsonDocument.Elements.ToDictionary(e=>e.Name,e=>e.Value.AsInt32),PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
     }
     public async Task<object> Plant(Guid actor,PlantSeedRequest request,CancellationToken token)
@@ -135,6 +146,7 @@ public sealed class GardenService
             if(park.Category!="Park"&&park.Category!="Forest"&&park.Category!="Woodland")throw new ArgumentException("Plant seeds in a park or nature area.");
             if(WorldscapePlaceCatalogue.DistanceToPlace(park,request.Latitude,request.Longitude)>15)
                 throw new ArgumentException("Move inside the selected park before planting.");
+            var growthDays=GardenRules.PlantGrowthDays(species,await companion(actor));
             try{await Transaction(async(s,t)=>{
                 var prior=await Plants.Find(s,Id(id)).SingleOrDefaultAsync(t);
                 if(prior!=null)return true;
@@ -142,7 +154,7 @@ public sealed class GardenService
                 if(seeds[species.Id].AsInt32<1)throw new InvalidOperationException("You have no seeds of this species. Mature plants give their helpers another seed.");
                 seeds[species.Id]=seeds[species.Id].AsInt32-1;
                 var plant=new BsonDocument{{"_id",id},{"owner",Actor(actor)},{"species",species.Id},{"speciesName",species.Name},
-                    {"growthDays",species.GrowthDays},{"careRequired",species.CareRequired},{"matureKarma",species.MatureKarma},{"questId",species.QuestId==null?BsonNull.Value:new BsonString(species.QuestId)},
+                    {"growthDays",growthDays},{"careRequired",species.CareRequired},{"matureKarma",species.MatureKarma},{"questId",species.QuestId==null?BsonNull.Value:new BsonString(species.QuestId)},
                     {"park",park.Id},{"parkName",park.Name},
                     {"latitude",request.Latitude},{"longitude",request.Longitude},{"location",new BsonDocument{{"type","Point"},{"coordinates",new BsonArray{request.Longitude,request.Latitude}}}},
                     {"plantedUtc",DateTime.UtcNow},{"water",0},{"love",0}};
@@ -223,7 +235,8 @@ public sealed class GardenService
         if((water.Category!="River"&&water.Category!="Stream")||WorldscapePlaceCatalogue.DistanceToPlace(water,location.Latitude,location.Longitude)>30)
             throw new ArgumentException("Move near a mapped river or stream to refill your can.");
         await EnsureGardener(actor,token);
-        await Transaction(async(s,t)=>{var g=await Gardener(s,actor,t);g["water"]=GardenRules.WaterCapacity;await SaveGardener(s,g,t);return true;},token);
+        var amount=GardenRules.RefillAmount(await companion(actor));
+        await Transaction(async(s,t)=>{var g=await Gardener(s,actor,t);g["water"]=Math.Max(amount,g["water"].AsInt32);await SaveGardener(s,g,t);return true;},token);
         return await Wallet(actor,token);
     }
     public async Task<object> MatureReward(Guid actor,string plantId,GardenLocation location,CancellationToken token)
