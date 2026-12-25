@@ -102,3 +102,27 @@ A copy of a main store that already holds records counts only after it has been 
 filling with a run id, any unqueued write clears it, and it is marked filled only if that run id is unchanged. Records
 found only on the copy are listed and copied back as a separate confirmed step. Off by default and rate limited. It
 covers per-host files; server stores still need their own.
+
+## Accounts (stage 2)
+
+Switched on by `OASIS.OASISHyperDriveConfig.ReplicateAccountsDurably` (default `false`) together with HyperDrive V2.
+While it is off nothing is queued and accounts behave as before. MongoDB and SQLite only.
+
+Each store keeps a queue of which account record changed; a queued row holds a record id and flags, never a password,
+token or key. The record itself is read from its store when it is delivered, so nothing is stored a second time.
+Only private stores (`IPrivateAccountStore`) can take part.
+
+| Action while the main store is down | What happens | Why |
+| --- | --- | --- |
+| Sign up | Not created on the main store afterwards. An account created on a copy stays on the copy and its row is held. | A copy cannot know that the name or email is free. |
+| Sign in | The serving rules are unchanged. A session issued on a copy is added to the main record when it returns, unless the account or its sessions were ended there in the meantime. | A new session changes nothing else. |
+| Password, email or other account change | Kept on the copy and held for a person to decide. The main store is not overwritten. | A copy may be out of date. |
+| Session revoke, sign out everywhere | Merged into the main record. A revoked session stays revoked in every store. | Removals must reach every store. |
+| Delete or deactivate | Waits for the main store. Removals made on the main store reach the copies, including copies holding an unsettled change. | Risky actions wait; removals must reach the copy. |
+
+Main to copy delivery writes the main record to the copy. A copy that holds an unsettled change receives only the
+removals, and its row is held. Records are delivered copies first, then main.
+
+Limits: changes made before the worker's first pass after a start are not queued; on SQLite a change only to a child
+table of an avatar detail may not queue; MongoDB partial profile patches are not queued; a MongoDB save that races the
+clearing of its row can report a save conflict; Neo4j is not covered; a held row has no command to settle it yet.
