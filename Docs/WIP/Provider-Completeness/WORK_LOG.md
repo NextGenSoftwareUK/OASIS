@@ -619,3 +619,8 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Pushed #727, #762, #777, #830, #832, #834 with Development merged.
 - #814, #835, #837, #841 and the second batch: CI queued or running, no failures yet, none ready.
 - #840: DynamoDB and Supabase receivers passed. Firestore failed 0/5 (test did not capture the storage identity); fixed in 6b54ccd610. SQL Server, Oracle and IPFS re-run with that push.
+
+### 2026-12-25 - Solana fixture tests and Blockscout leftovers (Atlas, Claude)
+- The three failing Solana tests need a local validator or public source settings, and were not tagged RequiresSetting, so a plain unit run included them. All three passed in their own workflows (runs 51577310677 and 51577318137, on the bridge branch). Tagged them and passed RunRequiresSetting=true in the Agave workflow: commit 7c84d882df on work/atlas-solana-test-tags ([skip ci], not run). Open: move it onto OASIS#814 when its queued checks have run.
+- Run 51577318137 still fails for blockscout (no key), ensoffchain, eigenlayer, bittensor and sign. Open: the last four were not investigated.
+- OASIS#834: the remaining eth*.blockscout.com strings are source identity values only, so no code change. Added the Orion allow-list merge note to the PR. Removed the obsolete patch file from the shared notes.
