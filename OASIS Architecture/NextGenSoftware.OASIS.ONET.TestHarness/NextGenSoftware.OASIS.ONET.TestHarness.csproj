@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\NextGenSoftware.OASIS.HyperDrive.Synchronization.IntegrationTests\HostedSyncFeed.cs" Link="HostedSyncFeed.cs" />
+    <Compile Include="..\NextGenSoftware.OASIS.HyperDrive.Synchronization.IntegrationTests\EdgeDevice.cs" Link="EdgeDevice.cs" />
+    <Compile Include="..\NextGenSoftware.OASIS.ONET.IntegrationTests\TcpOnetNode.cs" Link="TcpOnetNode.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NextGenSoftware.OASIS.ONET\NextGenSoftware.OASIS.ONET.csproj" />
+    <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS\NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS.csproj" />
+  </ItemGroup>
+</Project>
