@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Avatar;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -111,6 +113,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>Load a clan by Id.</summary>
         [HttpGet("{clanId:guid}")]
+        [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IClan>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status404NotFound)]
         public async Task<OASISHttpResponseMessage<IClan>> Load(Guid clanId, [FromQuery] ProviderType? providerType = null)
@@ -120,6 +123,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var result = await ClanManager.LoadClanAsync(clanId, providerType ?? ProviderType.Default);
                 if (result.IsError && result.Result == null)
                     return HttpResponseHelper.FormatResponse(result, HttpStatusCode.NotFound);
+                result.Result = ViewFor(result.Result, AvatarId, IsWizard);
                 return HttpResponseHelper.FormatResponse(result);
             }
             catch (Exception ex)
@@ -135,6 +139,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>Load a clan by name (case-insensitive).</summary>
         [HttpGet("by-name")]
+        [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IClan>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status404NotFound)]
         public async Task<OASISHttpResponseMessage<IClan>> LoadByName([FromQuery] string name, [FromQuery] ProviderType? providerType = null)
@@ -152,6 +157,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var result = await ClanManager.LoadClanByNameAsync(name.Trim(), providerType ?? ProviderType.Default);
                 if (result.IsError && result.Result == null)
                     return HttpResponseHelper.FormatResponse(result, HttpStatusCode.NotFound);
+                result.Result = ViewFor(result.Result, AvatarId, IsWizard);
                 return HttpResponseHelper.FormatResponse(result);
             }
             catch (Exception ex)
@@ -167,12 +173,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>List all clans, optionally filtered by owner avatar Id.</summary>
         [HttpGet]
+        [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IEnumerable<IClan>>), StatusCodes.Status200OK)]
         public async Task<OASISHttpResponseMessage<IEnumerable<IClan>>> List([FromQuery] Guid? ownerAvatarId = null, [FromQuery] ProviderType? providerType = null)
         {
             try
             {
                 var result = await ClanManager.ListClansAsync(ownerAvatarId, providerType ?? ProviderType.Default);
+                result.Result = result.Result?.Select(clan => ViewFor(clan, AvatarId, IsWizard)).ToList();
                 return HttpResponseHelper.FormatResponse(result);
             }
             catch (Exception ex)
@@ -269,6 +277,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        private bool IsWizard => Avatar?.AvatarType?.Value == AvatarType.Wizard;
+
+        internal static bool SeesMembersAndTreasury(IClan clan, Guid callerId, bool isWizard) =>
+            isWizard || (callerId != Guid.Empty &&
+                (clan.OwnerAvatarId == callerId || clan.MemberIds?.Contains(callerId) == true));
+
+        // Outsiders get a new object with the public fields only: the stored holon's metadata repeats the rest.
+        internal static IClan ViewFor(IClan clan, Guid callerId, bool isWizard) =>
+            clan == null || SeesMembersAndTreasury(clan, callerId, isWizard)
+                ? clan
+                : new Clan { Id = clan.Id, Name = clan.Name, Description = clan.Description };
+
+        private static OASISHttpResponseMessage<T> MembersOnly<T>() =>
+            HttpResponseHelper.FormatResponse(new OASISResult<T>
+            {
+                IsError = true,
+                Message = "Only the clan's owner, its members or a Wizard can read this."
+            }, HttpStatusCode.Forbidden);
+
         private async Task<OASISHttpResponseMessage<bool>> RefuseUnauthorizedClanMutationAsync(Guid clanId,
             ProviderType storageProvider, Guid? leavingAvatarId = null)
         {
@@ -299,12 +326,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>Get clan member avatar Ids.</summary>
         [HttpGet("{clanId:guid}/members")]
+        [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IEnumerable<Guid>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status404NotFound)]
         public async Task<OASISHttpResponseMessage<IEnumerable<Guid>>> GetMembers(Guid clanId, [FromQuery] ProviderType? providerType = null)
         {
             try
             {
+                var clan = await ClanManager.LoadClanAsync(clanId, providerType ?? ProviderType.Default);
+                if (clan.IsError || clan.Result == null)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IEnumerable<Guid>>
+                    {
+                        IsError = true,
+                        Message = clan.Message ?? "Clan not found."
+                    }, HttpStatusCode.NotFound);
+                if (!SeesMembersAndTreasury(clan.Result, AvatarId, IsWizard))
+                    return MembersOnly<IEnumerable<Guid>>();
+
                 var result = await ClanManager.GetClanMembersAsync(clanId, providerType ?? ProviderType.Default);
                 if (result.IsError && result.Result == null)
                     return HttpResponseHelper.FormatResponse(result, HttpStatusCode.NotFound);
@@ -323,6 +361,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>Get clan treasury (inventory).</summary>
         [HttpGet("{clanId:guid}/inventory")]
+        [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IEnumerable<IInventoryItem>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status404NotFound)]
         public async Task<OASISHttpResponseMessage<IEnumerable<IInventoryItem>>> GetClanInventory(Guid clanId, [FromQuery] ProviderType? providerType = null)
@@ -338,6 +377,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                         Message = loadResult.Message ?? "Clan not found."
                     }, HttpStatusCode.NotFound);
                 }
+                if (!SeesMembersAndTreasury(loadResult.Result, AvatarId, IsWizard))
+                    return MembersOnly<IEnumerable<IInventoryItem>>();
                 var list = loadResult.Result.Inventory ?? new List<IInventoryItem>();
                 return HttpResponseHelper.FormatResponse(new OASISResult<IEnumerable<IInventoryItem>>
                 {
