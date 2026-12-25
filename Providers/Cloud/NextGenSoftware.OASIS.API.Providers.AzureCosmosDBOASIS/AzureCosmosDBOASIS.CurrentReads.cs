@@ -242,7 +242,7 @@ public partial class AzureCosmosDBOASIS
             {
                 var loaded=await ReadCurrentListAsync<IHolon>(()=>holonRepository,0).ConfigureAwait(false);
                 if(loaded.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IEnumerable<IHolon>,IHolon>(loaded);
-                records=loaded.Result;
+                records=result.Result.IsDeleted ? loaded.Result.Where(row=>row.Id!=id).Append(result.Result).ToList() : loaded.Result;
             }
             var project=HolonGraphProjection.Create(records,children,recursive,depth,0,fromProvider,
                 source=>OasisJson.Deserialize<Holon>(OasisJson.Serialize(source)));
@@ -352,7 +352,7 @@ public partial class AzureCosmosDBOASIS
                 if(!activation.Result) throw new InvalidOperationException("Cosmos activation did not acknowledge readiness.");
             }
             var row=version==0 ? await repository().GetByIdAsync(id.ToString()) : await repository().GetByIdAsync(id.ToString(),version);
-            if(row==null || !row.IsActive)
+            if(row==null || !row.IsActive && !row.IsDeleted)
             {
                 result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Cosmos OASIS record not found.";
             }
