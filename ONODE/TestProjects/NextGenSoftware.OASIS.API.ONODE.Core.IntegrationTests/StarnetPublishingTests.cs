@@ -179,11 +179,10 @@ public sealed class StarnetPublishingTests : IDisposable
         (await VersionsAsync(manager, itemId)).Select(x => x.STARNETDNA.Version).Should().Equal("2.0.0", "2.0.1");
     }
 
-    // SQLite gives the stored bytes back as text that is not mapped to the property, so the copy is not usable.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AProviderCopyThatCannotBeReadBackIsReportedAndNotListed(bool hyperDriveV2)
+    public async Task AProviderCopyThatReadsBackIsListed(bool hyperDriveV2)
     {
         var manager = await ManagerAsync(hyperDriveV2);
         var itemId = await CreateAsync(manager);
@@ -192,19 +191,51 @@ public sealed class StarnetPublishingTests : IDisposable
         var first = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
 
         first.IsError.Should().BeFalse(first.Message);
-        first.IsWarning.Should().BeTrue();
-        first.Message.Should().Contain("was not saved to the SQLLiteDBOASIS provider");
-        // The package record that stays behind must not stop the list of items loading.
+        first.IsWarning.Should().BeFalse(first.Message);
+        // The package record must not stop the list of items loading.
         var all = await new HolonManager(_provider, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.STARHolon);
         all.IsError.Should().BeFalse(all.ErrorCode + " " + all.Message);
         all.Result.Should().Contain(x => x.Id == itemId);
-        (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("None");
+        (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("SQLLiteDBOASIS");
 
         WriteSource("1.0.1", "two");
         var second = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
 
         second.IsError.Should().BeFalse(second.Message);
         (await VersionsAsync(manager, itemId)).Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "1.0.1");
+    }
+
+    // The database itself changes the package bytes as they are written, so the read-back cannot match.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AProviderCopyThatCannotBeReadBackIsReportedAndNotListed(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        var itemId = await CreateAsync(manager);
+        WriteSource("1.0.0", "one");
+        DamageStoredPackages();
+
+        var first = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
+
+        first.IsError.Should().BeFalse(first.Message);
+        first.IsWarning.Should().BeTrue(first.Message);
+        first.Message.Should().Contain("was not saved to the SQLLiteDBOASIS provider");
+        (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("None");
+    }
+
+    private void DamageStoredPackages()
+    {
+        using var database = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(_directory.FullName, "publishing.db")};Pooling=False");
+        database.Open();
+        foreach (var change in new[] { "INSERT", "UPDATE OF MetaDataJson" })
+        {
+            using var command = database.CreateCommand();
+            command.CommandText = $"CREATE TRIGGER \"damage {change}\" AFTER {change} ON Holon " +
+                "WHEN json_extract(NEW.MetaDataJson, '$.PublishedSTARNETHolon') <> 'AAAA' " +
+                "BEGIN UPDATE Holon SET MetaDataJson = json_set(NEW.MetaDataJson, '$.PublishedSTARNETHolon', 'AAAA') WHERE Id = NEW.Id; END";
+            command.ExecuteNonQuery();
+        }
     }
 
     // MongoDB keeps the bytes as bytes. Needs the throwaway local server in OASIS_TEST_MONGODB_URI; fails without it.
