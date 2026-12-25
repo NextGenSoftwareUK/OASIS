@@ -1,0 +1,84 @@
+OASIS Architecture/NextGenSoftware.OASIS.API.Core.IntegrationTests/NextGenSoftware.OASIS.API.Core.IntegrationTests.csproj
+HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.IntegrationTests/NextGenSoftware.Holochain.HoloNET.ORM.IntegrationTests.csproj
+HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.TestHarness/NextGenSoftware.Holochain.HoloNET.ORM.TestHarness.csproj
+HoloNET-ORM/TestProjects/NextGenSoftware.Holochain.HoloNET.ORM.UnitTests/NextGenSoftware.Holochain.HoloNET.ORM.UnitTests.csproj
+Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.IntegrationTests/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.IntegrationTests.csproj
+Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.TestHarness/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.TestHarness.csproj
+Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.UnitTests/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge.UnitTests.csproj
+Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.IntegrationTests/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.IntegrationTests.csproj
+Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.UnitTests/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.UnitTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Contracts.IntegrationTests/NextGenSoftware.OASIS.Contracts.IntegrationTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Contracts.TestHarness/NextGenSoftware.OASIS.Contracts.TestHarness.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Contracts.UnitTests/NextGenSoftware.OASIS.Contracts.UnitTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging.IntegrationTests/NextGenSoftware.OASIS.Edge.Messaging.IntegrationTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.IntegrationTests/NextGenSoftware.OASIS.Edge.NearbySync.IntegrationTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.TestHarness/NextGenSoftware.OASIS.Edge.NearbySync.TestHarness.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime.IntegrationTests/NextGenSoftware.OASIS.Edge.ONET.Runtime.IntegrationTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime.TestHarness/NextGenSoftware.OASIS.Edge.ONET.Runtime.TestHarness.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime.UnitTests/NextGenSoftware.OASIS.Edge.ONET.Runtime.UnitTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime.IntegrationTests/NextGenSoftware.OASIS.Edge.Runtime.IntegrationTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime.TestHarness/NextGenSoftware.OASIS.Edge.Runtime.TestHarness.csproj
+OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization.IntegrationTests/NextGenSoftware.OASIS.HyperDrive.Synchronization.IntegrationTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization.TestHarness/NextGenSoftware.OASIS.HyperDrive.Synchronization.TestHarness.csproj
+OASIS Architecture/NextGenSoftware.OASIS.ONET.IntegrationTests/NextGenSoftware.OASIS.ONET.IntegrationTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.ONET.TestHarness/NextGenSoftware.OASIS.ONET.TestHarness.csproj
+OASIS Omniverse/OGEditorSDK.IntegrationTests/OGEditorSDK.IntegrationTests.csproj
+OASIS Omniverse/OGEditorSDK.Native.IntegrationTests/OGEditorSDK.Native.IntegrationTests.csproj
+OASIS Omniverse/OGEditorSDK.Native.TestHarness/OGEditorSDK.Native.TestHarness.csproj
+OASIS Omniverse/OGEditorSDK.Native.UnitTests/OGEditorSDK.Native.UnitTests.csproj
+OASIS Omniverse/OGEditorSDK.TestHarness/OGEditorSDK.TestHarness.csproj
+OASIS Omniverse/OGEditorSDK.UnitTests/OGEditorSDK.UnitTests.csproj
+OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.IntegrationTests/NextGenSoftware.OGEngine.Client.Edge.IntegrationTests.csproj
+OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.TestHarness/NextGenSoftware.OGEngine.Client.Edge.TestHarness.csproj
+OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.UnitTests/NextGenSoftware.OGEngine.Client.Edge.UnitTests.csproj
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.IntegrationTests/OGEngine.Shared.IntegrationTests.csproj
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.TestHarness/OGEngine.Shared.TestHarness.csproj
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.IntegrationTests/OGEngineClient.IntegrationTests.csproj
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.TestHarness/OGEngineClient.TestHarness.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client.IntegrationTests/NextGenSoftware.OASIS.ONODE.Client.IntegrationTests.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client.TestHarness/NextGenSoftware.OASIS.ONODE.Client.TestHarness.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client.UnitTests/NextGenSoftware.OASIS.ONODE.Client.UnitTests.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager.IntegrationTests/NextGenSoftware.OASIS.ONODE.Manager.IntegrationTests.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager.TestHarness/NextGenSoftware.OASIS.ONODE.Manager.TestHarness.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service.IntegrationTests/NextGenSoftware.OASIS.ONODE.Service.IntegrationTests.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service.TestHarness/NextGenSoftware.OASIS.ONODE.Service.TestHarness.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service.UnitTests/NextGenSoftware.OASIS.ONODE.Service.UnitTests.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.CLI.IntegrationTests/NextGenSoftware.OASIS.STAR.CLI.IntegrationTests.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.CLI.TestHarness/NextGenSoftware.OASIS.STAR.CLI.TestHarness.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.DNA.IntegrationTests/NextGenSoftware.OASIS.STAR.DNA.IntegrationTests.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.DNA.TestHarness/NextGenSoftware.OASIS.STAR.DNA.TestHarness.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.DNA.UnitTests/NextGenSoftware.OASIS.STAR.DNA.UnitTests.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.IntegrationTests/NextGenSoftware.OASIS.STAR.IntegrationTests.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.TestHarness/NextGenSoftware.OASIS.STAR.WebAPI.TestHarness.csproj
+Scripts/EdgeReleaseInspector.IntegrationTests/EdgeReleaseInspector.IntegrationTests.csproj
+Scripts/EdgeReleaseInspector.TestHarness/EdgeReleaseInspector.TestHarness.csproj
+Scripts/EdgeReleaseInspector.UnitTests/EdgeReleaseInspector.UnitTests.csproj
+Scripts/SubscriptionLedger.Migration.IntegrationTests/SubscriptionLedger.Migration.IntegrationTests.csproj
+Scripts/SubscriptionLedger.Migration.TestHarness/SubscriptionLedger.Migration.TestHarness.csproj
+Scripts/SubscriptionLedger.Migration.UnitTests/SubscriptionLedger.Migration.UnitTests.csproj
+Scripts/SubscriptionLedger.OutboxAdmin.IntegrationTests/SubscriptionLedger.OutboxAdmin.IntegrationTests.csproj
+Scripts/SubscriptionLedger.OutboxAdmin.TestHarness/SubscriptionLedger.OutboxAdmin.TestHarness.csproj
+Scripts/Web7SignalPurge.IntegrationTests/Web7SignalPurge.IntegrationTests.csproj
+Scripts/Web7SignalPurge.TestHarness/Web7SignalPurge.TestHarness.csproj
+Scripts/Web7SignalPurge.UnitTests/Web7SignalPurge.UnitTests.csproj
+Tools/MongoReplicaSetCoordinator.IntegrationTests/MongoReplicaSetCoordinator.IntegrationTests.csproj
+Tools/MongoReplicaSetCoordinator.TestHarness/MongoReplicaSetCoordinator.TestHarness.csproj
+Tools/MongoReplicaSetCoordinator.UnitTests/MongoReplicaSetCoordinator.UnitTests.csproj
+Tools/OasisDnaTrim.UnitTests/OasisDnaTrim.UnitTests.csproj
+WEB10/NextGenSoftware.OASIS.Web10.WebAPI.TestHarness/NextGenSoftware.OASIS.Web10.WebAPI.TestHarness.csproj
+WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj
+WEB7/NextGenSoftware.OASIS.Web7.WebAPI.TestHarness/NextGenSoftware.OASIS.Web7.WebAPI.TestHarness.csproj
+WEB7/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests.csproj
+WEB8/NextGenSoftware.OASIS.Web8.WebAPI.TestHarness/NextGenSoftware.OASIS.Web8.WebAPI.TestHarness.csproj
+WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj
+WEB9/NextGenSoftware.OASIS.Web9.WebAPI.TestHarness/NextGenSoftware.OASIS.Web9.WebAPI.TestHarness.csproj
+WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj
+STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib.IntegrationTests/NextGenSoftware.OASIS.STAR.CLI.Lib.IntegrationTests.csproj
+WEB6/NextGenSoftware.OASIS.MCP.Server.IntegrationTests/NextGenSoftware.OASIS.MCP.Server.IntegrationTests.csproj
+WEB6/NextGenSoftware.OASIS.MCP.Server.TestHarness/NextGenSoftware.OASIS.MCP.Server.TestHarness.csproj
+WEB6/NextGenSoftware.OASIS.MCP.Tools.IntegrationTests/NextGenSoftware.OASIS.MCP.Tools.IntegrationTests.csproj
+WEB6/NextGenSoftware.OASIS.MCP.Tools.TestHarness/NextGenSoftware.OASIS.MCP.Tools.TestHarness.csproj
+WEB6/NextGenSoftware.OASIS.Web6.Core.IntegrationTests/NextGenSoftware.OASIS.Web6.Core.IntegrationTests.csproj
+WEB6/NextGenSoftware.OASIS.Web6.Core.TestHarness/NextGenSoftware.OASIS.Web6.Core.TestHarness.csproj
+WEB6/NextGenSoftware.OASIS.Web6.WebAPI.TestHarness/NextGenSoftware.OASIS.Web6.WebAPI.TestHarness.csproj
+WEB6/NextGenSoftware.OASIS.Web6.WebAPI.UnitTests/NextGenSoftware.OASIS.Web6.WebAPI.UnitTests.csproj

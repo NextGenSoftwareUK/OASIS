@@ -1,0 +1,66 @@
+# TEMPORARY, delete before merge: builds and runs the new test projects (Scripts/CI/tess-batch-projects.txt) once.
+name: Tess batch tests (branch)
+on:
+  push:
+    branches: [ work/tess-reading-fixes ]
+  workflow_dispatch:
+concurrency:
+  group: tess-batch-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and run this shard
+        working-directory: OASIS
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -uo pipefail
+          mapfile -t projects < <(tr -d '\r' < Scripts/CI/tess-batch-projects.txt | awk -v s="$SHARD" 'NF && (NR-1)%4==s')
+          failed=()
+          for project in "${projects[@]}"; do
+            echo "::group::$project"
+            if ! dotnet build "$project" -c Release -m:2 -nr:false -p:UseSharedCompilation=false -v:q; then
+              failed+=("BUILD $project")
+            elif [[ "$project" == *TestHarness* ]]; then
+              timeout 10m dotnet run --project "$project" -c Release --no-build </dev/null || failed+=("RUN $project")
+            else
+              timeout 15m dotnet test "$project" -c Release --no-build || failed+=("TEST $project")
+            fi
+            echo "::endgroup::"
+          done
+          printf '%s\n' "## Shard $SHARD: ${#failed[@]} of ${#projects[@]} failed" "${failed[@]}" >> "$GITHUB_STEP_SUMMARY"
+          if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi
