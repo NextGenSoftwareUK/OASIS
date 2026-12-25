@@ -14,9 +14,9 @@ JavaScript sites and the Python tools are not counted here yet.
 | Kind | Done/total |
 |---|---|
 | Unit test project | 270/305 |
-| Integration test project | 254/305 |
+| Integration test project | 255/305 |
 | Test harness project | 255/305 |
-| All three | 246/305 |
+| All three | 247/305 |
 
 ## By area
 
@@ -26,7 +26,7 @@ JavaScript sites and the Python tools are not counted here yet.
 | Providers/Blockchain | 64 | 63/64 | 63/64 | 63/64 |
 | Providers/Network | 48 | 48/48 | 45/48 | 45/48 |
 | Providers/Cloud | 18 | 18/18 | 18/18 | 18/18 |
-| OASIS Architecture | 14 | 11/14 | 5/14 | 7/14 |
+| OASIS Architecture | 14 | 11/14 | 6/14 | 7/14 |
 | Providers/Other | 13 | 13/13 | 10/13 | 13/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
@@ -58,7 +58,7 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | - | - | - |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
-| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3063 | - | yes |
+| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3063 | 2 | yes |
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 23 | 23 | yes |
 | NextGenSoftware.OASIS.API.Managers | `OASIS Architecture/NextGenSoftware.OASIS.API.Managers` | 14 | 14 | yes |
 | NextGenSoftware.OASIS.Common | `OASIS Architecture/NextGenSoftware.OASIS.Common` | 6 | 10 | yes |
@@ -78,8 +78,8 @@ JavaScript sites and the Python tools are not counted here yet.
 | OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | - | - |
 | DemoInventorySeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoInventorySeed` | - | - | - |
 | DemoQuestSeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoQuestSeed` | - | - | - |
-| NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 534 | 50 | yes |
-| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 1388 | 73 | yes |
+| NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 534 | 56 | yes |
+| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 1388 | 75 | yes |
 | NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | - | - | - |
 | NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | - | - |
 | NextGenSoftware.OASIS.ONODE.Service | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service` | - | - | - |
