@@ -729,6 +729,25 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Equal(keeperGate,await CrossTimeManager.LastGateAsync(settings,avatarId,false));
         Assert.Equal(guideGate,await CrossTimeManager.LastGateAsync(settings,avatarId,true));
         Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(settings,Guid.NewGuid(),true));
+        // The Guide's book write was lost. A newer invitation must not hide the crossing.
+        var helper=Guid.NewGuid();
+        var oldGate=Guid.NewGuid();
+        var newer=Guid.NewGuid();
+        var crossing=new CrossTimeManager.Gate {Keeper=avatarId,Guide=helper,Revision=8,
+            Stage="Forge",FernRescued=true,GuideAtRescue=true};
+        var portal=new STARNETHolon(HolonType.Portal){Id=oldGate,ParentHolonId=avatarId,CreatedByAvatarId=avatarId,
+            MetaData=new Dictionary<string,object>{{CrossTimeManager.Key,Newtonsoft.Json.JsonConvert.SerializeObject(crossing)}}};
+        CosmicConcurrency.SetProviderRevisionId(portal,ProviderType.IPFSOASIS,Guid.NewGuid());
+        stored[oldGate]=portal;
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,helper,true,oldGate));
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,helper,true,newer));
+        Assert.True(await CrossTimeManager.RepairGuidePageAsync(bookStore,helper));
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(settings,helper));
+        Assert.Equal(newer,await CrossTimeManager.LastGateAsync(bookStore,helper,true));
+        var visitor=Guid.NewGuid();
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,visitor,true,oldGate));
+        Assert.False(await CrossTimeManager.RepairGuidePageAsync(bookStore,visitor));
+        Assert.False(await CrossTimeManager.HasFernMemoryAsync(settings,visitor));
         var teamId=Guid.NewGuid();
         Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
         Assert.Equal(teamId,await HarmonyArenaManager.LastTeamAsync(settings,avatarId));
