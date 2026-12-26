@@ -785,9 +785,13 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
                 var etag = ReadStrongRevisionTag(observed);
 
                 var row = JsonNode.Parse(storedJson)!.AsObject();
-                holon.DeletedDate = DateTime.UtcNow;
+                holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 row["deletedDate"] = holon.DeletedDate;
                 row["isDeleted"] = true;
+                // Only these fields are written back, so the OCHAIN stamp of the deletion has to be written with them.
+                if (row["metaData"] is JsonObject metadata)
+                    foreach (var key in new[] { NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamp.MetadataKey, NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamp.WindowKey })
+                        if (metadata.ContainsKey(key) && holon.MetaData?.TryGetValue(key, out var stamp) == true) metadata[key] = stamp?.ToString();
                 await WriteConditionalDeletionAsync(url, etag, id, row);
 
                 result.Result = holon;

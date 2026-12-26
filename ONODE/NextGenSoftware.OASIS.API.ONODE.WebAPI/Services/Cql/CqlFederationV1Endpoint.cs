@@ -29,6 +29,7 @@ public static partial class CqlV1Endpoint
             var active = Stopwatch.StartNew();
             http.RequestAborted.ThrowIfCancellationRequested();
             request = CqlRequestCapture.CaptureAndValidateFederation(request);
+            if (request.Source?.IncludeProofs == true && !OChainIsOn) return OChainOff();
 
             CqlFederationCursorHost cursorHost = null;
             CqlFederationCursorState cursor = null;
@@ -191,7 +192,8 @@ public static partial class CqlV1Endpoint
                 if (!policies.TryGetValue(copy.Provider, out var access) || !access.CanRead(copy.Row))
                     throw new CqlV1Projection.Rejected("CQL_VISIBILITY_VIOLATION");
                 return new { provider = copy.Provider.ToString(),
-                    row = CqlV1Projection.Create(new[] { copy.Row }, access, request.Source.IncludeMetadata, null, deadline.Token).Single() };
+                    row = CqlV1Projection.Create(new[] { copy.Row }, access, request.Source.IncludeMetadata, null, deadline.Token,
+                        includeProofs: request.Source.IncludeProofs).Single() };
             }
             var rows = result.Result.Rows.Select(row => new
             {

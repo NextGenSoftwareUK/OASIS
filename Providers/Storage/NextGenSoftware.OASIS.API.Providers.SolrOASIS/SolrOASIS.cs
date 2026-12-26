@@ -460,7 +460,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SolrOASIS
                     var loaded = await LoadHolonAsync(id, loadChildren: false);
                     if (loaded.IsError || loaded.Result is not Holon holon)
                         throw new InvalidOperationException(loaded.Message, loaded.Exception);
-                    holon.DeletedDate = DateTime.UtcNow;
+                    holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                     var saved = await SaveHolonAsync(holon, saveChildren: false);
                     if (saved.IsError || !saved.IsSaved || saved.SavedCount != 1)
                         throw new InvalidOperationException(saved.Message, saved.Exception);

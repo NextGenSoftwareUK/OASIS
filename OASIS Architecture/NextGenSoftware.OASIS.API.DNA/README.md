@@ -35,6 +35,22 @@ Make sure you check out the Overview and Benefits Of Building On The WEB 4 OASIS
 | | KeyId | "k1" | Id of the current key, stored on every seal. Change it when you rotate the key. |
 | | RetiredKeys | {} | Earlier keys by id, used only to verify old seals after a rotation. |
 | | RefreshIntervalSeconds | 30 | How often each node refreshes the avatar and app switches. |
+| `OASIS.OChain` | Enabled | false | Master switch for OCHAIN stamps. Off = no stamps are made or checked. |
+| | CoverAllHolons | false | Cover every holon. |
+| | CoveredAvatarIds, CoveredAppIds, CoveredHolonTypes | [] | Cover holons owned by these avatars, saved by these apps, or of these types. |
+| | VerifyReplicasOnRead | true | HyperDrive checks the stamp of each holon it reads and tries another provider when it does not match. |
+| | RepairBrokenReplicas | true | HyperDrive replaces a broken copy when the good copy is the version it names or the next one. |
+| | MaxSubtreeHolons | 10000 | Largest subtree one check or proof may walk. Above it the request is refused. |
+| `OASIS.OChain.Anchoring` | Enabled | false | Write the hash of each finished hour's changes to the chains below. Needs `OChain.Enabled`. |
+| | Providers | [] | Chain providers to write to, for example `["SolanaOASIS"]`. Each gets its own transaction and fee. Use a wallet kept for anchoring. |
+| | AllowMainnet | false | Allow chains that are not known test networks. Costs real money: needs David's approval. Nothing is spent until both MainnetMaxFee limits below are raised too. |
+| | MaxLeavesPerAnchor | 65536 | Most holons in one batch. A busier hour is split into parts. |
+| | LookBackHours | 48 | How many finished hours each run checks for missing anchors. |
+| | MaxAttemptsPerAnchor | 5 | How often one batch is sent to one chain before the job gives up on it. A Wizard can still retry it. |
+| | MaxTransactionsPerDay | 48 | Most anchor transactions in any 24 hours, on all chains together, hourly and on-demand. |
+| | MainnetMaxFeePerTransaction | 0 | Most one anchor transaction may cost on a main network, in that chain's coin (for example 0.001 ETH). 0 means nothing is sent. |
+| | MainnetMaxFeePerDay | 0 | Most all anchor transactions on one main network may cost in any 24 hours, in that chain's coin. 0 means nothing is sent. |
+| | IntervalMinutes | 60 | Minutes between runs. |
 
 The access log and MFA store their data in the MongoDBOASIS database named in `StorageProviders.MongoDBOASIS`. People and app accounts can override the usage visibility defaults (and apps the access log) in the portal; their choice wins. Sealed history is chosen per owner avatar (Settings > Security) or per app (app-owner settings): a save is sealed when the master switch and key are set and either of them is on. See `Docs/Devs/SEALED_HOLON_HISTORY.md`.
 

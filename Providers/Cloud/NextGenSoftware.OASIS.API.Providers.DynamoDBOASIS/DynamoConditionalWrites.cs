@@ -104,6 +104,7 @@ public partial class DynamoDBOASIS : IConditionalHolonStorageProvider, IBoundAto
                 proposal.InstanceSavedOnProviderType=new NextGenSoftware.Utilities.EnumValue<Core.Enums.ProviderType>(StorageProviderType);
                 if(request.Operation!=ConditionalHolonOperation.Save) {
                     proposal.IsActive=false;proposal.DeletedDate=now;proposal.DeletedByAvatarId=request.Write.ActorId;
+                    NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(proposal);
                 }
                 proposal.ProviderUniqueStorageKey??=new();
                 proposal.ProviderUniqueStorageKey[StorageProviderType]=proposal.Id.ToString();

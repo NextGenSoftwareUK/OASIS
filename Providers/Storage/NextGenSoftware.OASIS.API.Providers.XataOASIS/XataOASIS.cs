@@ -489,7 +489,7 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
                     var holon = await GetRecordAsync<Holon>(TableHolons, id.ToString());
                     if (holon != null)
                     {
-                        holon.DeletedDate = DateTime.UtcNow;
+                        holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                         await UpsertRecordAsync(TableHolons, id.ToString(), holon);
                     }
                 }

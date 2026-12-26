@@ -107,7 +107,8 @@ public partial class PostgreSQLOASIS
     private static bool NeedsTombstone(IHolonBase record,DateTime date,Guid actor)
         =>!record.IsDeleted||record.IsActive||record.DeletedDate!=date||record.DeletedByAvatarId!=actor;
     private static void MarkTombstone(IHolonBase record,DateTime date,Guid actor)
-    {record.IsActive=false;record.DeletedDate=date;record.DeletedByAvatarId=actor;}
+    {record.IsActive=false;record.DeletedDate=date;record.DeletedByAvatarId=actor;
+     NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(record as IHolon);}
 
     private async Task<T> WriteTombstoneAsync<T>(NpgsqlConnection connection,NpgsqlTransaction transaction,string table,T record,string original,Action mutationStarting) where T:class,IHolonBase
     {

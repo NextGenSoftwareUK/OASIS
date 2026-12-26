@@ -398,6 +398,8 @@ Not blocking: CI verifies the same things, later.
 - 20 December 2026, Mike (GPT): OPORTAL's focused hosted cache job again failed before the runner started. Restore GitHub Actions runner access in the NextGenSoftwareUK Billing and plans settings. Hosted functional cache and contact checks passed locally, but CI and gallery approval remain open. [Latest failed CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641)
 - 20 December 2026, Pixel (Claude): still blocking. Every OPORTAL job on dev (Portal checks, e2e, gitleaks) is refused before starting with the same billing message, so the signed-in popup layout run and its gallery cannot run. After the fix, run the Popup layout workflow on dev (target dev) and tell the Tech Lead.
 
+- 23 December 2026, Olly (Claude): still blocking the private repos. No job starts on OASIS-API-Core, STAR-ODK, OASIS-WEB6 or OPORTAL-JS, so the secret scans on the OCHAIN pull requests there have not run. A local gitleaks scan of the OCHAIN commits in WEB6 and OPORTAL-JS found nothing. OCHAIN's own tests run in the public OASIS repo and are not affected.
+
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
@@ -416,6 +418,8 @@ Update, 9 December 2026 (messaging session, Claude): every NextGenSoftwareUK run
 - David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 
 Also blocked by this, 7 December 2026, Tess (Claude): the required gitleaks check on STAR-ODK PR 27 and OGEngineClient PR 12 never started for the same billing reason (not a leak). Both PRs must merge before the new tests that depend on them can land.
+
+Update, 23 December 2026, 20:27 ESTM, Olly (Claude): 375 OASIS runs are queued and only 3 are in progress, all Edge Runtime validation runs created about 10 hours earlier. GitHub's status page reports no Actions outage. The OCHAIN checks pushed at 18:07 have not started.
 
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
@@ -3337,6 +3341,16 @@ The current rule is: no linked quests means the mission cannot be completed. If 
 Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): because only a mission's author can complete it, a mission leaderboard can list at most its author, so multiplayer missions cannot work until quest progress is recorded per player by the server. Quest completion itself is still the caller's word. This is a design decision (record per-player quest progress on the server), not a quick fix; say if you want it scheduled.
 
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## OCHAIN-2026-12-23 - OCHAIN decisions and settings (Olly (Claude))
+Status: waiting on David, 23 December 2026. Nothing here blocks the build. Never put secrets in chat or files.
+
+- To switch OCHAIN on after it is merged: add `OASIS.OChain` to `OASIS_DNA_JSON` on dev first. Copy the block from `OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json` and choose what it covers. Without the block it stays off.
+- To anchor on dev: use a separate Solana devnet wallet that holds only free devnet SOL, set as the Solana provider's wallet in the dev DNA, and set `OASIS.OChain.Anchoring.Enabled` to true with `Providers` set to `["SolanaOASIS"]`.
+- Decide later: which main networks to anchor to, how often, and which wallet pays. `AllowMainnet` stays false until you approve it.
+- Decide later: whether you want stage 3 (validators) and stage 4 (a token). Neither is being built.
+
+Details: [OCHAIN design](../../Devs/OCHAIN_DESIGN.md), [work log](../OCHAIN/OCHAIN_WORK_LOG.md).
 
 ## DEEP-AUDIT-2-2026-12-23 - Android signing key and offline-grant key (Claude)
 Status: waiting on David, 23 December 2026. Never put secrets in chat or files.

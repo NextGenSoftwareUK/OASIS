@@ -230,10 +230,11 @@ public partial class HolonRepository
                         holon.ModifiedByAvatarId=existing==null ? Guid.Empty.ToString() : conditional.ActorId.ToString();
                         if(existing==null) {holon.CreatedDate=now;holon.CreatedByAvatarId=conditional.ActorId.ToString();}
                         if(conditional.Plan.Operation!=ConditionalHolonOperation.Save)
-                        {holon.DeletedDate=now;holon.DeletedByAvatarId=conditional.ActorId.ToString();holon.IsActive=false;}
+                        {holon.DeletedDate=now;holon.DeletedByAvatarId=conditional.ActorId.ToString();holon.IsActive=false;MongoOChainStamp.StampDeletion(holon);}
                     }
                     PrepareNativeHolonIdentity(holon);
                     MongoNativeRecordWriter.RotateHolonRevision(holon);
+                    if(replica==null && conditional?.Plan.Operation!=ConditionalHolonOperation.HardDelete) MongoOChainStamp.Relink(holon,existing);
                 }
                 // Finish every provider-owned identity/revision before graph response materialization.
                 prepareResponse?.Invoke(entries);

@@ -493,7 +493,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
                     var holon = await GetDocAsync<Holon>(CollHolons, id.ToString());
                     if (holon != null)
                     {
-                        holon.DeletedDate = DateTime.UtcNow;
+                        holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                         await UpsertDocAsync(CollHolons, id.ToString(), holon);
                     }
                 }

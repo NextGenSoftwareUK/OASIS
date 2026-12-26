@@ -301,6 +301,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
                         record.IsActive = false;
                         record.DeletedDate = now;
                         record.DeletedByAvatarId = plan.ActorId;
+                        NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(record);
                     }
                     record.ProviderUniqueStorageKey ??= new Dictionary<ProviderType, string>();
                     record.ProviderUniqueStorageKey.Remove(ReplicaAuthority);

@@ -526,7 +526,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS
             try
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: Holon '{id}' not found."); return result; }
-                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 var session = GetSession();
                 var update = await session.PrepareAsync($"UPDATE {_keyspace}.oasis_holons SET is_deleted = true, data_json = ? WHERE id = ? IF is_deleted = false");
                 var mutation = await session.ExecuteAsync(update.Bind(Ser(holon), id));

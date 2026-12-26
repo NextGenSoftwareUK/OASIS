@@ -80,8 +80,12 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 new BsonDocument("$convert",new BsonDocument
                     {{"input",value},{"to","string"},{"onError",BsonNull.Value},{"onNull",BsonNull.Value}})
             });
-            return new BsonDocumentFilterDefinition<Holon>(new BsonDocument("$expr",
-                new BsonDocument("$eq",new BsonArray {scalar,new BsonDocument("$literal",metaValue)})));
+            var filter=new BsonDocument("$expr",
+                new BsonDocument("$eq",new BsonArray {scalar,new BsonDocument("$literal",metaValue)}));
+            // MongoDB cannot answer the expression from an index. The OCHAIN hour is always stored as text, so a plain equality
+            // means the same and lets the partial index serve the lookup.
+            if(metaKey==Core.Holons.OChain.OChainStamp.WindowKey && metaValue!=null)filter.Add("MetaData."+metaKey,metaValue);
+            return new BsonDocumentFilterDefinition<Holon>(filter);
         }
 
         internal static FilterDefinition<Holon> BuildMetaDataMultiFilter(Dictionary<string, string> pairs, MetaKeyValuePairMatchMode mode)

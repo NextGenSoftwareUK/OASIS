@@ -629,7 +629,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
             try
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError) return loaded;
-                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 await UpsertPointAsync("oasis_holons", id.ToString(), new Dictionary<string, object?> { ["parent_holon_id"] = holon.ParentHolonId.ToString(), ["holon_type"] = (int)holon.HolonType, ["is_deleted"] = true, ["data_json"] = Ser(holon) });
                 result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"QdrantOASIS: Holon '{id}' soft-deleted.";
             }

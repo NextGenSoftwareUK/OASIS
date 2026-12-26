@@ -36,7 +36,7 @@
       "BatchSize": 500,
       "MaxHolonIdsPerEvent": 200
     },
-    "VersionPurge": {"Enabled": false, "ApplyToAll": false, "PurgeAfterDays": 30, "BatchSize": 25, "CycleSeconds": 300, "BackupRetentionDays": 0}, "HolonSeal": {
+    "VersionPurge": {"Enabled": false, "ApplyToAll": false, "PurgeAfterDays": 30, "BatchSize": 25, "CycleSeconds": 300, "BackupRetentionDays": 0}, "OChain": {"Enabled": false, "CoverAllHolons": false, "CoveredAvatarIds": [], "CoveredAppIds": [], "CoveredHolonTypes": [], "VerifyReplicasOnRead": true, "RepairBrokenReplicas": true, "MaxSubtreeHolons": 10000, "Anchoring": {"Enabled": false, "Providers": [], "AllowMainnet": false, "MaxLeavesPerAnchor": 65536, "LookBackHours": 48, "MaxAttemptsPerAnchor": 5, "MaxTransactionsPerDay": 48, "MainnetMaxFeePerTransaction": 0, "MainnetMaxFeePerDay": 0, "IntervalMinutes": 60}}, "HolonSeal": {
       "Enabled": false,
       "Key": "",
       "KeyId": "k1",
