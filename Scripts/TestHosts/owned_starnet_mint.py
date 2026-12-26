@@ -83,6 +83,15 @@ def validator_failure(docker, name, stage):
         source = lines[panic].split('panicked at ', 1)[1]
         components = ('test-validator', 'ledger', 'accounts-db', 'runtime', 'core',
                       'net-utils', 'gossip', 'rpc', 'streamer', 'votor', 'validator')
+        location = re.search(
+            r'(?:^|/)(?:solana-)?accounts-db(?:-[0-9.]+)?/src/(?:[a-z_]+/)*([a-z_]+)\.rs:([1-9][0-9]{0,4}):[0-9]+:',
+            source)
+        if location and location[1] in _ACCOUNT_MODULES:
+            return NativeStartupError('starnet_agave_module=' + location[1] + '-' + location[2])
+        for frame in lines[panic + 1:panic + 36]:
+            module = re.search(r'\bsolana_accounts_db::([a-z_]+)::', frame)
+            if module and module[1] in _ACCOUNT_MODULES:
+                return NativeStartupError('starnet_agave_module=' + module[1])
         for component in components:
             crate = r'(?:solana-|agave-)?' + re.escape(component) + r'(?:-[0-9.]+)?'
             if re.search(r'(?:^|/)' + crate + r'/src/', source) and not re.search(r'(?:^|/)library/', source):
@@ -102,7 +111,22 @@ def validator_failure(docker, name, stage):
     return NativeStartupError('starnet_validator_stage=' + stage)
 
 
+# Pinned Agave 825efd18. Allow source coordinates only for known modules.
+_ACCOUNT_MODULES = {
+    'accounts_db': 'accounts-db', 'accounts_index': 'accounts-index', 'accounts': 'accounts',
+    'account_storage': 'account-storage', 'account_storage_reader': 'storage-reader',
+    'accounts_index_storage': 'index-storage', 'accounts_cache': 'accounts-cache',
+    'read_only_accounts_cache': 'read-cache', 'append_vec': 'append-vec',
+    'accounts_file': 'accounts-file', 'bucket_map_holder': 'bucket-map', 'utils': 'utils',
+    'accounts_hash': 'accounts-hash', 'accounts_scan': 'accounts-scan', 'pubkey_bins': 'pubkey-bins',
+    'account_storage_entry': 'storage-entry', 'in_mem_accounts_index': 'in-memory-index',
+}
+
+
 def _startup_reason(message):
+    location = re.fullmatch(r'starnet_agave_module=([a-z_]+)(?:-([1-9][0-9]{0,4}))?', message)
+    if location and location[1] in _ACCOUNT_MODULES:
+        return 'validator-' + _ACCOUNT_MODULES[location[1]] + ('-' + location[2] if location[2] else '')
     stage = re.fullmatch(r'starnet_validator_stage=(exited|exit-[0-9]{1,3}|rpc|finality|genesis|confirmed-block|stalled|init|panic(?:-(?:test-validator|ledger|accounts-db|runtime|core|net-utils|gossip|rpc|streamer|votor|validator))?)', message)
     if stage:
         return 'validator-' + stage.group(1)
