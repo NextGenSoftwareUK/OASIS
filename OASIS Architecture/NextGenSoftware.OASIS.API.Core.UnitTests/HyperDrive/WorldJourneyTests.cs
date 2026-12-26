@@ -118,6 +118,16 @@ public class WorldJourneyTests
         bool Claim()=>PetProgress.WalkTogether(actor,pet,now,new[]{reward,reward});
         Assert.False(Claim());
         reward.Timestamp=now.AddMinutes(-1);
+        Assert.False(Claim()); // A title and amount alone are not a walking receipt.
+        reward.PositiveActivity="Generic";
+        Assert.False(Claim());
+        reward.PositiveActivity="Walking100Steps";
+        reward.Description="Localized walking title";
+        var settings=KarmaManager.BuildDurableKarmaSettings(new(),10,new(){reward},reward);
+        var ledger=KarmaManager.ParseDurableKarmaState(actor,new(){Result=settings});
+        Assert.False(ledger.IsError);
+        reward=Assert.Single(ledger.Result.Transactions);
+        Assert.True(reward.IsWalkingReward);
         reward.AvatarId=Guid.NewGuid();
         Assert.False(Claim());
         reward.AvatarId=actor;
