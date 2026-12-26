@@ -169,6 +169,16 @@ internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
             ["parameters"] = new JsonArray(parameters.Select(p => (JsonNode)new JsonObject { ["type"] = "VARCHAR", ["value"] = p }).ToArray())
         });
 
+    internal string Datasource => _datasource;
+
+    /// <summary>Runs a compiled native CQL SELECT (k, v) over the latest rows; null when the datasource does not exist yet.</summary>
+    internal async Task<IReadOnlyList<(string Key, string Value)>> QueryRowsAsync(string sql, CancellationToken cancellationToken)
+    {
+        using var rows = await SqlAsync(sql, Array.Empty<string>(), cancellationToken);
+        if (rows == null) return Array.Empty<(string, string)>();
+        return rows.RootElement.EnumerateArray().Select(r => (r.GetProperty("k").GetString()!, r.GetProperty("v").GetString() ?? string.Empty)).ToArray();
+    }
+
     private static string LikePrefix(string prefix)
         => prefix.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
