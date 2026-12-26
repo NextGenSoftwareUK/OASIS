@@ -14,7 +14,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     [InlineData(false)] [InlineData(true)]
     public async Task GeoCollectionAvailabilityKeepsItsConfiguredAccountProvider(bool autoBalance)
     {
-        var primary=CreateActiveProvider();var unrelated=CreateActiveProvider(ProviderType.AWSOASIS,"unrelated-global-provider");
+        var primary=new ConditionalHolonStore().NewProvider(ProviderType.MongoDBOASIS,"geo-account-provider");DeclareLeafChildReadContract(primary);var unrelated=CreateActiveProvider(ProviderType.AWSOASIS,"unrelated-global-provider");
         var actor=Guid.NewGuid();var nftId=Guid.NewGuid();
         primary.Setup(p=>p.LoadAllAvatarDetailsAsync(0)).ReturnsAsync(new OASISResult<IEnumerable<IAvatarDetail>>(new[]{new AvatarDetail{Id=actor}}));
         unrelated.Setup(p=>p.LoadAllAvatarDetailsAsync(0)).ReturnsAsync(new OASISResult<IEnumerable<IAvatarDetail>>{IsError=true,Message="Wrong authority selected"});

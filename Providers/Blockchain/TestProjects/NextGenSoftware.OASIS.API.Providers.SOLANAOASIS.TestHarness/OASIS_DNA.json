@@ -185,7 +185,7 @@
     "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
     "StorageProviders": {
       "LogSwitchingProviders": true,
-      "ProviderMethodCallTimeOutSeconds": 99,
+      "ProviderMethodCallTimeOutSeconds": 15,
       "AvatarLoginTimeoutSeconds": 10,
       "ActivateProviderTimeOutSeconds": 10,
       "DectivateProviderTimeOutSeconds": 10,

@@ -1,3 +1,8 @@
+## PROVIDER-TIMEOUT-15S-2026-12-23 - Lower the provider call timeout on Railway (batch 8 session (Claude))
+Status: waiting on David, 23 December 2026. Do it after OASIS PR 737 and the batch 8 PR are deployed.
+
+In each live DNA (`OASIS_DNA_JSON`) set `OASIS.StorageProviders.ProviderMethodCallTimeOutSeconds` to `15` (from `99`). Why: a read then fails over after 15 s instead of 99 s. Every repo copy and the C# default are already changed.
+
 ## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
 
 Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.

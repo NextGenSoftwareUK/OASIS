@@ -186,7 +186,7 @@
     },
     "StorageProviders": {
       "LogSwitchingProviders": true,
-      "ProviderMethodCallTimeOutSeconds": 99,
+      "ProviderMethodCallTimeOutSeconds": 15,
       "AvatarLoginTimeoutSeconds": 10,
       "ActivateProviderTimeOutSeconds": 10,
       "DectivateProviderTimeOutSeconds": 10,
