@@ -80,6 +80,34 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void PassiveLightRequiresSustainedPresenceAndCountsOncePerHelper()
+    {
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        Assert.False(KarmaManager.SustainedLight(now.AddSeconds(-29),now));
+        Assert.True(KarmaManager.SustainedLight(now.AddSeconds(-45),now));
+        Assert.False(KarmaManager.SustainedLight(now.AddSeconds(-91),now));
+        Assert.False(KarmaManager.SustainedLight(now.Date.AddSeconds(-45),now.Date));
+        var owner=Guid.NewGuid();
+        var row=Ledger(owner,4999);
+        const string day="2026-12-26";
+        Assert.False(KarmaManager.LeavesLight(row.MetaData,day));
+        row.MetaData["totalKarma"]=5000;
+        Assert.True(KarmaManager.LeavesLight(row.MetaData,day));
+        row.MetaData["ourWorldAuraDay"]=day;
+        row.MetaData["ourWorldAuraSite"]="park";
+        Assert.False(KarmaManager.LeavesLight(row.MetaData,day));
+        var helpers=new Dictionary<string,int>();
+        HolonManager.SumPlanetLight(new[]{row},new HashSet<Guid>{owner},helpers,day);
+        Assert.Equal(1,helpers["park"]);
+        helpers.Clear();
+        row.MetaData["ourWorldLightDay"]=day;
+        row.MetaData["ourWorldLightStage"]=3;
+        row.MetaData["ourWorldLightSite"]="park";
+        HolonManager.SumPlanetLight(new[]{row},new HashSet<Guid>{owner},helpers,day);
+        Assert.Equal(1,helpers["park"]);
+    }
+
+    [Fact]
     public void LightRequiresSamePlaceDayAndNextStep()
     {
         var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};
