@@ -127,7 +127,8 @@ class OwnedStarnetHedera:
                              settings['storageContractId'], settings['collection'], check=False, timeout=95)
         if result.returncode:
             stage = {10: 'local configuration', 11: 'SDK load', 12: 'storage owner',
-                     13: 'storage enumeration', 14: 'local mirror readback'}.get(result.returncode, 'container process')
+                     13: 'storage enumeration', 14: 'local mirror readback',
+                     15: 'local mint signer', 16: 'local token query', 17: 'collection supply authority'}.get(result.returncode, 'container process')
             raise RuntimeError('Owned Hedera WEB4 read-only check failed at ' + stage + '.')
 
     def attach(self, network):

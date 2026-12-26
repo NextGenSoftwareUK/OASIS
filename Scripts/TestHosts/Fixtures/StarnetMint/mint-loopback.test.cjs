@@ -94,6 +94,18 @@ test('TRON relays require the exact genesis from both native RPC services', asyn
   await assert.rejects(checkGenesis(port, 'Wallet', genesis), /genesis/);
 });
 
+test('Hedera consensus must confirm the exact treasury and supply authority', () => {
+  const { matchesMintAuthority } = require('./verify-hedera-web4.cjs');
+  const info = { tokenId: '0.0.77', treasuryAccountId: '0.0.42', tokenType: 'NON_FUNGIBLE_UNIQUE',
+    supplyKey: { toStringDer: () => 'fixture-authority' } };
+  const matches = changes => matchesMintAuthority({ ...info, ...changes }, '0.0.77', '0.0.42', 'fixture-authority');
+  assert.equal(matches({}), true);
+  for (const change of [{ tokenId: '0.0.78' }, { treasuryAccountId: '0.0.43' }, { tokenType: 'FUNGIBLE_COMMON' },
+    { supplyKey: null }, { supplyKey: {} }, { supplyKey: { toStringDer: () => 'another-authority' } }]) {
+    assert.equal(matches(change), false);
+  }
+});
+
 test('Hedera mirror must identify the fresh owned NFT treasury before minting', () => {
   const { matchesCollection } = require('./verify-hedera-web4.cjs');
   const token = { token_id: '0.0.500', treasury_account_id: '0.0.400', type: 'NON_FUNGIBLE_UNIQUE',

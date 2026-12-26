@@ -5,7 +5,13 @@ function matchesCollection(value, collection, owner) {
     (value.total_supply === '0' || value.total_supply === 0);
 }
 
-module.exports = { matchesCollection };
+function matchesMintAuthority(info, collection, owner, expectedKey) {
+  return typeof expectedKey === 'string' && expectedKey.length > 0 &&
+    info?.tokenId?.toString() === collection && info.treasuryAccountId?.toString() === owner &&
+    info.tokenType?.toString() === 'NON_FUNGIBLE_UNIQUE' && info.supplyKey?.toStringDer?.() === expectedKey;
+}
+
+module.exports = { matchesCollection, matchesMintAuthority };
 
 async function verify() {
   let stage = 10;
@@ -38,6 +44,21 @@ async function verify() {
     stage = 13;
     const keys = await execute('storageList', { ...request, prefix: '' });
     if (!Array.isArray(keys) || keys.length !== 0) throw Error();
+    // The storage probe uses the genesis operator. Check the distinct mint signer
+    // against the owned consensus node without sending a mint or transfer.
+    stage = 15;
+    const sdk = require('node:module').createRequire(env.OASIS_HEDERA_SDK_BRIDGE)('@hiero-ledger/sdk');
+    const key = sdk.PrivateKey.fromStringDer(env.OASIS_STARNET_HEDERA_MINT_KEY);
+    const expectedKey = env.OASIS_STARNET_HEDERA_MINT_PUBLIC_KEY;
+    if (key.publicKey.toStringDer() !== expectedKey) throw Error();
+    const client = sdk.Client.forNetwork(config.ConsensusNodes);
+    try {
+      client.setOperator(ownerId, key);
+      stage = 16;
+      const info = await new sdk.TokenInfoQuery().setTokenId(collection).execute(client);
+      stage = 17;
+      if (!matchesMintAuthority(info, collection, ownerId, expectedKey)) throw Error();
+    } finally { client.close(); }
     process.exit(0);
   } catch { process.exit(stage); }
 }
