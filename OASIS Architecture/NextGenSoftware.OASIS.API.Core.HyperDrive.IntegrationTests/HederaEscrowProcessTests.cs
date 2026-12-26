@@ -68,8 +68,8 @@ public sealed class HederaEscrowProcessTests
             var unlocked=new Core.Objects.Wallet.Requests.UnlockWeb4TokenRequest{UnlockedByAvatarId=avatar,LockId=id,TokenAddress="0.0.3001",EscrowContractAddress="0.0.2001",
                 ProviderType=new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.HashgraphOASIS)};
             var result=association?synchronous?hedera.AssociateTokenWithEscrow(avatar,"0.0.3001","0.0.2001"):await hedera.AssociateTokenWithEscrowAsync(avatar,"0.0.3001","0.0.2001")
-                :viaManager?release?synchronous?wallets.UnlockToken(unlocked):await wallets.UnlockTokenAsync(unlocked)
-                :synchronous?wallets.LockToken(locked):await wallets.LockTokenAsync(locked)
+                :viaManager?release?synchronous?wallets.UnlockToken(avatar,unlocked):await wallets.UnlockTokenAsync(avatar,unlocked)
+                :synchronous?wallets.LockToken(avatar,locked):await wallets.LockTokenAsync(avatar,locked)
                 :release?synchronous?hedera.UnlockToken(unlocked):await hedera.UnlockTokenAsync(unlocked)
                 :synchronous?hedera.LockToken(locked):await hedera.LockTokenAsync(locked);
             IReadOnlyList<string> nativeIds;

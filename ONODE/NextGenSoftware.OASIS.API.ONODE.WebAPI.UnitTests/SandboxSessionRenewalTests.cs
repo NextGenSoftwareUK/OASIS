@@ -21,8 +21,9 @@ public sealed class SandboxSessionRenewalTests
         services.AddLogging();
         await using var provider = services.BuildServiceProvider();
         var app = new ApplicationBuilder(provider);
-        var options = Startup.CreateForwardedHeadersOptions();
-        Assert.Empty(options.KnownNetworks);
+        // The Railway edge reaches the app from a private network address, which the default trusted networks cover.
+        var options = NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.CreateOptions(
+            NextGenSoftware.OASIS.API.DNA.SecuritySettings.DefaultTrustedProxyNetworks);
         Assert.Empty(options.KnownProxies);
         Assert.Equal(1, options.ForwardLimit);
         app.UseForwardedHeaders(options);

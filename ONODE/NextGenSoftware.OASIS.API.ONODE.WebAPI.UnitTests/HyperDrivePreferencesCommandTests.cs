@@ -83,6 +83,10 @@ public sealed class HyperDriveCommandExecutorTests
             PayloadJson = HyperDriveJson.Serialize(new HyperDriveAvatarPreferences
             { MasterVolume = 0.4f, GraphicsPreset = "Ultra", UiHighContrast = true })
         };
+        // Another test may have left its own LocalFile provider in the shared registry, and this one must not leave its
+        // mock there either.
+        var shared = NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance;
+        shared.UnRegisterProvider(ProviderType.LocalFileOASIS);
         var executor = new HyperDriveCommandExecutor(provider.Object, CreateHyperDriveV2Dna());
 
         var first = await executor.ExecuteAsync(command, default);
@@ -95,6 +99,7 @@ public sealed class HyperDriveCommandExecutorTests
         Assert.Equal(writesAfterFirstExecution,
             provider.Invocations.Count(x => x.Method.Name == nameof(IOASISStorageProvider.SaveHolonAsync)));
         Assert.Equal(operationId.ToString("D"), stored!.MetaData["HyperDrive.PreferencesOperationId.v1"]);
+        shared.UnRegisterProvider(provider.Object);
     }
 
     [Fact]

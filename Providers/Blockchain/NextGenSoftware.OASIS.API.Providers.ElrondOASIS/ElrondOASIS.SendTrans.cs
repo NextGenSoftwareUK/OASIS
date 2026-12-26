@@ -55,8 +55,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                 }
 
                 // Get wallet addresses for avatars by email
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarEmail, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarEmail, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarEmail);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarEmail);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -312,41 +312,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
             catch (Exception)
             {
                 return null;
-            }
-        }
-
-        /// <summary>
-        /// Convert Avatar to Elrond blockchain format
-        /// </summary>
-        private string ConvertAvatarToElrond(IAvatar avatar)
-        {
-            try
-            {
-                // Serialize Avatar to JSON with Elrond blockchain structure
-                var elrondData = new
-                {
-                    address = avatar.Username,
-                    email = avatar.Email,
-                    first_name = avatar.FirstName,
-                    last_name = avatar.LastName,
-                    created = avatar.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                    modified = avatar.ModifiedDate.ToString("yyyy-MM-ddTHH:mm:ssZ")
-                };
-
-                return System.Text.Json.JsonSerializer.Serialize(elrondData, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-            catch (Exception)
-            {
-                // Fallback to basic JSON serialization
-                return System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
             }
         }
 

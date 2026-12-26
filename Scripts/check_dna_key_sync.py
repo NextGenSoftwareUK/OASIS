@@ -14,9 +14,12 @@ The reference doc's generated key index must list exactly the reference keys, or
 
 Exits 1 when any copy lacks a reference key, has a key the reference lacks (provider test copies may), or is not
 valid JSON(C). Railway copies are read as OASIS_DNA_JSON joined with OASIS_DNA_JSON_2, _3 ... (see Docker/entrypoint*.sh).
-Values are parsed only to walk the tree; nothing but key paths and counts is ever printed.
+Values are parsed only to walk the tree; nothing but key paths and counts is ever printed. The one value that is compared is
+the public Email.OASISWebSiteURL host (not a secret): the password reset link is built on it, so every copy must use the
+reference's host, or the emailed link points at a page that does not exist.
 """
 import json, os, re, subprocess, sys
+from urllib.parse import urlparse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DNA = 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA'
@@ -116,6 +119,17 @@ def doc_index(reference_text):
     return '\n'.join(lines + ['', DOC_END])
 
 
+def reset_page_host(text):
+    """The host of OASIS.Email.OASISWebSiteURL in a DNA copy, or None when it is not set."""
+    try:
+        value = load(text)['OASIS']['Email']['OASISWebSiteURL']
+    except (KeyError, TypeError, ValueError, IndexError):
+        return None
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return (urlparse(value.strip()).hostname or '').lower() or None
+
+
 def railway_copies():
     for env in RAILWAY_ENVS:
         for service in RAILWAY_SERVICES:
@@ -162,6 +176,7 @@ def main(argv):
 
     reference_text = open(os.path.join(ROOT, REFERENCE), encoding='utf-8').read()
     reference = keys_of(reference_text)
+    reference_host = reset_page_host(reference_text)
     print(f'reference {REFERENCE}: {len(reference)} keys')
     in_sync = 0
     doc_path = os.path.join(ROOT, DOC)
@@ -178,8 +193,13 @@ def main(argv):
         current = True
         print(f'wrote key index to {DOC}')
     sources.append(('doc key index', None, None if current else f'{DOC} key index is stale: run --write-doc'))
+    row = next((line for line in doc.splitlines() if line.startswith('| `OASISWebSiteURL` |')), '')
+    doc_host = (re.search(r'https?://[^`\s|]+', row.split('|')[2]) if row.count('|') > 3 else None)
+    doc_host = (urlparse(doc_host.group(0)).hostname or '').lower() if doc_host else None
+    sources.append(('doc OASISWebSiteURL default', None,
+                    None if doc_host == reference_host else f'{DOC} gives the OASISWebSiteURL default host as {doc_host}, not {reference_host}'))
     for name, text, error in sources:
-        if name == 'doc key index' and error is None:
+        if name in ('doc key index', 'doc OASISWebSiteURL default') and error is None:
             in_sync += 1
             print(f'OK    {name}')
             continue
@@ -194,6 +214,10 @@ def main(argv):
         missing, extra = sorted(reference - keys), sorted(keys - reference)
         if name.startswith('harness:'):
             extra = []
+        host = reset_page_host(text)
+        if host is not None and host != reference_host:
+            print(f'DRIFT {name}: the reset page host is {host}, not the reference host {reference_host}')
+            continue
         if not missing and not extra:
             in_sync += 1
             print(f'OK    {name}: {len(keys)} keys')

@@ -206,3 +206,76 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **14 December, wait states live on dev:** the sandbox page now shows what it is doing while it waits (status answers at once with asleep, waking, starting, ready or error; stage text with a spinner and elapsed seconds; busy buttons; 90 s action timeout with Retry; the up-front note about the first action after 10 idle minutes). Merged holochain-client-csharp #32 (768b2aba, including f1551eac, which reads WEB4 mode's stopped and running as asleep and ready) and HoloNETSandboxWebsite #3 (d302c2cb). 38/38 sandbox unit tests pass. The holonet-sandbox dev service does not deploy by itself, so dev deploy dbb1b897 of 768b2aba was started; it finished and went to sleep. Browser check from idle, Standalone mode: the page showed the conductor asleep, then "Starting...", then "Connected to a Holochain conductor", and a Save of `greeting` read back. Not captured yet on the real service: the "Waking the sandbox service..." and "Starting the Holochain conductor..." texts and the elapsed counter (only seen against local fake servers); one look after the next 10 idle minutes will capture them. WEB4 does not pass `?wake=true` and stays as it is: its first data call starts the conductor.
 - **14 December, stage text seen on dev:** from idle (container awake, conductor stopped) the page showed "Starting the Holochain conductor... 0 s" counting up each second to 5 s, then "Ready 5 s" and "Connected to a Holochain conductor" at 7 s. "Waking the sandbox service..." did not appear because Railway had not put the container to sleep; it shows only while the service itself is not answering.
 - **14 December, HoloNET 4.6.6 preparation:** David said to release HoloNET (relayed by the Tech Lead); publishing waits for his yes typed in this session. Local tests with no conductor: HyperNET UnitTests 18/18, HoloNET Client.Tests 1760 passed, 3 skipped on purpose (they download a real conductor or hc tool), Sandbox.UnitTests 38/38. Found and fixed: HyperNET pinned the ORM package at 4.0.0 (net8.0 only), so its netstandard2.1 target could not restore without the ORM source; pinned to 4.6.5 (798ad21). HyperNET PR #5 merged (c74d594f). Not run: HyperNET IntegrationTests and harness, the HoloNET Live tests, Manager tests and the harnesses, which need a real conductor (CI blocked by billing). Open: Client.Tests need NextGenSoftware-Libraries `fix/connect-to-new-address` (5acd2fa5); on Libraries main three FakeConductorAdminTests fail, so that fix must reach Libraries main or the release must build against it.
+- **20 December, HoloNET 4.6.6 published (David typed "Yes, publish 4.6.6" and "Yes, admin-merge #33" in this session).** Release PR holochain-client-csharp #33 passed 15/15 checks and was admin-merged (main e8d6990d); the five private submodule `release/4.6.6` branches were merged into their mains: API #5 4e1f7374, Manager #4 45df47fa, HDK #4 035216a4, ORM #12 7e42d700, HyperNET #6 d7d1e1f5. Dispatching `publish-nuget.yml` in holochain-client-csharp fails at checkout (it has no PRIVATE_SUBMODULE_PAT); the publish runs from OASIS (`publish-holonet.yml`, as for 4.6.3 to 4.6.5). OASIS run 50642562523 waited about 11 hours for a Windows runner, then packed, passed `verify-packed` and pushed every package. Its `verify-nuget` step gave up after 30 minutes because four Client.TestHarness packages were not yet visible on nuget.org; they appeared afterwards. Checked directly: all 77 packages are on nuget.org at 4.6.6. The GitHub release step was skipped by that failure; run 50705091061 (same inputs, publish on, release_tag v4.6.6, libraries off) was queued to create it (pushes are skip-duplicate no-ops). Open: confirm that run and the v4.6.6 release assets; move HyperNET's ORM fallback package pin from 4.6.5 to 4.6.6.
+- **20 December, sandbox browser tests, stage 1 of 4 done (every action works).** PR holochain-client-csharp #34 merged (ead80320): Playwright suite in `sandbox/HoloNET.Sandbox.E2E`, workflow `sandbox-e2e.yml`, Chromium desktop against real dev backends, 43/43 actions pass (both modes: open and Start, Your data save/delete/reload, board post/refresh, the three demos, HyperNET 3 players, tabs, retry paths, wait stages; plus mode switch, own sandbox, Compare), and the e2e job passes in CI. No product faults found. Limit: waking and conductor-starting stages were tested with faked status answers. Stage 2 (UI/UX, spacing tokens, accessibility, gallery, baselines) is on branch `work/sandbox-e2e-stage2` (agent resumed after a usage stop); stages 3 (three sizes) and 4 (three engines) follow. Screens done/total for the whole standard: 0/total until stage 2 lands in the gallery.
+- **21 December, sandbox browser tests, stage 2 of 4 done (general UI/UX).** PR holochain-client-csharp #35 merged into `work/sandbox-web4` (all checks green; the browser job ran 50775270027). 53/53 screens (31 screens across both modes) work against the real dev backends, pass every machine check and match their Linux baselines; gallery at `sandbox/HoloNET.Sandbox.E2E/tests/e2e/gallery/index.html`. Faults found and fixed in the page: busy indicators on Start and Run the comparison, "Nothing saved yet" shown while loading, a failed load left on "Loading...", heading order, button contrast, keyboard access to scroll regions, links under 44 px, wrapped numbers, and a 7 px sideways scroll at 375 px in the HyperNET figures table. One browser-test run hung for 40 minutes; the new 30 s click timeout makes a stuck click fail with its locator. Not done: stage 3 (tablet, phone) is running as a separate helper, then stage 4 (Firefox, WebKit).
+- **21 December, release and housekeeping.** The v4.6.6 GitHub release exists in holochain-client-csharp with 160 assets (OASIS run 50705091061 succeeded). HyperNET #7 moves its ORM fallback package from 4.6.5 to 4.6.6 (open; that repo's Actions are billing-blocked). The Android runtime failure on PR 682 was a one-off fetch failure (re-run passed); Development already has the Gradle cache (#622), and I closed my master PR #688 because master fails three other gates on every PR (submodules not on main, Security Scan, build-holooasis-happ), all fixed on Development and arriving with the next release promotion.
+- **21 December, sandbox stage 3 (three sizes) done.** holochain-client-csharp PR #36 merged (3e9e6ec9; all 9 checks green). Projects chromium-desktop, chromium-tablet (iPad) and chromium-phone (Pixel 7); baselines and gallery cover 159 cards. Screens: desktop 53/53, tablet 53/53, phone 53/53 on Chromium. Faults fixed: nav margin off the spacing scale at 375px, HyperNET map text under 16px on phone, and two test races (board message, Retry). Open: one CI run saw six phone-only WEB4 tests fail with "The sandbox did not start" (not repeated in two later runs; cause unproven, watch for it). Next: stage 4, Firefox and WebKit (0/159 each). Roadmap checklist items still to add.
+
+## 2026-12-23: live tests in the HoloNET client fixed (Cosmo, Claude)
+
+- Cause: the CI test conductor still used the public test bootstrap server despite `network mem`, so it found dead peers from other runs and calls timed out. Pointing it at nothing made the live and suite jobs pass (holochain-client-csharp PR 38).
+- The same change is on our fork (PR 9) and on the OASIS Holochain test conductors (OASIS PR 757).
+- Also on PR 38: an unreadable HoloNETDNA.json is now reported; cached zome results are returned only for an identical call.
+- Open: merges of the HoloNET, Libraries, ORM, HyperNET, hApp and OASIS PRs; sandbox Firefox/WebKit stage.
+
+## 2026-12-23, afternoon (Cosmo, Claude)
+
+- HoloNET PR 38: file logging is now off by default (behaviour change, in the changelog). Live and suite jobs pass; macOS jobs waiting for runners.
+- HoloNET-ORM PR 14: change check fixed for dates, lists and cleared fields; added a CI build, which the repo did not have.
+- HyperNET PR 8: a zone prepared but never entered now closes itself (not built; Actions billing-blocked).
+- hApp: lock file update for flagged Rust crates running in CI (branch work/cargo-update). `zip` needs a newer major from upstream Holochain.
+- Open: CI runner backlog; automatic reconnect, message decode cost and list paging from the audit; sandbox Firefox/WebKit stage.
+
+## 2026-12-23: Holochain dependency alerts left open (Cosmo, Claude)
+
+Read only; the hApp itself contains none of these (`holochain` is a test dependency of it).
+
+- `zip`: the unpacking code is a Windows-only metrics download that is off unless switched on; not used by anything we host or ship.
+- `quinn-proto`: listed by Holochain only to pin the version; its networking does not use it. Upstream holds it back on purpose (Windows connection regression).
+- `opentelemetry_sdk`: nothing reads the header the flaw needs.
+- None can be updated on our side without forking Holochain. Fuller notes are in the private docs repo.
+
+- **23 December, hosted HoloOASIS conductor offline (draft, Cosmo (Claude)):** OASIS PR 773 (and STAR-ODK PR 55 for the DNA templates) make the conductor WEB4 starts use a bootstrap and relay server on the same computer, with a new DNA key `HoloOASIS.HostedConductorNetwork` (`Offline` default). CI proof added; result pending. Not merged or deployed.
+
+- **23 December, HoloNET PR 38 (Cosmo (Claude)):** returned record contents are no longer written to the log (part of audit HOLO-14), with a test. CI pending.
+
+- **23 December, HoloNET PR 38 (Cosmo (Claude)):** entry field attributes are read once per type and mapping no longer waits on a second thread (part of audit HOLO-15). Existing mapping tests; CI pending.
+
+- **23 December, socket close (Cosmo (Claude)):** two HoloNET PR 38 test failures were a shared-library bug: closing threw when the other side dropped the connection, because the handler caught a library class with the same name as the .NET exception. Fixed with a test in NextGenSoftware-Libraries PR 4; PR 38 CI uses Libraries main, so it needs that merge. CI pending.
+
+- **24 December, UI stage 4 (Cosmo (Claude)):** holochain-client-csharp PR 39 has 477/477 Firefox, WebKit and Chromium baselines and gallery. Not green: the last run passed 7 of 9 jobs; webkit desktop and phone failed on the standalone dev sandbox answering "The conductor did not answer in time" (cause not yet known). Not merged.
+
+- **24 December, sandbox false conductor error (Cosmo (Claude)):** dev logs show calls taking 10 to 22 s and queuing one at a time, so the 3 s status ping reported a busy conductor as broken. Fixed with a unit test on holochain-client-csharp PR 39 (f3ed0a57); CI pending, and the dev service needs a redeploy to run it. Why calls get that slow is still open (likely audit HOLO-6).
+
+- **24 December, sandbox slow reads (Cosmo (Claude)):** a list or board read held the one conductor slot for every item (10 to 22 s), so saves and deletes waited behind it, a likely cause of the deletes that timed out in the browser tests (not proven). Reads now take the slot one item at a time, with a unit test (holochain-client-csharp PR 39, 9d92c9d6). Not yet built by CI or deployed to the dev sandbox. Audit HOLO-6 is mostly covered by hApp PR 3 (one get per lookup, old index links removed); list paging is still open.
+
+- **24 December, Libraries PR 4 (Cosmo (Claude)):** the two failing cut-connection tests now pass in CI with a test server that resets the TCP connection. The harness then crashed cutting an already closed connection; fixed in 85777d62, CI pending.
+- **24 December, stage 4 green (Cosmo (Claude)):** with the status and slow-read fixes deployed to the dev sandbox (deploy bc97b8dc, by railway up; a push to work/sandbox-web4 did not redeploy it), all 9 browser jobs pass on holochain-client-csharp PR 39 (three sizes, three engines, 477/477 baselines). PR 39 is not merged.
+- **25 December, sandbox API tests and a test race (Cosmo (Claude)):** HoloNET PR 39 gained tests of every HTTP route through the real host (sessions, refusals, rate limit) and README notes; GitHub result still pending. Fixed a race in the idle stop integration test (status says `asleep` while processes are still stopping), on PR 39 and `work/sandbox-web4`. One Client test on Windows fails at times on a cut connection; Libraries PR 4 fixes it. OASIS PR 773 now has Development (PR 831) and the STAR ODK pin; checks pending.
+
+### 25 December 2026: HoloOASIS saved data (Cosmo (Claude))
+
+- PR 773 (hosted conductor offline) merged into Development.
+- Found: the hosted conductor wiped its state at every start, although WEB4 HoloOASIS writes to it. Fix in PR 853, port onto the live WEB4 version on `fix/holo-keep-data-live`. CI not yet read; nothing deployed.
+- Design for HoloOASIS as a HyperDrive provider: `Docs/WIP/HyperDrive-Providers/HOLOOASIS_CONDUCTOR_DESIGN.md`.
+- Draft PR 855 measures two conductors running together.
+- Open: green CI, then split the conductors, find the slow start, zome guarantees with Warp. Finish holochain-client-csharp PR 39.
+
+### 25 December 2026: sandbox board slow to read (Cosmo (Claude))
+
+- PR 39 WebKit failures: reading the board took 30 to 35 s on dev (one conductor call per message), longer than the tests wait.
+- Fix on `work/sandbox-e2e-stage4` (e99582f0) and `work/sandbox-web4` (f9162cba): each message is read once. Deployed to the dev sandbox; reads of just-posted messages take 0.3 to 0.5 s. Browser test result not yet read.
+- Kept-state start-time measurement written on `test/holo-kept-start-time` (not run yet).
+
+### 25 December 2026: web4 qualification and replica lineage (Cosmo (Claude))
+
+- Qualification run 51813504585 on Development b223a019ed failed: after the conductor was stopped at its 500 MB limit the sandbox did not come back. It passed at 263ace36, before PR 773. Cause not found; `fix/sandbox-qualification-logs` prints the answers and logs on the next run.
+- HoloOASIS zome: lineage-checked replica writes with remembered deletes on hApp `work/holo-replica-head` (4917a93f); not compiled or tested yet.
+
+### 25 December 2026: demo visitor limit (Cosmo (Claude))
+
+- A screenshot that grew 24 px showed dev WEB4 refusing a new visitor (20 an hour per address).
+- Browser tests now reuse one demo visitor per browser, size and backend (`work/sandbox-e2e-stage4` 928b7ec5); the page headline names the limit (also on dev sandbox, 503398a6). Tests not yet run.
+- The message says when to try again in OASIS-API-Core PR 98 (needs merge and pointer bump; test on `test/sandbox-limit-says-when`).
+- PR 853 and the live port: compile fix pushed (8b386f73, 94c40d71); CI runs paused by the Tech Lead, not yet green.

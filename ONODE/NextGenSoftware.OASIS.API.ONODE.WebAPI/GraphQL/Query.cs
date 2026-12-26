@@ -167,21 +167,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<IEnumerable<IHolon>> GetAllHolons(string holonType = "All")
+        // Wizard-only (ApiSurfaceAuthorization). The lists are read as the signed-in caller, like the REST data routes.
+        public async Task<IEnumerable<IHolon>> GetAllHolons([Service] IHttpContextAccessor http, string holonType = "All")
         {
             var manager = CreateHolonManager();
             var ht = Enum.TryParse<HolonType>(holonType, true, out var parsed) ? parsed : HolonType.All;
-            var result = await manager.LoadAllHolonsAsync(ht);
+            var result = await manager.LoadAllHolonsAsync(ht, avatarId: Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext), includePublic: true);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<IHolon>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<IHolon>> GetHolonsForParent(Guid parentId, string holonType = "All")
+        public async Task<IEnumerable<IHolon>> GetHolonsForParent([Service] IHttpContextAccessor http, Guid parentId, string holonType = "All")
         {
             var manager = CreateHolonManager();
             var ht = Enum.TryParse<HolonType>(holonType, true, out var parsed) ? parsed : HolonType.All;
-            var result = await manager.LoadHolonsForParentAsync(parentId, ht);
+            var result = await manager.LoadHolonsForParentAsync(parentId, ht, avatarId: Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext), includePublic: true);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<IHolon>()
                 : result.Result;
@@ -207,16 +208,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Social ────────────────────────────────────────────────────────────────
 
-        public async Task<IEnumerable<SocialPost>> GetSocialFeed(Guid avatarId)
+        public async Task<IEnumerable<SocialPost>> GetSocialFeed(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.GetSocialFeedAsync(avatarId);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<SocialPost>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<SocialProvider>> GetRegisteredSocialProviders(Guid avatarId)
+        public async Task<IEnumerable<SocialProvider>> GetRegisteredSocialProviders(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.GetRegisteredProvidersAsync(avatarId);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<SocialProvider>()
@@ -255,41 +258,46 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Chat ──────────────────────────────────────────────────────────────────
 
-        public async Task<IEnumerable<ChatSession>> GetActiveChatSessions(Guid avatarId)
+        /// <summary>The authenticated caller's active sessions: there is no avatar argument to name anyone else.</summary>
+        public async Task<IEnumerable<ChatSession>> GetActiveChatSessions([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await ChatManager.Instance.GetActiveSessionsAsync(avatarId);
+            var result = await ChatManager.Instance.GetActiveSessionsAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<ChatSession>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<ChatMessage>> GetChatHistory(string sessionId, int limit = 50, int offset = 0)
+        /// <summary>History of a session the authenticated caller takes part in.</summary>
+        public async Task<IEnumerable<ChatMessage>> GetChatHistory(string sessionId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 50, int offset = 0)
         {
-            var result = await ChatManager.Instance.GetChatHistoryAsync(sessionId, limit, offset);
+            var result = await ChatManager.Instance.GetChatHistoryAsync(sessionId, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), limit, offset);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<ChatMessage>()
                 : result.Result;
         }
 
-        public async Task<Dictionary<string, object>> GetChatStats(Guid avatarId)
+        /// <summary>The authenticated caller's chat statistics.</summary>
+        public async Task<Dictionary<string, object>> GetChatStats([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await ChatManager.Instance.GetChatStatsAsync(avatarId);
+            var result = await ChatManager.Instance.GetChatStatsAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             return result.IsError || result.Result == null ? new Dictionary<string, object>() : result.Result;
         }
 
         // ── Messaging ─────────────────────────────────────────────────────────────
 
-        public async Task<IEnumerable<Message>> GetMessages(Guid avatarId, int limit = 50, int offset = 0)
+        /// <summary>The authenticated caller's messages: there is no avatar argument to name anyone else.</summary>
+        public async Task<IEnumerable<Message>> GetMessages([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 50, int offset = 0)
         {
-            var result = await MessagingManager.Instance.GetMessagesAsync(avatarId, limit, offset);
+            var result = await MessagingManager.Instance.GetMessagesAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), limit, offset);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<Message>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<Message>> GetConversation(Guid avatarId, Guid otherAvatarId, int limit = 50, int offset = 0)
+        /// <summary>The conversation between the authenticated caller and another avatar.</summary>
+        public async Task<IEnumerable<Message>> GetConversation(Guid otherAvatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 50, int offset = 0)
         {
-            var result = await MessagingManager.Instance.GetConversationAsync(avatarId, otherAvatarId, limit, offset);
+            var result = await MessagingManager.Instance.GetConversationAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), otherAvatarId, limit, offset);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<Message>()
                 : result.Result;
@@ -303,9 +311,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                 : result.Result;
         }
 
-        public async Task<IEnumerable<Notification>> GetNotifications(Guid avatarId, int limit = 20, int offset = 0)
+        /// <summary>The authenticated caller's notifications: there is no avatar argument to name anyone else.</summary>
+        public async Task<IEnumerable<Notification>> GetNotifications([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 20, int offset = 0)
         {
-            var result = await MessagingManager.Instance.GetNotificationsAsync(avatarId, limit, offset);
+            var result = await MessagingManager.Instance.GetNotificationsAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), limit, offset);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<Notification>()
                 : result.Result;
@@ -585,26 +594,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         }
 
         // ── Wallet ────────────────────────────────────────────────────────────────
+        // Wizard-only (ApiSurfaceAuthorization). Lists never carry private keys or recovery phrases, ciphertext included.
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarById(Guid avatarId, bool showOnlyDefault = false)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByIdAsync(avatarId, showOnlyDefault);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarByUsername(string username, bool showOnlyDefault = false)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByUsernameAsync(username, showOnlyDefault);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarByEmail(string email)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByEmailAsync(email);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         // ── Seeds ─────────────────────────────────────────────────────────────────
@@ -615,9 +625,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return new SeedsManager(result.Result, avatarId);
         }
 
-        public async Task<IEnumerable<SeedTransaction>> GetSeedTransactionsForAvatar(Guid avatarId)
+        public async Task<IEnumerable<SeedTransaction>> GetSeedTransactionsForAvatar(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var manager = CreateSeedsManager(avatarId);
+            var manager = CreateSeedsManager(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             var result = await manager.LoadSeedTransactionsForAvatarAsync(avatarId);
             return result.IsError || result.Result == null ? Enumerable.Empty<SeedTransaction>() : result.Result;
         }
@@ -784,20 +794,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return System.Text.Json.JsonSerializer.Serialize(result.Result);
         }
 
-        public async Task<string> GetNearbyLocations(Guid avatarId, double latitude, double longitude, double radiusKm)
+        public async Task<string> GetNearbyLocations(Guid avatarId, double latitude, double longitude, double radiusKm, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).GetNearbyLocationsAsync(avatarId, latitude, longitude, radiusKm);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
-        public async Task<string> GetVisitHistory(Guid avatarId)
+        public async Task<string> GetVisitHistory(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).GetVisitHistoryAsync(avatarId, 50, 0);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
-        public async Task<string> GetMapStats(Guid avatarId)
+        public async Task<string> GetMapStats(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).GetMapStatsAsync(avatarId);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }

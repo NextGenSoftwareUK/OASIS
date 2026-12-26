@@ -36,7 +36,7 @@ public class EthereumMintOutcomeControlledTests
         typeof(EthereumOASIS).GetProperty("IsProviderActivated")!.SetValue(provider, true);
         string hash = "", token = mode=="success-max"?new string('f',64):mode=="success-zero"?new string('0',64):new string('0',63) + "1"; var submissions = 0;
         var sender = new Account(Key,31337).Address;
-        var mintIntent = new MintWeb3NFTRequest { MintedByAvatarId=Guid.NewGuid(),SendToAddressAfterMinting=Recipient,
+        var mintIntent = new MintWeb3NFTRequest { MintedByAvatarId=Guid.NewGuid(),SendToAddressAfterMinting=Recipient,SigningPrivateKeys=new List<string>{Key},
             JSONMetaData="{\"name\":\"Original oak 🌳\"}",JSONMetaDataURL="ipfs://original",StoreNFTMetaDataOnChain=true,MemoText="original mint memo" };
         const string mintAbi="[{\"type\":\"function\",\"name\":\"mint\",\"inputs\":[{\"name\":\"to\",\"type\":\"address\"},{\"name\":\"metadataJson\",\"type\":\"string\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"}]";
         var metadata=Newtonsoft.Json.JsonConvert.SerializeObject(new {mintIntent.JSONMetaDataURL,mintIntent.JSONMetaData});
@@ -123,6 +123,5 @@ public class EthereumMintOutcomeControlledTests
     private sealed class MintProvider : EthereumOASIS
     {
         public MintProvider() : base(Url, Key, 31337, Contract) { }
-        protected override OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId) => new() { Result = new() { Key } };
     }
 }

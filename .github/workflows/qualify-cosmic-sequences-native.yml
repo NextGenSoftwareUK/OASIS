@@ -5,7 +5,6 @@ on:
     branches: [work/cosmic-cql-ton-public]
     paths:
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.Sequences.cs"
-      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/**"
@@ -14,6 +13,11 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: qualify-cosmic-sequences-native-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   read-activation:

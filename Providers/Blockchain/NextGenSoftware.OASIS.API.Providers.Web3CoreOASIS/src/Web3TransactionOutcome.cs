@@ -7,6 +7,11 @@ using Nethereum.Contracts;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 
 [assembly:InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests")]
+// The legacy EVM providers that reference this assembly use its shared owner-signed helpers (EvmOwnerSignedOperations,
+// EvmMintAccountSelection, EvmOperationRpc, ...) instead of compiling second copies of them.
+[assembly:InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS")]
+[assembly:InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.AvalancheOASIS")]
+[assembly:InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.OptimismOASIS")]
 
 namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
