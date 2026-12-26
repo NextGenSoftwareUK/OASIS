@@ -128,6 +128,23 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void OnlyKeeperAndGuidePresentAtLiftCanRecoverThePage()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var gate=new CrossTimeManager.Gate{Keeper=keeper,Guide=guide};
+        Assert.False(CrossTimeManager.WitnessedRescue(gate,keeper));
+        gate.FernRescued=true;
+        Assert.True(CrossTimeManager.WitnessedRescue(gate,keeper));
+        Assert.False(CrossTimeManager.WitnessedRescue(gate,guide));
+        gate.GuideAtRescue=true;
+        Assert.True(CrossTimeManager.WitnessedRescue(gate,guide));
+        Assert.False(CrossTimeManager.WitnessedRescue(gate,Guid.NewGuid()));
+        gate.Keeper=Guid.Empty;
+        Assert.False(CrossTimeManager.WitnessedRescue(gate,guide));
+    }
+
+    [Fact]
     public void LightRequiresSamePlaceDayAndNextStep()
     {
         var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};
