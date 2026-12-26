@@ -19,7 +19,7 @@ public sealed class ClanDeleteTests
     [InlineData("SQLite", HyperDriveModes.V2)]
     [InlineData("MongoDB", HyperDriveModes.Legacy)]
     [InlineData("MongoDB", HyperDriveModes.V2)]
-    public async Task ADeletedClanIsGone(string providerName, HyperDriveModes mode)
+    public async Task ADeletedClanIsGone(string providerName, string mode)
     {
         string folder = Directory.CreateTempSubdirectory("oasis-clan-delete-").FullName;
         var dna = new OASISDNA();
