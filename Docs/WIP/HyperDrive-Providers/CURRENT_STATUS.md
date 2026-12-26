@@ -786,3 +786,16 @@ Open: six providers not ready for hosted sync; the backfill command runs only in
   Development after the live fixes land there. Before serving from a copy is switched on: David's yes, a sign-in
   decision and a sandbox screen message.
 - Unreadable-trigger-state test added on `work/warp-trigger-state-test` (`101bd3c405`), not yet run or merged.
+
+- First compiled runs: outage 40/40 with MongoDB stopped mid-run (`6bc16a6e4f`); refill 9/10 and verification 9/12, test
+  faults fixed in `bc21545175`.
+- Found and fixed: a delivery was held after about 9 minutes of a store being unreachable. Unreachable no longer counts
+  towards a hold (`ef5e779fb5`, outage steps for 1 hour and 3 days), with a SQLite-only V2 start-up test. Not yet run.
+- #836 (`d7cc9160af`): per-record claim order now off by default; awaiting its test run.
+
+- Retry fix sent to Development on its own (PR 854). Written and pushed, not yet compiled: Neo4j two-way, paged IPFS
+  catalogue with one writer, a shared replica base tried on LocalFile (`work/warp-two-way-providers`), and stage 2
+  accounts, off by default (`work/warp-two-way-accounts`). A compile-only run for all three branches is queued
+  (`work/warp-compile`). No more providers until the shared base passes on LocalFile.
+- Next for accounts, after compile fixes: outage sign-up created on the main store later, profile changes merged,
+  queue entry written with the change, outage test through the real endpoints.
