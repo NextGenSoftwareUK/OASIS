@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/holooasis-offline-conductor.yml'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasis*.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlHoloOasisTwoConductorMemoryTests.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlHoloOasisOfflineConductorTests.cs'
   workflow_dispatch:
 
@@ -56,6 +58,11 @@ jobs:
           HOLONET_CONDUCTOR_FOLDER: ${{ runner.temp }}/oasis-holonet-tools
         run: |
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~CqlHoloOasisOfflineConductorTests' --logger 'console;verbosity=normal'
+      - name: Memory of two conductors running together
+        working-directory: OASIS
+        env: *env
+        run: |
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --filter 'FullyQualifiedName~CqlHoloOasisTwoConductorMemoryTests' --logger 'console;verbosity=detailed'
       - name: Run again with no way off the machine, recording every attempt
         working-directory: OASIS
         env: *env
@@ -76,7 +83,7 @@ jobs:
             OASIS_CQL_HOLOOASIS_LINUX=1 "HOLONET_CONDUCTOR_FOLDER=$HOLONET_CONDUCTOR_FOLDER" \
             dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --filter 'FullyQualifiedName~CqlHoloOasisOfflineConductorTests' \
             --logger 'trx;LogFileName=offline.trx' --results-directory "$RUNNER_TEMP/offline"
-          grep -o '<Counters [^>]*>' "$RUNNER_TEMP/offline/offline.trx" | grep 'total="7" executed="7" passed="7"'
+          grep -o '<Counters [^>]*>' "$RUNNER_TEMP/offline/offline.trx" | grep 'total="8" executed="8" passed="8"'
           sleep 2
           attempts=$(sudo tcpdump -nr "$RUNNER_TEMP/out.pcap" | tee /dev/stderr | wc -l)
           # Positive control: the capture does see a packet that tries to leave.
