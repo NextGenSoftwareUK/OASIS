@@ -376,7 +376,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 fixture.opener = Mock()
                 fixture.opener.open.side_effect = [
                     HTTPError('public', 403, 'Forbidden', {}, None),
-                    nullcontext(SimpleNamespace(status=200, read=Mock(return_value=b'{')))]
+                    nullcontext(SimpleNamespace(headers={}, status=200, read=Mock(return_value=b'{')))]
                 if domains == ['fixture']:
                     self.assertIs(fixture.__enter__(), fixture)
                     request = fixture.opener.open.call_args.args[0]
@@ -399,7 +399,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
                 read = Mock(return_value=chunk)
                 fixture.opener = Mock()
-                fixture.opener.open.return_value = nullcontext(SimpleNamespace(status=status, read=read))
+                fixture.opener.open.return_value = nullcontext(SimpleNamespace(headers={}, status=status, read=read))
                 if status == 200 and chunk:
                     self.assertIs(fixture.__enter__(), fixture)
                 else:
@@ -486,7 +486,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         existing, owned, foreign = 'Qm' + 'a' * 44, 'Qm' + 'b' * 44, 'Qm' + 'c' * 44
         from contextlib import nullcontext
         fixture.opener = Mock()
-        fixture.opener.open.return_value = nullcontext(SimpleNamespace(status=200, read=Mock(return_value=b'{')))
+        fixture.opener.open.return_value = nullcontext(SimpleNamespace(headers={}, status=200, read=Mock(return_value=b'{')))
         fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200])
         fixture.pinned = Mock(side_effect=[{existing}] + [{existing, owned, foreign}] * 5 + [{existing, foreign}])
         fixture.contains_marker = Mock(side_effect=lambda cid: 'NFT' if cid == owned else False)
