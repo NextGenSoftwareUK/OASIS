@@ -27,6 +27,10 @@ public sealed class PlacesController : OASISControllerBase
     public Task<OASISResult<object>> Visits([FromQuery] int offset = 0, [FromQuery] int limit = 50)
         => places.Visits(AvatarId, offset, limit);
 
+    [HttpPost("journey")]
+    public Task<OASISResult<NextGenSoftware.OGEngine.Shared.WorldJourney>> Journey([FromBody] JourneyCommand command)
+        => JourneyManager.PlayAsync(AvatarId,command);
+
     [HttpPost("cross-time")]
     public Task<OASISResult<CrossTimeView>> CrossTime([FromBody] CrossTimeCommand command)
         => CrossTimeManager.PlayAsync(AvatarId,command);
