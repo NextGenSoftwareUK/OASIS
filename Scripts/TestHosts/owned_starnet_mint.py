@@ -77,6 +77,17 @@ def validator_failure(docker, name, stage):
     failure = NativeStartupError(terminal or '\n'.join(detail))
     if failure.reason != 'startup':
         return failure
+    # The v4.3 test-validator installs a panic hook that exits with code 1.
+    # Keep only a known subsystem. Never copy thread names, paths or panic text.
+    if panic is not None and not terminal:
+        source = lines[panic].split('panicked at ', 1)[1]
+        for component in ('test-validator', 'ledger', 'accounts-db', 'runtime', 'core',
+                          'net-utils', 'gossip', 'rpc', 'streamer', 'votor', 'validator'):
+            if re.search(r'(?:^|/)' + re.escape(component) + r'/src/', source):
+                return NativeStartupError('starnet_validator_stage=panic-' + component)
+        return NativeStartupError('starnet_validator_stage=panic')
+    if terminal:
+        return NativeStartupError('starnet_validator_stage=init')
     if not state.get('Running'):
         # Only report an actual process status, never arbitrary state text.
         code = state.get('ExitCode')
@@ -85,7 +96,7 @@ def validator_failure(docker, name, stage):
 
 
 def _startup_reason(message):
-    stage = re.fullmatch(r'starnet_validator_stage=(exited|exit-[0-9]{1,3}|rpc|finality|genesis|confirmed-block|stalled)', message)
+    stage = re.fullmatch(r'starnet_validator_stage=(exited|exit-[0-9]{1,3}|rpc|finality|genesis|confirmed-block|stalled|init|panic(?:-(?:test-validator|ledger|accounts-db|runtime|core|net-utils|gossip|rpc|streamer|votor|validator))?)', message)
     if stage:
         return 'validator-' + stage.group(1)
     arweave = re.search(r'starnet_arweave_stage=(environment|dependencies|listener|network|wallet|funding|bridge|handoff)\s*$', message)
@@ -97,6 +108,9 @@ def _startup_reason(message):
     for pattern, label in (
         ('operation not permitted', 'operation-denied'), ('os error 13', 'permission'),
         ('resource temporarily unavailable', 'resource-limit'), ('failed to set rlimit', 'resource-limit'),
+        ('program file does not exist:', 'program-missing'), ('failed to parse --bind-address', 'bind-address'),
+        ('invalid program_id', 'program-id'), ('failed to parse --dynamic-port-range', 'port-range'),
+        ('failed to spawn thread', 'thread-limit'), ('failed to create thread', 'thread-limit'),
         ('elf error:', 'program-binary'), ('invalid port range', 'port-range'),
         ('failed to bind', 'socket-bind'), ('failed to open genesis', 'genesis-open'),
         ('failed to create ledger at', 'ledger-create'), ('blockstore error:', 'blockstore'),

@@ -69,6 +69,12 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         for running, tail, expected in [
             (True, '', 'validator-finality'),
             (False, '', 'validator-exit-101'),
+            (False, 'thread private panicked at /private/ledger/src/db.rs:11:7:\nprivate', 'validator-panic-ledger'),
+            (False, 'thread private panicked at accounts-db/src/store.rs:10:2:\nprivate', 'validator-panic-accounts-db'),
+            (False, 'thread private panicked at /private/src/secret.rs:1:1:\nprivate', 'validator-panic'),
+            (False, 'thread private panicked at private:\nfailed to spawn thread', 'thread-limit'),
+            (False, 'Error: program file does not exist: private', 'program-missing'),
+            (False, 'Error: failed to start validator: private', 'validator-init'),
             (False, 'earlier permission denied\nthread private panicked at private:\nAddress already in use', 'port-conflict'),
             (False, 'thread private panicked at private:\nOperation not permitted', 'operation-denied'),
         ]:

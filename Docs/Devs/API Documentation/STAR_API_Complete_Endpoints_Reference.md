@@ -55,6 +55,8 @@ PUT    /api/oapps/{id}               # Update OAPP
 DELETE /api/oapps/{id}               # Delete OAPP
 POST   /api/oapps/{id}/clone         # Clone OAPP
 POST   /api/oapps/{id}/publish        # Publish OAPP
+POST /api/oapps/{id}/runtime/{versionSequence}
+GET  /api/oapps/{id}/runtime/{versionSequence}
 POST   /api/oapps/search             # Search OAPPs
 GET    /api/oapps/{id}/versions       # Get OAPP versions
 POST   /api/oapps/{id}/download       # Download OAPP
@@ -650,6 +652,8 @@ PUT    /api/oapps/{id}               # Update OAPP
 DELETE /api/oapps/{id}               # Delete OAPP
 POST   /api/oapps/{id}/clone         # Clone OAPP
 POST   /api/oapps/{id}/publish       # Publish OAPP
+POST /api/oapps/{id}/runtime/{versionSequence}
+GET  /api/oapps/{id}/runtime/{versionSequence}
 POST   /api/oapps/search             # Search OAPPs
 GET    /api/oapps/{id}/versions      # Get OAPP versions
 POST   /api/oapps/{id}/download      # Download OAPP

@@ -2,6 +2,10 @@
 
 > The STAR Web UI has moved to the STARNET repo and been upgraded there; references to it below are historical.
 
+## Deploy from STARNET Preview (development)
+
+Choose **Deploy to STAR** to publish an OAPP and register its exact release on the STAR declarative runtime. Check the [runtime registration status](WEB5%20STAR%20API/OAPPs-API.md#deploy-a-published-oapp-and-check-its-status) before retrying an interrupted deployment. **Deploy on this device** keeps supported Holon forms private in the browser tab.
+
 ## 📋 **Overview**
 
 The STAR OAPP Builder is a revolutionary drag-and-drop interface that enables users to create unique OASIS Applications (OAPPs) by mixing and matching various components including Runtimes, Libraries, NFTs, GeoNFTs, Celestial Bodies, Spaces, Inventory Items, and metadata. This visual builder provides an intuitive way to create complex applications without traditional coding.
