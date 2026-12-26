@@ -1,4 +1,4 @@
-﻿# vkQuake OQuake integration
+# vkQuake OQuake integration
 
 Files here let you build **OQuake**: vkQuake with OASIS STAR API so cross-game keys (OQuake ↔ ODOOM) work.
 
@@ -43,4 +43,3 @@ In a playable level, check two doors with identical or empty names. Activate one
 ### Restoring an Echo door
 
 Build the two relays together with the updated native bridge and OGEngineClient. They request `oasis_echo_silver` and `oasis_echo_gold` through the existing worker. The first interaction checks the signed-in avatar's story. A saved door milestone can restore that gate after a disconnect without another inventory write. Otherwise the worker requires the corresponding live bag flag and checks the exact item name and source in WEB4 before spending one key. Gold requires silver first. Use the same button again after approval. Ordinary key requests do not accept an Echo approval.
-
