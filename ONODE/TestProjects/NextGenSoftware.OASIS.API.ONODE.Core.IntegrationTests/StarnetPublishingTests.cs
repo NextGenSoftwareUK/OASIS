@@ -280,6 +280,8 @@ public sealed class StarnetPublishingTests : IDisposable
 
             var versions = await VersionsAsync(manager, itemId);
             versions.Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "2.0.0");
+            // No provider holds a copy, so none is recorded.
+            versions.Select(x => x.STARNETDNA.PublishedProviderType).Should().Equal("None", "None");
             foreach (var version in versions)
             {
                 var byId = await new HolonManager(store, _dna).LoadHolonAsync<STARHolon>(version.Id);
