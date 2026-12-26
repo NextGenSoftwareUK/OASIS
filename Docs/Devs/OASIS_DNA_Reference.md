@@ -1730,7 +1730,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.InactiveSyncDeviceRetentionDays` | number | `30` |
 | `OASIS.OASISHyperDriveConfig.DefaultStrategy` | string | `"Auto"` |
 | `OASIS.OASISHyperDriveConfig.AutoFailoverEnabled` | bool | `true` |
-| `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `false` |
+| `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.AutoLoadBalancingEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.MaxRetryAttempts` | number | `3` |
 | `OASIS.OASISHyperDriveConfig.RequestTimeoutMs` | number | `5000` |
@@ -1747,9 +1747,9 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.MaxErrorRateThreshold` | number | `0.05` |
 | `OASIS.OASISHyperDriveConfig.MinUptimeThreshold` | number | `99.0` |
 | `OASIS.OASISHyperDriveConfig.EnabledProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `["SQLLiteDBOASIS"]` |
+| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `[]` |
 | `OASIS.OASISHyperDriveConfig.AutoReplicationProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.LoadBalancingProviders` | list | `["SQLLiteDBOASIS"]` |
+| `OASIS.OASISHyperDriveConfig.LoadBalancingProviders` | list | `[]` |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs` | section |  |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS` | section |  |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.ProviderType` | string | `"MongoDBOASIS"` |
