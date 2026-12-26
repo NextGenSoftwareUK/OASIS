@@ -4526,6 +4526,11 @@ static void OQ_OnUseItemDone(void* user_data) {
         return;
     if (!oq_door.pending) return;
     oq_door.pending = 0;
+    if (!g_star_initialized || strcmp(oq_door.map, cl.mapname) ||
+        strcmp(oq_door.player, g_star_username)) {
+        oq_door.approved = 0;
+        return;
+    }
     if (success) {
         oq_door.approved = 1;
         OQ_RefreshOverlayFromClient();
@@ -4573,6 +4578,7 @@ int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* require
     const char *context;
     int silver;
     if (!g_star_initialized || !required_key_name || !g_star_username[0] ||
+        !cl.mapname[0] || strlen(g_star_username) >= sizeof(oq_door.player) ||
         strlen(target) >= sizeof(oq_door.target) || strlen(cl.mapname) >= sizeof(oq_door.map))
         return 0;
     int kind = OQ_DoorKeyKind(required_key_name);

@@ -140,6 +140,15 @@ int verify(void){
     CHECK(grant && starts==7);
     params[0]=NULL;globals.self=0;PF_OQuake_CheckDoorAccess();
     CHECK(!grant && starts==7);
+    CHECK(!door("late","Silver Key") && starts==8);
+    g_star_username="guide";done(NULL);
+    CHECK(!oq_door.pending && !oq_door.approved);
+    g_star_username="keeper";
+    CHECK(!door("late","gold_key") && starts==9);
+    cl.mapname="atrium";done(NULL);
+    CHECK(!oq_door.pending && !oq_door.approved);
+    cl.mapname="";
+    CHECK(!door("late","gold_key") && starts==9);
     return 0;
 }
 """
