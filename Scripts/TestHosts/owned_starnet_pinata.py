@@ -42,6 +42,14 @@ class AmbiguousMetadata(RuntimeError):
     """Conflicting fields cannot prove ownership, even if a retry looks valid."""
 
 
+def unique_fields(pairs):
+    # A second rows array can hide existing pins or make removal look complete.
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise AmbiguousMetadata('Pinata returned ambiguous JSON fields.')
+    return fields
+
+
 class OwnedStarnetPinata:
     def __init__(self, run_marker):
         self.credential = os.environ.get('OASIS_STARNET_PINATA_TEST_JWT', '')
@@ -82,7 +90,10 @@ class OwnedStarnetPinata:
         with self.opener.open(request, timeout=15) as response:
             if method == 'DELETE':
                 return response.status
-            return json.loads(complete_body(response, 16 * 1024 * 1024))
+            try:
+                return json.loads(complete_body(response, 16 * 1024 * 1024), object_pairs_hook=unique_fields)
+            except (ValueError, RecursionError):
+                raise RuntimeError('Pinata did not return a valid API response.') from None
 
     def pinned(self):
         result = set()
@@ -106,15 +117,9 @@ class OwnedStarnetPinata:
         with self.opener.open(Request(self.gateway + '/ipfs/' + cid, headers={'Accept': 'application/json'}), timeout=15) as response:
             payload = complete_body(response, 2 * 1024 * 1024)
 
-        def unique_fields(pairs):
-            fields = dict(pairs)
-            if len(fields) != len(pairs):
-                raise AmbiguousMetadata('Pinata gateway returned ambiguous metadata.')
-            return fields
-
         try:
             value = json.loads(payload, object_pairs_hook=unique_fields)
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (ValueError, RecursionError):
             # A truncated response cannot establish that a candidate is foreign.
             raise RuntimeError('Pinata gateway did not return complete metadata.') from None
         if not isinstance(value, dict) or value.get('description') != 'Owned STARNET mint verification ' + self.marker:
@@ -128,7 +133,7 @@ class OwnedStarnetPinata:
         # Only fixed stage names and HTTP status codes may enter CI diagnostics.
         self.preflight = {'stage': 'authentication', 'gateway': 'public' if self.gateway == GATEWAY else 'dedicated'}
         authentication = self.api('/data/testAuthentication')
-        if not isinstance(authentication.get('message'), str):
+        if not isinstance(authentication, dict) or not isinstance(authentication.get('message'), str):
             raise RuntimeError('The protected Pinata test account did not authenticate.')
         self.preflight['stage'] = 'inventory'
         self.baseline = self.pinned()
@@ -160,22 +165,30 @@ class OwnedStarnetPinata:
             except (URLError, HTTPException, OSError):
                 reason = 'connection failed'
         if reason == 'HTTP 403' and self.gateway == GATEWAY and not self.configured_gateway:
-            # Same account discovery as Pinata's IPFS CLI. Never guess between gateways.
             self.preflight['stage'] = 'gateway-discovery'
-            reply = self.api('/v3/ipfs/gateways')
-            data = reply.get('data') if isinstance(reply, dict) else None
-            rows = data.get('rows') if isinstance(data, dict) else None
-            if isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict):
-                domain = rows[0].get('domain')
-                if isinstance(domain, str) and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}[a-z0-9]', domain):
-                    origin = f'https://{domain}.mypinata.cloud'
-                    gateway_target(origin)
-                    self.gateway = origin
-                    self.preflight.update(stage='gateway', gateway='dedicated')
-                    return self.check_gateway()
+            if self.select_account_gateway():
+                self.preflight.update(stage='gateway', gateway='dedicated')
+                return self.check_gateway()
         self.preflight['failure'] = reason if re.fullmatch(r'HTTP [1-5][0-9]{2}|connection failed|incomplete response', reason) else 'invalid response'
         mode = self.preflight['gateway']
         raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
+
+    def select_account_gateway(self):
+        # Never replace an explicit gateway, guess between domains or forward the JWT.
+        if self.gateway != GATEWAY or self.configured_gateway:
+            return False
+        reply = self.api('/v3/ipfs/gateways')
+        data = reply.get('data') if isinstance(reply, dict) else None
+        rows = data.get('rows') if isinstance(data, dict) else None
+        if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+            return False
+        domain = rows[0].get('domain')
+        if not isinstance(domain, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}[a-z0-9]', domain):
+            return False
+        origin = f'https://{domain}.mypinata.cloud'
+        gateway_target(origin)
+        self.gateway = origin
+        return True
 
     def __exit__(self, *_):
         # Diff the account inventory and check the synthetic run marker in the content before unpinning.
@@ -186,8 +199,10 @@ class OwnedStarnetPinata:
         inventory_ok = False
         failures = {}
         ambiguous = set()
+        discovery_attempted = False
 
         def classify(candidates):
+            nonlocal discovery_attempted
             for cid in candidates.copy():
                 try:
                     kind = self.contains_marker(cid)
@@ -199,6 +214,17 @@ class OwnedStarnetPinata:
                 except (HTTPException, HTTPError, URLError, OSError, RuntimeError) as error:
                     reason = f'HTTP {error.code}' if isinstance(error, HTTPError) else type(error).__name__
                     failures[reason] = failures.get(reason, 0) + 1
+                    if isinstance(error, HTTPError):
+                        error.close()
+                        # A public GET can fail after preflight, including on the first
+                        # upload to an empty account. Retry the same marker check on
+                        # the account gateway during cleanup only, never another mint.
+                        if error.code == 403 and not discovery_attempted:
+                            discovery_attempted = True
+                            try:
+                                self.select_account_gateway()
+                            except (HTTPException, HTTPError, URLError, OSError, RuntimeError, ValueError):
+                                failures['gateway discovery'] = 1
                     continue
                 candidates.remove(cid)
                 checked.add(cid)

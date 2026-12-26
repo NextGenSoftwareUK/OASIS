@@ -214,6 +214,33 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertTrue(fixture.proof()['bothMetadataTypes'])
         self.assertEqual(fixture.remaining, 0)
 
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_cleanup_never_switches_an_explicit_gateway(self, sleep):
+        from urllib.error import HTTPError
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': 'gateway.pinata.cloud'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        fixture.api = Mock(return_value={'message': 'authenticated'})
+        fixture.pinned = Mock(side_effect=[set()] + [{'Qm' + 'a' * 44}] * 10)
+        fixture.opener.open = Mock(side_effect=[HTTPError('public', 403, 'Forbidden', {}, None) for _ in range(10)])
+        with self.assertRaisesRegex(RuntimeError, 'pending=1'):
+            with fixture:
+                pass
+        fixture.api.assert_called_once_with('/data/testAuthentication')
+
+    def test_pinata_rejects_conflicting_inventory_before_and_after_writes(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        cid = 'Qm' + 'a' * 44
+        row = json.dumps({'ipfs_pin_hash': cid})
+        for body in ['{"rows":[' + row + '],"rows":[]}',
+                     '{"rows":[{"ipfs_pin_hash":"' + cid + '","ipfs_pin_hash":"' + 'b' * 46 + '"}]}']:
+            with self.subTest(body=body):
+                fixture.opener.open = Mock(return_value=pinata_reply(body.encode(), 200))
+                with self.assertRaisesRegex(RuntimeError, 'ambiguous'):
+                    fixture.pinned()
+                self.assertEqual(fixture.opener.open.call_args.args[0].get_method(), 'GET')
+
     def test_partial_pinata_json_cannot_confirm_inventory_or_ownership(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
@@ -524,6 +551,39 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             fixture.api.assert_any_call('/pinning/unpin/' + cid, method='DELETE')
         self.assertEqual(3, fixture.unpinned)
         self.assertEqual(0, fixture.remaining)
+
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_cleanup_after_public_denial_still_requires_both_markers(self, sleep):
+        from urllib.error import HTTPError
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': ''}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        first, second, foreign = ('Qm' + letter * 44 for letter in 'abc')
+        inventory = {first, second, foreign}
+        fixture.pinned = Mock(side_effect=[set(), inventory, inventory, {foreign}])
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, {'data': {'rows': [{'domain': 'fixture'}]}},
+                                        202, 200])
+
+        def gateway(request, timeout):
+            self.assertFalse(request.has_header('Authorization'))
+            if request.host == 'gateway.pinata.cloud':
+                raise HTTPError('public', 403, 'Forbidden', {}, None)
+            self.assertEqual(request.host, 'fixture.mypinata.cloud')
+            cid = request.full_url.rsplit('/', 1)[-1]
+            kind = 'GeoNFT' if cid == second else 'NFT'
+            return pinata_reply(json.dumps({
+                'title': f'Track 11 private {kind} ' + fixture.title_ids[kind],
+                'description': 'Owned STARNET mint verification ' + ('foreign' if cid == foreign else fixture.marker),
+            }).encode())
+
+        fixture.opener.open = Mock(side_effect=gateway)
+        with fixture:
+            pass
+        self.assertEqual(fixture.api.call_args_list[1].args, ('/v3/ipfs/gateways',))
+        deletes = [call.args[0] for call in fixture.api.call_args_list if call.kwargs.get('method') == 'DELETE']
+        self.assertCountEqual(deletes, ['/pinning/unpin/' + first, '/pinning/unpin/' + second])
+        self.assertEqual(fixture.proof(), {'ownedUnpinned': 2, 'ownedRemaining': 0, 'unverifiedCandidates': 0,
+                                           'bothMetadataTypes': True})
 
     @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_gateway_recovers_during_removal_readback(self, sleep):
