@@ -1,0 +1,81 @@
+name: WEB4 integration tests on one commit
+
+# Throwaway branch only: runs the pipeline's own WEB4 integration step against the commit named in ref.
+on:
+  push:
+    branches: [work/web4-integration-ci]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web4-integration-one-commit
+  cancel-in-progress: true
+
+env:
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout OASIS
+      uses: actions/checkout@v7
+      with:
+        ref: e9c2ec21b11de6019c6e941b6f4ea9f022120c24
+        path: OASIS
+        # All eight submodules are private, so the default GITHUB_TOKEN cannot
+        # fetch them -- it is scoped to this repository alone. Uses the same
+        # PRIVATE_SUBMODULE_PAT that publish-nuget.yml and publish-mcp.yml
+        # already rely on, rather than a second token for the same job.
+        submodules: recursive
+        token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
+
+    - name: Checkout NextGenSoftware-Libraries
+      uses: actions/checkout@v7
+      with:
+        repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+        path: NextGenSoftware-Libraries
+
+    - name: Read pinned holochain-client-csharp commit
+      id: holochain-pin
+      run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+    - name: Checkout holochain-client-csharp
+      uses: actions/checkout@v7
+      with:
+        repository: holochain-open-dev/holochain-client-csharp
+        path: holochain-client-csharp
+        ref: ${{ steps.holochain-pin.outputs.commit }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+    
+    - name: Restore dependencies
+      run: |
+        dotnet restore "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj"
+    
+    - name: Build
+      run: |
+        dotnet build "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-restore
+    
+    # The hosts boot from the default DNA, which names MongoDB on localhost:27017; both ports reach one throwaway set.
+    - name: Start a throwaway MongoDB replica set
+      run: |
+        set -euo pipefail
+        docker run --detach --name integration-mongo -p 127.0.0.1:27029:27029 -p 127.0.0.1:27017:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+        ready() { docker exec integration-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
+        for attempt in $(seq 1 60); do ready 'db.adminCommand({ping:1})' && break; sleep 1; done
+        ready 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+        for attempt in $(seq 1 60); do ready 'if (!db.hello().isWritablePrimary) quit(1)' && exit 0; sleep 1; done
+        exit 1
+
+    - name: Run ONODE WebAPI integration tests
+      env:
+        SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+      run: dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --logger "console;verbosity=normal" --filter "Category!=RetainedNativeRuntime"
