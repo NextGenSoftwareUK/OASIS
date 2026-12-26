@@ -29,6 +29,7 @@ on:
       - Scripts/TestHosts/test_owned_starnet_stripe.py
       - Scripts/TestHosts/Fixtures/StarnetMint/**
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs
+      - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/OAPPRuntimeTargetTests.cs
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerBaseVisibilityTests.cs
   workflow_dispatch:
     inputs:
@@ -89,7 +90,7 @@ jobs:
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
-      STARNET_REVISION: ${{ inputs.starnet_revision || '34ae845e1e02f66dffaae82862525b003c2257e2' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '77663c761a67e3141ba7c22d2f68ca9621e7b625' }}
       # Build WEB4 image run 51961762935 published this exact source and digest.
       OASIS_SOURCE: fc6846f297d576c5e2b69c76f21f820ef0b5744c
       WEB4_DIGEST: sha256:ee62ad7ec06d34560301faabc01eb860528e34e0d6d57a7f2ea4e1d1c311fa4b
@@ -431,9 +432,9 @@ jobs:
           DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
         run: |
           unit_tests='ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests'
-          cp "control/$unit_tests/"{STARNETManagerOwnershipTests,STARNETManagerBaseVisibilityTests}.cs "OASIS/$unit_tests/"
+          cp "control/$unit_tests/"{STARNETManagerOwnershipTests,STARNETManagerBaseVisibilityTests,OAPPRuntimeTargetTests}.cs "OASIS/$unit_tests/"
           dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
-            -c Release --filter 'FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests|FullyQualifiedName~NFTMintQuantityTests' \
+            -c Release --filter 'FullyQualifiedName~OAPPRuntimeTargetTests|FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests|FullyQualifiedName~NFTMintQuantityTests' \
             --logger 'trx;LogFileName=catalogue-contracts.trx' \
             --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
             -m:2 -nr:false -p:UseSharedCompilation=false

@@ -480,6 +480,41 @@ public sealed class STARNETManagerOwnershipTests
         world.Snapshot(victim.Id).Should().Be(before);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RuntimeRegistrationChecksTheExactPublishedOwnerAndReusesTheConfirmedTarget(bool broken)
+    {
+        using var world = new World();
+        var manager = world.OappManager();
+        var app = world.SeedOapp(AvatarA, broken);
+        (await manager.DeployRuntimeAsync(AvatarB, app.Id, 1)).IsError.Should().BeTrue();
+        (await manager.DeployRuntimeAsync(AvatarA, app.Id, 2)).IsError.Should().BeTrue();
+        (await manager.LoadRuntimeAsync(AvatarA, app.Id, 1)).IsError.Should().BeTrue();
+        world.RuntimeWrites.Should().BeEmpty();
+
+        var deployment = await manager.DeployRuntimeAsync(AvatarA, app.Id, 1);
+        deployment.IsError.Should().Be(broken, deployment.Message ?? "registration must be confirmed");
+        world.RuntimeWrites.Should().Equal("queued", "running", broken ? "failed" : "done");
+        var receipt = await manager.LoadRuntimeAsync(AvatarA, app.Id, 1);
+        receipt.IsError.Should().BeFalse();
+        receipt.Result.Should().Be(deployment.Result);
+        receipt.Result.OwnerId.Should().Be(AvatarA);
+        receipt.Result.OAPPId.Should().Be(app.Id);
+        receipt.Result.Status.Should().Be(broken ? "failed" : "done");
+        (await manager.LoadRuntimeAsync(AvatarB, app.Id, 1)).IsError.Should().BeTrue();
+        if (broken) return;
+        var repeated = await manager.DeployRuntimeAsync(AvatarA, app.Id, 1);
+        repeated.Result.Should().Be(receipt.Result);
+        world.RuntimeWrites.Should().HaveCount(3);
+        var other = await manager.DeleteAsync(AvatarB, app, 1, deleteDownload: false, deleteInstall: false);
+        other.IsError.Should().BeTrue();
+        world.Load(receipt.Result.Id).DeletedDate.Should().Be(DateTime.MinValue);
+        var removed = await manager.DeleteAsync(AvatarA, app, 1, deleteDownload: false, deleteInstall: false);
+        removed.IsError.Should().BeFalse();
+        world.Load(receipt.Result.Id).DeletedDate.Should().BeAfter(DateTime.MinValue);
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     private sealed class World : IDisposable
@@ -561,6 +596,26 @@ public sealed class STARNETManagerOwnershipTests
             return Seed(runtime);
         }
 
+        public List<string> RuntimeWrites { get; } = new();
+
+        public OAPPManager OappManager()
+        {
+            _provider.Setup(x => x.LoadHolonsForParentAsync(It.IsAny<Guid>(), HolonType.Custom, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .ReturnsAsync((Guid id, HolonType t, bool a, bool b, int c, int d, bool e, bool f, int g) =>
+                    new OASISResult<IEnumerable<IHolon>>(Query(t, new()).Result.Where(h => h.ParentHolonId == id).ToList()));
+            return new OAPPManager(_provider.Object, AvatarA, new STARDNA(), Dna);
+        }
+
+        public OAPP SeedOapp(Guid owner, bool broken)
+        {
+            var app = new OAPP { Id = Guid.NewGuid(), CreatedByAvatarId = owner, Name = "forms", Description = "sample", IsActive = true };
+            app.MetaData["STARNETHolonId"] = app.Id.ToString();
+            app.STARNETDNA = new STARNETDNA { Id = app.Id, Name = app.Name, CreatedByAvatarId = owner,
+                PublishedOnSTARNET = true, PublishedOn = DateTime.UtcNow, VersionSequence = 1 };
+            app.PublishedSTARNETHolon = OAPPRuntimeTargetTests.Package(broken ? Guid.NewGuid() : app.Id);
+            return Seed(app);
+        }
+
         public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
@@ -570,6 +625,9 @@ public sealed class STARNETManagerOwnershipTests
         private IHolon Put(IHolon holon)
         {
             if (holon.Id == Guid.Empty) holon.Id = Guid.NewGuid();
+            if (holon.CustomHolonType == "STAR.OAPP.RuntimeTarget.v1")
+                RuntimeWrites.Add(JsonConvert.DeserializeObject<NextGenSoftware.OASIS.API.ONODE.Core.Objects.OAPPRuntimeTarget>(
+                    holon.MetaData["runtimeTarget"].ToString()!)!.Status);
             _store[holon.Id] = (holon.GetType(), JsonConvert.SerializeObject(holon, Json));
             return holon;
         }
