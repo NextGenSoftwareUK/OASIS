@@ -37,6 +37,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             "/oasis.web4.PlacesService/Observe"
         };
 
+        /// <summary>Hand-written minting operations: open to a Wizard or an active paid plan (NftMintPermission).</summary>
+        internal static readonly IReadOnlySet<string> NftMintGraphQLRootFields = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "mintWeb4Nft", "mintSolanaNft"
+        };
+
+        internal static readonly IReadOnlySet<string> NftMintGrpcMethods = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "/oasis.web4.NftService/MintNft",
+            "/oasis.web4.NftService/RemintNft",
+            "/oasis.web4.SolanaService/MintSolanaNft"
+        };
+
         internal static Decision RequireAvatar(HttpContext? context)
             => context?.Items["Avatar"] is IAvatar avatar && avatar.Id != Guid.Empty
                 ? Decision.Allowed : Decision.Unauthenticated;
