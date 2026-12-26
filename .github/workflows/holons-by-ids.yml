@@ -126,9 +126,12 @@ jobs:
                       "integration": {"HolonsByIdsRealProviderTests": 8, "OwnerCheckRealProviderTests": 3, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 15},
                       "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1}}
           for name, classes in expected.items():
-              rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
+              run = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx")
+              rows = run.findall(".//{*}UnitTestResult")
+              # MSTest's testName is the method alone, so the class comes from the test definition.
+              owner = {test.get("id"): test.find("{*}TestMethod").get("className") for test in run.findall(".//{*}UnitTest")}
               bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
-              found = {part: sum(part in row.get("testName") for row in rows) for part in classes}
+              found = {part: sum(part in owner[row.get("testId")] for row in rows) for part in classes}
               assert not bad and all(found[part] >= least for part, least in classes.items()), (name, found, bad)
               print(name, len(rows), "passed", found)
           PY
