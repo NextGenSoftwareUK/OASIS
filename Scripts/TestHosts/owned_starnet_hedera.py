@@ -55,6 +55,8 @@ class OwnedStarnetHedera:
             # permissions. Non-root node containers need to read these files.
             self.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], timeout=240, public_config=True)
             self.run(['npm', 'ci', '--prefix', 'SdkBridge', '--ignore-scripts', '--no-audit', '--no-fund'], timeout=240)
+            self.run(['node', '--test', '--test-name-pattern=the CLI distinguishes invalid mint input',
+                      'SdkBridge/bridge.test.mjs'], timeout=90)
             self.started = True
             # The upstream CLI generates network configuration for its own non-root containers.
             self.run(['node', str(self.work / 'node_modules/@hashgraph/hedera-local/build/index.js'),

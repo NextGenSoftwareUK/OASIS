@@ -256,6 +256,11 @@ async function executeFile(action, request, persist,persistPaidQueryPayment) {
 }
 
 export async function execute(action, request, persistPreparedSubmission,persistPaidQueryPayment) {
+  return runOperation(action, request, persistPreparedSubmission, persistPaidQueryPayment);
+}
+
+// The CLI records only the current step. This is never settlement or retry evidence.
+async function runOperation(action, request, persistPreparedSubmission, persistPaidQueryPayment, traceMint) {
   if(persistPreparedSubmission!==undefined&&typeof persistPreparedSubmission!=='function')throw new TypeError('Prepared Hedera persistence must be an awaited callback.');
   if(persistPaidQueryPayment!==undefined&&typeof persistPaidQueryPayment!=='function')throw new TypeError('Paid-query persistence must be an awaited callback.');
   if(action==='verifyNativePreparation'){
@@ -300,6 +305,7 @@ export async function execute(action, request, persistPreparedSubmission,persist
       return { transactionId: id.toString(), status: receipt.status.toString() };
     } finally { client.close(); }
   }
+  traceMint?.('payload');
   const nft = ['nftTransfer', 'nftMint', 'nftBurn'].includes(action);
   if (!nft && !['transfer', 'tokenTransfer', 'tokenMint', 'tokenBurn'].includes(action)) throw new Error('Unknown Hedera SDK operation.');
   if (action !== 'transfer') TokenId.fromString(request.tokenId);
@@ -312,14 +318,17 @@ export async function execute(action, request, persistPreparedSubmission,persist
   const sender = AccountId.fromString(request.sender);
   const recipient = AccountId.fromString(request.recipient);
   if (['transfer', 'tokenTransfer', 'nftTransfer'].includes(action) && sender.toString() === recipient.toString()) throw new Error('Sender and recipient must differ.');
+  traceMint?.('signer');
   const key = restoreKey(request);
   if (request.publicKey && request.publicKey.toLowerCase() !== key.publicKey.toStringDer().toLowerCase())
     throw new Error('Signing key does not match the supplied public key.');
+  traceMint?.('identity');
   if (typeof request.transactionId !== 'string' || !request.transactionId.trim())
     throw new Error('An explicit original transaction ID is required before submission.');
   const transactionId = TransactionId.fromString(request.transactionId);
   if (transactionId.accountId.toString() !== sender.toString())
     throw new Error('Transaction ID payer does not match the sender.');
+  traceMint?.('connection');
   const client = await createClient(request);
   let transferStage = 'construction';
   try {
@@ -331,6 +340,7 @@ export async function execute(action, request, persistPreparedSubmission,persist
       transfer.addHbarTransfer(sender, Hbar.fromTinybars('-' + request.tinybars))
         .addHbarTransfer(recipient, Hbar.fromTinybars(request.tinybars));
     } else {
+      traceMint?.('token-info');
       const info = await createPaidQuery(TokenInfoQuery,request,client,key,persistPaidQueryPayment).setTokenId(request.tokenId).execute(client);
       if (info.tokenType.toString() !== (nft ? 'NON_FUNGIBLE_UNIQUE' : 'FUNGIBLE_COMMON'))
         throw new Error('HTS token type does not match the requested operation.');
@@ -346,13 +356,18 @@ export async function execute(action, request, persistPreparedSubmission,persist
         } else transfer.addTokenTransfer(request.tokenId, sender, -units).addTokenTransfer(request.tokenId, recipient, units);
       }
     }
+    traceMint?.('freeze');
     singleSubmission(transfer, transactionId).freezeWith(client);
     transferStage = 'signing';
+    traceMint?.('sign');
     const signed = await transfer.sign(key);
+    traceMint?.('persist');
     transferStage = 'preparation';await persistSignedSubmission(signed,request,persistPreparedSubmission);
     transferStage = 'submission';
+    traceMint?.('submit');
     const submitted = await signed.execute(client);
     transferStage = 'receipt';
+    traceMint?.('receipt');
     const receipt = await submitted.getReceipt(client);
     if (receipt.status.toString() !== 'SUCCESS') throw new Error('Consensus receipt reports failure.');
     return { transactionId: submitted.transactionId.toString(), status: receipt.status.toString(),
@@ -368,6 +383,7 @@ export async function execute(action, request, persistPreparedSubmission,persist
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let mintPhase;
   try {
     let input = '';
     for await (const chunk of process.stdin) {
@@ -375,6 +391,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (Buffer.byteLength(input, 'utf8') > 1048576) throw new Error('Request exceeds bridge input limit.');
     }
     const envelope = JSON.parse(input);
+    const traceMint = envelope.action === 'nftMint' ? phase => { mintPhase = phase; } : undefined;
+    traceMint?.('setup');
     let persistPreparedSubmission;
     if(process.env.OASIS_NATIVE_PREPARATION_PIPE||process.env.OASIS_NATIVE_PREPARATION_MODULE){
       if(['nftEscrowLock','tokenEscrowLock'].includes(envelope.action) &&
@@ -393,7 +411,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const {preparationSequenceClient}=await import(pathToFileURL(process.env.OASIS_NATIVE_QUERY_PREPARATION_MODULE).href);
       querySequence=preparationSequenceClient(process.env.OASIS_NATIVE_QUERY_PREPARATION_PIPE,envelope.request.queryMaximumRequests);
     }
-    const result=await execute(envelope.action,envelope.request,persistPreparedSubmission,querySequence?.persist);
+    const result=await runOperation(envelope.action,envelope.request,persistPreparedSubmission,querySequence?.persist,traceMint);
+    traceMint?.('completion');
     if(querySequence){
       try{await querySequence.complete();}
       catch(error){error.transactionId=envelope.request.transactionId;error.mutationTransactionId=envelope.request.transactionId;
@@ -402,7 +421,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.stdout.write(JSON.stringify(result));
   } catch (error) {
     // Do not expose SDK exception text or stacks which could contain key input.
-    process.stderr.write(JSON.stringify({ error: 'Hedera SDK operation failed', failureCode:safeSdkFailureCode(error),
+    process.stderr.write(JSON.stringify({ error: 'Hedera SDK operation failed', failureCode:safeSdkFailureCode(error), mintPhase,
       transactionId: error.transactionId, mutationTransactionId: error.mutationTransactionId,
       approvalTransactionId: error.approvalTransactionId, stage: error.stage, status: error.status }));
     process.exitCode = 1;

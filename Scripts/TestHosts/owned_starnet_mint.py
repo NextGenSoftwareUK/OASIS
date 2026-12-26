@@ -81,10 +81,17 @@ def validator_failure(docker, name, stage):
     # Keep only a known subsystem. Never copy thread names, paths or panic text.
     if panic is not None and not terminal:
         source = lines[panic].split('panicked at ', 1)[1]
-        for component in ('test-validator', 'ledger', 'accounts-db', 'runtime', 'core',
-                          'net-utils', 'gossip', 'rpc', 'streamer', 'votor', 'validator'):
-            if re.search(r'(?:^|/)' + re.escape(component) + r'/src/', source):
+        components = ('test-validator', 'ledger', 'accounts-db', 'runtime', 'core',
+                      'net-utils', 'gossip', 'rpc', 'streamer', 'votor', 'validator')
+        for component in components:
+            crate = r'(?:solana-|agave-)?' + re.escape(component) + r'(?:-[0-9.]+)?'
+            if re.search(r'(?:^|/)' + crate + r'/src/', source) and not re.search(r'(?:^|/)library/', source):
                 return NativeStartupError('starnet_validator_stage=panic-' + component)
+        # A standard-library unwrap can hide the calling Agave subsystem.
+        for frame in lines[panic + 1:panic + 36]:
+            match = re.search(r'\b(?:agave|solana)_([a-z_]+)::', frame)
+            if match and match[1].replace('_', '-') in components:
+                return NativeStartupError('starnet_validator_stage=panic-' + match[1].replace('_', '-'))
         return NativeStartupError('starnet_validator_stage=panic')
     if terminal:
         return NativeStartupError('starnet_validator_stage=init')
@@ -116,6 +123,8 @@ def _startup_reason(message):
         ('failed to create ledger at', 'ledger-create'), ('blockstore error:', 'blockstore'),
         ('no space left', 'disk-full'), ('glibc_', 'runtime-library'),
         ('unspecifiedipaddr', 'invalid-advertised-address'),
+        ('threadpoolbuilderror', 'validator-thread-pool'),
+        ('index out of bounds', 'validator-index'),
         ('address already in use', 'port-conflict'), ('could not resolve host', 'dns'),
         ('curl:', 'download'), ('checksum did not match', 'checksum'),
         ('npm error', 'npm'), ('manifest unknown', 'image-missing'),
