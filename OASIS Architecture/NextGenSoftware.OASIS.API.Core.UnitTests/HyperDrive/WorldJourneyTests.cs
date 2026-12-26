@@ -728,6 +728,9 @@ public class WorldJourneyTests
         var upcoming=CompetitionManager.EggCard(game,other,now.AddMinutes(-6));
         Assert.Equal(game.RegistrationStart,upcoming.RegistrationOpensUtc);
         Assert.False(upcoming.CanJoin);
+        Assert.Null(upcoming.RegistrationClosesUtc);
+        Assert.Equal(game.RegistrationEnd,CompetitionManager.EggCard(game,other,game.RegistrationEnd).RegistrationClosesUtc);
+        Assert.Null(CompetitionManager.EggCard(game,other,game.RegistrationEnd.AddTicks(1)).RegistrationClosesUtc);
         Assert.True(CompetitionManager.EggCard(game,other,game.RegistrationStart).CanJoin);
         Assert.False(CompetitionManager.EggCard(game,other,now.AddMinutes(6)).CanJoin);
         var stale=Newtonsoft.Json.JsonConvert.DeserializeObject<List<Tournament>>(Newtonsoft.Json.JsonConvert.SerializeObject(games));
@@ -738,6 +741,7 @@ public class WorldJourneyTests
         Assert.False(last.CanJoin);
         Assert.False(last.Joined);
         Assert.Null(last.RegistrationOpensUtc);
+        Assert.Null(last.RegistrationClosesUtc);
         Assert.True(CompetitionManager.EggCard(game,first,now).Joined);
         Assert.Throws<InvalidOperationException>(()=>CompetitionManager.JoinEggEvent(games,game.Id,other,now));
         Assert.False(CompetitionManager.JoinEggEvent(games,game.Id,first,now.AddHours(2)));
