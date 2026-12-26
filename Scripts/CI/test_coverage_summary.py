@@ -25,6 +25,8 @@ REPORT = '''<?xml version="1.0" encoding="utf-8"?>
 
 class CoverageSummary(unittest.TestCase):
     def setUp(self):
+        # The workflow sets this for the real gate. These tests bring their own projects.
+        os.environ.pop('COVERAGE_GATE_ONLY', None)
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
 
