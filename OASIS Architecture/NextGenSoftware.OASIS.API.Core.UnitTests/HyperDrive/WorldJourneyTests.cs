@@ -444,6 +444,22 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void LitTowersPersistAcrossDailyResetsAndRecoverTheLastLegacyCast()
+    {
+        var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",3},{"ourWorldLightSite","park"}};
+        var next=KarmaManager.ReadLight(data,"2026-12-27","park");
+        Assert.Equal(0,next.Stage);
+        Assert.Equal("park",Assert.Single(next.Towers));
+        Assert.Empty(KarmaManager.ReadLight(data,"2026-12-27","lake").Towers);
+        data["ourWorldLitTowers"]=Newtonsoft.Json.JsonConvert.SerializeObject(KarmaManager.LitTowers(data));
+        data["ourWorldLightSite"]="lake";
+        data["ourWorldLightStage"]=2;
+        Assert.Equal("park",Assert.Single(KarmaManager.LitTowers(data)));
+        data["ourWorldLightStage"]=3;
+        Assert.Equal(2,KarmaManager.LitTowers(data).Count);
+    }
+
+    [Fact]
     public void LightRequiresSamePlaceDayAndNextStep()
     {
         var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};
