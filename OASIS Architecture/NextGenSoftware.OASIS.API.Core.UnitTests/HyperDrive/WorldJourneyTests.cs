@@ -400,6 +400,15 @@ public class WorldJourneyTests
         Assert.False(Recover());
         Assert.Equal(0L,helper.Score);
         Assert.Equal(3,helper.Rank);
+        var foreign=new Egg{Id=Guid.NewGuid(),AvatarId=Guid.NewGuid(),Nest=new PetNest(),DiscoveredAt=find.DiscoveredAt};
+        var report=CompetitionManager.EggCard(game,helper.AvatarId,end,new[]{find,foreign,find});
+        Assert.True(report.Closed);
+        Assert.True(report.Recovered);
+        Assert.Equal(0L,report.Score);
+        var group=Assert.Single(report.Finds);
+        Assert.Equal(1,group.Count);
+        Assert.Equal(EggsManager.CalculateEggScore(find),group.PointsEach);
+        Assert.Null(CompetitionManager.EggCard(game,Guid.NewGuid(),end,new[]{find}).Finds);
         foreach(var participant in game.Participants)
         {
             var card=CompetitionManager.EggCard(game,participant.AvatarId,end.AddDays(1));
