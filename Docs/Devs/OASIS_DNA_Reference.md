@@ -851,7 +851,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.Security.Oidc.SigningKeys` | list | `[]` |
 | `OASIS.Security.HerzId` | section |  |
 | `OASIS.Security.HerzId.Enabled` | bool | `false` |
-| `OASIS.Security.HerzId.QeaPrivateSeed` | string | (secret: set per environment) |
+| `OASIS.Security.HerzId.QeaPrivateSeed` | string | `""` |
 | `OASIS.Security.HerzId.WiccianRegistryUrl` | string | `""` |
 | `OASIS.Security.HerzId.WiccianApiKey` | string | `""` |
 | `OASIS.Security.HerzId.AzureSpeakerRecognitionEndpoint` | string | `""` |
