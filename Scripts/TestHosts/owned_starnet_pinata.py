@@ -171,7 +171,8 @@ class OwnedStarnetPinata:
                 time.sleep(delay)
             try:
                 with self.opener.open(request, timeout=15) as response:
-                    if response.status == 200 and response.read(1):
+                    # A partial gateway response cannot support the later ownership check.
+                    if response.status == 200 and response.headers.get('Content-Range') is None and response.read(1):
                         self.preflight['stage'] = 'readable'
                         return self
                     reason = 'incomplete response'

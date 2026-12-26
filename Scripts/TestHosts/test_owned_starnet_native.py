@@ -306,6 +306,21 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             self.assertFalse(request.has_header('Authorization'))
             fixture.api.assert_called_once_with('/data/testAuthentication')
 
+    def test_pinata_preflight_rejects_partial_content_before_any_upload(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': 'fixture.mypinata.cloud'}):
+            for status in (200, 206):
+                with self.subTest(status=status):
+                    fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                    fixture.api = Mock(return_value={'message': 'ok'})
+                    fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
+                    fixture.opener = Mock()
+                    fixture.opener.open.return_value = pinata_reply(b'{', status, **{'Content-Range': 'bytes 0-0/42'})
+                    with self.assertRaisesRegex(RuntimeError, 'No new pins'):
+                        fixture.__enter__()
+                    fixture.api.assert_called_once_with('/data/testAuthentication')
+                    self.assertEqual(fixture.preflight['failure'], 'incomplete response')
+
     @patch('owned_starnet_pinata.time.sleep')
     def test_gateway_retries_service_errors_but_stops_on_access_denied(self, sleep):
         from urllib.error import HTTPError
