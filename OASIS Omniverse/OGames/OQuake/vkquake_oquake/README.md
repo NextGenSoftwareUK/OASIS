@@ -21,6 +21,10 @@ Files here let you build **OQuake**: vkQuake with OASIS STAR API so cross-game k
 
 ### Building a campaign level
 
+For a small test map without an editor, build the Echo mod as described below, then run `python -B Code/build_echo_walk.py PATH_TO_ERICW_TOOLS PATH_TO_GAME/echoes` from the OQuake directory. Use a trusted directory containing qbsp, vis and light. Tested with ericw-tools 2.0.0-alpha11. The script generates a corridor and indexed textures, compiles the level, checks both relay chains and writes only a new maps/echo_walk.bsp. It refuses to replace a previous build.
+
+Launch the patched engine with `-game echoes +map echo_walk` in single player using a development avatar. This level uses real campaign key requests. Use a test account with the appropriate keys or saved milestones. Walk into the striped wall button on the left before the first door, step back until the button resets, then touch it again after confirmation. Repeat with the two-stripe button at the second door. The far end displays “Both Echo gates opened!” Verify the two milestones on the same avatar in Our World. No keys are placed in the corridor. The BSP alone does not supply the relay mod, engine or base game data.
+
 After compiling the level, run `python -B Code/check_echo_map.py PATH_TO_LEVEL.bsp` from the OQuake folder. For a split campaign add `--require silver` or `--require gold`. The check reads the BSP29 entity lump and checks each button, relay and door for broken links, competing triggers and incompatible flags. Run `python -B Code/test_echo_map.py` for synthetic wiring tests. Neither test verifies geometry, engine bindings, physical reachability or live key spending. Test those in the running game.
 
 Run `python -B Code/check_echo_gates.py PATH_TO_FTEQCC` from the OQuake folder for a compiler smoke test. This fixture supplies only the fields and functions used by the relays. FTEQCC may report Q208 because the fixture deliberately omits the full engine system definitions. Never deploy this fixture. The test checks the named builtin against the function layout required by OQUAKE's Quake/pr_ext.c and verifies that existing mod files are protected.
