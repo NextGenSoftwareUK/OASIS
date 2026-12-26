@@ -45,6 +45,14 @@ Authorization: Bearer YOUR_TOKEN
 
 ## Runtime Operations
 
+### Publish a runtime ZIP
+
+Send an authenticated `POST /api/runtimes/publish-release` as `multipart/form-data`. Include `Name`, `Version` and the ZIP file in `Archive`. Optional fields are `Description` and `LaunchTarget`, a relative path inside the ZIP. The request size limit is 2 GiB.
+
+Check the response envelope for errors before using `result.runtimeId`. When `changed` is true, the ID identifies the newly registered release. When `changed` is false, STAR kept the existing release at `previousVersion`, which must equal or exceed the requested version. In both cases `version` names the requested version.
+
+If publication is interrupted, check the saved runtime and its version history before retrying. Verify the published ZIP with `GET /api/starnet/runtimes/{runtimeId}/package?version={versionSequence}`. Use the numeric sequence from the release DNA, distinct from the display version.
+
 ### Start Runtime
 ```http
 POST /api/runtimes/{runtimeId}/start
