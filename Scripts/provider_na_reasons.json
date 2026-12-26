@@ -681,8 +681,6 @@
         "ExportAllDataForAvatarByIdAsync",
         "LoadAvatarAsync",
         "LoadAvatarDetailAsync",
-        "SaveAvatar",
-        "SaveAvatarAsync",
         "SaveHolon",
         "SaveHolonAsync",
         "SaveHolons",

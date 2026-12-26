@@ -1,0 +1,100 @@
+name: Decentraland Catalyst deployment (real content server)
+
+# Proves DecentralandOASIS signed deployments against the real Decentraland Catalyst content server built from source and
+# run in Docker with Postgres, on the runner's loopback only. The deployment key is a public throwaway test vector that
+# owns nothing. The server only reads chain state (sepolia / amoy public RPC); nothing here signs or sends a chain transaction.
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/decentraland-catalyst-ci]
+    paths:
+      - "Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**"
+      - "Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.IntegrationTests/**"
+      - ".github/workflows/decentraland-catalyst-deploy.yml"
+
+permissions:
+  contents: read
+
+env:
+  # Pinned Catalyst revision (decentraland/catalyst main, 23 Nov 2026). Move it deliberately.
+  CATALYST_COMMIT: f3c37586d47dd72b477a9fa1ca1e90c1e7f67603
+
+jobs:
+  catalyst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: decentraland/catalyst
+          ref: ${{ env.CATALYST_COMMIT }}
+          path: catalyst
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start the Catalyst content server and Postgres
+        working-directory: catalyst
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > docker-compose.ci.yml <<'YML'
+          services:
+            content:
+              environment:
+                ETH_NETWORK: sepolia
+                L1_HTTP_PROVIDER_URL: https://rpc.decentraland.org/sepolia?project=catalyst-content
+                L2_HTTP_PROVIDER_URL: https://rpc.decentraland.org/amoy?project=catalyst-content
+          YML
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:6969/status >/dev/null; then echo "content server up"; exit 0; fi
+            sleep 5
+          done
+          docker compose logs content | tail -80
+          echo "The content server did not become ready" >&2
+          exit 1
+      - name: Deploy through DecentralandOASIS and read back
+        working-directory: OASIS
+        shell: bash
+        env:
+          DECENTRALAND_LOCAL_CONTENT_URL: http://127.0.0.1:6969
+          # Public secp256k1 test vector (private key 1). It holds no funds and owns no parcel.
+          DECENTRALAND_TEST_PRIVATE_KEY: "0x0000000000000000000000000000000000000000000000000000000000000001"
+        run: |
+          set -euo pipefail
+          dotnet test Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.IntegrationTests.csproj -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~CatalystDeploymentTests" --logger "trx;LogFileName=catalyst.trx" --results-directory "$RUNNER_TEMP/results"
+          python3 - "$RUNNER_TEMP/results/catalyst.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "2" or c["passed"] != "2":
+              raise SystemExit(f"Expected both deployment tests to pass, not skip: {c}")
+          print("catalyst deployment tests passed")
+          PY
+      - name: Content server logs
+        if: always()
+        working-directory: catalyst
+        run: docker compose logs content | tail -200
+      - name: Stop the Catalyst stack
+        if: always()
+        working-directory: catalyst
+        run: docker compose down -v
