@@ -396,7 +396,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:13px 32px;display:fl
     </div>
 
     <div class="card">
-      <div class="ct">FAHRN Dispatch via web6.fahrn.solve()</div>
+      <div class="ct">FAHRN Dispatch via web6.fahrnSolve.solve()</div>
       <div class="cs">Hero endpoint: classifies task, picks best agents, dispatches in chosen mode, returns answer + reasoning trace.</div>
 
       <div class="fl"><label>Problem</label>
@@ -572,7 +572,7 @@ console.log(result.content);
 console.log(`$${result.estimatedCostUSD} via ${result.provider}/${result.model}`);</div>
 
       <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gold);margin-bottom:8px">FAHRN Multi-Agent Dispatch</div>
-      <div class="snippet">const { result } = await web6.fahrn.solve({
+      <div class="snippet">const { result } = await web6.fahrnSolve.solve({
   problem: 'Design a zero-downtime Postgres migration for a 50M-row table',
   taskType: 'architecture',
   mode: 'Parallel',          // Serial | Parallel | Debate | Voting | Decomposed
@@ -983,7 +983,7 @@ window.fSolve = async () => {
   const mode = document.getElementById('f-mode').value.split(' ')[0];
   const taskType = document.getElementById('f-tt').value;
   if (!problem) { sb('f-sb','f-sbt','Enter a problem first.','err'); return; }
-  sb('f-sb','f-sbt',`Dispatching via web6.fahrn.solve() - mode=${mode}...`);
+  sb('f-sb','f-sbt',`Dispatching via web6.fahrnSolve.solve() - mode=${mode}...`);
   document.getElementById('f-met').style.display = 'none';
   document.getElementById('f-out').classList.remove('show');
   document.getElementById('f-trace').classList.remove('show');
@@ -994,7 +994,7 @@ window.fSolve = async () => {
       throw new Error('The development FAHRN registry has no agents. An administrator must configure SERV_API_KEY and seed the OpenServ agents before live solve can run.');
     }
     const args = { problem, taskType, mode, maxTotalTokens: 8000, maxCostUsd: 1.0, budgetExceededBehaviour: 'best_so_far' };
-    const response = await (await client()).fahrn.solve(args);
+    const response = await (await client()).fahrnSolve.solve(args);
     if (response.isError || !response.result) throw new Error(response.message || 'FAHRN solve failed.');
     const result = response.result;
     liveUpdate(result);
