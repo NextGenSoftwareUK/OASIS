@@ -13,6 +13,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         private static readonly Guid Owner = Guid.NewGuid();
         private static readonly Guid Other = Guid.NewGuid();
 
+        [Fact]
+        public void First_publication_replaces_the_draft_index_without_changing_the_series()
+        {
+            var metadata = new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["Version"] = "1.0.0", ["VersionSequence"] = 1, ["STARNETHolonId"] = "series"
+            };
+            RuntimeManager.IndexPublishedRelease(metadata, "1.1.0", 2);
+            metadata["Version"].Should().Be("1.1.0");
+            metadata["STARNETHolonId"].Should().Be("series");
+            RuntimeManager.MatchesReleaseSequence(2, 2, metadata["VersionSequence"]).Should().BeTrue();
+            RuntimeManager.MatchesReleaseSequence(1, 2, metadata["VersionSequence"]).Should().BeFalse();
+        }
+
         [Theory]
         [InlineData(2, 2, null, true)]
         [InlineData(2, 0, "2", true)]
