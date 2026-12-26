@@ -2213,8 +2213,16 @@ public sealed partial class HyperDriveProviderExecutionTests
 
     [Fact]
     public async Task CompetitionLeaderboardSurvivesManagerRestart()
+        => await CheckLeaderboardPersistence(false);
+
+    [Fact]
+    public async Task KarmaRetriesOnlyTheFailedStatsSnapshot()
+        => await CheckLeaderboardPersistence(true);
+
+    private async Task CheckLeaderboardPersistence(bool failFirstSnapshot)
     {
         var avatarId = Guid.NewGuid();
+        int scoreWrites = 0, statsWrites = 0;
         var stored = new Dictionary<Guid, IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
@@ -2227,6 +2235,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool children, bool _, int _, bool _, bool _) =>
             {
+                if (holon.MetaData.ContainsKey("entries")) scoreWrites++;
+                if (holon.MetaData.ContainsKey("totalScore") && ++statsWrites == 1 && failFirstSnapshot)
+                    return new OASISResult<IHolon> { IsError = true, Message = "Temporary stats failure" };
                 children.Should().Be(!stored.ContainsKey(holon.Id), "only cold settings creation selects children");
                 stored[holon.Id] = holon;
                 return new OASISResult<IHolon>(holon) { IsSaved = true };
@@ -2240,6 +2251,9 @@ public sealed partial class HyperDriveProviderExecutionTests
             CompetitionType.Karma, SeasonType.Weekly);
 
         update.IsError.Should().BeFalse(update.Message);
+        scoreWrites.Should().Be(1);
+        statsWrites.Should().Be(failFirstSnapshot ? 2 : 1);
+        update.WarningCount.Should().Be(0);
         update.Result.Should().BeTrue();
         leaderboard.IsError.Should().BeFalse(leaderboard.Message);
         leaderboard.Result.Should().ContainSingle(entry =>
