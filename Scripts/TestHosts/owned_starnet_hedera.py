@@ -13,6 +13,17 @@ import tempfile
 LOCAL_GENESIS_KEY = '302e020100300506032b65700422042091132178e72057a1d7528025956fe39b0b847f200ab59b2fdd367017f3087137'
 
 
+def configure_mint_provider(settings, hedera):
+    # Boot requires an explicit protocol even with both escrow contracts disabled.
+    settings.update(ConnectionMode='Local', LocalAddress=hedera['mirror'],
+        RpcEndpoint=hedera['mirror'], ConnectionString=hedera['mirror'], Network='local', ChainId='298',
+        ConsensusNodes={hedera['consensus']: '0.0.3'}, StorageContractId=hedera['storageContractId'], StorageOperatorAccountId='0.0.2',
+        StorageSigningKeyType='der', StorageSigningKeyEnvironmentVariable='OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY',
+        StorageEncryptionKeyEnvironmentVariable='OASIS_STARNET_HEDERA_STORAGE_ENCRYPTION_KEY', StorageGasLimit=4_000_000,
+        StorageMaxFeeTinybars=10_000_000_000, StorageQueryPreparation=None, BridgePoolAccountId='', RawTransferAccountId='',
+        NftEscrowContractId='', TokenEscrowContractId='', TokenEscrowProtocol='id-bound-v1')
+
+
 class OwnedStarnetHedera:
     def __init__(self, docker, marker, root):
         if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):

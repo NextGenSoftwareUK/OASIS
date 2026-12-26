@@ -8185,19 +8185,13 @@ console.log(JSON.stringify({
                             OASIS_STARTUP_STARNET_TRON_OWNER=tron['owner'], OASIS_STARTUP_STARNET_TRON_RECIPIENT=tron['recipient'],
                             OASIS_STARTUP_STARNET_TRON_CONTRACT=tron['contract'], OASIS_STARTUP_STARNET_TRON_RUNTIME=str(tron['runtime']))
             if hedera_qualification:
-                from owned_starnet_hedera import LOCAL_GENESIS_KEY
+                from owned_starnet_hedera import LOCAL_GENESIS_KEY, configure_mint_provider
                 hedera = starnet_hedera.attach(network)
                 mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
                 mint_oasis = mint_dna['OASIS']
                 for key in ('EnabledProviders', 'LoadBalancingProviders'):
                     mint_oasis['OASISHyperDriveConfig'][key].append('HashgraphOASIS')
-                mint_oasis['StorageProviders']['HashgraphOASIS'].update(ConnectionMode='Local', LocalAddress=hedera['mirror'],
-                    RpcEndpoint=hedera['mirror'], ConnectionString=hedera['mirror'], Network='local', ChainId='298',
-                    ConsensusNodes={hedera['consensus']: '0.0.3'}, StorageContractId=hedera['storageContractId'], StorageOperatorAccountId='0.0.2',
-                    StorageSigningKeyType='der', StorageSigningKeyEnvironmentVariable='OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY',
-                    StorageEncryptionKeyEnvironmentVariable='OASIS_STARNET_HEDERA_STORAGE_ENCRYPTION_KEY', StorageGasLimit=4_000_000,
-                    StorageMaxFeeTinybars=10_000_000_000, StorageQueryPreparation=None, BridgePoolAccountId='', RawTransferAccountId='',
-                    NftEscrowContractId='', TokenEscrowContractId='', TokenEscrowProtocol=None)
+                configure_mint_provider(mint_oasis['StorageProviders']['HashgraphOASIS'], hedera)
                 starnet_hedera_sdk = hedera['sdk']
                 web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
                     OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY=LOCAL_GENESIS_KEY,

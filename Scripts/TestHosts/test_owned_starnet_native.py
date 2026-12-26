@@ -15,7 +15,7 @@ from owned_starnet_mint import NativeStartupError, validator_failure, native_fai
 from owned_starnet_solana import provision_solana, base58_encode, verify_metaplex_binary, METAPLEX
 from owned_starnet_sui import provision_sui, ready_chain
 from owned_starnet_tron import confirmed_height, provision_tron, verify_funding_blocks, verify_web4_tron
-from owned_starnet_hedera import OwnedStarnetHedera
+from owned_starnet_hedera import OwnedStarnetHedera, configure_mint_provider
 from owned_starnet_pinata import OwnedStarnetPinata
 
 
@@ -430,6 +430,17 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 else:
                     read.assert_not_called()
                 fixture.api.assert_called_once_with('/data/testAuthentication')
+
+    def test_hedera_mint_registration_declares_protocol_without_enabling_escrow(self):
+        settings = {'TokenEscrowProtocol': None, 'TokenEscrowContractId': 'unused'}
+        configure_mint_provider(settings, {'mirror': 'http://127.0.0.1:5551', 'consensus': '127.0.0.1:5552',
+                                           'storageContractId': '0.0.4321'})
+        self.assertEqual('id-bound-v1', settings['TokenEscrowProtocol'])
+        self.assertEqual('', settings['TokenEscrowContractId'])
+        self.assertEqual('', settings['NftEscrowContractId'])
+        self.assertEqual('local', settings['Network'])
+        self.assertEqual('298', settings['ChainId'])
+        self.assertEqual({'127.0.0.1:5552': '0.0.3'}, settings['ConsensusNodes'])
 
     def test_hedera_routes_only_the_owned_network_addresses_through_web4_loopback(self):
         docker = Mock()
