@@ -521,13 +521,28 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
         bool refuseProjection=false;
+        bool injectConcurrentFind=false;
         MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
         MessagingQueryProviderDouble.AttachConditionalStore(provider,stored,
             row=>refuseProjection && row.MetaData?.ContainsKey("entries")==true ? "Simulated lost event projection" : null);
         Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
-        OASISResult<IHolon> Read(Guid id)=>stored.TryGetValue(id,out var json)
+        OASISResult<IHolon> Read(Guid id)
+        {
+            if(injectConcurrentFind && stored.TryGetValue(id,out var original) && original.MetaData.ContainsKey("collection"))
+            {
+                injectConcurrentFind=false;
+                var next=Decode(StoredRecordJson.Serialize(original));
+                var bag=Newtonsoft.Json.JsonConvert.DeserializeObject<List<Egg>>(next.MetaData["collection"].ToString());
+                bag.Add(new Egg{Id=Guid.NewGuid(),AvatarId=avatarId,Name="Other device",DiscoveryMethod=EggDiscoveryMethod.PetExpedition});
+                next.MetaData["collection"]=Newtonsoft.Json.JsonConvert.SerializeObject(bag);
+                CosmicConcurrency.SetProviderRevisionId(next,ProviderType.IPFSOASIS,Guid.NewGuid());
+                stored[id]=next;
+                return new OASISResult<IHolon>(original){IsLoaded=true};
+            }
+            return stored.TryGetValue(id,out var json)
             ?new OASISResult<IHolon>(Decode(StoredRecordJson.Serialize(json))) {IsLoaded=true}
             :new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound};
+        }
         OASISResult<IHolon> Save(IHolon row,bool children)
         {
             Assert.Equal(!stored.ContainsKey(row.Id),children);
@@ -651,7 +666,10 @@ public sealed partial class HyperDriveProviderExecutionTests
         }
         (await Restart().HatchEggAsync(avatarId,egg.Id)).IsError.Should().BeTrue();
         refuseProjection=true;
+        injectConcurrentFind=true;
         var second=await Collect(visits[1].Id);
+        Assert.False(injectConcurrentFind);
+        Assert.Single((await Restart().GetAllEggsAsync(avatarId)).Result.Where(e=>e.Name=="Other device"));
         refuseProjection=false;
         Assert.False(second.IsError,second.Message);
         Assert.Equal(score,await Points());

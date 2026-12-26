@@ -2160,13 +2160,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-write-failure");
-        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"isolated-eggs-write-failure");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
-            .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "egg write rejected" });
+        var records=new Dictionary<Guid,IHolon>();
+        MessagingQueryProviderDouble.Attach(provider,()=>records.Values);
+        var writes=MessagingQueryProviderDouble.AttachConditionalStore(provider,records,_=>"egg write rejected");
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
         var manager = new EggsManager(null, dna, providerManager);
@@ -2177,27 +2176,21 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.IsError.Should().BeTrue();
         result.Result.Should().BeNull();
         result.Message.Should().Contain("could not be committed");
-        provider.Verify(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false), Times.Once);
+        writes.Verify(x=>x.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(),It.IsAny<CancellationToken>()),Times.Once);
     }
 
     [Fact]
     public async Task EggsManagerDiscoveryAndHatchSurviveManagerRestart()
     {
         var avatarId = Guid.NewGuid();
-        IHolon stored = new Holon { CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() };
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
-        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"isolated-eggs-durable");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,stored)));
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
-            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
-            {
-                stored = holon;
-                return new OASISResult<IHolon>(holon) { IsSaved = true };
-            });
+        var records=new Dictionary<Guid,IHolon>();
+        MessagingQueryProviderDouble.Attach(provider,()=>records.Values);
+        var writes=MessagingQueryProviderDouble.AttachConditionalStore(provider,records);
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
@@ -2215,7 +2208,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         hatch.IsError.Should().BeFalse(hatch.Message);
         hatch.IsSaved.Should().BeTrue();
         afterHatchRestart.Result.Should().ContainSingle(x => x.Id == discovery.Result.Id && x.IsHatched);
-        provider.Verify(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false), Times.AtLeast(2));
+        writes.Verify(x=>x.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(),It.IsAny<CancellationToken>()),Times.AtLeast(2));
     }
 
     [Fact]
