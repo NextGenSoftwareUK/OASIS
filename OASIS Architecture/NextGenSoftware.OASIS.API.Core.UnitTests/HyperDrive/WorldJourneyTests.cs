@@ -104,6 +104,52 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void RescueHealerAndDefenderBonusesRequireFriends()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Until=now.AddMinutes(5),Energy=60};
+        m.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Fire"}});
+        Assert.DoesNotContain("Healer",HarmonyArenaManager.Choices(m,0,now));
+        m.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Earth"}});
+        HarmonyArenaManager.Move(m,1,"Healer");
+        HarmonyArenaManager.Move(m,0,"Begin");
+        HarmonyArenaManager.Move(m,0,"Guard");
+        Assert.Equal(90,m.Target);
+        HarmonyArenaManager.Move(m,1,"Heal");
+        Assert.Equal(67,m.Energy);
+        m.Mode="Duel";
+        HarmonyArenaManager.Move(m,0,"Guard");
+        Assert.Equal(85,m.Target);
+    }
+
+    [Fact]
+    public void RescueRolesLockAtStartAndBoostOnlyOneFriendHit()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Until=now.AddMinutes(5)};
+        for(int i=0;i<2;i++)
+            m.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Fire"}});
+        void Play(int i,string action)
+        {
+            Assert.Contains(action,HarmonyArenaManager.Choices(m,i,now));
+            HarmonyArenaManager.Move(m,i,action);
+        }
+        Play(1,"Attacker");
+        Play(0,"Supporter");
+        Assert.Equal(0,m.Round);
+        Play(0,"Begin");
+        Assert.DoesNotContain("Healer",HarmonyArenaManager.Choices(m,0,now));
+        Play(0,"Guard");
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Play(1,"Pulse");
+        Assert.Equal(62,m.Target);
+        Assert.Null(m.AssistedBy);
+        Play(0,"Heal");
+        Play(1,"Pulse");
+        Assert.Equal(39,m.Target);
+    }
+
+    [Fact]
     public void ShadowTitanNeedsTwoDifferentCastersAndSurvivesReload()
     {
         var now=DateTime.UtcNow;
