@@ -57,6 +57,29 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void OnlyTodaysDistinctCompletedMissionsCanLightASite()
+    {
+        var ids=Enumerable.Range(0,6).Select(_=>Guid.NewGuid()).ToArray();
+        var rows=ids.Select(id=>Ledger(id,10)).ToArray();
+        const string today="2026-12-26";
+        foreach(var row in rows)
+        {
+            row.MetaData["ourWorldLightDay"]=today;
+            row.MetaData["ourWorldLightSite"]="lake";
+            row.MetaData["ourWorldLightStage"]=3;
+        }
+        rows[2].MetaData["ourWorldLightStage"]=2;
+        rows[3].MetaData["ourWorldLightDay"]="2026-12-25";
+        rows[4].MetaData["ourWorldLightSite"]="park";
+        var helpers=new Dictionary<string,int>();
+        HolonManager.SumPlanetLight(rows,ids.Take(5).ToHashSet(),helpers,today);
+        Assert.Empty(HolonManager.Restored(helpers));
+        helpers.Clear();
+        HolonManager.SumPlanetLight(rows,ids.ToHashSet(),helpers,today);
+        Assert.Equal("lake",Assert.Single(HolonManager.Restored(helpers)));
+    }
+
+    [Fact]
     public void LightRequiresSamePlaceDayAndNextStep()
     {
         var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};

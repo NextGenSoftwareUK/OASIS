@@ -31,6 +31,10 @@ public sealed class PlacesController : OASISControllerBase
     public Task<OASISResult<LightMission>> RestoreLight([FromBody] LightCommand command)
         => KarmaManager.Instance.LightAsync(AvatarId,command);
 
+    [HttpPost("light-zones")]
+    public Task<OASISResult<string[]>> LightZones([FromBody] string[] sites)
+        => HolonManager.Instance.LightZonesAsync(sites);
+
     [HttpGet("planet-light")]
     public Task<OASISResult<PlanetLight>> ReadPlanetLight() => HolonManager.Instance.PlanetLightAsync();
 
