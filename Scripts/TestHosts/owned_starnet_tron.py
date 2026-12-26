@@ -39,6 +39,19 @@ def verify_funding_blocks(initial, blocks, confirmed):
         raise RuntimeError('The private TRON chain did not confirm both fresh funding blocks.')
 
 
+def start_web4_tron_relays(docker, api, address):
+    script = (Path(__file__).parent / 'Fixtures/StarnetMint/mint-loopback.cjs').read_text()
+    docker('exec', '-d', api, 'node', '-e', script, 'owned-mint-relay', 'tron', address)
+
+
+def verify_web4_tron(docker, api):
+    script = (Path(__file__).parent / 'Fixtures/StarnetMint/verify-tron-web4.cjs').read_text()
+    result = docker('exec', api, 'node', '-e', script, 'owned-tron-transport', check=False, timeout=20)
+    if result.returncode:
+        return {21: 'full-node-http2', 22: 'solidity-node-http2'}.get(result.returncode, 'transport-process')
+    return None
+
+
 def provision_tron(docker, network, marker, created, directory, root, processes):
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
         raise RuntimeError('The TRON fixture requires its CI-owned environment.')
@@ -124,6 +137,6 @@ remote.on('error',()=>local.destroy()); local.on('error',()=>remote.destroy()); 
             or any(not re.fullmatch(r'T[1-9A-HJ-NP-Za-km-z]{33}', settings.get(key, '')) for key in ('owner', 'recipient', 'contract', 'storage'))):
         raise RuntimeError('The native TRE fixture did not verify its fresh collection and signer.')
     return {'endpoint': endpoint, 'bridge': bridge.url, 'genesis': GENESIS, 'chain_id': '0x' + GENESIS[-8:],
-            'full_grpc': f'http://{address}:50051', 'solidity_grpc': f'http://{address}:50052',
+            'relay_host': address, 'full_grpc': 'http://127.0.0.1:50051', 'solidity_grpc': 'http://127.0.0.1:50052',
             'owner': settings['owner'], 'private_key': settings['privateKey'], 'public_key': settings['publicKey'], 'recipient': settings['recipient'],
             'contract': settings['contract'], 'storage': settings['storage'], 'runtime': work}

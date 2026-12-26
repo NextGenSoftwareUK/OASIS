@@ -14,7 +14,7 @@ from owned_starnet_arweave import provision_arweave, arweave_provider_config, RP
 from owned_starnet_mint import NativeStartupError, validator_failure, native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode, verify_metaplex_binary, METAPLEX
 from owned_starnet_sui import provision_sui, ready_chain
-from owned_starnet_tron import confirmed_height, provision_tron, verify_funding_blocks
+from owned_starnet_tron import confirmed_height, provision_tron, verify_funding_blocks, verify_web4_tron
 from owned_starnet_hedera import OwnedStarnetHedera
 from owned_starnet_pinata import OwnedStarnetPinata
 
@@ -89,6 +89,13 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             failure = NativeStartupError('private\n' + output)
             self.assertNotIn('private', str(failure))
             self.assertEqual('line 0, ' + category, native_failure_code(failure, provision_solana))
+
+    def test_tron_web4_reports_only_fixed_transport_results(self):
+        for code, expected in [(0, None), (21, 'full-node-http2'), (22, 'solidity-node-http2'), (1, 'transport-process')]:
+            docker = Mock(return_value=SimpleNamespace(returncode=code, stderr='sensitive'))
+            self.assertEqual(verify_web4_tron(docker, 'owned-api'), expected)
+            self.assertEqual(docker.call_args.args[:4], ('exec', 'owned-api', 'node', '-e'))
+            self.assertEqual(docker.call_args.args[-1], 'owned-tron-transport')
 
     def test_tron_funding_requires_two_new_confirmed_blocks(self):
         verify_funding_blocks(10, [11, 13], 13)
@@ -408,7 +415,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertEqual(settings['mirror'], 'http://127.0.0.1:5551')
         fixture.start_web4_relays('owned-api')
         self.assertEqual(docker.call_args.args[:5], ('exec', '-d', 'owned-api', 'node', '-e'))
-        self.assertEqual(docker.call_args.args[-3:], ('owned-hedera-relay', '172.18.0.4', '172.18.0.5'))
+        self.assertEqual(docker.call_args.args[-4:], ('owned-mint-relay', 'hedera', '172.18.0.4', '172.18.0.5'))
         self.assertNotIn('sensitive', str(docker.call_args))
 
     def test_hedera_web4_probe_reports_only_fixed_stage_and_never_keys(self):

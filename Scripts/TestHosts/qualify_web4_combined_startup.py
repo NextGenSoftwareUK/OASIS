@@ -8022,6 +8022,7 @@ def main():
             starnet_arweave_sdk = None
             starnet_sui_sdk = None
             starnet_hedera_sdk = None
+            starnet_tron_host = None
             if starnet_root and starnet_stripe_sandbox():
                 if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
                     raise RuntimeError('Stripe Sandbox and Chromium push use separate owned qualifications.')
@@ -8156,7 +8157,7 @@ console.log(JSON.stringify({
                         starnet_mint_env.update(OASIS_STARTUP_STARNET_SUI_RPC=sui['bridge'], OASIS_STARTUP_STARNET_SUI_FAUCET=sui['faucet'],
                             OASIS_STARTUP_STARNET_SUI_CHAIN=sui['chain_id'], OASIS_STARTUP_STARNET_SUI_PACKAGE=sui['package'],
                             OASIS_STARTUP_STARNET_SUI_RECIPIENT=sui['recipient'], OASIS_STARTUP_STARNET_SUI_SDK_BRIDGE=str(starnet_sui_sdk / 'bridge.mjs'))
-                    from owned_starnet_tron import provision_tron
+                    from owned_starnet_tron import provision_tron, start_web4_tron_relays, verify_web4_tron
                     try:
                         tron = provision_tron(docker, network, marker, created, tmp, root, processes)
                     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
@@ -8167,6 +8168,7 @@ console.log(JSON.stringify({
                         mint_oasis = mint_dna['OASIS']
                         for key in ('EnabledProviders', 'LoadBalancingProviders'):
                             mint_oasis['OASISHyperDriveConfig'][key].append('TRONOASIS')
+                        starnet_tron_host = tron['relay_host']
                         mint_oasis['StorageProviders']['TRONOASIS'].update(ConnectionMode='Local',
                             LocalAddress=tron['endpoint'], RpcEndpoint=tron['endpoint'], ConnectionString=tron['endpoint'],
                             Network='local', ChainId=tron['chain_id'], GenesisBlockId=tron['genesis'],
@@ -8279,6 +8281,8 @@ console.log(JSON.stringify({
             docker('start', api)
             if starnet_hedera_sdk is not None:
                 starnet_hedera.start_web4_relays(api)
+            if starnet_tron_host is not None:
+                start_web4_tron_relays(docker, api, starnet_tron_host)
             for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy, starnet_email_proxy, starnet_pinata_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
@@ -8319,6 +8323,16 @@ console.log(JSON.stringify(b));
         wait_for_api()
         if starnet_hedera_sdk is not None:
             starnet_hedera.verify_web4(api, hedera)
+        if starnet_tron_host is not None:
+            # Keep running the real browser suite. A transport failure is still
+            # fatal to this qualification, just like a failed native startup.
+            try:
+                transport_failure = verify_web4_tron(docker, api)
+            except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                transport_failure = 'transport-process'
+            if transport_failure:
+                starnet_fixture_failures['TRON'] = transport_failure
+                print('STARNET fixture failed: TRON', transport_failure)
         if sandbox_site and temporal_seed is not None:
             runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
             probe = docker('exec', api, 'dotnet', 'exec', '--runtimeconfig', runtime + '.runtimeconfig.json',

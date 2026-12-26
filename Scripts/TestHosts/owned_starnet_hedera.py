@@ -106,8 +106,8 @@ class OwnedStarnetHedera:
 
     def start_web4_relays(self, api):
         # Use only the two addresses returned by the ownership-checked attachment.
-        script = (Path(__file__).parent / 'Fixtures/StarnetMint/hedera-loopback.cjs').read_text()
-        self.docker('exec', '-d', api, 'node', '-e', script, 'owned-hedera-relay', *self.relay_hosts)
+        script = (Path(__file__).parent / 'Fixtures/StarnetMint/mint-loopback.cjs').read_text()
+        self.docker('exec', '-d', api, 'node', '-e', script, 'owned-mint-relay', 'hedera', *self.relay_hosts)
 
     def verify_web4(self, api, settings):
         script = (Path(__file__).parent / 'Fixtures/StarnetMint/verify-hedera-web4.cjs').read_text()
