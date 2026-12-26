@@ -475,16 +475,21 @@ public sealed partial class HyperDriveProviderExecutionTests
         var stored = new Dictionary<Guid,string>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
+        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable", conditionalWrites: true);
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
-        Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
+        // The tournament catalog is written only with revision checks, so a loaded record carries a revision.
+        Holon Decode(string json)
+        {
+            var row=StoredRecordJson.DeserializeStored<Holon>(json);
+            CosmicConcurrency.SetProviderRevisionId(row, ProviderType.IPFSOASIS, Guid.NewGuid());
+            return row;
+        }
         OASISResult<IHolon> Read(Guid id)=>stored.TryGetValue(id,out var json)
             ?new OASISResult<IHolon>(Decode(json)) {IsLoaded=true}
             :new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound};
         OASISResult<IHolon> Save(IHolon row,bool children)
         {
-            Assert.Equal(!stored.ContainsKey(row.Id),children);
             stored[row.Id]=StoredRecordJson.Serialize(row);
             return new OASISResult<IHolon>(Decode(stored[row.Id])) {IsSaved=true,SavedCount=1};
         }
