@@ -78,6 +78,32 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         }
 
         [Fact]
+        public void Binary_upload_requires_the_exact_series_version_and_release_index()
+        {
+            var original = new Mock<ISTARNETDNA>();
+            original.SetupGet(x => x.Id).Returns(Owner);
+            original.SetupGet(x => x.Version).Returns("2.3.4");
+            original.SetupGet(x => x.VersionSequence).Returns(1);
+            var target = new Mock<ISTARNETDNA>();
+            target.SetupGet(x => x.Id).Returns(Owner);
+            target.SetupGet(x => x.Version).Returns("2.3.4");
+            target.SetupGet(x => x.VersionSequence).Returns(1);
+            bool Matches() => RuntimeManager.MatchesPackageRelease(original.Object, target.Object);
+            Matches().Should().BeTrue();
+            target.SetupGet(x => x.Id).Returns(Other);
+            Matches().Should().BeFalse();
+            target.SetupGet(x => x.Id).Returns(Owner);
+            target.SetupGet(x => x.Version).Returns("2.3.5");
+            Matches().Should().BeFalse();
+            target.SetupGet(x => x.Version).Returns("2.3.4");
+            target.SetupGet(x => x.VersionSequence).Returns(2);
+            Matches().Should().BeFalse();
+            original.SetupGet(x => x.VersionSequence).Returns(0);
+            target.SetupGet(x => x.VersionSequence).Returns(0);
+            Matches().Should().BeFalse();
+        }
+
+        [Fact]
         public void Packages_survive_title_edits_and_read_exact_legacy_files()
         {
             var root = Directory.CreateTempSubdirectory("starnet-package-");
