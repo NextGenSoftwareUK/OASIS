@@ -63,7 +63,8 @@ static int ogengine_sync_use_item_in_progress(void){return occupied;}
 static void ogengine_sync_use_item_start(const char*item,const char*ctx,void(*cb)(void*),void*data){
     starts++;done=cb;
     context=!strcmp(ctx,"oquake_door_silver") && !strcmp(item,"Silver Key")?1:
-            !strcmp(ctx,"oquake_door_gold") && !strcmp(item,"gold_key")?2:0;
+            !strcmp(ctx,"oquake_door_gold") && (!strcmp(item,"gold_key") ||
+            !strcmp(item,"Golden Key") || !strcmp(item,"GOLDEN_KEY"))?2:0;
 }
 static int ogengine_sync_use_item_get_result(int*success,char*error,size_t size){
     *success=ok;return available;
@@ -147,8 +148,18 @@ int verify(void){
     CHECK(!door("late","gold_key") && starts==9);
     cl.mapname="atrium";done(NULL);
     CHECK(!oq_door.pending && !oq_door.approved);
+    items[1].name="Golden Key Fragment";
+    CHECK(!door("vault","gold_key") && starts==9);
+    items[1].name="Golden Key";
+    CHECK(!door("vault","gold_key") && starts==10 && context==2);
+    ok=1;done(NULL);
+    CHECK(door("vault","gold_key") && starts==10);
+    items[1].name="GOLDEN_KEY";
+    CHECK(!door("arch","Gold Key") && starts==11 && context==2);
+    done(NULL);
+    CHECK(door("arch","Gold Key") && starts==11);
     cl.mapname="";
-    CHECK(!door("late","gold_key") && starts==9);
+    CHECK(!door("late","gold_key") && starts==11);
     return 0;
 }
 """

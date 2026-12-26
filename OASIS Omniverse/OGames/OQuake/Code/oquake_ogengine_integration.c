@@ -4561,7 +4561,9 @@ static int OQ_FindKeyForDoor(int kind, char* out_name, size_t out_size) {
     for (i = 0; i < list->count; i++) {
         const char* n = list->items[i].name;
         if (!n || !n[0]) continue;
-        if (OQ_DoorKeyKind(n) == kind) {
+        /* Legacy Our World inventory uses both spellings. Keep map requests canonical. */
+        if (OQ_DoorKeyKind(n) == kind ||
+            (kind == 2 && (!q_strcasecmp(n, "Golden Key") || !q_strcasecmp(n, "golden_key")))) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
