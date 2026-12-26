@@ -582,6 +582,19 @@ public class WorldJourneyTests
         var group=Assert.Single(report.Finds);
         Assert.Equal(1,group.Count);
         Assert.Equal(EggsManager.CalculateEggScore(find),group.PointsEach);
+        Assert.Equal(group.PointsEach,report.UnrankedPoints);
+        var leader=game.Participants[1];
+        var first=new Egg{Id=Guid.NewGuid(),AvatarId=leader.AvatarId,Nest=new PetNest(),DiscoveredAt=find.DiscoveredAt};
+        var second=new Egg{Id=Guid.NewGuid(),AvatarId=leader.AvatarId,Nest=new PetNest(),DiscoveredAt=find.DiscoveredAt};
+        leader.JoinedAt=game.StartDate;
+        leader.Score=EggsManager.CalculateEggScore(first);
+        var mixed=new[]{first,second,second,foreign};
+        var partial=CompetitionManager.EggCard(game,leader.AvatarId,end,mixed);
+        Assert.True(leader.Score>0);
+        Assert.Equal(leader.Score,partial.Score);
+        Assert.Equal(EggsManager.CalculateEggScore(second),partial.UnrankedPoints);
+        Assert.Equal(0L,CompetitionManager.EggCard(game,leader.AvatarId,end.AddTicks(-1),mixed).UnrankedPoints);
+        Assert.Equal(0L,CompetitionManager.EggCard(game,leader.AvatarId,end,null).UnrankedPoints);
         Assert.Null(CompetitionManager.EggCard(game,Guid.NewGuid(),end,new[]{find}).Finds);
         foreach(var participant in game.Participants)
         {
