@@ -21,6 +21,8 @@ Files here let you build **OQuake**: vkQuake with OASIS STAR API so cross-game k
 
 ### Building a campaign level
 
+After compiling the level, run `python -B Code/check_echo_map.py PATH_TO_LEVEL.bsp` from the OQuake folder. For a split campaign add `--require silver` or `--require gold`. The check reads the BSP29 entity lump and checks each button, relay and door for broken links, competing triggers and incompatible flags. Run `python -B Code/test_echo_map.py` for synthetic wiring tests. Neither test verifies geometry, engine bindings, physical reachability or live key spending. Test those in the running game.
+
 Run `python -B Code/check_echo_gates.py PATH_TO_FTEQCC` from the OQuake folder for a compiler smoke test. This fixture supplies only the fields and functions used by the relays. FTEQCC may report Q208 because the fixture deliberately omits the full engine system definitions. Never deploy this fixture. The test checks the named builtin against the function layout required by OQUAKE's Quake/pr_ext.c and verifies that existing mod files are protected.
 
 Use a trusted, self-contained QuakeC source directory with a conventional progs.src and a compiler that accepts a named #0 extension and reads progs.src from its working directory. From the OQuake folder run
