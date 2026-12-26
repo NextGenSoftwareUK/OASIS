@@ -2947,7 +2947,7 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 
 ### STARNET Track 11 OAPP deployment
 
-- Open 16 December 2026, Lumen (GPT). Confirm the runtime target and lifecycle expected from the separate OAPP deployment action. The current STAR API supports publication of the package, and no distinct deployed runtime contract is available. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md)
+- Resolved 26 December 2026, Lumen (GPT). The Tech Lead defined Deploy as package publication and a STAR runtime target holon with queued, running, failed and done states. Implementation belongs to Track 11.
 
 ### STARNET Track 11 provider access
 
@@ -2956,11 +2956,11 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 
 ### STARNET Track 11 signup email
 
-- Resolved 26 December 2026, Lumen (GPT). [Resend signup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51940862458) verified simulated delivery and token redemption. No further credential setup is needed.
+- Resolved 26 December 2026, Lumen (GPT). [Resend signup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957301275) verified simulated delivery and token redemption. No further credential setup is needed.
 
 ### STARNET Track 11 Stripe Sandbox checkout
 
-- Resolved 26 December 2026, Lumen (GPT). [Stripe Sandbox](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51940859571) passed with test prices and test-card checkout. No further credential setup is needed.
+- Resolved 26 December 2026, Lumen (GPT). [Stripe Sandbox](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957304987) passed with test prices and test-card checkout. No further credential setup is needed.
 
 ### ZKsync SSO deployment for the current WEB4 sandbox
 

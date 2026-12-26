@@ -46,7 +46,6 @@ How it works:
 - 2026-12-26, Lumen (GPT), STARNET dev: anonymous Inventory still returns HTTP 204 on initial read and retry. STAR-ODK 1b618ac includes the fix and missing-result regression cases. Integration pending. Holon and OAPP options need [OASIS #665](https://github.com/NextGenSoftwareUK/OASIS/pull/665).
 - 2026-12-26, Lumen (GPT), [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957298293) authenticated and found a restricted test gateway but both reads returned HTTP 403. Check sandbox gateway limits and read policy or set the OASIS Actions variable `STARNET_PINATA_TEST_GATEWAY` to a readable test domain. No new pins, two earlier pins unverified.
 - 2026-12-21, Lumen (GPT), hosted dev messaging account at 20 active devices. Owner must identify an unused device before revocation. No devices revoked. Added device limit warning and continued isolated tests.
-- 2026-12-16, Lumen (GPT), OAPP Builder deployment: the separate Deploy action needs a supported runtime target and lifecycle contract. The current STAR API provides package publication. Moved on to native publication and dependency readback.
 
 ## Results
 
