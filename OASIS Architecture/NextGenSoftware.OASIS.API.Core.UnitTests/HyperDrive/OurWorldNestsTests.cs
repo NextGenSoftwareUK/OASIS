@@ -529,6 +529,64 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task SimultaneousArenaExitsKeepOneReceiptAndRefreshBothPlayers()
+    {
+        var host=Guid.NewGuid();
+        var friend=Guid.NewGuid();
+        var id=Guid.NewGuid();
+        var match=new HarmonyArenaManager.Match {Mode="Duel",Begun=true,Revision=3,Until=DateTime.UtcNow.AddMinutes(10)};
+        foreach(var owner in new[]{host,friend})
+            match.Players.Add(new HarmonyArenaManager.Side {Owner=owner,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Water"}});
+        var row=new STARNETHolon(HolonType.GameSession) {Id=id,CreatedByAvatarId=host,
+            MetaData=new Dictionary<string,object>{
+                [OwnedRecordTypes.EntityTypeKey]=OwnedRecordTypes.HarmonyArena,
+                [HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(match)}};
+        CosmicConcurrency.SetProviderRevisionId(row,ProviderType.IPFSOASIS,Guid.NewGuid());
+        var stored=new Dictionary<Guid,IHolon>{{id,row}};
+        var snapshot=StoredRecordJson.Serialize(row);
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"arena-exit-race");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        Task<OASISResult<ArenaView>> Turn(Guid actor,string action,Guid operation)=>
+            HarmonyArenaManager.PlayWithStoreAsync(actor,new ArenaCommand{
+                SessionId=id,OperationId=operation,Action=action,Revision=3},new HolonManager(null,dna,providers));
+        var first=Guid.NewGuid();
+        var left=await Turn(friend,"Leave",first);
+        Assert.False(left.IsError,left.Message);
+        bool stale=true;
+        provider.Setup(x=>x.LoadHolonAsync(id,It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),
+            It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>())).ReturnsAsync(()=>{
+                var current=stale ? StoredRecordJson.DeserializeStored<Holon>(snapshot) : stored[id];
+                stale=false;
+                return new OASISResult<IHolon>(current){IsLoaded=true};
+            });
+        var race=await Turn(host,"Leave",Guid.NewGuid());
+        Assert.True(race.IsError);
+        Assert.Contains("Refresh",race.Message);
+        Assert.Equal(2,provider.Invocations.Count(v=>v.Method.Name=="ExecuteConditionalHolonWriteAsync"));
+        Assert.False(stale);
+        foreach(var actor in new[]{host,friend})
+        {
+            var refreshed=await Turn(actor,"Read",Guid.NewGuid());
+            Assert.False(refreshed.IsError,refreshed.Message);
+            Assert.True(refreshed.Result.Finished);
+            Assert.Equal(4,refreshed.Result.Revision);
+            Assert.Empty(refreshed.Result.Choices);
+        }
+        Assert.True((await Turn(Guid.NewGuid(),"Read",Guid.NewGuid())).IsError);
+        Assert.Equal(4,(await Turn(friend,"Leave",first)).Result.Revision);
+        var saved=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(
+            stored[id].MetaData[HarmonyArenaManager.Key].ToString()!);
+        Assert.Equal(first,Assert.Single(saved!.Receipts.Keys));
+    }
+
+    [Fact]
     public async Task SanctuaryKeepsFirstGuideWhenTwoHostsObserveAnEmptyRole()
     {
         var keeper=Guid.NewGuid();
