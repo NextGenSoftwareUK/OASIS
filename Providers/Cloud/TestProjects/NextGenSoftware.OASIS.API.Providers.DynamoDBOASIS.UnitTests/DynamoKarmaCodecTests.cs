@@ -94,6 +94,35 @@ public sealed class DynamoKarmaCodecTests
             rows[key]=Copy(request.Item);Writes++;
             return Task.FromResult(new PutItemResponse {HttpStatusCode=HttpStatusCode.OK,Attributes=old==null?new():Copy(old)});
         }
+        // Guarded record updates commit through a transaction: every condition is checked before any item is written.
+        public override Task<TransactWriteItemsResponse> TransactWriteItemsAsync(TransactWriteItemsRequest request,CancellationToken cancellationToken=default)
+        {
+            foreach(var action in request.TransactItems)
+            {
+                if(action.Put!=null)Check(action.Put.TableName,action.Put.Item["id"].S,action.Put.ConditionExpression,action.Put.ExpressionAttributeValues);
+                else if(action.Delete!=null)Check(action.Delete.TableName,action.Delete.Key["id"].S,action.Delete.ConditionExpression,action.Delete.ExpressionAttributeValues);
+                else Assert.Fail("The controlled client only supports put and delete transaction actions.");
+            }
+            foreach(var action in request.TransactItems)
+            {
+                if(action.Delete!=null){rows.Remove((action.Delete.TableName,action.Delete.Key["id"].S));Writes++;continue;}
+                rows[(action.Put.TableName,action.Put.Item["id"].S)]=Copy(action.Put.Item);
+                if(!action.Put.Item.ContainsKey("result_json"))Writes++; // the operation receipt is not a record write
+            }
+            return Task.FromResult(new TransactWriteItemsResponse {HttpStatusCode=HttpStatusCode.OK});
+        }
+        private void Check(string table,string id,string condition,Dictionary<string,AttributeValue> values)
+        {
+            rows.TryGetValue((table,id),out var old);
+            var holds=condition switch
+            {
+                null => true,
+                "attribute_not_exists(#id)" => old==null,
+                "#data = :observed" => old!=null&&old["data_json"].S==values[":observed"].S,
+                _ => throw new NotSupportedException("Unsupported condition: "+condition)
+            };
+            if(!holds)throw new TransactionCanceledException("Condition failed") {CancellationReasons=new() {new() {Code="ConditionalCheckFailed"}}};
+        }
         public override Task<QueryResponse> QueryAsync(QueryRequest request,CancellationToken cancellationToken=default)
         {
             var parent=request.ExpressionAttributeValues.Values.Single().S;
