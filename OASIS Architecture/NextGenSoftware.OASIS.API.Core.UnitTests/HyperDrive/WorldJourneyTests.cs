@@ -15,6 +15,39 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void GameRepliesDistinguishEmptyBagsAndExpiredClocksFromMissingFields()
+    {
+        var options=new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        var settings=new Newtonsoft.Json.JsonSerializerSettings {
+            ContractResolver=new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
+        };
+        IEnumerable<Newtonsoft.Json.Linq.JObject> Payloads(object view)
+        {
+            yield return Newtonsoft.Json.Linq.JObject.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(view,settings));
+            yield return Newtonsoft.Json.Linq.JObject.Parse(System.Text.Json.JsonSerializer.Serialize(view,options));
+        }
+        foreach(var page in Payloads(new CrossTimeView{Stage="Expired",RemainingSeconds=0}))
+        {
+            Assert.Equal(0,(int)page["remainingSeconds"]);
+            Assert.False((bool)page["goldInBag"]);
+            Assert.False((bool)page["silverInBag"]);
+        }
+        foreach(var team in Payloads(new ArenaView()))
+        {
+            Assert.Equal(0,(int)team["secondsRemaining"]);
+            Assert.False((bool)team["celebrated"]);
+        }
+        var deadline=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        foreach(var card in Payloads(new CompetitionManager.EggEventCard{RegistrationClosesUtc=deadline,CanJoin=true}))
+        {
+            Assert.Equal(deadline,(DateTime)card["registrationClosesUtc"]);
+            Assert.True((bool)card["canJoin"]);
+            Assert.False((bool)card["full"]);
+            Assert.False((bool)card["joined"]);
+        }
+    }
+
+    [Fact]
     public void ArenaRankingRetryOnlyUpdatesMissingSeasonsAndSeparatesRewards()
     {
         var now=new DateTime(2026,12,26,18,0,0,DateTimeKind.Utc);
