@@ -15,11 +15,15 @@ def verify(data):
         raise ValueError("Invalid function or string table")
     names = {}
     for i in range(count):
-        statement, name = struct.unpack_from("<i12xi", data, offset + i*36)
+        statement, parm_start, locals_count, name = struct.unpack_from("<iii4xi", data, offset + i*36)
         if not 0 <= name < size:
             raise ValueError("Invalid function name offset")
         start = strings + name
-        names[data[start:data.index(b"\0", start, strings+size)]] = statement
+        symbol = data[start:data.index(b"\0", start, strings+size)]
+        # OQUAKE's pr_ext.c remaps named #0 functions only without local storage.
+        if symbol == b"ex_OQuake_CheckDoorAccess" and (parm_start or locals_count):
+            raise ValueError("Door builtin cannot be remapped by OQUAKE")
+        names[symbol] = statement
     for entry in (b"oasis_silver_gate", b"oasis_gold_gate", b"oasis_echo_use"):
         if names.get(entry, 0) <= 0:
             raise ValueError("Missing relay function " + entry.decode())
@@ -33,6 +37,9 @@ def main():
     parser.add_argument("compiler", type=Path)
     parser.add_argument("mod", type=Path)
     args = parser.parse_args()
+    destination = args.mod / "progs.dat"
+    if destination.exists():
+        parser.error("Refusing to overwrite existing progs.dat")
     source = args.manifest.resolve()
     lines = source.read_bytes().splitlines()
     if not lines or not lines[0].strip().lower().endswith(b"progs.dat"):
@@ -51,7 +58,7 @@ def main():
         data = output.read_bytes()
         verify(data)
         args.mod.mkdir(parents=True, exist_ok=True)
-        with (args.mod / "progs.dat").open("xb") as dest:
+        with destination.open("xb") as dest:
             dest.write(data)
 
 
