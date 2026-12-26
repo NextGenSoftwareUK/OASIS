@@ -6,8 +6,8 @@ on:
     paths:
       - '.github/workflows/qualify-self-protocol-web4.yml'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlSelfProtocolHostedConfigurationTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlSelfProtocolRegistryHttpTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/ReviewedPublicMongoHttpFixture.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/CqlSelfProtocolRegistryHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/ReviewedPublicMongoHttpFixture.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlReviewedNetworkReadSourceRegistration.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Compiler.cs'
   workflow_dispatch:
@@ -89,7 +89,7 @@ jobs:
           COSMIC_SELF_PROTOCOL_REGISTRY_NATIVE_HTTP: owned-loopback
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner self-protocol-web4-native-ci -Operation {
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --no-restore /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SelfProtocolRegistryNativeHttp' --results-directory TestResults/SelfProtocolWeb4Current --logger 'trx;LogFileName=web4.trx'
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SelfProtocolRegistryNativeHttp' --results-directory TestResults/SelfProtocolWeb4Current --logger 'trx;LogFileName=web4.trx'
             if ($LASTEXITCODE) { throw 'Self Protocol dictionary/MongoDB WEB4 qualification failed' }
             [xml]$report = Get-Content TestResults/SelfProtocolWeb4Current/web4.trx
             $counts = $report.TestRun.ResultSummary.Counters

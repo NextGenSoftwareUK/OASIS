@@ -119,6 +119,7 @@ jobs:
         working-directory: OASIS
         env:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          OASIS_MONGO_REPLICA_SET_CONNECTION: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
           TEST_PROJECTS: ${{ needs.scope.outputs.projects }}
         run: |
           set -euo pipefail

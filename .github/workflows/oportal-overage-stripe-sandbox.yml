@@ -68,7 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           export OASIS_DNA_JSON="$(cat 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json')"
-          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -c Release -m:2 -nr:false -p:UseSharedCompilation=false --filter FullyQualifiedName~ControlledUsageFixtureCollectsOneRealUsdSandboxInvoiceAndCredit --logger 'trx;LogFileName=overage-fixture.trx' --results-directory TestResults/OPORTALOverage
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests -c Release -m:2 -nr:false -p:UseSharedCompilation=false --filter FullyQualifiedName~ControlledUsageFixtureCollectsOneRealUsdSandboxInvoiceAndCredit --logger 'trx;LogFileName=overage-fixture.trx' --results-directory TestResults/OPORTALOverage
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests -c Release -m:2 -nr:false -p:UseSharedCompilation=false --filter "Engine=StripeSandbox&FullyQualifiedName~UsageVisibilityMongoTests" --logger 'trx;LogFileName=overage-visibility.trx' --results-directory TestResults/OPORTALOverage
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

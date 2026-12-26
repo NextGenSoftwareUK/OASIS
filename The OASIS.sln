@@ -858,13 +858,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.O
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.Core.UnitTests", "ONODE\TestProjects\NextGenSoftware.OASIS.API.ONODE.Core.UnitTests\NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj", "{4A126CBB-BE07-59A3-AA62-B6829DF21E29}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests", "ONODE\TestProjects\NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests\NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj", "{E897F374-21AD-528D-9540-EF7018E8FEAE}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.TestHarness", "ONODE\TestProjects\NextGenSoftware.OASIS.API.ONODE.WebAPI.TestHarness\NextGenSoftware.OASIS.API.ONODE.WebAPI.TestHarness.csproj", "{8145E031-D472-505E-96F8-787F96E8ABB3}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.Tests", "ONODE\TestProjects\NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests\NextGenSoftware.OASIS.API.ONODE.WebAPI.Tests\NextGenSoftware.OASIS.API.ONODE.WebAPI.Tests.csproj", "{2A8B515C-363D-56E0-A2FD-18A4D618B30C}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests", "ONODE\TestProjects\NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests\NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj", "{50C80124-D262-55D6-B284-BB51A1E6FFE8}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Provider Tests", "Provider Tests", "{04B2F569-E744-5881-99C2-120D1504DD27}"
 EndProject
@@ -2447,6 +2443,14 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.WebHost.TestHarness", "OASIS Architecture\NextGenSoftware.OASIS.WebHost.TestHarness\NextGenSoftware.OASIS.WebHost.TestHarness.csproj", "{52818BCD-4A67-4103-AC91-2E9A1FF95412}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.WebHost.UnitTests", "OASIS Architecture\NextGenSoftware.OASIS.WebHost.UnitTests\NextGenSoftware.OASIS.WebHost.UnitTests.csproj", "{56EF798D-6010-4126-B3E0-0892CC3530A8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests", "ONODE\NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests\NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj", "{E897F374-21AD-528D-9540-EF7018E8FEAE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests", "ONODE\NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests\NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj", "{50C80124-D262-55D6-B284-BB51A1E6FFE8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.ScenarioHarness", "ONODE\TestProjects\NextGenSoftware.OASIS.API.ONODE.WebAPI.ScenarioHarness\NextGenSoftware.OASIS.API.ONODE.WebAPI.ScenarioHarness.csproj", "{4498FE52-C42A-4310-970F-55CDACA04310}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TestProjects", "TestProjects", "{EC08C4DD-4E3C-B03C-DA56-F84900C46DED}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -16043,6 +16047,24 @@ Global
 		{56EF798D-6010-4126-B3E0-0892CC3530A8}.Release|x64.Build.0 = Release|Any CPU
 		{56EF798D-6010-4126-B3E0-0892CC3530A8}.Release|x86.ActiveCfg = Release|Any CPU
 		{56EF798D-6010-4126-B3E0-0892CC3530A8}.Release|x86.Build.0 = Release|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Debug|x64.Build.0 = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Debug|x86.Build.0 = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Linux|Any CPU.ActiveCfg = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Linux|Any CPU.Build.0 = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Linux|x64.ActiveCfg = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Linux|x64.Build.0 = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Linux|x86.ActiveCfg = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Linux|x86.Build.0 = Debug|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Release|x64.ActiveCfg = Release|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Release|x64.Build.0 = Release|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Release|x86.ActiveCfg = Release|Any CPU
+		{4498FE52-C42A-4310-970F-55CDACA04310}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -17121,6 +17143,8 @@ Global
 		{A754C6FD-DD03-43A1-B0AC-4336D492DAA8} = {28253D06-0CBD-4C5B-B4E0-7D7F04256521}
 		{52818BCD-4A67-4103-AC91-2E9A1FF95412} = {28253D06-0CBD-4C5B-B4E0-7D7F04256521}
 		{56EF798D-6010-4126-B3E0-0892CC3530A8} = {28253D06-0CBD-4C5B-B4E0-7D7F04256521}
+		{4498FE52-C42A-4310-970F-55CDACA04310} = {EC08C4DD-4E3C-B03C-DA56-F84900C46DED}
+		{EC08C4DD-4E3C-B03C-DA56-F84900C46DED} = {D20D26B0-B64C-A105-7554-8227A5A4B9EC}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {5D3FB15A-71BF-4A92-B497-C6A29E6A486C}

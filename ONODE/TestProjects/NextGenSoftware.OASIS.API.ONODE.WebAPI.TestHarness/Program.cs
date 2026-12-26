@@ -4,6 +4,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Linq;
 
+// Release check, no API needed: review-prepared-batch <export.json> <expected source count>
+if (args.Length == 3 && args[0] == "review-prepared-batch")
+{
+    await NextGenSoftware.OASIS.API.ONODE.WebAPI.TestHarness.PreparedPublicBatchReview.RunAsync(args[1], int.Parse(args[2]));
+    return;
+}
+
 var baseUrl = (Environment.GetEnvironmentVariable("OASIS_WEBAPI_BASE_URL") ?? "http://localhost:7777").TrimEnd('/');
 // Single place for test user: set env OASIS_WEBAPI_USERNAME / OASIS_WEBAPI_PASSWORD or change defaults below
 HarnessConfig.Username = Environment.GetEnvironmentVariable("OASIS_WEBAPI_USERNAME") ?? "dellams";
