@@ -744,9 +744,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         // A solo park rescue never opens a gate. Fern in the bag is enough to start the seed.
         var solo=Guid.NewGuid();
         InventoryItem Bag(string name,string game="Our World",int count=1) => new InventoryItem {
-            Name=name, GameSource=game, Quantity=count, ItemType=InventoryItemType.QuestItem };
+            Id=Guid.NewGuid(), Name=name, GameSource=game, Quantity=count, ItemType=InventoryItemType.QuestItem };
         foreach(var bag in new[] { null, Array.Empty<InventoryItem>(), new[]{Bag("Gold Key")},
-            new[]{Bag("Fern the Stegosaurus","ODOOM")}, new[]{Bag("Fern the Stegosaurus",count:0)} })
+            new[]{new InventoryItem{Id=Guid.Empty,Name="Fern the Stegosaurus",GameSource="Our World",Quantity=1,ItemType=InventoryItemType.QuestItem}}, new[]{Bag("Fern the Stegosaurus","ODOOM")}, new[]{Bag("Fern the Stegosaurus",count:0)} })
             Assert.False(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,bag));
         Assert.True((await CrossTimeManager.SeedAsync(settings,solo,true)).IsError);
         Assert.True(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,new[]{Bag("Gold Key"),Bag("Fern the Stegosaurus")}));
