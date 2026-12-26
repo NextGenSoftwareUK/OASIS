@@ -653,3 +653,8 @@ Supersedes the 35/48 entry and its open items. Branch work/atlas-load-deleted-by
 - Not verified: nothing was built or run; Holochain (the zome decides what load by id returns).
 - EOSIO avatar and detail rows carry only the contract flag, so their deleted date is stamped on read.
 - Still needed in Core: hide deleted avatars and avatar details on load by id, not only holons.
+
+## 2026-12-25 - deleted records on batch load by id (Atlas (Claude))
+
+- Brought the batch holon reads (#848) into this branch; PostgreSQL load-by-ids now returns deleted records with their mark, children loads are unchanged. MongoDB, SQLite and Neo4j batch loads already did. Not built or run.
+- Open: the owner-check test for a deleted id goes into DeletedRecordsRealProviderTests once that file is on this branch.

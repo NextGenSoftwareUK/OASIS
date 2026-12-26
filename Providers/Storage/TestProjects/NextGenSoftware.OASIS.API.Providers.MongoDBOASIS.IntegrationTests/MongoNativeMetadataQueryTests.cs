@@ -64,6 +64,66 @@ public sealed class MongoNativeMetadataQueryTests
         }
     }
 
+    [TestMethod]
+    public Task NativeMongoChildReadFetchesOnlyTheSubtreeLevelByLevel() =>
+        RunOnOwnedMongoAsync(VerifySubtreeReadAsync, replicaSet: true);
+
+    private static async Task VerifySubtreeReadAsync(string connection)
+    {
+        const string databaseName = "oasis_subtree_read";
+        var provider = new MongoDBOASIS(connection, databaseName);
+        try
+        {
+            var active = await provider.ActivateProviderAsync();
+            Assert.IsFalse(active.IsError, active.Message);
+            var root = new Holon { Id = Guid.NewGuid(), Name = "root" };
+            var child = new Holon { Id = Guid.NewGuid(), Name = "child", ParentHolonId = root.Id };
+            var sibling = new Holon { Id = Guid.NewGuid(), Name = "sibling", ParentHolonId = root.Id };
+            var grandchild = new Holon { Id = Guid.NewGuid(), Name = "grandchild", ParentHolonId = child.Id };
+            var unrelated = new Holon { Id = Guid.NewGuid(), Name = "unrelated" };
+            foreach (var holon in new[] { root, child, sibling, grandchild, unrelated })
+            {
+                var saved = await provider.SaveHolonAsync(holon, saveChildren: false);
+                Assert.IsFalse(saved.IsError, saved.Message);
+            }
+            var database = new MongoClient(connection).GetDatabase(databaseName);
+            await database.RunCommandAsync<BsonDocument>("{profile:2}");
+
+            var whole = await provider.LoadHolonAsync(root.Id, loadChildren: true, recursive: true, loadChildrenFromProvider: true);
+
+            await database.RunCommandAsync<BsonDocument>("{profile:0}");
+            Assert.IsFalse(whole.IsError, whole.Message);
+            CollectionAssert.AreEquivalent(new[] { "child", "sibling" }, whole.Result.Children.Select(row => row.Name).ToArray());
+            var loadedChild = whole.Result.Children.Single(row => row.Name == "child");
+            Assert.AreEqual("grandchild", loadedChild.Children.Single().Name);
+
+            var profile = await database.GetCollection<BsonDocument>("system.profile")
+                .Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
+            var reads = profile.Where(entry => entry.Contains("command")).Select(entry => entry["command"].AsBsonDocument)
+                .Where(command => command.Contains("aggregate") && command["aggregate"] == "Holon").ToList();
+            Assert.IsTrue(reads.Count > 0);
+            Assert.IsFalse(reads.Any(command => command["pipeline"].AsBsonArray[0].AsBsonDocument
+                .GetValue("$match", new BsonDocument()).AsBsonDocument.ElementCount == 0), "The read must never match the whole collection.");
+
+            var byIds = await provider.LoadHolonsByIdsAsync(new[] { child.Id, grandchild.Id, Guid.NewGuid() });
+            Assert.IsFalse(byIds.IsError, byIds.Message);
+            CollectionAssert.AreEquivalent(new[] { "child", "grandchild" }, byIds.Result.Select(row => row.Name).ToArray());
+            var byParents = await provider.LoadHolonsForParentsAsync(new[] { root.Id, child.Id },
+                NextGenSoftware.OASIS.API.Core.Enums.HolonType.All);
+            Assert.IsFalse(byParents.IsError, byParents.Message);
+            CollectionAssert.AreEquivalent(new[] { "child", "sibling", "grandchild" }, byParents.Result.Select(row => row.Name).ToArray());
+
+            var shallow = await provider.LoadHolonAsync(root.Id, loadChildren: true, recursive: false, loadChildrenFromProvider: true);
+            Assert.IsFalse(shallow.IsError, shallow.Message);
+            Assert.AreEqual(2, shallow.Result.Children.Count);
+            Assert.IsTrue(shallow.Result.Children.All(row => row.Children.Count == 0));
+        }
+        finally
+        {
+            await provider.DeActivateProviderAsync();
+        }
+    }
+
     private static async Task RunOnOwnedMongoAsync(Func<string, Task> verify, bool replicaSet = false)
     {
         var executable = Environment.GetEnvironmentVariable("OASIS_MONGO_METADATA_MONGOD");

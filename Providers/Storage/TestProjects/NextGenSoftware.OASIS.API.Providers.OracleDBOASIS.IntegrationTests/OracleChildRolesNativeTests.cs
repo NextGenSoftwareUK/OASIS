@@ -63,7 +63,7 @@ public sealed partial class OracleNativeAcceptanceTests
             // All includes heterogeneous records. Never silently project the base child into
             // an incompatible custom owner schema just to make a typed query succeed.
             var incompatible=synchronous?manager.LoadAllHolons<NativeRoleOwner>(cache:false,providerType:ProviderType.OracleDBOASIS):await manager.LoadAllHolonsAsync<NativeRoleOwner>(providerType:ProviderType.OracleDBOASIS);
-            var overlapping=synchronous?manager.LoadAllHolons(cache:false,providerType:ProviderType.OracleDBOASIS):await manager.LoadAllHolonsAsync(providerType:ProviderType.OracleDBOASIS);
+            var overlapping=synchronous?manager.LoadAllHolons(cache:false,providerType:ProviderType.OracleDBOASIS,systemRead:true):await manager.LoadAllHolonsAsync(providerType:ProviderType.OracleDBOASIS,systemRead:true);
             var overlappingRoot=overlapping.Result?.SingleOrDefault(row=>row.Id==root.Id);
             var overlappingChild=overlapping.Result?.SingleOrDefault(row=>row.Id==child.Id);
             var typedObservations=new List<(string Route,bool Error,string Cause,int Children,int Components,string? Name,bool Changed)>();
