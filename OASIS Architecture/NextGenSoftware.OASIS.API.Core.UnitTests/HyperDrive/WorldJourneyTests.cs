@@ -145,6 +145,36 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void RecoverOnlyTheCampaignGrantThatOpenedTheDoor()
+    {
+        var operation=Guid.NewGuid();
+        var item=Guid.NewGuid();
+        var metadata=new Dictionary<string,object>{{"OurWorld.Echoes.Gold",item.ToString()}};
+        Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
+        metadata["Inventory.OperationLedger.v1"]="{\"" + operation + "\":\"" + item + "\"}";
+        Assert.True(CrossTimeManager.SpentCampaignKey(metadata,operation));
+        Assert.False(CrossTimeManager.SpentCampaignKey(metadata,Guid.NewGuid()));
+        metadata["OurWorld.Echoes.Gold"]=Guid.NewGuid().ToString();
+        Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
+        metadata["Inventory.OperationLedger.v1"]="bad ledger";
+        Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
+    }
+
+    [Fact]
+    public void CarryingAKeyDoesNotMeanTheDoorWasOpened()
+    {
+        var key=new InventoryItem {Name="Silver_Key",GameSource="ODOOM",Quantity=1};
+        var bag=new[]{key};
+        Assert.True(CrossTimeManager.CarriesKey(bag,false));
+        key.Name="Golden Key";
+        Assert.False(CrossTimeManager.CarriesKey(bag,true));
+        key.GameSource="Our World";
+        Assert.True(CrossTimeManager.CarriesKey(bag,true));
+        key.Quantity=0;
+        Assert.False(CrossTimeManager.CarriesKey(bag,true));
+    }
+
+    [Fact]
     public void LightRequiresSamePlaceDayAndNextStep()
     {
         var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};
