@@ -392,13 +392,32 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                     read.assert_not_called()
                 fixture.api.assert_called_once_with('/data/testAuthentication')
 
+    def test_hedera_routes_only_the_owned_network_addresses_through_web4_loopback(self):
+        docker = Mock()
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': os.getcwd()}):
+            fixture = OwnedStarnetHedera(docker, 'oasis_startup_123_1', None)
+        fixture.work = Path.cwd()
+        fixture.settings = {'ownerPrivateKey': 'sensitive', 'mirror': 'wrong', 'consensus': 'wrong'}
+        docker.return_value = SimpleNamespace(stdout=json.dumps([{
+            'Internal': True, 'Labels': {'oasis.startup.owner': 'oasis_startup_123_1'}}]))
+        def container(ip):
+            return {'NetworkSettings': {'Networks': {'test-network': {'IPAddress': ip}}}}
+        fixture.owned_container = Mock(side_effect=[{}, container('172.18.0.4'), {}, container('172.18.0.5')])
+        settings = fixture.attach('test-network')
+        self.assertEqual(settings['consensus'], '127.0.0.1:50211')
+        self.assertEqual(settings['mirror'], 'http://127.0.0.1:5551')
+        fixture.start_web4_relays('owned-api')
+        self.assertEqual(docker.call_args.args[:5], ('exec', '-d', 'owned-api', 'node', '-e'))
+        self.assertEqual(docker.call_args.args[-3:], ('owned-hedera-relay', '172.18.0.4', '172.18.0.5'))
+        self.assertNotIn('sensitive', str(docker.call_args))
+
     def test_hedera_web4_probe_reports_only_fixed_stage_and_never_keys(self):
         docker = Mock()
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': os.getcwd()}):
             fixture = OwnedStarnetHedera(docker, 'oasis_startup_123_1', None)
-        settings = {'consensus': '172.18.0.4:50211', 'storageContractId': '0.0.1010', 'ownerPrivateKey': 'sensitive'}
+        settings = {'consensus': '127.0.0.1:50211', 'storageContractId': '0.0.1010', 'collection': '0.0.1234', 'ownerPrivateKey': 'sensitive'}
         for code, stage in [(10, 'local configuration'), (11, 'SDK load'), (12, 'storage owner'),
-                            (13, 'storage enumeration'), (1, 'container process')]:
+                            (13, 'storage enumeration'), (14, 'local mirror readback'), (1, 'container process')]:
             docker.return_value = SimpleNamespace(returncode=code, stderr='sensitive')
             with self.assertRaisesRegex(RuntimeError, 'failed at ' + stage) as failure:
                 fixture.verify_web4('owned-api', settings)
@@ -406,7 +425,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         docker.return_value = SimpleNamespace(returncode=0)
         fixture.verify_web4('owned-api', settings)
         self.assertEqual(docker.call_args.args[:4], ('exec', 'owned-api', 'node', '-e'))
-        self.assertEqual(docker.call_args.args[-2:], ('172.18.0.4:50211', '0.0.1010'))
+        self.assertEqual(docker.call_args.args[-3:], ('127.0.0.1:50211', '0.0.1010', '0.0.1234'))
         self.assertNotIn('sensitive', str(docker.call_args))
 
     def test_hedera_compose_requires_exact_package_and_owned_id(self):

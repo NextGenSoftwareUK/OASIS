@@ -8277,6 +8277,8 @@ console.log(JSON.stringify({
             if starnet_hedera_sdk is not None:
                 docker('cp', str(starnet_hedera_sdk), api + ':/app/StarnetHederaSdkBridge', timeout=120)
             docker('start', api)
+            if starnet_hedera_sdk is not None:
+                starnet_hedera.start_web4_relays(api)
             for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy, starnet_email_proxy, starnet_pinata_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker

@@ -314,6 +314,7 @@ jobs:
         run: |
           node --test control/Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
           python3 -B control/Scripts/TestHosts/test_owned_overpass_proxy.py
+          node --test control/Scripts/TestHosts/Fixtures/StarnetMint/hedera-loopback.test.cjs
           python3 -B control/Scripts/TestHosts/test_owned_starnet_native.py
           python3 -B control/Scripts/TestHosts/test_web4_combined_startup.py StartupProbeTests.test_starnet_plans_isolated_from_mint_and_signup
           OASIS_TEST_DNA_ROOT="$GITHUB_WORKSPACE/OASIS" python3 -B control/Scripts/TestHosts/test_owned_starnet_stripe.py

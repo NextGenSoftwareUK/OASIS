@@ -9,10 +9,14 @@
     if (config.Network !== 'local' || config.StorageContractId !== contractId ||
         config.StorageOperatorAccountId !== '0.0.2' || !/^0\.0\.\d+$/.test(contractId) ||
         Object.keys(config.ConsensusNodes).length !== 1 || config.ConsensusNodes[endpoint] !== '0.0.3' ||
-        !/^(?:10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/.test(endpoint) ||
-        require('node:net').isIPv4(endpoint.split(':')[0]) !== true || endpoint.split(':').length !== 2 ||
-        !endpoint.endsWith(':50211') || !env.OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY ||
+        endpoint !== '127.0.0.1:50211' || config.RpcEndpoint !== 'http://127.0.0.1:5551' ||
+        !/^0[.]0[.][0-9]+$/.test(process.argv[3]) || !env.OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY ||
         env.OASIS_HEDERA_SDK_BRIDGE !== '/app/StarnetHederaSdkBridge/bridge.mjs') throw Error();
+    stage = 14;
+    const collection = process.argv[3];
+    const mirror = await fetch(config.RpcEndpoint + '/api/v1/tokens/' + collection,
+      { redirect: 'error', signal: AbortSignal.timeout(10000) });
+    if (!mirror.ok || (await mirror.json()).token_id !== collection) throw Error();
     stage = 11;
     const { execute } = await import(env.OASIS_HEDERA_SDK_BRIDGE);
     const request = { network: 'local', nodes: config.ConsensusNodes, contractId,

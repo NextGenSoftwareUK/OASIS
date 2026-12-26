@@ -104,13 +104,18 @@ class OwnedStarnetHedera:
             raise RuntimeError('The native Hedera service is outside its owned local compose project.')
         return state
 
+    def start_web4_relays(self, api):
+        # Use only the two addresses returned by the ownership-checked attachment.
+        script = (Path(__file__).parent / 'Fixtures/StarnetMint/hedera-loopback.cjs').read_text()
+        self.docker('exec', '-d', api, 'node', '-e', script, 'owned-hedera-relay', *self.relay_hosts)
+
     def verify_web4(self, api, settings):
         script = (Path(__file__).parent / 'Fixtures/StarnetMint/verify-hedera-web4.cjs').read_text()
         result = self.docker('exec', api, 'node', '-e', script, settings['consensus'],
-                             settings['storageContractId'], check=False, timeout=95)
+                             settings['storageContractId'], settings['collection'], check=False, timeout=95)
         if result.returncode:
             stage = {10: 'local configuration', 11: 'SDK load', 12: 'storage owner',
-                     13: 'storage enumeration'}.get(result.returncode, 'container process')
+                     13: 'storage enumeration', 14: 'local mirror readback'}.get(result.returncode, 'container process')
             raise RuntimeError('Owned Hedera WEB4 read-only check failed at ' + stage + '.')
 
     def attach(self, network):
@@ -118,16 +123,17 @@ class OwnedStarnetHedera:
         if not state['Internal'] or state['Labels'].get('oasis.startup.owner') != self.marker:
             raise RuntimeError('The Hedera profile requires the isolated OASIS test network.')
         endpoints = []
-        for name, port in [('network-node', 50211), ('mirror-node-api-proxy', 5551)]:
+        for name in ('network-node', 'mirror-node-api-proxy'):
             self.owned_container(name)
             self.docker('network', 'connect', network, name)
             attached = self.owned_container(name)
             address = ipaddress.ip_address(attached['NetworkSettings']['Networks'][network]['IPAddress'])
             if address.version != 4 or not address.is_private:
                 raise RuntimeError('The local Hedera service has no private IPv4 address.')
-            endpoints.append(f'{address}:{port}')
-        return {'consensus': endpoints[0], 'mirror': 'http://' + endpoints[1], 'browserMirror': 'http://127.0.0.1:5551',
-                'sdk': self.work / 'SdkBridge', **self.settings}
+            endpoints.append(str(address))
+        self.relay_hosts = tuple(endpoints)
+        return {**self.settings, 'consensus': '127.0.0.1:50211', 'mirror': 'http://127.0.0.1:5551',
+                'browserMirror': 'http://127.0.0.1:5551', 'sdk': self.work / 'SdkBridge'}
 
     def __exit__(self, *_):
         if self.work is None:
