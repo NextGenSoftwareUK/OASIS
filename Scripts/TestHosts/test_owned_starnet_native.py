@@ -64,6 +64,21 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             self.assertEqual('validator-' + label, failure.reason)
             self.assertNotIn('private', str(failure))
 
+    def test_agave_optional_probe_does_not_mask_progress_or_panic(self):
+        probe = '[INFO agave_io_uring] io_uring NOT supported: Operation not permitted (os error 1)\n'
+        for running, tail, expected in [
+            (True, '', 'validator-finality'),
+            (False, '', 'validator-exit-101'),
+            (False, 'earlier permission denied\nthread private panicked at private:\nAddress already in use', 'port-conflict'),
+            (False, 'thread private panicked at private:\nOperation not permitted', 'operation-denied'),
+        ]:
+            docker = Mock(side_effect=[
+                SimpleNamespace(stdout=json.dumps(dict(Running=running, ExitCode=101))),
+                SimpleNamespace(stderr=probe + tail, stdout='')])
+            failure = validator_failure(docker, 'owned', 'finality')
+            self.assertEqual(expected, failure.reason)
+            self.assertNotIn('private', str(failure))
+
     def test_agave_terminal_reason_precedes_unrelated_warnings_and_hides_paths(self):
         for detail, expected in [('ELF error: private', 'program-binary'),
                                  ('Failed to create ledger at private: Operation not permitted', 'operation-denied'),

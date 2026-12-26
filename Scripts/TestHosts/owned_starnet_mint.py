@@ -69,7 +69,12 @@ def validator_failure(docker, name, stage):
     # unrelated warnings in the log tail, retaining only fixed categories.
     terminal = next((line for line in reversed(output.splitlines())
                      if line.startswith('Error: failed to start validator:')), None)
-    failure = NativeStartupError(terminal or output)
+    # Agave probes io_uring and falls back when the kernel blocks it.
+    # Keep a real failure (including EPERM) on any other line.
+    lines = [line for line in output.splitlines() if 'io_uring NOT supported:' not in line]
+    panic = next((i for i in reversed(range(len(lines))) if 'panicked at ' in lines[i]), None)
+    detail = lines if panic is None else lines[panic:panic + 2]
+    failure = NativeStartupError(terminal or '\n'.join(detail))
     if failure.reason != 'startup':
         return failure
     if not state.get('Running'):
