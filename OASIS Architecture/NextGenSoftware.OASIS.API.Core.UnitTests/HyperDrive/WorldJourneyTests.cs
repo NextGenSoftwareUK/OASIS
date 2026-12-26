@@ -379,6 +379,36 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void FestivalEggKeepsDiscoveryPinAfterStorageWithoutChangingItsScoreOrPower()
+    {
+        var discovered=new DateTime(2026,12,24,23,59,59,DateTimeKind.Utc);
+        var id=Guid.NewGuid();
+        Egg Find(DateTime date,EggDiscoveryMethod method)
+        {
+            var egg=new Egg{Id=id,DiscoveredAt=date,DiscoveryMethod=method,Tags=new(){"egg","common","ourworldnest"}};
+            PetNest.Prepare(egg,true,"Park");
+            return egg;
+        }
+        var festival=Find(discovered,EggDiscoveryMethod.OurWorldNest);
+        var ordinary=Find(discovered.AddSeconds(1),EggDiscoveryMethod.OurWorldNest);
+        Assert.Null(ordinary.Nest.Festival);
+        Assert.Null(Find(discovered,EggDiscoveryMethod.PetExpedition).Nest.Festival);
+        Assert.Equal(EggsManager.CalculateEggScore(ordinary),EggsManager.CalculateEggScore(festival));
+        Assert.Equal(ordinary.Nest.Minutes,festival.Nest.Minutes);
+        var nest=Newtonsoft.Json.JsonConvert.DeserializeObject<PetNest>(Newtonsoft.Json.JsonConvert.SerializeObject(festival.Nest));
+        var pet=nest.Hatch(id,discovered.AddMonths(1));
+        Assert.Equal("Aurora",pet.Metadata["festival"]);
+        Assert.Equal(ordinary.Nest.Hatch(id,discovered.AddDays(1)).Species,pet.Species);
+        Assert.Equal(ordinary.Nest.HatchLevel,pet.Level);
+        Assert.Equal("Starfall",PetNest.Celebration(new DateTime(2026,12,31)));
+        Assert.Equal("Starfall",PetNest.Celebration(new DateTime(2027,1,3)));
+        Assert.Null(PetNest.Celebration(new DateTime(2027,1,4)));
+        Assert.Equal("Blossom",PetNest.Celebration(new DateTime(2027,3,20)));
+        Assert.Equal("Sunbeam",PetNest.Celebration(new DateTime(2027,6,21)));
+        Assert.Equal("Harvest",PetNest.Celebration(new DateTime(2027,9,22)));
+    }
+
+    [Fact]
     public void SeasonalEggRepairUsesDiscoveryDaysAndRespectsDeductions()
     {
         var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
