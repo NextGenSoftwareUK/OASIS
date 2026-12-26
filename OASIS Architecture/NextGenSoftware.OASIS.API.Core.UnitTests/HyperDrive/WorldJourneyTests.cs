@@ -67,6 +67,16 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void FestivalLooksFollowTeamOrderAcrossAnOrdinarySlot()
+    {
+        var eggs=new[]{"Easter","Christmas",null}.Select(name=>new Egg {
+            Nest=new PetNest {Festival=name}, HatchedPets={new Pet {Id=Guid.NewGuid()}}
+        }).ToArray();
+        var team=new[]{1,2,0}.Select(i=>eggs[i].HatchedPets[0].Id).ToArray();
+        Assert.Equal(new[]{"Christmas","","Easter"},HarmonyArenaManager.TeamFestivals(eggs,team));
+    }
+
+    [Fact]
     public void ArenaRejectsOrdinaryGameRecordsAndProtectsMatchWrites()
     {
         var record=new STARNETHolon(HolonType.GameSession){Id=Guid.NewGuid(),
