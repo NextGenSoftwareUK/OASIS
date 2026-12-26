@@ -14,6 +14,42 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class WorldJourneyTests
 {
+    [Fact]
+    public void ShadowTitanNeedsTwoDifferentCastersAndSurvivesReload()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Until=now.AddMinutes(10)};
+        string[] Options(int i)=>HarmonyArenaManager.Choices(m,i,now).ToArray();
+        void Turn(int i,string skill)
+        {
+            Assert.Contains(skill,Options(i));
+            HarmonyArenaManager.Move(m,i,skill);
+        }
+        m.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Water"}});
+        Assert.DoesNotContain("Light Boss",Options(0));
+        m.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Fire"}});
+        Assert.DoesNotContain("Light Boss",Options(1));
+        Turn(0,"Light Boss");
+        Assert.DoesNotContain("Pulse",Options(0));
+        Assert.DoesNotContain("Love & Light",Options(1));
+        for(int i=0;i<4;i++) { Turn(0,"Love & Light"); Turn(1,"Guard"); }
+        Turn(0,"Love & Light");
+        Assert.Equal(1,m.Target);
+        Assert.False(m.Finished);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Single(m.LightCasters);
+        Turn(1,"Love & Light");
+        Assert.True(m.Finished);
+        Assert.Equal(0,m.Target);
+        m.CompletedUtc=now;
+        Assert.Contains("Celebrate",Options(0));
+        Assert.Contains("Celebrate",Options(1));
+        m.Celebrated.Add(m.Players[0].Owner);
+        Assert.Empty(Options(0));
+        m.Target=1;
+        Assert.Empty(Options(1));
+    }
+
     static IHolon Ledger(Guid owner,long value)
     {
         var id=(Guid)typeof(HolonManager).GetMethod("GetSettingsHolonId",BindingFlags.Static|BindingFlags.NonPublic)
