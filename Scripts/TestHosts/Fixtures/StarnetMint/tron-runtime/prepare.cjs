@@ -45,13 +45,18 @@ async function main() {
   const sponsor = new TronWeb({ fullHost: endpoint, privateKey: '1'.padStart(64, '0') });
   const owner = await sponsor.createAccount();
   const recipient = await sponsor.createAccount();
+  const fundingBlocks = [];
   for (const account of [owner, recipient]) {
     stage = 'funding';
     const tx = await sponsor.transactionBuilder.sendTrx(account.address.base58, 3_000_000_000, sponsor.defaultAddress.base58);
     const sent = await sponsor.trx.sendRawTransaction(await sponsor.trx.sign(tx));
     if (sent.result !== true || sent.txid !== tx.txID) throw new Error('The private test wallet funding was not accepted.');
     stage = 'funding-receipt';
-    await confirmed(tx.txID);
+    const receipt = await confirmed(tx.txID);
+    if (!Number.isSafeInteger(receipt.blockNumber) || receipt.blockNumber <= 0) {
+      throw new Error('The confirmed funding receipt lacks a valid block height.');
+    }
+    fundingBlocks.push(receipt.blockNumber);
   }
   stage = 'compile';
   const source = await fs.readFile('/owned/LocalNFT.sol', 'utf8');
@@ -82,7 +87,7 @@ async function main() {
   const contract = await deployContract('LocalNFT.sol', 'LocalNFT', 'minter');
   const storage = await deployContract('OASISKeyValueStore.sol', 'OASISKeyValueStore', 'owner');
   stage = 'save';
-  await fs.writeFile('/owned/tron-fixture.json', JSON.stringify({ genesis, owner: owner.address.base58,
+  await fs.writeFile('/owned/tron-fixture.json', JSON.stringify({ genesis, fundingBlocks, owner: owner.address.base58,
     privateKey: owner.privateKey, publicKey: owner.publicKey, recipient: recipient.address.base58, contract, storage }), { flag: 'wx', mode: 0o600 });
 }
 main().catch(() => {

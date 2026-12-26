@@ -14,7 +14,7 @@ from owned_starnet_arweave import provision_arweave, arweave_provider_config, RP
 from owned_starnet_mint import NativeStartupError, validator_failure, native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode, verify_metaplex_binary, METAPLEX
 from owned_starnet_sui import provision_sui, ready_chain
-from owned_starnet_tron import confirmed_height, provision_tron
+from owned_starnet_tron import confirmed_height, provision_tron, verify_funding_blocks
 from owned_starnet_hedera import OwnedStarnetHedera
 from owned_starnet_pinata import OwnedStarnetPinata
 
@@ -89,6 +89,13 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             failure = NativeStartupError('private\n' + output)
             self.assertNotIn('private', str(failure))
             self.assertEqual('line 0, ' + category, native_failure_code(failure, provision_solana))
+
+    def test_tron_funding_requires_two_new_confirmed_blocks(self):
+        verify_funding_blocks(10, [11, 13], 13)
+        for blocks, latest in [(None, 13), ([11], 13), ([10, 12], 13), ([11, 11], 13),
+                               ([12, 11], 13), ([11, 14], 13), ([11, 12], None), ([11, '12'], 13)]:
+            with self.subTest(blocks=blocks, latest=latest), self.assertRaises(RuntimeError):
+                verify_funding_blocks(10, blocks, latest)
 
     def test_tron_readiness_rejects_genesis_and_inconsistent_block_headers(self):
         opener = Mock()

@@ -32,6 +32,13 @@ def confirmed_height(opener, url):
     return None
 
 
+def verify_funding_blocks(initial, blocks, confirmed):
+    if (not isinstance(blocks, list) or len(blocks) != 2
+            or any(type(n) is not int for n in [initial, *blocks, confirmed])
+            or not 0 < initial < blocks[0] < blocks[1] <= confirmed):
+        raise RuntimeError('The private TRON chain did not confirm both fresh funding blocks.')
+
+
 def provision_tron(docker, network, marker, created, directory, root, processes):
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
         raise RuntimeError('The TRON fixture requires its CI-owned environment.')
@@ -82,14 +89,10 @@ remote.on('error',()=>local.destroy()); local.on('error',()=>remote.destroy()); 
             if full and solid:
                 if full != GENESIS or solid != GENESIS:
                     raise RuntimeError('The TRON genesis differs from the pinned private network.')
-                if first_height is None:
-                    stage = 'confirmed-block'
-                height = confirmed_height(opener, bridge.url)
-                if height is not None:
-                    if first_height is not None and height > first_height:
-                        break
-                    stage = 'stalled'
-                    first_height = height
+                stage = 'confirmed-block'
+                first_height = confirmed_height(opener, bridge.url)
+                if first_height is not None:
+                    break
         except (URLError, OSError, ValueError):
             pass
         time.sleep(0.5)
@@ -113,6 +116,9 @@ remote.on('error',()=>local.destroy()); local.on('error',()=>remote.destroy()); 
     receipt_path = work / 'tron-fixture.json'
     settings = json.loads(receipt_path.read_text())
     receipt_path.unlink()
+    # Require forward progress on the two actual test-wallet transactions.
+    # Never accept a stale height or require empty blocks before funding.
+    verify_funding_blocks(first_height, settings.get('fundingBlocks'), confirmed_height(opener, bridge.url))
     if (settings.get('genesis') != GENESIS or not re.fullmatch(r'[0-9a-fA-F]{64}', settings.get('privateKey', ''))
             or not re.fullmatch(r'(?:04)?[0-9a-fA-F]{128}', settings.get('publicKey', ''))
             or any(not re.fullmatch(r'T[1-9A-HJ-NP-Za-km-z]{33}', settings.get(key, '')) for key in ('owner', 'recipient', 'contract', 'storage'))):
