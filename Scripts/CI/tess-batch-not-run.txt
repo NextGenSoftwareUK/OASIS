@@ -5,3 +5,4 @@ OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge
 OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.IntegrationTests/OGEngine.Shared.IntegrationTests.csproj : needs a live WEB4 API and test avatar (OGENGINE_TEST_WEB4_URL)
 OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.TestHarness/OGEngine.Shared.TestHarness.csproj : needs a live WEB4 API and test avatar (OGENGINE_TEST_WEB4_URL)
 OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.TestHarness/OGEngineClient.TestHarness.csproj : needs a live OASIS API
+OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.IntegrationTests/OGEngineClient.IntegrationTests.csproj : needs a live WEB4 API and test avatar (OGENGINE_TEST_WEB4_URL)
