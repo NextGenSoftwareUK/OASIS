@@ -9,6 +9,39 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests;
 public class PinataGatewayTests
 {
     [DataTestMethod]
+    [DataRow(200, "valid", true)]
+    [DataRow(200, "duplicate", false)]
+    [DataRow(200, "case", false)]
+    [DataRow(200, "range", false)]
+    [DataRow(200, "length", false)]
+    [DataRow(200, "missing", false)]
+    [DataRow(200, "path", false)]
+    [DataRow(200, "error", false)]
+    [DataRow(200, "truncated", false)]
+    [DataRow(206, "valid", false)]
+    [DataRow(403, "valid", false)]
+    public async Task PinReceiptRequiresOneCompleteContentIdentifier(int status, string shape, bool expected)
+    {
+        var cid = "Qm" + new string('a', 44);
+        var field = "\"IpfsHash\":\"" + cid + "\"";
+        var json = shape switch
+        {
+            "duplicate" => "{" + field + "," + field + "}",
+            "case" => "{" + field + "," + field.Replace("IpfsHash", "ipfsHash") + "}",
+            "missing" => "{}",
+            "path" => "{" + field.Replace(cid, cid + "/file") + "}",
+            "error" => "{" + field + ",\"error\":\"failed\"}",
+            "truncated" => "{" + field,
+            _ => "{" + field + ",\"PinSize\":44,\"Timestamp\":\"2026-12-01T12:00:00Z\",\"isDuplicate\":false}"
+        };
+        using var response = new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent(json) };
+        if (shape == "range") response.Content.Headers.TryAddWithoutValidation("Content-Range", "bytes 0-3/10");
+        if (shape == "length") response.Content.Headers.ContentLength = json.Length + 1;
+        var receipt = await PinataService.ReadPinReceiptAsync(response);
+        Assert.AreEqual(expected ? cid : null, receipt.IpfsHash);
+    }
+
+    [DataTestMethod]
     [DataRow("fixture", 200, false)]
     [DataRow("", 200, false)]
     [DataRow("fixture", 403, false)]

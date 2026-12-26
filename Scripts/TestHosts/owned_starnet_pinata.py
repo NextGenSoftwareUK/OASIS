@@ -69,6 +69,16 @@ def unique_fields(pairs):
     return fields
 
 
+def pinata_json(payload):
+    # Use the same UTF-8 and JSON grammar as the browser verification.
+    # Python otherwise accepts UTF-16/32 and nonstandard NaN/Infinity tokens.
+    def invalid_number(_):
+        raise ValueError('Non-JSON number')
+
+    return json.loads(payload.decode('utf-8-sig'), object_pairs_hook=unique_fields,
+                      parse_constant=invalid_number)
+
+
 class OwnedStarnetPinata:
     def __init__(self, run_marker):
         self.credential = os.environ.get('OASIS_STARNET_PINATA_TEST_JWT', '')
@@ -110,7 +120,7 @@ class OwnedStarnetPinata:
             if method == 'DELETE':
                 return response.status
             try:
-                return json.loads(complete_body(response, 16 * 1024 * 1024), object_pairs_hook=unique_fields)
+                return pinata_json(complete_body(response, 16 * 1024 * 1024))
             except (ValueError, RecursionError):
                 raise RuntimeError('Pinata did not return a valid API response.') from None
 
@@ -137,7 +147,7 @@ class OwnedStarnetPinata:
             payload = complete_body(response, 2 * 1024 * 1024)
 
         try:
-            value = json.loads(payload, object_pairs_hook=unique_fields)
+            value = pinata_json(payload)
         except (ValueError, RecursionError):
             # A truncated response cannot establish that a candidate is foreign.
             raise RuntimeError('Pinata gateway did not return complete metadata.') from None

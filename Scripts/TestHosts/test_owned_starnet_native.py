@@ -569,6 +569,22 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertEqual(0, fixture.remaining)
         self.assertFalse(fixture.proof()['bothMetadataTypes'])
 
+    def test_pinata_browser_invalid_json_never_authorizes_cleanup(self):
+        import json
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        cid = 'Qm' + 'a' * 44
+        owned = json.dumps({'title': 'Track 11 private NFT ' + fixture.title_ids['NFT'],
+                            'description': 'Owned STARNET mint verification ' + fixture.marker})
+        for body in [owned.encode('utf-16'), owned.encode('utf-32'),
+                     *(('{"score":' + value + ',' + owned[1:]).encode() for value in ['NaN', 'Infinity', '-Infinity'])]:
+            with self.subTest(prefix=body[:10]):
+                fixture.opener.open = Mock(return_value=pinata_reply(body))
+                with self.assertRaisesRegex(RuntimeError, 'complete metadata'):
+                    fixture.contains_marker(cid)
+        fixture.opener.open = Mock(return_value=pinata_reply(owned.encode('utf-8-sig')))
+        self.assertEqual('NFT', fixture.contains_marker(cid))
+
     @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_ambiguous_title_is_never_deleted(self, sleep):
         import json
