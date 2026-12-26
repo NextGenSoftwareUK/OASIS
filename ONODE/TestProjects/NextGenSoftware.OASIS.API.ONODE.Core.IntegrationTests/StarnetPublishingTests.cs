@@ -251,6 +251,7 @@ public sealed class StarnetPublishingTests : IDisposable
     public async Task AServerKeepsThePackageInItsOwnStoreAndAsksNoProviderForACopy(bool mongoIsMain)
     {
         var failover = ProviderManager.Instance.IsAutoFailOverEnabled;
+        var failoverList = ProviderManager.Instance.GetProviderAutoFailOverList().ToList();
         ServerFiles.UseServerMode(Path.Combine(_directory.FullName, "server"));
         try
         {
@@ -313,6 +314,8 @@ public sealed class StarnetPublishingTests : IDisposable
             _main = null;
             ProviderManager.Instance.UnRegisterProvider(ProviderType.MongoDBOASIS);
             ProviderManager.Instance.IsAutoFailOverEnabled = failover;
+            // The list outlives the test: left naming MongoDB it changes what later cases do.
+            ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(failoverList);
             ServerFiles.UseLocalMode();
         }
     }
