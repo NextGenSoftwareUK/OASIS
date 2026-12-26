@@ -48,7 +48,8 @@ class OwnedStarnetPinata:
         if (os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', run_marker)
                 or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', self.credential)):
             raise RuntimeError('A protected dedicated Pinata test-account JWT is required.')
-        self.gateway = os.environ.get('OASIS_STARNET_PINATA_TEST_GATEWAY') or GATEWAY
+        self.configured_gateway = os.environ.get('OASIS_STARNET_PINATA_TEST_GATEWAY')
+        self.gateway = self.configured_gateway or GATEWAY
         # Pinata's dashboard gives the domain without the scheme. Validate the
         # resulting origin before passing it to either WEB4 or the proxy.
         if '://' not in self.gateway:
@@ -133,31 +134,48 @@ class OwnedStarnetPinata:
         self.baseline = self.pinned()
         self.preflight['stage'] = 'gateway' if self.baseline else 'empty-inventory'
         # Confirm that the runner can read this test account before creating additional pins.
-        if self.baseline:
-            # Some gateways allow HEAD but reject the GET used for verification and cleanup.
-            # Read one byte only. The baseline pin may be unrelated to this run.
-            request = Request(self.gateway + '/ipfs/' + min(self.baseline), headers={'Accept': 'application/json'})
-            for delay in (0, 1, 2):
-                if delay:
-                    time.sleep(delay)
-                try:
-                    with self.opener.open(request, timeout=15) as response:
-                        if response.status == 200 and response.read(1):
-                            self.preflight['stage'] = 'readable'
-                            return self
-                        reason = 'incomplete response'
-                        break
-                except HTTPError as error:
-                    error.close()
-                    reason = f'HTTP {error.code}'
-                    if error.code not in (408, 429, 500, 502, 503, 504):
-                        break
-                except (URLError, HTTPException, OSError):
-                    reason = 'connection failed'
-            self.preflight['failure'] = reason if re.fullmatch(r'HTTP [1-5][0-9]{2}|connection failed|incomplete response', reason) else 'invalid response'
-            mode = self.preflight['gateway']
-            raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
-        return self
+        if not self.baseline:
+            return self
+        return self.check_gateway()
+
+    def check_gateway(self):
+        # Some gateways allow HEAD but reject the GET used for verification and cleanup.
+        # Read one byte only. The baseline pin may be unrelated to this run.
+        request = Request(self.gateway + '/ipfs/' + min(self.baseline), headers={'Accept': 'application/json'})
+        for delay in (0, 1, 2):
+            if delay:
+                time.sleep(delay)
+            try:
+                with self.opener.open(request, timeout=15) as response:
+                    if response.status == 200 and response.read(1):
+                        self.preflight['stage'] = 'readable'
+                        return self
+                    reason = 'incomplete response'
+                    break
+            except HTTPError as error:
+                error.close()
+                reason = f'HTTP {error.code}'
+                if error.code not in (408, 429, 500, 502, 503, 504):
+                    break
+            except (URLError, HTTPException, OSError):
+                reason = 'connection failed'
+        if reason == 'HTTP 403' and self.gateway == GATEWAY and not self.configured_gateway:
+            # Same account discovery as Pinata's IPFS CLI. Never guess between gateways.
+            self.preflight['stage'] = 'gateway-discovery'
+            reply = self.api('/v3/ipfs/gateways')
+            data = reply.get('data') if isinstance(reply, dict) else None
+            rows = data.get('rows') if isinstance(data, dict) else None
+            if isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict):
+                domain = rows[0].get('domain')
+                if isinstance(domain, str) and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}[a-z0-9]', domain):
+                    origin = f'https://{domain}.mypinata.cloud'
+                    gateway_target(origin)
+                    self.gateway = origin
+                    self.preflight.update(stage='gateway', gateway='dedicated')
+                    return self.check_gateway()
+        self.preflight['failure'] = reason if re.fullmatch(r'HTTP [1-5][0-9]{2}|connection failed|incomplete response', reason) else 'invalid response'
+        mode = self.preflight['gateway']
+        raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
 
     def __exit__(self, *_):
         # Diff the account inventory and check the synthetic run marker in the content before unpinning.

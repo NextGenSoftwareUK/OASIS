@@ -290,6 +290,33 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             sleep.assert_called_once_with(1)
             fixture.api.assert_called_once_with('/data/testAuthentication')
 
+    def test_pinata_discovers_only_one_valid_account_gateway_after_public_denial(self):
+        from contextlib import nullcontext
+        from urllib.error import HTTPError
+        for domains in [['fixture'], ['other', 'fixture'], ['bad.example'], []]:
+            with self.subTest(domains=domains), patch.dict(os.environ, {
+                    'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                    'OASIS_STARNET_PINATA_TEST_GATEWAY': ''}):
+                fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                fixture.api = Mock(side_effect=[{'message': 'ok'}, {'data': {'rows': [
+                    {'domain': name} for name in domains]}}])
+                fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
+                fixture.opener = Mock()
+                fixture.opener.open.side_effect = [
+                    HTTPError('public', 403, 'Forbidden', {}, None),
+                    nullcontext(SimpleNamespace(status=200, read=Mock(return_value=b'{')))]
+                if domains == ['fixture']:
+                    self.assertIs(fixture.__enter__(), fixture)
+                    request = fixture.opener.open.call_args.args[0]
+                    self.assertEqual(request.host, 'fixture.mypinata.cloud')
+                    self.assertFalse(request.has_header('Authorization'))
+                    self.assertEqual(fixture.preflight, {'stage': 'readable', 'gateway': 'dedicated'})
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'No new pins'):
+                        fixture.__enter__()
+                    self.assertEqual(fixture.opener.open.call_count, 1)
+                fixture.api.assert_called_with('/v3/ipfs/gateways')
+
     def test_pinata_preflight_requires_readable_content_and_never_sends_api_credentials(self):
         from contextlib import nullcontext
         for status, chunk in [(200, b''), (403, b'!'), (200, b'{')]:
