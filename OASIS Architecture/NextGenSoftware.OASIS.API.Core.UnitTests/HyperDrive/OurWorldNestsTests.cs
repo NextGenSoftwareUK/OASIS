@@ -640,12 +640,23 @@ public sealed partial class HyperDriveProviderExecutionTests
         DeclareLeafChildReadContract(provider);
         bool refuseProjection=false;
         bool injectConcurrentFind=false;
+        bool injectConcurrentCare=false;
         MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
         MessagingQueryProviderDouble.AttachConditionalStore(provider,stored,
             row=>refuseProjection && row.MetaData?.ContainsKey("entries")==true ? "Simulated lost event projection" : null);
         Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
         OASISResult<IHolon> Read(Guid id)
         {
+            if(injectConcurrentCare && stored.TryGetValue(id,out var book) && book.MetaData.ContainsKey("fern"))
+            {
+                injectConcurrentCare=false;
+                var other=Decode(StoredRecordJson.Serialize(book));
+                other.MetaData["seed"]=CrossTimeManager.TendSeed(null!,DateTime.UtcNow);
+                other.MetaData["otherPage"]="kept";
+                CosmicConcurrency.SetProviderRevisionId(other,ProviderType.IPFSOASIS,Guid.NewGuid());
+                stored[id]=other;
+                return new OASISResult<IHolon>(book){IsLoaded=true};
+            }
             if(injectConcurrentFind && stored.TryGetValue(id,out var original) && original.MetaData.ContainsKey("collection"))
             {
                 injectConcurrentFind=false;
@@ -706,8 +717,13 @@ public sealed partial class HyperDriveProviderExecutionTests
         var stranger=await CrossTimeManager.SeedAsync(settings,Guid.NewGuid(),true);
         Assert.True(stranger.IsError);
         Assert.Null((await CrossTimeManager.SeedAsync(settings,witness,false)).Result);
+        injectConcurrentCare=true;
         var tended=await CrossTimeManager.SeedAsync(settings,witness,true);
+        Assert.False(injectConcurrentCare);
         Assert.False(tended.IsError,tended.Message);
+        Assert.False(tended.IsSaved);
+        var afterRace=await bookStore.ReadAllSettingsFromWriteAuthorityAsync(witness,"CrossTimeStory");
+        Assert.Equal("kept",afterRace.Result["otherPage"].ToString());
         Assert.Equal(1,CrossTimeManager.ReadSeed(tended.Result).Days);
         Assert.Equal(tended.Result,(await CrossTimeManager.SeedAsync(bookStore,witness,true)).Result);
         Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,witness));
@@ -722,6 +738,13 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.True(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,new[]{Bag("Gold Key"),Bag("Fern the Stegosaurus")}));
         Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,solo));
         Assert.Equal(1,CrossTimeManager.ReadSeed((await CrossTimeManager.SeedAsync(bookStore,solo,true)).Result).Days);
+        var malformed=await settings.SaveSettingsConditionallyAsync(solo,"CrossTimeStory",_ =>
+            new OASISResult<Dictionary<string,object>>{Result=new(){{"seed","unreadable"}}});
+        Assert.True(malformed.Result);
+        Assert.True((await CrossTimeManager.SeedAsync(bookStore,solo,false)).IsError);
+        Assert.True((await CrossTimeManager.SeedAsync(bookStore,solo,true)).IsError);
+        var unchanged=await settings.ReadAllSettingsFromWriteAuthorityAsync(solo,"CrossTimeStory");
+        Assert.Equal("unreadable",unchanged.Result["seed"].ToString());
         var keeperGate=Guid.NewGuid();
         var guideGate=Guid.NewGuid();
         Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,false,keeperGate));
