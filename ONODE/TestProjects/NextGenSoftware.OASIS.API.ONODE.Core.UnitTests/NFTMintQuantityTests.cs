@@ -15,6 +15,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 [Collection("NFT provider registry")]
 public sealed class NFTMintQuantityTests
 {
+    [Fact]
+    public void OnlyAnExplicitPreDispatchCollectionRejectionIsSafeToCorrect()
+    {
+        const ProviderType chain = ProviderType.EthereumOASIS;
+        var response = new Mock<IWeb3NFTTransactionResponse>();
+        var rejected = new OASISResult<IWeb3NFTTransactionResponse>(response.Object)
+        {
+            IsError = true,
+            ErrorCode = "HYPERDRIVE_PAYLOAD_INVALID",
+            Exception = new ArgumentException("The explicit NFT collection does not support ERC-1155.")
+        };
+        Assert.True(NFTManager.IsUnsupportedMintCollection(chain, 0, rejected));
+        Assert.False(NFTManager.IsUnsupportedMintCollection(chain, 1, rejected));
+        Assert.False(NFTManager.IsUnsupportedMintCollection(ProviderType.SolanaOASIS, 0, rejected));
+        rejected.ErrorCode = null;
+        Assert.False(NFTManager.IsUnsupportedMintCollection(chain, 0, rejected));
+        rejected.ErrorCode = "HYPERDRIVE_PAYLOAD_INVALID";
+        response.SetupGet(x => x.TransactionResult).Returns("original");
+        Assert.False(NFTManager.IsUnsupportedMintCollection(chain, 0, rejected));
+    }
+
     [Theory]
     [InlineData(NFTOffChainMetaType.IPFS, ProviderType.IPFSOASIS, ProviderType.Default)]
     [InlineData(NFTOffChainMetaType.Arweave, ProviderType.ArweaveOASIS, ProviderType.Default)]
