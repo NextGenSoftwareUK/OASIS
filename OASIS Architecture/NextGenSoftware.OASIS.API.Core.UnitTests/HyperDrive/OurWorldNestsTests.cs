@@ -529,6 +529,48 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task SanctuaryKeepsFirstGuideWhenTwoHostsObserveAnEmptyRole()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var other=Guid.NewGuid();
+        var id=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"cross-time-race");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        Task<OASISResult<CrossTimeView>> Turn(Guid actor,string action,Guid operation)=>
+            CrossTimeManager.PlayWithStoreAsync(actor,new CrossTimeCommand{
+                SessionId=id,OperationId=operation,Action=action},new HolonManager(null,dna,providers));
+        var opened=await Turn(keeper,"Sanctuary",Guid.NewGuid());
+        Assert.False(opened.IsError,opened.Message);
+        var snapshot=StoredRecordJson.Serialize(stored[id]);
+        var first=Guid.NewGuid();
+        var joined=await Turn(guide,"Join",first);
+        Assert.False(joined.IsError,joined.Message);
+        // Deliver the earlier observation to the racing host. Writes still see the live revision.
+        bool stale=true;
+        provider.Setup(x=>x.LoadHolonAsync(id,It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),
+            It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>())).ReturnsAsync(()=>{
+                var row=stale ? StoredRecordJson.DeserializeStored<Holon>(snapshot) : stored[id];
+                stale=false;
+                return new OASISResult<IHolon>(row){IsLoaded=true};
+            });
+        Assert.True((await Turn(other,"Join",Guid.NewGuid())).IsError);
+        Assert.False(stale);
+        var replay=await Turn(guide,"Join",first);
+        Assert.False(replay.IsError,replay.Message);
+        Assert.Equal(2,replay.Result.Revision);
+        Assert.Equal(guide,CrossTimeManager.ReadGate(stored[id],id).Guide);
+    }
+
+    [Fact]
     public async Task OurWorldNestUsesActiveVisitsAndHatchesOnlyOnce()
     {
         var avatarId = Guid.NewGuid();

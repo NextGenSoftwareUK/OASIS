@@ -2227,6 +2227,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     private async Task CheckLeaderboardPersistence(bool failFirstSnapshot,bool replayArena=false)
     {
         var avatarId = Guid.NewGuid();
+        var teammate = Guid.NewGuid();
         int scoreWrites = 0, statsWrites = 0;
         var stored = new Dictionary<Guid, IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
@@ -2278,6 +2279,11 @@ public sealed partial class HyperDriveProviderExecutionTests
                         var other=StoredRecordJson.DeserializeStored<Holon>(StoredRecordJson.Serialize(row));
                         var rows=Newtonsoft.Json.Linq.JArray.Parse(other.MetaData["entries"].ToString()!);
                         rows[0]["Score"]=82;
+                        var friend=(JObject)rows[0].DeepClone();
+                        friend["Id"]=Guid.NewGuid();
+                        friend["AvatarId"]=teammate;
+                        friend["Score"]=1000;
+                        rows.Add(friend);
                         other.MetaData["entries"]=rows.ToString();
                         CosmicConcurrency.SetProviderRevisionId(other,ProviderType.IPFSOASIS,Guid.NewGuid());
                         stored[id]=other;
@@ -2304,6 +2310,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         leaderboard.IsError.Should().BeFalse(leaderboard.Message);
         leaderboard.Result.Should().ContainSingle(entry =>
             entry.AvatarId == avatarId && entry.Score == (replayArena ? 1092 : 75) && entry.Rank == 1);
+        if(replayArena)
+        {
+            leaderboard.Result.Should().HaveCount(2);
+            leaderboard.Result.Should().ContainSingle(entry =>
+                entry.AvatarId==teammate && entry.Score==1000 && entry.Rank==2);
+        }
     }
 
     [Fact]
