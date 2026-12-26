@@ -1,4 +1,5 @@
 using FluentAssertions;
+using RuntimeRecord = NextGenSoftware.OASIS.API.ONODE.Core.Holons.Runtime;
 using Moq;
 using Newtonsoft.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -27,6 +28,21 @@ public sealed class STARNETManagerOwnershipTests
 {
     private static readonly Guid AvatarA = Guid.NewGuid();
     private static readonly Guid AvatarB = Guid.NewGuid();
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EmptyRuntimeCollectionRecoversOnlyThePublishedActiveRelease(bool useAsync)
+    {
+        using var world = new World();
+        var manager = world.RuntimeWithEmptyTypeCollection();
+        var published = world.SeedRuntime(true, true);
+        world.SeedRuntime(true, false);
+        world.SeedRuntime(false, true);
+        var result = useAsync ? await manager.LoadAllAsync(Guid.Empty, null) : manager.LoadAll(Guid.Empty, null);
+        result.IsError.Should().BeFalse();
+        result.Result.Select(item => item.Id).Should().Equal(published.Id);
+    }
 
     [Theory]
     [InlineData("1.10.0", "1.9.12", false, true)]
@@ -520,6 +536,30 @@ public sealed class STARNETManagerOwnershipTests
         }
 
         public OASISDNA Dna { get; }
+
+        public RuntimeManager RuntimeWithEmptyTypeCollection()
+        {
+            _provider.Setup(x => x.LoadAllHolons(HolonType.Runtime, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
+                    It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .Returns(() => new OASISResult<IEnumerable<IHolon>>(Array.Empty<IHolon>()) { IsLoaded = true });
+            _provider.Setup(x => x.LoadAllHolonsAsync(HolonType.Runtime, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
+                    It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .ReturnsAsync(() => new OASISResult<IEnumerable<IHolon>>(Array.Empty<IHolon>()) { IsLoaded = true });
+            return new RuntimeManager(_provider.Object, AvatarA, new STARDNA(), Dna);
+        }
+
+        public RuntimeRecord SeedRuntime(bool active, bool published)
+        {
+            var runtime = new RuntimeRecord { Id = Guid.NewGuid(), Name = "Runtime", CreatedByAvatarId = AvatarA, IsActive = active };
+            runtime.MetaData["STARNETHolonId"] = runtime.Id.ToString();
+            runtime.MetaData["Active"] = active ? "1" : "0";
+            runtime.STARNETDNA = new STARNETDNA
+            {
+                Id = runtime.Id, Name = runtime.Name, CreatedByAvatarId = AvatarA, PublishedOnSTARNET = published,
+                PublishedOn = published ? DateTime.UtcNow : DateTime.MinValue, Version = "2.3.4", VersionSequence = 1
+            };
+            return Seed(runtime);
+        }
 
         public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 

@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using RuntimeRecord = NextGenSoftware.OASIS.API.ONODE.Core.Holons.Runtime;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Interfaces.STAR;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
@@ -12,6 +16,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
     {
         private static readonly Guid Owner = Guid.NewGuid();
         private static readonly Guid Other = Guid.NewGuid();
+
+        [Fact]
+        public void Only_a_successful_empty_runtime_catalogue_can_consult_the_active_index()
+        {
+            var rows = new OASISResult<IEnumerable<RuntimeRecord>>(Array.Empty<RuntimeRecord>());
+            RuntimeManager.NeedsRuntimeIndex(HolonType.Runtime, true, rows).Should().BeTrue();
+            RuntimeManager.NeedsRuntimeIndex(HolonType.Runtime, false, rows).Should().BeFalse();
+            RuntimeManager.NeedsRuntimeIndex(HolonType.All, true, rows).Should().BeFalse();
+            RuntimeManager.NeedsRuntimeIndex(HolonType.Runtime, true, null).Should().BeFalse();
+            rows.IsError = true;
+            RuntimeManager.NeedsRuntimeIndex(HolonType.Runtime, true, rows).Should().BeFalse();
+            rows.IsError = false;
+            rows.Exception = new InvalidOperationException();
+            RuntimeManager.NeedsRuntimeIndex(HolonType.Runtime, true, rows).Should().BeFalse();
+            rows.Exception = null;
+            rows.Result = null;
+            RuntimeManager.NeedsRuntimeIndex(HolonType.Runtime, true, rows).Should().BeFalse();
+            rows.Result = new[] { new RuntimeRecord() };
+            RuntimeManager.NeedsRuntimeIndex(HolonType.Runtime, true, rows).Should().BeFalse();
+        }
 
         [Fact]
         public void First_publication_replaces_the_draft_index_without_changing_the_series()
