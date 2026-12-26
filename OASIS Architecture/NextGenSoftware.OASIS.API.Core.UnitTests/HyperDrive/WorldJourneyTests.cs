@@ -15,6 +15,26 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void ArenaRankingRetryOnlyUpdatesMissingSeasonsAndSeparatesRewards()
+    {
+        var now=new DateTime(2026,12,26,18,0,0,DateTimeKind.Utc);
+        var actor=Guid.NewGuid();
+        var session=Guid.NewGuid();
+        var ledger=KarmaManager.DuelReward(new Dictionary<string,object>(),actor,session,now,now,out _);
+        Assert.Equal(session.ToString("D"),ledger["ourWorldDuelBoardMatch"]);
+        var boards=new[]{SeasonType.Daily,SeasonType.Weekly,SeasonType.Monthly,SeasonType.Quarterly,SeasonType.Yearly}
+            .Select(season=>new LeaderboardEntry{AvatarId=actor,SeasonType=season}).ToArray();
+        foreach(var entry in boards.Take(3)) Assert.True(CompetitionManager.MarkArenaScore(entry,true,now));
+        var restored=Newtonsoft.Json.JsonConvert.DeserializeObject<LeaderboardEntry[]>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(boards));
+        Assert.Equal(2,restored.Count(e=>CompetitionManager.MarkArenaScore(e,true,now)));
+        Assert.Equal(0,restored.Count(e=>CompetitionManager.MarkArenaScore(e,true,now)));
+        Assert.Equal(5,restored.Count(e=>CompetitionManager.MarkArenaScore(e,false,now)));
+        Assert.True(CompetitionManager.MarkArenaScore(restored.Last(),true,now.AddDays(1)));
+        Assert.False(CompetitionManager.MarkArenaScore(restored.Last(),true,now));
+    }
+
+    [Fact]
     public void OlderWalkingRewardsStillWarmEachEligibleNestOnce()
     {
         var actor=Guid.NewGuid();

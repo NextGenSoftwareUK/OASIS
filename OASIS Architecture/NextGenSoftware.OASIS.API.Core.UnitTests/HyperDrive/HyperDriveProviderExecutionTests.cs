@@ -2219,7 +2219,11 @@ public sealed partial class HyperDriveProviderExecutionTests
     public async Task KarmaRetriesOnlyTheFailedStatsSnapshot()
         => await CheckLeaderboardPersistence(true);
 
-    private async Task CheckLeaderboardPersistence(bool failFirstSnapshot)
+    [Fact]
+    public async Task ArenaScoresSurviveLostRepliesAcrossManagerRestarts()
+        => await CheckLeaderboardPersistence(false,true);
+
+    private async Task CheckLeaderboardPersistence(bool failFirstSnapshot,bool replayArena=false)
     {
         var avatarId = Guid.NewGuid();
         int scoreWrites = 0, statsWrites = 0;
@@ -2247,17 +2251,28 @@ public sealed partial class HyperDriveProviderExecutionTests
 
         var update = await new CompetitionManager(null, dna, providerManager).UpdateAvatarScoreAsync(
             avatarId, CompetitionType.Karma, SeasonType.Weekly, 75);
+        if(replayArena)
+        {
+            var completed=DateTime.UtcNow;
+            foreach(bool duel in new[]{true,true,false,false})
+            {
+                var result=await new CompetitionManager(null,dna,providerManager)
+                    .ProjectArenaAsync(avatarId,SeasonType.Weekly,duel,completed);
+                result.IsError.Should().BeFalse(result.Message);
+                result.Result.Should().BeTrue();
+            }
+        }
         var leaderboard = await new CompetitionManager(null, dna, providerManager).GetLeaderboardAsync(
             CompetitionType.Karma, SeasonType.Weekly);
 
         update.IsError.Should().BeFalse(update.Message);
-        scoreWrites.Should().Be(1);
-        statsWrites.Should().Be(failFirstSnapshot ? 2 : 1);
+        scoreWrites.Should().Be(replayArena ? 3 : 1);
+        statsWrites.Should().Be(replayArena ? 3 : failFirstSnapshot ? 2 : 1);
         update.WarningCount.Should().Be(0);
         update.Result.Should().BeTrue();
         leaderboard.IsError.Should().BeFalse(leaderboard.Message);
         leaderboard.Result.Should().ContainSingle(entry =>
-            entry.AvatarId == avatarId && entry.Score == 75 && entry.Rank == 1);
+            entry.AvatarId == avatarId && entry.Score == (replayArena ? 1085 : 75) && entry.Rank == 1);
     }
 
     [Fact]
