@@ -373,6 +373,22 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             sleep.assert_called_once_with(1)
             fixture.api.assert_called_once_with('/data/testAuthentication')
 
+    def test_pinata_classifies_gateway_denials_without_echoing_headers_or_body(self):
+        from urllib.error import HTTPError
+        from owned_starnet_pinata import gateway_denial_hint
+        for headers, body, expected in [
+            ({'cf-mitigated': 'challenge'}, b'private', 'edge-challenge'),
+            ({'x-mitmproxy-blocked-reason': 'private'}, b'', 'proxy-denial'),
+            ({}, b'CID private not pinned to your account', 'gateway-restricted'),
+            ({}, b'Private account has been suspended', 'account-disabled'),
+            ({}, b'Cloudflare Ray ID: private', 'edge-response'),
+            ({}, b'Referrer not allowed: private', 'origin-policy'),
+            ({'Authorization': 'private'}, b'private', None),
+        ]:
+            denial = HTTPError('private', 403, 'private', headers, BytesIO(body))
+            with denial:
+                self.assertEqual(gateway_denial_hint(denial), expected)
+
     def test_pinata_reports_only_fixed_denial_hints_for_each_gateway(self):
         from urllib.error import HTTPError
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',

@@ -29,17 +29,25 @@ def complete_body(response, limit):
 
 def gateway_denial_hint(error):
     # Treat upstream text as untrusted. Only fixed hints can enter diagnostics.
+    headers = error.headers or {}
+    if headers.get('cf-mitigated', '').strip().lower() == 'challenge':
+        return 'edge-challenge'
+    if headers.get('x-mitmproxy-blocked-reason'):
+        return 'proxy-denial'
     try:
         body = error.read(4096).lower()
     except (HTTPException, OSError, ValueError):
         return None
     for category, phrases in (
-        ('gateway-key', (b'gateway key', b'gateway token', b'x-pinata-gateway-token')),
-        ('quota', (b'bandwidth limit', b'rate limit', b'quota exceeded', b'usage limit')),
+        ('gateway-key', (b'gateway key', b'gateway token', b'x-pinata-gateway-token', b'gateway access token')),
+        ('quota', (b'bandwidth limit', b'rate limit', b'quota exceeded', b'usage limit', b'bandwidth exceeded', b'exceeded your bandwidth')),
         ('content-policy', (b'blocked cid', b'content has been blocked', b'cid is blocked')),
-        ('origin-policy', (b'origin not allowed', b'ip address not allowed', b'invalid origin')),
+        ('origin-policy', (b'origin not allowed', b'ip address not allowed', b'invalid origin', b'referer not allowed', b'referrer not allowed', b'domain not allowed')),
         ('gateway-disabled', (b'gateway is disabled', b'gateway is paused')),
         ('edge-challenge', (b'cf-chl-', b'challenge-platform')),
+        ('edge-response', (b'error 1020', b'cloudflare ray id')),
+        ('gateway-restricted', (b'gateway is restricted', b'restricted gateway', b'not pinned to your account')),
+        ('account-disabled', (b'account has been suspended', b'account is disabled')),
     ):
         if any(phrase in body for phrase in phrases):
             return category
