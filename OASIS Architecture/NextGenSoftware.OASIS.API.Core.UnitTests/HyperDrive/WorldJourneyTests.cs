@@ -379,6 +379,36 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void SeasonalEggRepairUsesDiscoveryDaysAndRespectsDeductions()
+    {
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var actor=Guid.NewGuid();
+        Egg Find(DateTime when)=>new Egg{AvatarId=actor,Id=Guid.NewGuid(),DiscoveredAt=when,EggType=EggType.Gold};
+        var yesterday=Find(now.AddDays(-1));
+        var today=Find(now);
+        var trip=Find(now);
+        trip.DiscoveryMethod=EggDiscoveryMethod.PetExpedition;
+        var foreign=Find(now);
+        foreign.AvatarId=Guid.NewGuid();
+        var eggs=new[]{yesterday,today,today,trip,foreign,Find(now.AddDays(1)),Find(now.AddMonths(-1))};
+        var board=new List<LeaderboardEntry>();
+        var data=new Dictionary<string,object>();
+        bool Sync(IEnumerable<Egg> bag)=>CompetitionManager.ProjectEggSeason(board,data,actor,SeasonType.Weekly,bag,now,5);
+        Assert.True(Sync(eggs));
+        var mine=Assert.Single(board);
+        Assert.Equal(10L,mine.Score);
+        Assert.Equal(5L,mine.GainToday);
+        mine.Score-=2;
+        Assert.False(Sync(eggs));
+        Assert.False(Sync(new[]{yesterday}));
+        Assert.Equal(8L,mine.Score);
+        board.Clear();
+        data.Clear();
+        Assert.True(CompetitionManager.ProjectEggSeason(board,data,actor,SeasonType.Daily,eggs,now,0));
+        Assert.Equal(EggsManager.CalculateEggScore(today),Assert.Single(board).Score);
+    }
+
+    [Fact]
     public void RecheckingTheLastEggEventSeatRejectsAStaleJoinAndKeepsRetriesSafe()
     {
         var now=DateTime.UtcNow;

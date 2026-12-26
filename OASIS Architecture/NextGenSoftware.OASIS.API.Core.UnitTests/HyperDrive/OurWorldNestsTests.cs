@@ -615,7 +615,10 @@ public sealed partial class HyperDriveProviderExecutionTests
         game.StartDate=DateTime.UtcNow.AddMinutes(-1);
         Assert.False((await events.SaveTournamentAsync(game)).IsError);
         refuseProjection=true;
-        var egg = (await Collect(visits[0].Id)).Result;
+        var first=await Collect(visits[0].Id);
+        Assert.False(first.IsError,first.Message);
+        Assert.True(first.IsWarning);
+        var egg=first.Result;
         refuseProjection=false;
         egg.Nest.Size.Should().Be("Tiny");
         async Task<long> Points()
@@ -624,8 +627,17 @@ public sealed partial class HyperDriveProviderExecutionTests
                 .GetLeaderboardAsync(CompetitionType.EggCollection,SeasonType.Weekly);
             return board.Result.Single(r => r.AvatarId == avatarId).Score;
         }
+        var missing=await events.GetLeaderboardAsync(CompetitionType.EggCollection,SeasonType.Weekly);
+        Assert.Empty(missing.Result);
+        // The discovery retry repairs the five seasonal boards without collecting a second egg.
+        (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         var score = await Points();
         score.Should().BePositive();
+        foreach(var season in new[]{SeasonType.Daily,SeasonType.Weekly,SeasonType.Monthly,SeasonType.Quarterly,SeasonType.Yearly})
+        {
+            var loaded=await events.GetLeaderboardAsync(CompetitionType.EggCollection,season);
+            Assert.Equal(score,Assert.Single(loaded.Result).Score);
+        }
         (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         (await Points()).Should().Be(score);
         var live=(await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection)).Result.Single();
@@ -638,7 +650,14 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.Equal(score,cards.Result.Single().Score);
         }
         (await Restart().HatchEggAsync(avatarId,egg.Id)).IsError.Should().BeTrue();
-        (await Collect(visits[1].Id)).IsError.Should().BeFalse();
+        refuseProjection=true;
+        var second=await Collect(visits[1].Id);
+        refuseProjection=false;
+        Assert.False(second.IsError,second.Message);
+        Assert.Equal(score,await Points());
+        var repaired=await events.MyEggEventsAsync(avatarId);
+        Assert.False(repaired.IsError,repaired.Message);
+        Assert.Equal(score+EggsManager.CalculateEggScore(second.Result),await Points());
         (await Collect(visits[2].Id)).IsError.Should().BeFalse();
         (await Collect(visits[3].Id)).IsError.Should().BeTrue();
         var collection = (await Restart().GetAllEggsAsync(avatarId)).Result;
