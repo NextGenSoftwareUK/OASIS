@@ -55,7 +55,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public Web8Settings Web8 { get; set; } = new Web8Settings();
         
         // HyperDrive mode switch: "Legacy" or "OASISHyperDrive2"
-        public string HyperDriveMode { get; set; } = HyperDriveModes.Legacy;
+        public string HyperDriveMode { get; set; } = HyperDriveModes.V2;
         
         // Enhanced HyperDrive Configuration
         public ReplicationRulesConfig ReplicationRules { get; set; } = new ReplicationRulesConfig();

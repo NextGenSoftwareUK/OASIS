@@ -218,7 +218,7 @@ namespace NextGenSoftware.OASIS.API.DNA
             }
 
             if (string.IsNullOrWhiteSpace(dna.OASIS.HyperDriveMode))
-                dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
+                dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
 
             if (dna.OASIS.HyperDriveMode != HyperDriveModes.Legacy &&
                 dna.OASIS.HyperDriveMode != HyperDriveModes.V2)

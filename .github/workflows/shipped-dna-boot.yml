@@ -6,6 +6,7 @@ on:
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader*/**'
       - 'STAR ODK'
+      - '**/OASIS_DNA*.json'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/SqliteOnlyBootTests.cs'
       - '.github/workflows/shipped-dna-boot.yml'
 
@@ -111,3 +112,75 @@ jobs:
             --filter "Category=SqliteOnly" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
           grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
+
+  every-copy:
+    name: Every DNA copy, ${{ matrix.main }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # No database at all: each copy must fail over to SQLite. With MongoDB on localhost: it stays the main store.
+          - main: SQLLiteDBOASIS
+            mongo: ''
+          - main: MongoDBOASIS
+            mongo: 'mongo:7'
+    services:
+      mongo:
+        image: ${{ matrix.mongo }}
+        ports:
+          - 27017:27017
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Boot every copy whose first V2 failover entry is MongoDB
+        working-directory: OASIS
+        env:
+          MAIN: ${{ matrix.main }}
+        run: |
+          project="OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness"
+          dotnet build "$project" -c Release
+          failed=0; total=0
+          while IFS= read -r dna; do
+            grep -qE '"AutoFailoverProviders"[[:space:]]*:[[:space:]]*\[[[:space:]]*"MongoDBOASIS"' "$dna" || continue
+            total=$((total+1))
+            # A copy with no MongoDB address cannot use one, so it runs on SQLite either way.
+            expected="$MAIN"
+            if tr -d '\r\n' < "$dna" | grep -qE '"MongoDBOASIS"[[:space:]]*:[[:space:]]*\{[^}]*"ConnectionString"[[:space:]]*:[[:space:]]*""'; then expected=SQLLiteDBOASIS; fi
+            if timeout 600 dotnet run --no-build --project "$project" -c Release -- --shipped-dna "$dna" "$expected" > boot.log 2>&1; then
+              echo "OK   $dna"
+            else
+              failed=$((failed+1)); echo "FAIL $dna"; grep -E 'Boot:|Error Occured|Exception' boot.log | head -5
+            fi
+          done < <(git ls-files --recurse-submodules | grep -E 'OASIS_DNA[^/]*\.json$')
+          echo "$failed of $total failed on $MAIN"
+          test "$total" -gt 0 && test "$failed" -eq 0

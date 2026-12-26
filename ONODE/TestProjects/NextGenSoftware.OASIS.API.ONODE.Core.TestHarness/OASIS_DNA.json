@@ -738,7 +738,7 @@
         "ConnectionString": ""
       }
     },
-    "HyperDriveMode": "Legacy",
+    "HyperDriveMode": "OASISHyperDrive2",
     "ReplicationRules": {
       "Mode": "Auto",
       "IsEnabled": true,
@@ -1087,8 +1087,8 @@
       "InactiveSyncDeviceRetentionDays": 30,
       "DefaultStrategy": "Auto",
       "AutoFailoverEnabled": true,
-      "AutoReplicationEnabled": true,
-      "AutoLoadBalancingEnabled": true,
+      "AutoReplicationEnabled": false,
+      "AutoLoadBalancingEnabled": false,
       "MaxRetryAttempts": 3,
       "RequestTimeoutMs": 5000,
       "HealthCheckIntervalMs": 30000,
@@ -1104,7 +1104,7 @@
       "MaxErrorRateThreshold": 0.05,
       "MinUptimeThreshold": 99,
       "EnabledProviders": [],
-      "AutoFailoverProviders": [],
+      "AutoFailoverProviders": ["MongoDBOASIS", "SQLLiteDBOASIS"],
       "AutoReplicationProviders": [],
       "LoadBalancingProviders": [],
       "ProviderConfigs": {
