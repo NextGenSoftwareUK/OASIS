@@ -88,9 +88,9 @@ public partial class MongoDBOASIS
         =>repository.WithinCapturedHolonReadAsync(async owner=>
         {
             var all=await owner.ReadDocumentsAsync(rootFilter,2).ConfigureAwait(false);
-            var seen=new HashSet<Guid>();
-            var frontier=all.Select(document=>BsonSerializer.Deserialize<NativeHolon>(document).HolonId)
-                .Where(holonId=>holonId!=Guid.Empty&&seen.Add(holonId)).ToList();
+            var seen=new Dictionary<Guid,string>();
+            var frontier=all.Select(document=>BsonSerializer.Deserialize<NativeHolon>(document))
+                .Where(row=>row.HolonId!=Guid.Empty&&seen.TryAdd(row.HolonId,row.Id)).Select(row=>row.HolonId).ToList();
             var levels=recursive?(depth==0?int.MaxValue:depth):1;
             for(var level=0;level<levels&&frontier.Count>0;level++)
             {
@@ -100,8 +100,13 @@ public partial class MongoDBOASIS
                 foreach(var document in found)
                 {
                     var native=BsonSerializer.Deserialize<NativeHolon>(document);
-                    // A row already read (a cycle back into the tree) is not read or expanded again.
-                    if(!seen.Add(native.HolonId))continue;
+                    // A row already read (a cycle back into the tree) is not read or expanded again. Another row with the
+                    // same holon id is a second record of that holon, and neither can be trusted.
+                    if(!seen.TryAdd(native.HolonId,native.Id))
+                    {
+                        if(native.HolonId!=Guid.Empty&&seen[native.HolonId]!=native.Id)throw new StorageIdentityAmbiguousException();
+                        continue;
+                    }
                     all.Add(document);
                     next.Add(native.HolonId);
                 }

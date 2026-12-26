@@ -6,6 +6,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive;
+using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
@@ -244,6 +245,64 @@ public class HolonsByIdsTests
         loaded.Result.Holons.Should().HaveCount(2);
         store.Batches.Should().BeEmpty(); store.Singles.Should().Equal(first.Id, second.Id);
         receipts.Should().HaveCount(2); receipts.Sum(receipt => receipt.ActualCostUsd).Should().Be(0.002m);
+    }
+
+    [Theory]
+    [InlineData("error", false)] [InlineData("null", false)] [InlineData("empty", false)]
+    [InlineData("error", true)] [InlineData("null", true)] [InlineData("empty", true)]
+    public async Task ATreeWhoseBatchReadsFailIsReadOneByOne(string answer, bool roles)
+    {
+        Holon root = new() { Id = Guid.NewGuid() }, first = new() { Id = Guid.NewGuid(), ParentHolonId = root.Id },
+            second = new() { Id = Guid.NewGuid(), ParentHolonId = root.Id }, deep = new() { Id = Guid.NewGuid(), ParentHolonId = first.Id };
+        if (roles)
+            root.ChildRoleManifestJson = HolonChildRoleManifestJson.Serialize(new HolonChildRoleManifest(1, root.Id, new[] { new HolonChildRole("Parts", new[] { first.Id, second.Id }) }));
+        var rows = new[] { first, second, deep }; var batches = 0; var singlesFail = false;
+        OASISResult<IEnumerable<IHolon>> Batch()
+        {
+            batches++;
+            return answer switch
+            {
+                "error" => new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = "TOO_LARGE", Message = "too large" },
+                "empty" => new OASISResult<IEnumerable<IHolon>>(),
+                _ => null!
+            };
+        }
+        OASISResult<IHolon> One(Guid id) => singlesFail ? new OASISResult<IHolon> { IsError = true, ErrorCode = "DISK_FAILED", Message = "disk failed" }
+            : new OASISResult<IHolon>(rows.Single(row => row.Id == id)) { IsLoaded = true };
+        OASISResult<IEnumerable<IHolon>> Children(Guid parent) => singlesFail ? new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = "DISK_FAILED", Message = "disk failed" }
+            : new OASISResult<IEnumerable<IHolon>>(rows.Where(row => row.ParentHolonId == parent).ToList<IHolon>()) { IsLoaded = true };
+        var mock = new Mock<IOASISStorageProvider>();
+        var reader = mock.As<IOASISBatchHolonReader>();
+        reader.Setup(provider => provider.LoadHolonsByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>())).ReturnsAsync(() => Batch());
+        reader.Setup(provider => provider.LoadHolonsForParentsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<HolonType>())).ReturnsAsync(() => Batch());
+        mock.Setup(provider => provider.LoadHolon(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .Returns((Guid id, bool a, bool b, int c, bool d, bool e, int f) => One(id));
+        mock.Setup(provider => provider.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int f) => One(id));
+        mock.Setup(provider => provider.LoadHolonsForParent(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .Returns((Guid id, HolonType a, bool b, bool c, int d, int e, bool f, bool g, int h) => Children(id));
+        mock.Setup(provider => provider.LoadHolonsForParentAsync(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .ReturnsAsync((Guid id, HolonType a, bool b, bool c, int d, int e, bool f, bool g, int h) => Children(id));
+        var request = new StorageOperationRequest { Operation = "LoadHolon", LoadChildren = true, Recursive = true, ContinueOnError = true, ResolveChildrenInManager = true, SelectedChildType = HolonType.All };
+        async Task<OASISResult<IHolon>[]> Load() => new[]
+        {
+            ManagerOwnedHolonGraph.Resolve(new OASISResult<IHolon>(root) { IsLoaded = true }, request, mock.Object),
+            await ManagerOwnedHolonGraph.ResolveAsync(new OASISResult<IHolon>(root) { IsLoaded = true }, request, mock.Object)
+        };
+
+        foreach (var loaded in await Load())
+        {
+            loaded.IsError.Should().BeFalse(loaded.Message + loaded.Exception);
+            loaded.Result.Children.Select(child => child.Id).Should().Equal(first.Id, second.Id);
+            loaded.Result.Children.First().Children.Select(child => child.Id).Should().Equal(deep.Id);
+        }
+        batches.Should().Be(2, "each load tries one batch read before it reads one by one");
+
+        singlesFail = true;
+        foreach (var failed in await Load())
+        {
+            failed.IsError.Should().BeTrue(); failed.Result.Should().BeNull(); failed.ErrorCode.Should().Be("DISK_FAILED");
+        }
     }
 
     [Theory]
