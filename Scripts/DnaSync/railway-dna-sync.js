@@ -23,6 +23,18 @@ const ENV = arg('--env');
 if (!['dev', 'staging', 'production'].includes(ENV)) throw new Error('--env dev|staging|production is required');
 const APPLY = has('--apply'), REDEPLOY = has('--redeploy'), JOINS = has('--image-joins-parts'), BACKUP = arg('--backup-dir');
 const only = arg('--service');
+const SET_ONLY = has('--set-only');
+if (SET_ONLY && !process.argv.includes('--set')) throw new Error('--set-only needs at least one --set');
+// --set PATH=JSON changes one existing value, e.g. --set OASIS.Sandbox.Sidecars.HoloNET=true (dotted: Git Bash rewrites a leading /). Repeatable. The key must already
+// exist with a scalar value, and the read-back must show that only these paths changed.
+const SETS = process.argv.flatMap((a, i) => a === '--set' ? [process.argv[i + 1]] : []).map(s => {
+  const eq = s.indexOf('=');
+  if (eq < 1 || s.startsWith('/')) throw new Error('--set: use Dotted.Path.To.Key=json');
+  const path = '/' + s.slice(0, eq).split('.').join('/');
+  let value;
+  try { value = JSON.stringify(JSON.parse(s.slice(eq + 1))); } catch { throw new Error(`--set ${path}: the value is not valid JSON (value not printed)`); }
+  return { path, value };
+});
 
 // On Windows the npm shim (railway.cmd) needs a shell, which would re-parse arguments; call the real binary instead.
 const RAILWAY = process.env.RAILWAY_BIN || (process.platform === 'win32'
@@ -47,10 +59,28 @@ const tplPaths = j.paths(tpl);
 function verify(name, before, after) {
   const a = flat(JSON.parse(before)), b = flat(JSON.parse(after));
   const changed = Object.keys(a).filter(p => !(p in b) ? a[p] !== 'null' : a[p] !== b[p]);
-  if (changed.length) throw new Error(`${name}: ${changed.length} existing values would change`);
+  const unexpected = changed.filter(p => !SETS.some(s => s.path === p && b[p] === s.value));
+  if (unexpected.length) throw new Error(`${name}: ${unexpected.length} existing values would change`);
+  const unset = SETS.filter(s => b[s.path] !== s.value);
+  if (unset.length) throw new Error(`${name}: --set ${unset[0].path} did not take effect`);
   const keys = new Set(j.paths(JSON.parse(after)));
   const missing = tplPaths.filter(p => !keys.has(p));
-  if (missing.length) throw new Error(`${name}: still missing ${missing.length} keys`);
+  if (missing.length && !SET_ONLY) throw new Error(`${name}: still missing ${missing.length} keys`);
+}
+
+// Replaces the value of each --set path in place, so every other byte stays as it was. The key name must occur exactly once
+// with the current value right after it; anything else is refused rather than guessed.
+function applySets(service, text) {
+  for (const s of SETS) {
+    const current = flat(JSON.parse(text))[s.path];
+    if (current === undefined) throw new Error(`${service}: --set ${s.path} does not exist (add keys through the template)`);
+    if (/^[\[{]/.test(current)) throw new Error(`${service}: --set ${s.path} is not a scalar`);
+    const needle = JSON.stringify(s.path.split('/').pop()) + ':' + current;
+    const at = text.indexOf(needle);
+    if (at < 0 || text.indexOf(needle, at + 1) >= 0) throw new Error(`${service}: --set ${s.path} is not uniquely locatable in the text`);
+    text = text.slice(0, at) + needle.slice(0, needle.length - current.length) + s.value + text.slice(at + needle.length);
+  }
+  return text;
 }
 
 // Splits after a comma where possible, never inside a UTF-16 surrogate pair.
@@ -77,11 +107,14 @@ for (const service of selected) {
   if (v.OASIS_DNA_JSON === undefined) throw new Error(`${service}: OASIS_DNA_JSON is not set`);
   const oldNames = partNames(v);
   const before = dnaOf(v);
-  const { text, added } = merge(before, tpl, {}, { compact: true });
+  // --set-only changes just the --set values and adds no template keys, so the variable keeps its size and part count.
+  let { text, added } = SET_ONLY ? { text: before, added: [] } : merge(before, tpl, {}, { compact: true });
+  const set = applySets(service, text);
+  text = set;
   verify(service, before, text);
   const parts = split(text);
   console.log(`${ENV} ${service.padEnd(22)} +${String(added.length).padStart(3)} keys, ${before.length} -> ${text.length} chars, ${parts.length} part(s)` +
-    (text === before ? ' (already complete)' : ''));
+    (SETS.length ? `, set ${SETS.map(x => x.path).join(' ')} (values not printed)` : '') + (text === before ? ' (already complete)' : ''));
   if (!APPLY || text === before) continue;
   if (parts.length > 1 && !JOINS) throw new Error(`${service}: needs ${parts.length} parts; confirm the deployed image joins parts with --image-joins-parts`);
   if (BACKUP) fs.writeFileSync(path.join(BACKUP, `${ENV}__${service.split(' ')[0]}__${new Date().toISOString().slice(0, 10)}.json`), before, { mode: 0o600 });
