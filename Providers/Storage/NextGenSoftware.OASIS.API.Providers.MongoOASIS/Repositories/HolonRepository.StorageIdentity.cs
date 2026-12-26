@@ -106,8 +106,11 @@ public partial class HolonRepository
         catch (MongoCommandException cause)
         {
             var mismatch = cause.CodeName == "CollectionUUIDMismatch" || cause.Code == 361 || cause.Code == 26;
-            throw new MongoReplicaStorageBindingException(mismatch ? codePrefix+"_MISMATCH"
-                : codePrefix+"_INVALID", "Native collection UUID admission was refused; no unbound apply was attempted.", cause);
+            // During an election the receiver cannot be asked; that says nothing about its binding.
+            var unavailable = cause is MongoNotPrimaryException || cause is MongoNodeIsRecoveringException
+                || cause.HasErrorLabel("TransientTransactionError");
+            throw new MongoReplicaStorageBindingException(codePrefix+(mismatch ? "_MISMATCH" : unavailable ? "_UNAVAILABLE" : "_INVALID"),
+                "Native collection UUID admission was refused; no unbound apply was attempted.", cause);
         }
     }
 }

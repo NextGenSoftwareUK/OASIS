@@ -376,7 +376,7 @@ public partial class NativeHostedReplicaRestartTests
                         binding.SourceId, ProviderType.SQLLiteDBOASIS, new Policy(), "native-exhaustion-fixture-v1",
                         new Guid("e1d13ed7-2146-4f40-a799-c2bbbfd9113f"), binding.PolicyBinding, binding.TargetStorage);
                     // Omit maximumAttempts and clock for the shipping ten-attempt/system-clock
-                    // proof. The separate one-attempt configuration gate remains unchanged.
+                    // proof. An unreachable destination is never held, whatever the configured limit.
                     var dispatcher = defaultBudget
                         ? new HolonOutboxDispatcher(outbox, new[] { receiver }, "native-default-budget")
                         : new HolonOutboxDispatcher(outbox, new[] { receiver }, "native-budget-one", maximumAttempts: 1);
@@ -388,8 +388,8 @@ public partial class NativeHostedReplicaRestartTests
                         var finished = DateTime.UtcNow;
                         Assert.IsFalse(attempted.IsError, attempted.Message + attempted.Exception);
                         Assert.AreEqual(1, attempted.Result.ClaimedCount);
-                        Assert.AreEqual(defaultBudget && attempt < 10 ? 0 : 1, attempted.Result.ReconciliationCount);
-                        Assert.AreEqual(defaultBudget && attempt < 10 ? 1 : 0, attempted.Result.DeferredCount);
+                        Assert.AreEqual(0, attempted.Result.ReconciliationCount);
+                        Assert.AreEqual(1, attempted.Result.DeferredCount);
                         Assert.AreEqual(0, attempted.Result.CompletedCount);
                         var head = await outbox.InspectAsync(intent.FirstSequence);
                         Assert.IsFalse(head.IsError, head.Message);
@@ -429,18 +429,10 @@ public partial class NativeHostedReplicaRestartTests
                 else await Pass(outage: true);
                 var deferred = await outbox.InspectAsync(intent.FirstSequence);
                 Assert.IsFalse(deferred.IsError, deferred.Message);
-                Assert.AreEqual(exhaust ? HolonDeliveryState.ReconciliationRequired : HolonDeliveryState.Pending, deferred.Result.State,
-                    "A known pre-commit failure retries only within its explicit attempt budget.");
+                Assert.AreEqual(HolonDeliveryState.Pending, deferred.Result.State,
+                    "A destination that cannot be reached keeps its delivery queued.");
                 Assert.AreEqual(defaultBudget ? 10 : 1, deferred.Result.AttemptCount);
                 Assert.IsFalse(string.IsNullOrWhiteSpace(deferred.Result.ErrorCode));
-                if (exhaust)
-                {
-                    Assert.AreEqual("COSMIC_REPLICA_WRITE_FAILED", deferred.Result.ErrorCode);
-                    StringAssert.StartsWith(deferred.Result.Message, "Attempt limit reached.");
-                    Assert.IsNotNull(deferred.Result.RecoveryEvidence);
-                    Assert.IsFalse(deferred.Result.RecoveryEvidence.RequiresNativeReconciliation,
-                        "Budget exhaustion is distinct from an ambiguous native commit.");
-                }
                 var ordered = await outbox.InspectAsync(intent.FirstSequence + 1);
                 Assert.AreEqual(HolonDeliveryState.Pending, ordered.Result.State);
                 Assert.AreEqual(0, ordered.Result.AttemptCount, "Later operations cannot overtake the deferred target head.");
@@ -470,40 +462,14 @@ public partial class NativeHostedReplicaRestartTests
             }
             if (exhaust)
             {
-                var blockedBefore = await outbox.InspectAsync(intent.FirstSequence);
-                await Pass();
-                await Pass();
-                var blockedAfter = await outbox.InspectAsync(intent.FirstSequence);
-                Assert.IsFalse(blockedAfter.IsError, blockedAfter.Message);
-                Assert.AreEqual(HolonDeliveryState.ReconciliationRequired, blockedAfter.Result.State);
-                Assert.AreEqual(defaultBudget ? 10 : 1, blockedAfter.Result.AttemptCount);
-                Assert.AreEqual(blockedBefore.Result.ErrorCode, blockedAfter.Result.ErrorCode);
-                Assert.AreEqual(blockedBefore.Result.Message, blockedAfter.Result.Message);
-                var later = await outbox.InspectAsync(intent.FirstSequence + 1);
-                Assert.AreEqual(HolonDeliveryState.Pending, later.Result.State);
-                Assert.AreEqual(0, later.Result.AttemptCount);
-                foreach (var id in intent.Ids)
-                {
-                    var original = await sqlite.LoadHolonAsync(id, loadChildren: false);
-                    Assert.IsFalse(original.IsError, original.Message);
-                    Assert.AreEqual(1, original.Result.Version);
-                    Assert.AreEqual(intent.Actor, original.Result.CreatedByAvatarId);
-                    Assert.IsNull((await mongo.LoadHolonAsync(id, loadChildren: false)).Result);
-                }
-                Assert.AreEqual(0L, await client.GetDatabase(database).GetCollection<BsonDocument>("CosmicWriteReceipt")
-                    .CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
-                using (var native = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file};Mode=ReadOnly;Pooling=False"))
-                {
-                    await native.OpenAsync();
-                    using var query = native.CreateCommand();
-                    query.CommandText = "SELECT OperationId FROM CosmicWriteReceipt";
-                    using var sourceReceiptsReader = await query.ExecuteReaderAsync();
-                    var retained = new List<string>();
-                    while (await sourceReceiptsReader.ReadAsync()) retained.Add(sourceReceiptsReader.GetString(0));
-                    CollectionAssert.AreEquivalent(intent.Operations.Select(op => op.ToString("D")).ToArray(), retained.ToArray());
-                }
-                complete = true;
-                return; // Exact test-owned cleanup, never an automatic operator reset.
+                // Wait for the persisted retry time; neither it nor the clock is edited.
+                using var native = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file};Pooling=False");
+                await native.OpenAsync();
+                using var query = native.CreateCommand();
+                query.CommandText = "SELECT NextAttemptUtcTicks FROM CosmicHolonOutbox WHERE Sequence=$sequence";
+                query.Parameters.AddWithValue("$sequence", intent.FirstSequence);
+                var remaining = new DateTime((long)await query.ExecuteScalarAsync(), DateTimeKind.Utc) - DateTime.UtcNow;
+                if (remaining > TimeSpan.Zero) await Task.Delay(remaining + TimeSpan.FromMilliseconds(25));
             }
             await Pass();
             var revisions = new List<Guid?>();
@@ -512,7 +478,7 @@ public partial class NativeHostedReplicaRestartTests
                 var delivered = await outbox.InspectAsync(intent.FirstSequence + index);
                 Assert.IsFalse(delivered.IsError, delivered.Message);
                 Assert.AreEqual(HolonDeliveryState.Completed, delivered.Result.State);
-                Assert.AreEqual((activeOutage || reconcileActive) && index == 0 ? 2 : 1, delivered.Result.AttemptCount);
+                Assert.AreEqual(index == 0 ? defaultBudget ? 11 : activeOutage || reconcileActive ? 2 : 1 : 1, delivered.Result.AttemptCount);
                 var primary = await sqlite.LoadHolonAsync(intent.Ids[index], loadChildren: false);
                 var copy = await mongo.LoadHolonAsync(intent.Ids[index], loadChildren: false);
                 Assert.IsFalse(primary.IsError, primary.Message);
