@@ -50,3 +50,46 @@ test('loopback carries concurrent HTTP/2 streams and HTTP mirror responses intac
     }
   }
 });
+
+test('TRON relays require the exact genesis from both native RPC services', async t => {
+  const { checkGenesis, matchesGenesis } = require('./verify-tron-web4.cjs');
+  const genesis = 'ab'.repeat(32);
+  const id = Buffer.from('1a20' + genesis, 'hex');
+  const frame = payload => {
+    const header = Buffer.alloc(5);
+    header.writeUInt32BE(payload.length, 1);
+    return Buffer.concat([header, payload]);
+  };
+  const header = Buffer.concat([Buffer.from([18, 128, 1]), Buffer.alloc(128)]);
+  const valid = frame(Buffer.concat([header, id]));
+  for (const bad of [frame(header), frame(Buffer.concat([id, id])), valid.subarray(0, -1),
+    frame(Buffer.concat([id, Buffer.from([10, 128])])), frame(Buffer.concat([Buffer.from([10, id.length]), id]))]) {
+    assert.equal(matchesGenesis(bad, genesis), false);
+  }
+  const service = http2.createServer();
+  let status = '0';
+  const paths = [];
+  service.on('stream', (stream, headers) => {
+    paths.push(headers[':path']);
+    const chunks = [];
+    stream.on('data', chunk => chunks.push(chunk));
+    stream.on('end', () => {
+      assert.deepEqual(Buffer.concat(chunks), Buffer.alloc(5));
+      stream.respond({ ':status': 200, 'content-type': 'application/grpc' }, { waitForTrailers: true });
+      stream.on('wantTrailers', () => stream.sendTrailers({ 'grpc-status': status }));
+      stream.write(valid.subarray(0, 7));
+      stream.end(valid.subarray(7));
+    });
+  });
+  service.listen(0, '127.0.0.1');
+  await once(service, 'listening');
+  t.after(() => service.close());
+  const relay = await forward(0, '127.0.0.1', service.address().port);
+  t.after(() => relay.close());
+  const port = relay.address().port;
+  for (const name of ['Wallet', 'WalletSolidity']) await checkGenesis(port, name, genesis);
+  assert.deepEqual(paths, ['/protocol.Wallet/GetBlockByNum2', '/protocol.WalletSolidity/GetBlockByNum2']);
+  await assert.rejects(checkGenesis(port, 'Wallet', 'ff'.repeat(32)), /genesis/);
+  status = '14';
+  await assert.rejects(checkGenesis(port, 'Wallet', genesis), /genesis/);
+});

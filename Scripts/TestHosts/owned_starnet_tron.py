@@ -46,9 +46,10 @@ def start_web4_tron_relays(docker, api, address):
 
 def verify_web4_tron(docker, api):
     script = (Path(__file__).parent / 'Fixtures/StarnetMint/verify-tron-web4.cjs').read_text()
-    result = docker('exec', api, 'node', '-e', script, 'owned-tron-transport', check=False, timeout=20)
+    result = docker('exec', api, 'node', '-e', script, 'owned-tron-transport', GENESIS, check=False, timeout=20)
     if result.returncode:
-        return {21: 'full-node-http2', 22: 'solidity-node-http2'}.get(result.returncode, 'transport-process')
+        return {21: 'full-node-http2', 22: 'solidity-node-http2',
+                23: 'full-node-genesis', 24: 'solidity-node-genesis'}.get(result.returncode, 'transport-process')
     return None
 
 

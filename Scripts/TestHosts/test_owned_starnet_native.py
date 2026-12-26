@@ -106,11 +106,13 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             self.assertEqual('line 0, ' + category, native_failure_code(failure, provision_solana))
 
     def test_tron_web4_reports_only_fixed_transport_results(self):
-        for code, expected in [(0, None), (21, 'full-node-http2'), (22, 'solidity-node-http2'), (1, 'transport-process')]:
+        for code, expected in [(0, None), (21, 'full-node-http2'), (22, 'solidity-node-http2'),
+                               (23, 'full-node-genesis'), (24, 'solidity-node-genesis'), (1, 'transport-process')]:
             docker = Mock(return_value=SimpleNamespace(returncode=code, stderr='sensitive'))
             self.assertEqual(verify_web4_tron(docker, 'owned-api'), expected)
             self.assertEqual(docker.call_args.args[:4], ('exec', 'owned-api', 'node', '-e'))
-            self.assertEqual(docker.call_args.args[-1], 'owned-tron-transport')
+            self.assertEqual(docker.call_args.args[-2], 'owned-tron-transport')
+            self.assertRegex(docker.call_args.args[-1], r'^[0-9a-f]{64}$')
 
     def test_tron_funding_requires_two_new_confirmed_blocks(self):
         verify_funding_blocks(10, [11, 13], 13)
