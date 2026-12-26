@@ -881,3 +881,7 @@
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/MessagingController.cs","264","MessagingController","GroupInvitations","GET","groups/invitations","CoveredFeatureManagerDelegation"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/MessagingController.cs","270","MessagingController","AcceptGroupInvitation","POST","groups/{conversationId}/accept","CoveredFeatureManagerDelegation"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/MessagingController.cs","276","MessagingController","DeclineGroupInvitation","POST","groups/{conversationId}/decline","CoveredFeatureManagerDelegation"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/PlacesController.cs","30","PlacesController","RestoreLight","POST","light-mission","CoveredFeatureManagerDelegation"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/PlacesController.cs","34","PlacesController","LightZones","POST","light-zones","DirectModeAwareManagerBoundary"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/PlacesController.cs","38","PlacesController","ReadPlanetLight","GET","planet-light","DirectModeAwareManagerBoundary"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/PlacesController.cs","41","PlacesController","Journey","POST","journey","CoveredFeatureManagerDelegation"

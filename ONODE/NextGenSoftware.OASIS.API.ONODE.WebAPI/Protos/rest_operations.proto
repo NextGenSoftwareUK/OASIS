@@ -579,6 +579,13 @@ service RestNftService {
   rpc UpdateGeoNFT (RestRequest) returns (RestResponse);
 }
 
+service RestPlacesService {
+  rpc ReadPlanetLight (RestRequest) returns (RestResponse);
+  rpc Journey (RestRequest) returns (RestResponse);
+  rpc RestoreLight (RestRequest) returns (RestResponse);
+  rpc LightZones (RestRequest) returns (RestResponse);
+}
+
 service RestProviderService {
   rpc GetAllRegisteredNetworkProviders (RestRequest) returns (RestResponse);
   rpc GetAllRegisteredProviders (RestRequest) returns (RestResponse);

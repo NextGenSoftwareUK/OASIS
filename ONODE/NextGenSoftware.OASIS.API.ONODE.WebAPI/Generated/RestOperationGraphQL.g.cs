@@ -1189,6 +1189,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Query)]
+    public sealed class RestPlacesQuery
+    {
+        [GraphQLName("placesReadPlanetLight")]
+        public Task<RestOperationResult> PlacesReadPlanetLight([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/places/planet-light") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestProviderQuery
     {
         [GraphQLName("providerGetAllRegisteredNetworkProviders")]
@@ -3183,6 +3193,21 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestPlacesMutation
     {
+        [GraphQLName("placesJourney")]
+        public Task<RestOperationResult> PlacesJourney([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/places/journey") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("placesRestoreLight")]
+        public Task<RestOperationResult> PlacesRestoreLight([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/places/light-mission") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("placesLightZones")]
+        public Task<RestOperationResult> PlacesLightZones([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/places/light-zones") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("placesObserve")]
         public Task<RestOperationResult> PlacesObserve([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -3744,6 +3769,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestNativeDataQuery>()
                 .AddTypeExtension<RestNftQuery>()
                 .AddTypeExtension<RestOLandQuery>()
+                .AddTypeExtension<RestPlacesQuery>()
                 .AddTypeExtension<RestProviderQuery>()
                 .AddTypeExtension<RestSandboxQuery>()
                 .AddTypeExtension<RestHoloNETSandboxQuery>()

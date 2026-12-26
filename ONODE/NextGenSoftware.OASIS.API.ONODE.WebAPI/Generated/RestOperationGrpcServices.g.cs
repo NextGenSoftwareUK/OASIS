@@ -1109,6 +1109,20 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/Nft/geo-nft/{id}") }, request, context);
     }
 
+    public sealed class RestPlacesGrpcService : RestPlacesService.RestPlacesServiceBase
+    {
+        private readonly RestOperationDispatcher _dispatcher;
+        public RestPlacesGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> ReadPlanetLight(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/places/planet-light") }, request, context);
+        public override Task<RestResponse> Journey(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/journey") }, request, context);
+        public override Task<RestResponse> RestoreLight(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-mission") }, request, context);
+        public override Task<RestResponse> LightZones(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-zones") }, request, context);
+    }
+
     public sealed class RestProviderGrpcService : RestProviderService.RestProviderServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1645,6 +1659,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestMapRoutesGrpcService>();
             endpoints.MapGrpcService<RestMapGrpcService>();
             endpoints.MapGrpcService<RestNftGrpcService>();
+            endpoints.MapGrpcService<RestPlacesGrpcService>();
             endpoints.MapGrpcService<RestProviderGrpcService>();
             endpoints.MapGrpcService<RestSearchGrpcService>();
             endpoints.MapGrpcService<RestSeedsGrpcService>();
