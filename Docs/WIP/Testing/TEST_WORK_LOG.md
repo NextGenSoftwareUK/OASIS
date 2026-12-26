@@ -455,3 +455,5 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Batch and coverage runs on the newest commits: still to start after the hold (work/tess-reading-fixes 7f4736831a).
 
 - 25 Dec, later: the branch-deletion guard is draft PR 861. Its AGENTS.md rule is in that PR, not yet on master.
+
+- 25 Dec, run results: the clan delete test did not compile (run 51847389438, wrong mode type); fixed at bb14726650 and re-running. Batch part 0 passed; part 1 showed the known failures plus one client test needing a live WEB4, now listed as not run. Coverage, deleted-reads and batch parts 2 and 3 are still queued.
