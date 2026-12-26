@@ -89,6 +89,25 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void BothRolesShareGateDeadlineAndBuriedPlansStayAvailable()
+    {
+        var now=DateTime.UtcNow;
+        var gate=new CrossTimeManager.Gate{Keeper=Guid.NewGuid(),Guide=Guid.NewGuid(),Until=now.AddMinutes(20)};
+        var read=new CrossTimeCommand{Action="Read",SessionId=Guid.NewGuid()};
+        CrossTimeView View(Guid actor,DateTime at)=>CrossTimeManager.Apply(gate,actor,read,null,at);
+        Assert.Equal(1200,View(gate.Keeper,now).RemainingSeconds);
+        Assert.Equal(1,View(gate.Guide,gate.Until.AddMilliseconds(-1)).RemainingSeconds);
+        Assert.Equal(0,View(gate.Guide,gate.Until).RemainingSeconds);
+        Assert.Equal("Expired",View(gate.Keeper,gate.Until).Stage);
+        gate.Stage="Buried";
+        var later=View(gate.Keeper,gate.Until.AddDays(1));
+        Assert.Null(later.RemainingSeconds);
+        Assert.Contains("Unearth",later.Actions);
+        gate.Stage="Bloom";
+        Assert.Null(View(gate.Guide,gate.Until).RemainingSeconds);
+    }
+
+    [Fact]
     public void ArenaRejectsOrdinaryGameRecordsAndProtectsMatchWrites()
     {
         var record=new STARNETHolon(HolonType.GameSession){Id=Guid.NewGuid(),
