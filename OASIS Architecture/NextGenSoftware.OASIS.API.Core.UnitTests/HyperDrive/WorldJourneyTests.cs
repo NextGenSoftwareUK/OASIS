@@ -379,6 +379,41 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void RecheckingTheLastEggEventSeatRejectsAStaleJoinAndKeepsRetriesSafe()
+    {
+        var now=DateTime.UtcNow;
+        var game=new Tournament{CompetitionType=CompetitionType.EggCollection,Status=TournamentStatus.Registration,
+            RegistrationStart=now.AddMinutes(-5),RegistrationEnd=now.AddMinutes(5),EndDate=now.AddHours(1),MaxParticipants=1};
+        var first=Guid.NewGuid();
+        var other=Guid.NewGuid();
+        var games=new List<Tournament>{game};
+        var stale=Newtonsoft.Json.JsonConvert.DeserializeObject<List<Tournament>>(Newtonsoft.Json.JsonConvert.SerializeObject(games));
+        Assert.True(CompetitionManager.JoinEggEvent(stale,game.Id,other,now));
+        Assert.True(CompetitionManager.JoinEggEvent(games,game.Id,first,now));
+        Assert.Throws<InvalidOperationException>(()=>CompetitionManager.JoinEggEvent(games,game.Id,other,now));
+        Assert.False(CompetitionManager.JoinEggEvent(games,game.Id,first,now.AddHours(2)));
+        Assert.Equal(first,Assert.Single(game.Participants).AvatarId);
+        Assert.Equal(1,game.CurrentParticipants);
+    }
+
+    [Fact]
+    public void EditingAnEggEventPreservesLiveScoresAndShells()
+    {
+        var helper=new TournamentParticipant{AvatarId=Guid.NewGuid(),Score=35,Stats=new(){{"communityShell","Aurora"}}};
+        var game=new Tournament{CompetitionType=CompetitionType.EggCollection,Participants=new(){helper}};
+        var games=new List<Tournament>{game};
+        var edit=new Tournament{Id=game.Id,Name="New name",CompetitionType=CompetitionType.EggCollection,
+            Participants=new(){new TournamentParticipant{AvatarId=Guid.NewGuid(),Score=500}}};
+        Assert.True(CompetitionManager.PublishEggEvent(games,edit));
+        Assert.Equal(edit.Name,games[0].Name);
+        var persisted=Assert.Single(games[0].Participants);
+        Assert.Equal(helper.AvatarId,persisted.AvatarId);
+        Assert.Equal(35L,persisted.Score);
+        Assert.Equal("Aurora",persisted.Stats["communityShell"]);
+        Assert.True(CompetitionManager.PublishEggEvent(new List<Tournament>(),edit));
+    }
+
+    [Fact]
     public void ScheduledEggEventsOpenPlayAndCloseWithoutAnOnlineHost()
     {
         var start=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);

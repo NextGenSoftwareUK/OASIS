@@ -469,24 +469,70 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task EggRegistrationRetriesAgainstTheWinningProviderRevision()
+    {
+        var actor=Guid.NewGuid();
+        var friend=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"egg-registration-conflict");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var settings=new HolonManager(null,dna,providers);
+        var now=DateTime.UtcNow;
+        var game=new Tournament{CreatedBy=actor,Name="Two explorers",CompetitionType=CompetitionType.EggCollection,
+            MaxParticipants=2,Status=TournamentStatus.Registration,RegistrationStart=now.AddHours(-1),
+            RegistrationEnd=now.AddMinutes(5),StartDate=now.AddMinutes(10),EndDate=now.AddHours(1)};
+        Assert.False((await CompetitionManager.ForData(settings).SaveTournamentAsync(game)).IsError);
+        int attempts=0;
+        var result=await settings.UpdateEggCatalogRecordAsync(actor,current=>{
+            var games=Newtonsoft.Json.JsonConvert.DeserializeObject<List<Tournament>>(current["entries"].ToString());
+            if(++attempts==1)
+            {
+                // A second service commits between the authority read and conditional write.
+                var other=StoredRecordJson.DeserializeStored<Holon>(StoredRecordJson.Serialize(stored.Values.Single()));
+                CompetitionManager.JoinEggEvent(new List<Tournament>{game},game.Id,friend,now);
+                other.MetaData["entries"]=Newtonsoft.Json.JsonConvert.SerializeObject(new[]{game});
+                CosmicConcurrency.SetProviderRevisionId(other,ProviderType.IPFSOASIS,Guid.NewGuid());
+                stored[other.Id]=other;
+            }
+            CompetitionManager.JoinEggEvent(games,game.Id,actor,now);
+            return (games,Newtonsoft.Json.JsonConvert.SerializeObject(games));
+        });
+        Assert.False(result.IsError,result.Message);
+        Assert.Equal(2,attempts);
+        var saved=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
+        Assert.Equal(new[]{friend,actor},saved.Result.Single().Participants.Select(p=>p.AvatarId).ToArray());
+    }
+
+    [Fact]
     public async Task OurWorldNestUsesActiveVisitsAndHatchesOnlyOnce()
     {
         var avatarId = Guid.NewGuid();
-        var stored = new Dictionary<Guid,string>();
+        var stored = new Dictionary<Guid,IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
+        bool refuseProjection=false;
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored,
+            row=>refuseProjection && row.MetaData?.ContainsKey("entries")==true ? "Simulated lost event projection" : null);
         Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
         OASISResult<IHolon> Read(Guid id)=>stored.TryGetValue(id,out var json)
-            ?new OASISResult<IHolon>(Decode(json)) {IsLoaded=true}
+            ?new OASISResult<IHolon>(Decode(StoredRecordJson.Serialize(json))) {IsLoaded=true}
             :new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound};
         OASISResult<IHolon> Save(IHolon row,bool children)
         {
             Assert.Equal(!stored.ContainsKey(row.Id),children);
-            stored[row.Id]=StoredRecordJson.Serialize(row);
-            return new OASISResult<IHolon>(Decode(stored[row.Id])) {IsSaved=true,SavedCount=1};
+            stored[row.Id]=Decode(StoredRecordJson.Serialize(row));
+            return new OASISResult<IHolon>(Decode(StoredRecordJson.Serialize(stored[row.Id]))) {IsSaved=true,SavedCount=1};
         }
         provider.Setup(value=>value.LoadHolon(It.IsAny<Guid>(),false,true,0,true,false,0))
             .Returns((Guid id,bool a,bool b,int c,bool d,bool e,int f)=>Read(id));
@@ -558,13 +604,19 @@ public sealed partial class HyperDriveProviderExecutionTests
         Task<OASISResult<Egg>> Collect(Guid visit) => Restart().DiscoverEggAsync(avatarId,
             EggType.Bronze,"Egg",visit,"Our World Nest",EggDiscoveryMethod.OurWorldNest);
         (await Collect(Guid.NewGuid())).IsError.Should().BeTrue();
-        var game=new Tournament {Name="Hatchling relay",CompetitionType=CompetitionType.EggCollection,
-            Status=TournamentStatus.Active,StartDate=DateTime.UtcNow.AddMinutes(-1),EndDate=DateTime.UtcNow.AddHours(1),
-            RegistrationStart=DateTime.UtcNow.AddHours(-2),RegistrationEnd=DateTime.UtcNow.AddHours(-1),
-            Participants=new(){new TournamentParticipant {AvatarId=avatarId,JoinedAt=DateTime.UtcNow.AddHours(-1)}}};
+        var game=new Tournament {Name="Hatchling relay",CreatedBy=Guid.NewGuid(),CompetitionType=CompetitionType.EggCollection,
+            Status=TournamentStatus.Registration,StartDate=DateTime.UtcNow.AddHours(1),EndDate=DateTime.UtcNow.AddHours(2),
+            RegistrationStart=DateTime.UtcNow.AddHours(-2),RegistrationEnd=DateTime.UtcNow.AddMinutes(10)};
         var events=CompetitionManager.ForData(settings);
         Assert.False((await events.SaveTournamentAsync(game)).IsError);
+        Assert.True((await events.JoinTournamentAsync(avatarId,game.Id,CompetitionType.EggCollection)).Result);
+        game.Status=TournamentStatus.Active;
+        game.RegistrationEnd=DateTime.UtcNow.AddMinutes(-2);
+        game.StartDate=DateTime.UtcNow.AddMinutes(-1);
+        Assert.False((await events.SaveTournamentAsync(game)).IsError);
+        refuseProjection=true;
         var egg = (await Collect(visits[0].Id)).Result;
+        refuseProjection=false;
         egg.Nest.Size.Should().Be("Tiny");
         async Task<long> Points()
         {
@@ -577,10 +629,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         (await Points()).Should().Be(score);
         var live=(await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection)).Result.Single();
-        Assert.Equal(score,live.Participants.Single().Score);
-        // Simulate a lost projection. Refresh recovers from the same provider and stays idempotent.
-        live.Participants.Single().Score=0;
-        Assert.False((await events.SaveTournamentAsync(live)).IsError);
+        // The discovery succeeded despite the rejected projection. Reopening Events repairs it.
+        Assert.Equal(0L,live.Participants.Single().Score);
         for(int retry=0;retry<2;retry++)
         {
             var cards=await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId);
