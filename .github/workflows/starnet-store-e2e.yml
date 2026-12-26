@@ -22,6 +22,7 @@ on:
       - Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/PinataGatewayTests.cs
       - Scripts/TestHosts/owned_starnet_pinata.py
       - Scripts/TestHosts/test_owned_starnet_native.py
+      - Scripts/TestHosts/check_starnet_contracts.py
       - Scripts/TestHosts/owned_starnet_stripe.py
       - Scripts/TestHosts/owned_overpass_proxy.py
       - Scripts/TestHosts/test_owned_overpass_proxy.py
@@ -433,7 +434,10 @@ jobs:
           cp "control/$unit_tests/"{STARNETManagerOwnershipTests,STARNETManagerBaseVisibilityTests}.cs "OASIS/$unit_tests/"
           dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
             -c Release --filter 'FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests|FullyQualifiedName~NFTMintQuantityTests' \
+            --logger 'trx;LogFileName=catalogue-contracts.trx' \
+            --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
             -m:2 -nr:false -p:UseSharedCompilation=false
+          python3 -B control/Scripts/TestHosts/check_starnet_contracts.py catalogue "$RUNNER_TEMP/starnet-star-contracts/catalogue-contracts.trx"
       - name: Verify signed Sandbox notifications and native mint contracts
         id: mint_contracts
         continue-on-error: true
@@ -482,6 +486,7 @@ jobs:
             --logger 'trx;LogFileName=star-write-contracts.trx' \
             --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
             -m:2 -nr:false -p:UseSharedCompilation=false
+          python3 -B control/Scripts/TestHosts/check_starnet_contracts.py star "$RUNNER_TEMP/starnet-star-contracts/star-write-contracts.trx"
       - name: Check Pinata gateway credential isolation
         if: matrix.native_profile == 'pinata'
         working-directory: OASIS
