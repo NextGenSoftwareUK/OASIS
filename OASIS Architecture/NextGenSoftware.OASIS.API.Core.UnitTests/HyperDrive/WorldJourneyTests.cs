@@ -15,6 +15,22 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void ArenaClockStopsWithMovesAndDoesNotExtendAResumedMatch()
+    {
+        var start=new DateTime(2026,12,26,23,50,0,DateTimeKind.Utc);
+        var match=new HarmonyArenaManager.Match {Mode="Rescue",Until=start.AddMinutes(30)};
+        match.Players.Add(new HarmonyArenaManager.Side());
+        Assert.Equal(1800,HarmonyArenaManager.SecondsRemaining(match,start));
+        Assert.Equal(600,HarmonyArenaManager.SecondsRemaining(match,start.AddMinutes(20)));
+        Assert.Equal(1,HarmonyArenaManager.SecondsRemaining(match,match.Until.AddTicks(-1)));
+        Assert.Contains("Begin",HarmonyArenaManager.Choices(match,0,match.Until.AddTicks(-1)));
+        Assert.Equal(0,HarmonyArenaManager.SecondsRemaining(match,match.Until));
+        Assert.Empty(HarmonyArenaManager.Choices(match,0,match.Until));
+        match.Finished=true;
+        Assert.Equal(0,HarmonyArenaManager.SecondsRemaining(match,start.AddMinutes(1)));
+    }
+
+    [Fact]
     public void JourneyIsManagerOwnedWithoutRestrictingOtherCustomSaves()
     {
         var row=new STARNETHolon(HolonType.Custom){Id=Guid.NewGuid(),CustomHolonType="StoryDraft"};
