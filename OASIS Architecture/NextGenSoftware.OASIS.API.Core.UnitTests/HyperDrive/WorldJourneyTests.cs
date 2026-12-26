@@ -15,6 +15,43 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void ArenaRejectsOrdinaryGameRecordsAndProtectsMatchWrites()
+    {
+        var record=new STARNETHolon(HolonType.GameSession){Id=Guid.NewGuid(),
+            MetaData=new Dictionary<string,object>{{"ourworld.harmony.v1","{}"}}};
+        Assert.False(HarmonyArenaManager.IsArena(record));
+        record.MetaData[OwnedRecordTypes.EntityTypeKey]=OwnedRecordTypes.HarmonyArena;
+        Assert.True(HarmonyArenaManager.IsArena(record));
+        Assert.Throws<SystemHolonWriteDeniedException>(()=>SystemHolonWrites.Demand(record));
+        using(SystemHolonWrites.Enter()) SystemHolonWrites.Demand(record);
+        Assert.Throws<SystemHolonWriteDeniedException>(()=>SystemHolonWrites.Demand(record));
+    }
+
+    [Fact]
+    public void TitanRewardSurvivesLostReceiptAndPreservesSoloProgress()
+    {
+        var owner=Guid.NewGuid();
+        var session=Guid.NewGuid();
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var prior=new Dictionary<string,object>{{"ourWorldLightStage",2}};
+        var first=KarmaManager.TitanReward(prior,owner,session,now,now,out var receipt);
+        Assert.Null(receipt);
+        Assert.Equal(1000L,first["totalKarma"]);
+        Assert.Equal(1,first["karmaTransactions"]);
+        Assert.Equal(2,first["ourWorldLightStage"]);
+        Assert.Null(KarmaManager.TitanReward(first,owner,session,now,now.AddMinutes(1),out receipt));
+        Assert.Contains("+1,000",receipt);
+        Assert.Null(KarmaManager.TitanReward(first,owner,Guid.NewGuid(),now,now,out receipt));
+        Assert.Contains("already",receipt);
+        var tomorrow=now.AddDays(1);
+        Assert.Null(KarmaManager.TitanReward(first,owner,session,now,tomorrow,out receipt));
+        Assert.Null(receipt);
+        var second=KarmaManager.TitanReward(first,owner,Guid.NewGuid(),tomorrow,tomorrow,out receipt);
+        Assert.Equal(2000L,second["totalKarma"]);
+        Assert.Equal(2,second["karmaTransactions"]);
+    }
+
+    [Fact]
     public void ShadowTitanNeedsTwoDifferentCastersAndSurvivesReload()
     {
         var now=DateTime.UtcNow;
