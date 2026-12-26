@@ -584,6 +584,20 @@ public sealed partial class HyperDriveProviderExecutionTests
         var saved=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(
             stored[id].MetaData[HarmonyArenaManager.Key].ToString()!);
         Assert.Equal(first,Assert.Single(saved!.Receipts.Keys));
+        // Simulate a completed duel with a lost acknowledgement for just the host.
+        saved.Abandoned=false;
+        saved.CompletedUtc=DateTime.UtcNow;
+        saved.Round=3;
+        saved.Target=0;
+        saved.Celebrated.Add(host);
+        saved.RewardMessages[host]="Personal reward";
+        stored[id].MetaData[HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(saved);
+        var collected=(await Turn(host,"Read",Guid.NewGuid())).Result;
+        var pending=(await Turn(friend,"Read",Guid.NewGuid())).Result;
+        Assert.True(collected.Celebrated);
+        Assert.Equal("Personal reward",collected.Message);
+        Assert.False(pending.Celebrated);
+        Assert.NotEqual("Personal reward",pending.Message);
     }
 
     [Fact]
