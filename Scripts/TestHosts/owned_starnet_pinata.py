@@ -27,6 +27,25 @@ def complete_body(response, limit):
     return payload
 
 
+def gateway_denial_hint(error):
+    # Treat upstream text as untrusted. Only fixed hints can enter diagnostics.
+    try:
+        body = error.read(4096).lower()
+    except (HTTPException, OSError, ValueError):
+        return None
+    for category, phrases in (
+        ('gateway-key', (b'gateway key', b'gateway token', b'x-pinata-gateway-token')),
+        ('quota', (b'bandwidth limit', b'rate limit', b'quota exceeded', b'usage limit')),
+        ('content-policy', (b'blocked cid', b'content has been blocked', b'cid is blocked')),
+        ('origin-policy', (b'origin not allowed', b'ip address not allowed', b'invalid origin')),
+        ('gateway-disabled', (b'gateway is disabled', b'gateway is paused')),
+        ('edge-challenge', (b'cf-chl-', b'challenge-platform')),
+    ):
+        if any(phrase in body for phrase in phrases):
+            return category
+    return None
+
+
 def gateway_target(origin):
     if not re.fullmatch(r'https://(?:gateway\.pinata\.cloud|[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.mypinata\.cloud)', origin):
         raise RuntimeError('Expected a credential-free Pinata test gateway origin.')
@@ -158,6 +177,10 @@ class OwnedStarnetPinata:
                     reason = 'incomplete response'
                     break
             except HTTPError as error:
+                if error.code == 403:
+                    hint = gateway_denial_hint(error)
+                    if hint:
+                        self.preflight[self.preflight['gateway'] + 'DenialHint'] = hint
                 error.close()
                 reason = f'HTTP {error.code}'
                 if error.code not in (408, 429, 500, 502, 503, 504):
@@ -183,10 +206,13 @@ class OwnedStarnetPinata:
         if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
             return False
         domain = rows[0].get('domain')
+        restriction = rows[0].get('restrict')
         if not isinstance(domain, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}[a-z0-9]', domain):
             return False
         origin = f'https://{domain}.mypinata.cloud'
         gateway_target(origin)
+        if isinstance(restriction, bool):
+            self.preflight['accountGatewayRestrict'] = restriction
         self.gateway = origin
         return True
 

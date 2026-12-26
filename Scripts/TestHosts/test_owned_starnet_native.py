@@ -317,6 +317,29 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             sleep.assert_called_once_with(1)
             fixture.api.assert_called_once_with('/data/testAuthentication')
 
+    def test_pinata_reports_only_fixed_denial_hints_for_each_gateway(self):
+        from urllib.error import HTTPError
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': ''}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        fixture.api = Mock(side_effect=[{'message': 'ok'}, {'data': {'rows': [
+            {'domain': 'fixture', 'restrict': True, 'private': 'never print'}]}}])
+        fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
+        fixture.opener.open = Mock(side_effect=[
+            HTTPError('private', 403, 'private', {}, BytesIO(b'Bandwidth limit: private')),
+            HTTPError('private', 403, 'private', {}, BytesIO(b'Gateway token required: private')),
+        ])
+        with self.assertRaisesRegex(RuntimeError, 'No new pins') as exc:
+            fixture.__enter__()
+        self.assertEqual(fixture.preflight, {
+            'stage': 'gateway', 'gateway': 'dedicated', 'failure': 'HTTP 403',
+            'publicDenialHint': 'quota', 'dedicatedDenialHint': 'gateway-key', 'accountGatewayRestrict': True,
+        })
+        self.assertNotIn('private', str(exc.exception))
+        for call in fixture.opener.open.call_args_list:
+            self.assertEqual(call.args[0].get_method(), 'GET')
+            self.assertFalse(call.args[0].has_header('Authorization'))
+
     def test_pinata_discovers_only_one_valid_account_gateway_after_public_denial(self):
         from contextlib import nullcontext
         from urllib.error import HTTPError
