@@ -2951,7 +2951,7 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 
 ### STARNET Track 11 provider access
 
-- Open 26 December 2026, Lumen (GPT). [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51940840838) found the test account gateway but both public and dedicated reads returned HTTP 403. Check [gateway access controls](https://docs.pinata.cloud/gateways/gateway-access-controls) and account limits. Set the OASIS Actions repository variable `STARNET_PINATA_TEST_GATEWAY` to a dedicated test domain that permits HTTPS reads of its own test pins. Keep production restrictions unchanged. No new pins were created. Two earlier pins remain unverified.
+- Open 26 December 2026, Lumen (GPT). [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957298293) confirmed the account gateway is restricted but both public and dedicated reads returned HTTP 403. Check [gateway access controls](https://docs.pinata.cloud/gateways/gateway-access-controls) and account limits. Set the OASIS Actions repository variable `STARNET_PINATA_TEST_GATEWAY` to a dedicated test domain that permits HTTPS reads of its own test pins. Keep production restrictions unchanged. No new pins were created. Two earlier pins remain unverified.
 - Open 26 December 2026, Lumen (GPT). GitHub declined to start both [Inventory #67 checks](https://github.com/NextGenSoftwareUK/STAR-ODK/actions/runs/51939227179) because of account billing. Restore GitHub Actions billing for STAR-ODK so the scans can run before integration.
 
 ### STARNET Track 11 signup email
