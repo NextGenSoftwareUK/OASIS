@@ -132,8 +132,8 @@ jobs:
           python3 - "$RUNNER_TEMP/results" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          expected = {"unit": {"HolonsByIdsTests": 27, "DeletedHolonTests": 14, "DeletedAvatarTests": 9},
-                      "integration": {"HolonsByIdsRealProviderTests": 8, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 1},
+          expected = {"unit": {"HolonsByIdsTests": 33, "DeletedHolonTests": 14, "DeletedAvatarTests": 9},
+                      "integration": {"HolonsByIdsRealProviderTests": 9, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 1},
                       "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
                       "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
           for name, classes in expected.items():
