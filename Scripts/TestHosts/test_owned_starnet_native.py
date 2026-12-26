@@ -1,5 +1,8 @@
 """Prove the native mint fixtures cannot start in a foreign environment."""
 import json
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from io import BytesIO
 import os
 import subprocess
@@ -9,7 +12,7 @@ from unittest.mock import Mock, patch
 
 from owned_starnet_arweave import provision_arweave, arweave_provider_config, RPC_PORT
 from owned_starnet_mint import NativeStartupError, validator_failure, native_failure_code, public_relay_receipt
-from owned_starnet_solana import provision_solana, base58_encode
+from owned_starnet_solana import provision_solana, base58_encode, verify_metaplex_binary, METAPLEX
 from owned_starnet_sui import provision_sui, ready_chain
 from owned_starnet_tron import confirmed_height, provision_tron
 from owned_starnet_hedera import OwnedStarnetHedera
@@ -527,6 +530,27 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             pass
         self.assertEqual(3, fixture.api.call_count)
         self.assertIsNone(fixture.remaining)
+
+    def test_solana_verifies_dumped_program_on_loopback_and_removes_readback(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            output = work / 'metaplex-readback.so'
+            expected = sha256(b'program').hexdigest()
+
+            def dump(*args, timeout):
+                self.assertEqual(args, ('exec', 'owned', '/owned/solana-release/bin/solana', 'program', 'dump',
+                                       '--url', f'http://127.0.0.1:{RPC_PORT}', METAPLEX, '/owned/' + output.name))
+                output.write_bytes(b'program')
+
+            verify_metaplex_binary(dump, 'owned', work, expected)
+            self.assertFalse(output.exists())
+            with self.assertRaisesRegex(RuntimeError, 'exact downloaded'):
+                verify_metaplex_binary(dump, 'owned', work, sha256(b'other').hexdigest())
+            self.assertFalse(output.exists())
+            output.write_bytes(b'preexisting')
+            with self.assertRaisesRegex(RuntimeError, 'existing'):
+                verify_metaplex_binary(dump, 'owned', work, expected)
+            self.assertEqual(output.read_bytes(), b'preexisting')
 
     def test_solana_key_encoding_keeps_leading_zero_bytes(self):
         self.assertEqual('112', base58_encode(bytes([0, 0, 1])))

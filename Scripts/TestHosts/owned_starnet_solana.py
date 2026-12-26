@@ -1,6 +1,5 @@
 """Prepare an isolated Agave validator with the real Metaplex NFT program."""
 
-from base64 import b64decode
 from hashlib import sha256
 import ipaddress
 import json
@@ -27,6 +26,22 @@ def base58_encode(data):
         encoded = BASE58[digit] + encoded
     zeros = len(data) - len(data.lstrip(b'\x00'))
     return BASE58[0] * zeros + encoded
+
+
+def verify_metaplex_binary(docker, validator, work, expected_hash):
+    # Agave 4.3 deploys --bpf-program through the upgradeable loader. The
+    # executable account contains a ProgramData address, not the ELF bytes.
+    # Use the same pinned CLI as preparation, now on the isolated validator.
+    target = work / 'metaplex-readback.so'
+    if target.exists() or target.is_symlink():
+        raise RuntimeError('Unexpected existing Solana program readback.')
+    try:
+        docker('exec', validator, '/owned/solana-release/bin/solana', 'program', 'dump',
+               '--url', f'http://127.0.0.1:{RPC_PORT}', METAPLEX, '/owned/' + target.name, timeout=60)
+        if target.is_symlink() or not target.is_file() or sha256(target.read_bytes()).hexdigest() != expected_hash:
+            raise RuntimeError('The private validator did not load the exact downloaded Metaplex program.')
+    finally:
+        target.unlink(missing_ok=True)
 
 
 def provision_solana(docker, network, marker, created, directory, root, processes):
@@ -102,8 +117,7 @@ def provision_solana(docker, network, marker, created, directory, root, processe
     program = rpc('getAccountInfo', [METAPLEX, {'encoding': 'base64', 'commitment': 'finalized'}])['value']
     if not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}', genesis) or not program or program.get('executable') is not True:
         raise RuntimeError('The private validator did not expose the actual Metaplex program.')
-    if sha256(b64decode(program['data'][0], validate=True)).hexdigest() != program_hash:
-        raise RuntimeError('The private validator did not load the exact downloaded Metaplex program.')
+    verify_metaplex_binary(docker, validator, work, program_hash)
     if rpc('getBalance', [owner, {'commitment': 'finalized'}])['value'] <= 0:
         raise RuntimeError('The owned Solana mint signer is unfunded.')
     # Nothing from the externally connected preparation is needed by the running validator except the verified binary.
