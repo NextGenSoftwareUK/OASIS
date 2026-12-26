@@ -77,6 +77,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
             RuntimeManager.MissingGeneratedPackage(false, null, local, cloud, true, provider).Should().BeFalse();
         }
 
+        [Theory]
+        [InlineData("IPFSOASIS", "owned", true)]
+        [InlineData("IPFSOASIS", " ", false)]
+        [InlineData("IPFSOASIS", null, false)]
+        [InlineData("All", "owned", false)]
+        [InlineData("Default", "owned", false)]
+        [InlineData("None", "owned", false)]
+        [InlineData("MongoDBOASIS", "owned", false)]
+        public void Package_recovery_requires_a_matching_provider_key(string providerName, string key, bool expected)
+        {
+            var dna = new Mock<ISTARNETDNA>();
+            dna.SetupGet(x => x.PublishedProviderType).Returns(providerName);
+            var release = new Mock<ISTARNETHolon>();
+            release.SetupGet(x => x.STARNETDNA).Returns(dna.Object);
+            var keys = new Dictionary<ProviderType, string>();
+            if (key != null) keys[ProviderType.IPFSOASIS] = key;
+            release.SetupGet(x => x.ProviderUniqueStorageKey).Returns(keys);
+            RuntimeManager.TryPackageBinding(release.Object, out _, out _).Should().Be(expected);
+        }
+
         [Fact]
         public void Binary_upload_requires_the_exact_series_version_and_release_index()
         {
