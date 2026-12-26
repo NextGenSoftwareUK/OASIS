@@ -517,6 +517,41 @@ public sealed class STARNETManagerOwnershipTests
 
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
+    private sealed class PackageReader : OAPPManager
+    {
+        public PackageReader(IOASISStorageProvider provider, OASISDNA dna)
+            : base(provider, AvatarA, new STARDNA(), dna) { }
+        public Task<byte[]> ReadAsync(OAPP app) => LoadBoundPackageAsync(app);
+    }
+
+    [Fact]
+    public async Task RuntimePackageLookupRequiresTheExactOwnerVersionBindingAndSize()
+    {
+        using var world = new World();
+        var reader = world.Reader();
+        var stored = world.SeedOapp(AvatarA, false, bound: true);
+        var release = (OAPP)world.Load(stored.Id);
+        release.PublishedSTARNETHolon = null;
+        (await reader.ReadAsync(release)).Should().Equal(stored.PublishedSTARNETHolon);
+
+        release.ProviderUniqueStorageKey[ProviderType.MongoDBOASIS] = "other";
+        (await reader.ReadAsync(release)).Should().BeNull();
+        release.ProviderUniqueStorageKey[ProviderType.MongoDBOASIS] = "owned";
+        var dna = release.STARNETDNA;
+        dna.FileSize++;
+        release.STARNETDNA = dna;
+        (await reader.ReadAsync(release)).Should().BeNull();
+        dna.FileSize--;
+        dna.VersionSequence++;
+        release.STARNETDNA = dna;
+        (await reader.ReadAsync(release)).Should().BeNull();
+        dna.VersionSequence--;
+        release.CreatedByAvatarId = AvatarB;
+        dna.CreatedByAvatarId = AvatarB;
+        release.STARNETDNA = dna;
+        (await reader.ReadAsync(release)).Should().BeNull();
+    }
+
     private sealed class World : IDisposable
     {
         private readonly Dictionary<Guid, (Type Type, string Json)> _store = new();
@@ -606,13 +641,24 @@ public sealed class STARNETManagerOwnershipTests
             return new OAPPManager(_provider.Object, AvatarA, new STARDNA(), Dna);
         }
 
-        public OAPP SeedOapp(Guid owner, bool broken)
+        public PackageReader Reader() => new(_provider.Object, Dna);
+
+        public OAPP SeedOapp(Guid owner, bool broken, bool bound = false)
         {
             var app = new OAPP { Id = Guid.NewGuid(), CreatedByAvatarId = owner, Name = "forms", Description = "sample", IsActive = true };
             app.MetaData["STARNETHolonId"] = app.Id.ToString();
             app.STARNETDNA = new STARNETDNA { Id = app.Id, Name = app.Name, CreatedByAvatarId = owner,
                 PublishedOnSTARNET = true, PublishedOn = DateTime.UtcNow, VersionSequence = 1 };
             app.PublishedSTARNETHolon = OAPPRuntimeTargetTests.Package(broken ? Guid.NewGuid() : app.Id);
+            if (bound)
+            {
+                app.ProviderUniqueStorageKey = new Dictionary<ProviderType, string> { [ProviderType.MongoDBOASIS] = "owned" };
+                var dna = app.STARNETDNA;
+                dna.Version = "1.0.0";
+                dna.PublishedProviderType = nameof(ProviderType.MongoDBOASIS);
+                dna.FileSize = app.PublishedSTARNETHolon.LongLength;
+                app.STARNETDNA = dna;
+            }
             return Seed(app);
         }
 
