@@ -582,6 +582,20 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Fact]
+    public async Task ProviderReturnsIndependentPackageBytesForEveryTypedRead()
+    {
+        using var world = new World();
+        var source = world.SeedOapp(AvatarA, false, bound: true);
+        var key = nameof(OAPP.PublishedSTARNETHolon);
+        var first = await world.ReadProviderAsync(source.Id);
+        var bytes = Assert.IsType<byte[]>(first.Result.MetaData[key]);
+        bytes.Should().Equal(source.PublishedSTARNETHolon);
+        bytes[0] ^= 1;
+        var second = await world.ReadProviderAsync(source.Id);
+        Assert.IsType<byte[]>(second.Result.MetaData[key]).Should().Equal(source.PublishedSTARNETHolon);
+    }
+
+    [Fact]
     public async Task RuntimePackageLookupRequiresTheExactOwnerVersionBindingAndSize()
     {
         using var world = new World();
@@ -704,6 +718,9 @@ public sealed class STARNETManagerOwnershipTests
             Put(app);
         }
 
+        public Task<OASISResult<IHolon>> ReadProviderAsync(Guid id) =>
+            _provider.Object.LoadHolonAsync(id, false, true, 0, true, false, 0);
+
         public void SaveRelease(OAPP app) => Put(app);
 
         public PackageReader Reader() => new(_provider.Object, Dna);
@@ -731,9 +748,11 @@ public sealed class STARNETManagerOwnershipTests
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
         public string Snapshot(Guid id) => _store[id].Json;
-        public Holon Load(Guid id)
+        public Holon Load(Guid id) => (Holon)ReadSnapshot(_store[id]);
+
+        private static IHolon ReadSnapshot((Type Type, string Json) entry)
         {
-            var row = (Holon)JsonConvert.DeserializeObject(_store[id].Json, _store[id].Type, Json)!;
+            var row = (IHolon)JsonConvert.DeserializeObject(entry.Json, entry.Type, Json)!;
             // A typed Data load maps base holon fields and custom property metadata.
             // Restore binary values from the provider snapshot after its JSON round trip.
             if (row is OAPP app && app.PublishedSTARNETHolon is { } bytes)
@@ -753,7 +772,7 @@ public sealed class STARNETManagerOwnershipTests
 
         private OASISResult<IHolon> LoadById(Guid id) =>
             _store.TryGetValue(id, out var e)
-                ? new OASISResult<IHolon>((IHolon)JsonConvert.DeserializeObject(e.Json, e.Type, Json)!)
+                ? new OASISResult<IHolon>(ReadSnapshot(e))
                 : new OASISResult<IHolon> { IsError = true, Message = "No Holon Found.", ErrorCode = OASISResultErrorCodes.RecordNotFound };
 
         private OASISResult<IEnumerable<IHolon>> Query(HolonType type, Dictionary<string, string> meta)
@@ -761,7 +780,7 @@ public sealed class STARNETManagerOwnershipTests
             var hits = new List<IHolon>();
             foreach (var e in _store.Values)
             {
-                var h = (IHolon)JsonConvert.DeserializeObject(e.Json, e.Type, Json)!;
+                var h = ReadSnapshot(e);
                 if (type != HolonType.All && h.HolonType != type) continue;
                 if (meta.All(kv => h.MetaData != null && h.MetaData.TryGetValue(kv.Key, out var v) && v?.ToString() == kv.Value))
                     hits.Add(h);
