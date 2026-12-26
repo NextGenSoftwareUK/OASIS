@@ -254,3 +254,26 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Fault found by Tess (CI 51784906012): STAR could not save on a fresh store, because Core rebuilds its staged copy from JSON and STAR's dimension classes have no parameterless constructor. Fixed for any holon type (OASIS-API-Core#96, OASIS#852). Live WEB5's Core f759a795ca has the same code.
 - `Development` merged into PR 799 (96437a9ffc); two stale ONODE test paths corrected.
 - Open: neither is built or proven yet; CI pending. Merge Core#96 before OASIS#852.
+
+## 25 December 2026, about 12:05: Chroma proven (Cosmo (Claude))
+
+- Chroma content filtering passed on the real engine (run 51807565966): 7/11. Every provider that can be worked without an owner schema step has now been taken up.
+- CI for PRs 799 and 852 is queued.
+
+## 25 December 2026: one entity-type key (audit 72) (Cosmo (Claude))
+
+- Core and WEB6 now share `SystemHolonKeys.EntityType`, pushed with `[skip ci]` to `cosmo/entity-type-key` in OASIS-API-Core and OASIS-WEB6. Not built.
+- Open: no pull request or pin change yet (GitHub runners are short); land Core first, then WEB6, then the pins.
+
+## 25 December 2026, about 13:05: STAR fix was on stale Core; corrected (Cosmo (Claude))
+
+- OASIS#852's build failed because the Core submodule here fetches only `main`, so the `origin/Development` the fix was branched from was stale. Real Core Development (580dfed493) merged into Core#96; #852 repinned (5a8dd1f83f). CI pending; Solution Integrity stays red until Core#96 merges.
+- Audit 72 was already fixed on Development (`OwnedRecordTypes.EntityTypeKey`): my Core branch is deleted; WEB6 `cosmo/entity-type-key` (ab5bffb2be, no PR) points at that constant.
+
+## 25 December 2026, about 15:00: handover state (Cosmo (Claude))
+
+- `cosmo/phase2-next` (all pushed; no PR, auto mode blocked creating it, so only David can allow that): phase 2b metadata and content queries, proven on real engines, see the matrix on that branch. It includes PR 775's merged work and needs `Development` brought in before a PR.
+- OASIS#852 + OASIS-API-Core#96 (STAR Omniverse save fault; live WEB5 has the same code): unbuilt and unproven, checks paused by the Tech Lead. Merge Core#96 first.
+- PR 799 (96437a9ffc): merged with Development then, checks paused; may need Development again.
+- WEB6 `cosmo/entity-type-key` (ab5bffb2be): one-line tidy, no PR.
+- Note for any session here: the Core submodule's fetch refspec is `main` only; fetch `+refs/heads/Development:refs/remotes/origin/Development` before branching.
