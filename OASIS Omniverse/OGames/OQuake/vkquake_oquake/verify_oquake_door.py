@@ -96,10 +96,15 @@ int verify(void){
     CHECK(!door("north","silver_key") && starts==0);
     occupied=0;
     CHECK(!door("north","red_card") && starts==0);
+    CHECK(!door("north","silver_medal") && starts==0);
+    CHECK(!door("north","gold_key_fragment") && starts==0);
+    CHECK(!door("north","gold_silver_key") && starts==0);
+    CHECK(OQ_DoorKeyKind("GOLD KEY")==2 && OQ_DoorKeyKind("Silver Key")==1);
     CHECK(!door("north","silver_key") && starts==1 && context==1 && done);
     CHECK(!door("north","silver_key") && starts==1);
     CHECK(!door("west","gold_key") && starts==1);
     available=1;ok=1;done(NULL);
+    CHECK(!door("north","silver_key_fragment") && starts==1);
     CHECK(!door("west","silver_key") && starts==1);
     CHECK(!door("north","gold_key") && starts==1);
     CHECK(door("north","silver_key")==1 && starts==1);

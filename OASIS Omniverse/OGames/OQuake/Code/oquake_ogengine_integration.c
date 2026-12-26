@@ -4537,36 +4537,26 @@ static void OQ_OnUseItemDone(void* user_data) {
     }
 }
 
-/** 1 if item name (lowercase) contains substring. */
-static int OQ_ItemNameContains(const char* item_name, const char* sub) {
-    char lower[256];
-    size_t i, len;
-    if (!item_name || !sub || !sub[0]) return 0;
-    len = strlen(item_name);
-    if (len >= sizeof(lower)) len = sizeof(lower) - 1;
-    for (i = 0; i < len; i++)
-        lower[i] = (char)tolower((unsigned char)item_name[i]);
-    lower[len] = '\0';
-    return strstr(lower, sub) ? 1 : 0;
+/* Only explicit campaign key names may request or redeem a spend. */
+static int OQ_DoorKeyKind(const char* name) {
+    if (!name) return 0;
+    if (!q_strcasecmp(name, OQUAKE_ITEM_SILVER_KEY) || !q_strcasecmp(name, "Silver Key")) return 1;
+    if (!q_strcasecmp(name, OQUAKE_ITEM_GOLD_KEY) || !q_strcasecmp(name, "Gold Key")) return 2;
+    return 0;
 }
 
 /** Silver doors: only silver_key. Gold doors: only gold_key. No Doom keycards. */
-static int OQ_FindKeyForDoor(const char* required_key_name, char* out_name, size_t out_size) {
+static int OQ_FindKeyForDoor(int kind, char* out_name, size_t out_size) {
     ogengine_item_list_t* list = NULL;
     size_t i;
-    if (!required_key_name || !out_name || out_size < 2) return 0;
+    if (!kind || !out_name || out_size < 2) return 0;
     out_name[0] = '\0';
     if (ogengine_get_inventory(&list) != OGENGINE_SUCCESS || !list || !list->items)
         return 0;
     for (i = 0; i < list->count; i++) {
         const char* n = list->items[i].name;
         if (!n || !n[0]) continue;
-        if (OQ_ItemNameContains(required_key_name, "silver") && (q_strcasecmp(n, OQUAKE_ITEM_SILVER_KEY) == 0 || q_strcasecmp(n, "Silver Key") == 0)) {
-            q_strlcpy(out_name, n, out_size);
-            ogengine_free_item_list(list);
-            return 1;
-        }
-        if (OQ_ItemNameContains(required_key_name, "gold") && (q_strcasecmp(n, OQUAKE_ITEM_GOLD_KEY) == 0 || q_strcasecmp(n, "Gold Key") == 0)) {
+        if (OQ_DoorKeyKind(n) == kind) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
@@ -4585,8 +4575,9 @@ int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* require
     if (!g_star_initialized || !required_key_name || !g_star_username[0] ||
         strlen(target) >= sizeof(oq_door.target) || strlen(cl.mapname) >= sizeof(oq_door.map))
         return 0;
-    silver = OQ_ItemNameContains(required_key_name, "silver");
-    if (!silver && !OQ_ItemNameContains(required_key_name, "gold")) return 0;
+    int kind = OQ_DoorKeyKind(required_key_name);
+    if (!kind) return 0;
+    silver = kind == 1;
     if (oq_door.pending) return 0;
     if (oq_door.approved) {
         if (!strcmp(oq_door.map, cl.mapname) && !strcmp(oq_door.player, g_star_username)) {
@@ -4597,7 +4588,7 @@ int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* require
         oq_door.approved = 0;
     }
     if (ogengine_sync_use_item_in_progress() ||
-        !OQ_FindKeyForDoor(required_key_name, actual_name, sizeof(actual_name)))
+        !OQ_FindKeyForDoor(kind, actual_name, sizeof(actual_name)))
         return 0;
     oq_door.pending = 1;
     oq_door.silver = silver;
