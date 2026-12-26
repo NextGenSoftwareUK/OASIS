@@ -54,9 +54,11 @@ jobs:
           set -euo pipefail
           status=0
           run() {
-            dotnet test "$1" --filter "$2" -m:2 -nr:false 2>&1 | tee "$RUNNER_TEMP/unit.log" || status=1
+            dotnet test "$1" --filter "$2" -m:2 -nr:false --blame-hang-timeout 8m 2>&1 | tee "$RUNNER_TEMP/unit.log" || status=1
             grep -Eq 'Passed: +[1-9]' "$RUNNER_TEMP/unit.log" || status=1
           }
+          run Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests \
+            "FullyQualifiedName~MongoClientTimeoutTests"
           run Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
             "FullyQualifiedName~HolonOutboxDispatcherTests|FullyQualifiedName~HolonReplicationHostingTests"
           run Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.UnitTests \
@@ -86,7 +88,7 @@ jobs:
           OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
         run: |
           set -o pipefail
-          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests \
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests --blame-hang-timeout 8m \
             --filter "TestCategory=Outage" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
           grep -Eq 'Total tests: 2$' "$RUNNER_TEMP/outage.log"
