@@ -16,6 +16,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 public sealed class NFTMintQuantityTests
 {
     [Fact]
+    public void HederaMintAndDeliveryKeepTheOriginalMemoWithinTheNativeByteLimit()
+    {
+        const ProviderType chain = ProviderType.HashgraphOASIS;
+        var prefix = new string('x', 140);
+        foreach (var input in new[] { null, "", "note", new string('a', 100), new string('é', 50) })
+        {
+            Assert.True(NFTManager.TryBuildMintMemo(chain, input, prefix, out var memo));
+            Assert.Equal(input ?? "", memo);
+        }
+        foreach (var input in new[] { new string('a', 101), new string('é', 50) + "a", "\0", "\ud800" })
+            Assert.False(NFTManager.TryBuildMintMemo(chain, input, prefix, out _));
+        Assert.True(NFTManager.TryBuildMintMemo(ProviderType.EthereumOASIS, "note", prefix, out var original));
+        Assert.Equal(prefix + "note", original);
+    }
+
+    [Fact]
     public void OnlyAnExplicitPreDispatchCollectionRejectionIsSafeToCorrect()
     {
         const ProviderType chain = ProviderType.EthereumOASIS;
