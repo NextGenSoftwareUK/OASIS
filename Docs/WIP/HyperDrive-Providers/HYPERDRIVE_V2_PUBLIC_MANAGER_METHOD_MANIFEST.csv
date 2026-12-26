@@ -257,7 +257,7 @@
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/CompetitionManager.cs","433","public async Task<OASISResult<bool>> JoinTournamentAsync(Guid avatarId, Guid tournamentId, CompetitionType? competitionTypeHint = null)","True","CoveredManagerDelegation"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/CompetitionManager.cs","638","public async Task<OASISResult<List<EggEventCard>>> MyEggEventsAsync(Guid actor)","True","CoveredManagerDelegation"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/CrossTimeManager.cs","277","public static async Task<OASISResult<CrossTimeView>> PlayAsync(Guid actor,CrossTimeCommand cmd)","True","CoveredManagerDelegation"
-"OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","53","public async Task<OASISResult<List<Egg>>> GetAllEggsAsync(Guid avatarId)","True","CoveredManagerDelegation"
+"OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","53","public Task<OASISResult<List<Egg>>> GetAllEggsAsync(Guid avatarId)","True","CoveredManagerDelegation"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","93","public async Task<OASISResult<List<EggQuest>>> GetCurrentEggQuestsAsync(Guid avatarId)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","105","public async Task<OASISResult<List<EggQuestLeaderboard>>> GetCurrentEggQuestLeaderboardAsync(Guid avatarId)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","117","public Task<OASISResult<bool>> SaveEggQuestsAsync(Guid avatarId, List<EggQuest> quests)","False","LocalOrchestration"
