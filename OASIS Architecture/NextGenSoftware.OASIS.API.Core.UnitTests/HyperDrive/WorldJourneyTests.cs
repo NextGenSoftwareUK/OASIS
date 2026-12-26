@@ -379,6 +379,31 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void ScheduledEggEventsOpenPlayAndCloseWithoutAnOnlineHost()
+    {
+        var start=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var game=new Tournament{CompetitionType=CompetitionType.EggCollection,Status=TournamentStatus.Upcoming,
+            RegistrationStart=start.AddHours(-1),RegistrationEnd=start.AddMinutes(1),StartDate=start,EndDate=start.AddHours(1)};
+        void At(DateTime time,TournamentStatus expected)
+        {
+            CompetitionManager.AdvanceEggSchedule(game,time);
+            Assert.Equal(expected,game.Status);
+        }
+        At(game.RegistrationStart.AddTicks(-1),TournamentStatus.Upcoming);
+        At(game.RegistrationStart,TournamentStatus.Registration);
+        At(game.RegistrationEnd,TournamentStatus.Registration);
+        At(game.RegistrationEnd.AddTicks(1),TournamentStatus.Active);
+        At(game.EndDate,TournamentStatus.Completed);
+        foreach(var status in new[]{TournamentStatus.Cancelled,TournamentStatus.Paused,TournamentStatus.Completed})
+        {
+            game.Status=status;
+            At(start.AddMinutes(2),status);
+        }
+        game.Status=TournamentStatus.Upcoming;
+        At(game.EndDate.AddDays(1),TournamentStatus.Completed);
+    }
+
+    [Fact]
     public void ClosingBellCanRecoverShellWithoutRewritingRanks()
     {
         var end=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
