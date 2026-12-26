@@ -274,26 +274,37 @@ Content-Type: application/json
 **Request Body:**
 ```json
 {
-  "email": "john@example.com"
+  "email": "john@example.com",
+  "returnUrl": "https://oportal.oasisomniverse.one/reset-password.html"
 }
 ```
 
-**Response:**
+`returnUrl` is optional. When given it must be one of the reset pages listed in the OASIS DNA setting
+`Email.PasswordResetReturnHosts`: exact URL (https, host and path), with no user info, port, query or fragment, and a path
+written exactly as it is listed (no `.` or `..` segments, percent-escapes or empty segments). Any other address is refused
+with an error. Without it the link goes to `/reset-password.html` on the site in the DNA setting `Email.OASISWebSiteURL`
+(its scheme and host only). That setting must be a plain https site with no port or user info; if it is not, no email is
+sent, the server logs the configuration error, and the reply is still the one below.
+
+**Response** (always the same, whether or not an avatar uses the email):
 ```json
 {
   "result": {
-    "success": true,
-    "data": {
-      "resetToken": "reset_token_here",
-      "expiresIn": 3600,
-      "message": "Password reset email sent"
-    },
-    "message": "Password reset initiated"
-  },
-  "isError": false,
-  "message": "Success"
+    "result": "If an avatar is registered with that email address, password reset instructions have been sent to it.",
+    "message": "If an avatar is registered with that email address, password reset instructions have been sent to it.",
+    "isError": false
+  }
 }
 ```
+
+The reply never carries the token, and never says whether the account exists or why sending failed (those details are logged
+on the server). The account lookup and email run after the reply. The email holds a link to the reset page plus
+`?token=<token>`; the token works once, for 1 hour. A request within 2 minutes of the last one for the same account sends
+nothing new: the server works this out from the token's own expiry, which no caller can set. A new token replaces the
+previous one, and changing the avatar's password or email cancels it. The token and its expiry are server-only fields: no
+update or save route (REST, GraphQL, MCP) can set, replace or clear them directly, and no reply or search result carries them. Each
+server works on at most 32 reset requests at once; a request beyond that is dropped (logged without the email address) and
+gets the same reply. Stored expiry times are read as UTC.
 
 #### **Validate Reset Token**
 ```http
@@ -308,6 +319,9 @@ Content-Type: application/json
 }
 ```
 
+A usable token returns `"result": "Valid token"`. An unknown, used, replaced or expired token returns `isError: true` with
+the fixed message `The password reset token is invalid or has expired.`
+
 #### **Reset Password**
 ```http
 POST /api/avatar/reset-password
@@ -318,9 +332,14 @@ Content-Type: application/json
 ```json
 {
   "token": "reset_token_here",
-  "newPassword": "new_secure_password"
+  "newPassword": "new_secure_password",
+  "confirmNewPassword": "new_secure_password"
 }
 ```
+
+The token from the email is the proof of ownership: `oldPassword` is not needed and is ignored if sent. `newPassword` must be at
+least 6 characters (enforced for REST, gRPC, GraphQL and MCP alike). A successful reset uses up the token and signs out every
+earlier session.
 
 ### **Avatar Management**
 
@@ -912,47 +931,27 @@ Authorization: Bearer YOUR_TOKEN
 ```json
 {
   "result": {
-    "success": true,
-    "data": {
-      "avatarId": "123e4567-e89b-12d3-a456-426614174000",
-      "totalKarma": 1250,
-      "karmaLevel": "Expert",
-      "reputationScore": 4.2,
-      "rank": 15,
-      "percentile": 85.5,
-      "breakdown": {
-        "helpful": {
-          "total": 300,
-          "average": 15.0,
-          "count": 20
-        },
-        "creative": {
-          "total": 250,
-          "average": 25.0,
-          "count": 10
-        },
-        "collaborative": {
-          "total": 200,
-          "average": 20.0,
-          "count": 10
-        }
-      },
-      "trends": {
-        "last30Days": 150,
-        "last7Days": 50,
-        "today": 10
-      },
-      "achievements": [
-        "First Karma",
-        "Helpful Helper",
-        "Creative Contributor",
-        "Expert Level"
-      ]
-    },
-    "message": "Karma statistics retrieved successfully"
+    "totalKarma": 1250,
+    "totalEarned": 1100,
+    "totalSpent": 50,
+    "netKarma": 1050,
+    "unrecordedKarma": 200,
+    "transactionCount": 42,
+    "sourceDistribution": {},
+    "recentActivity": [
+      {
+        "sourceType": "Game",
+        "amount": 10,
+        "description": "Walked 100 steps",
+        "timestamp": "2026-12-24T12:00:00Z"
+      }
+    ],
+    "averageTransaction": 27.4,
+    "largestEarning": 500,
+    "largestSpending": 50
   },
   "isError": false,
-  "message": "Success"
+  "message": "Karma statistics retrieved from durable storage."
 }
 ```
 

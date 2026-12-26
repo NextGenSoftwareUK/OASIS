@@ -75,6 +75,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
@@ -109,18 +110,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Saves a seed transaction for an avatar.
+        /// Records a SEEDS transaction for an avatar. Only a Wizard can record one, after the transfer is confirmed on the
+        /// SEEDS chain: others get 403 and nothing is saved. The amount must be positive, the memo at most 256 characters,
+        /// and the username (optional) must be the avatar's own; the stored username is recorded.
         /// </summary>
         [Authorize]
         [HttpPost("save-seed-transaction")]
+        [ProducesResponseType(typeof(OASISResult<SeedTransaction>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(OASISResult<SeedTransaction>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(OASISResult<SeedTransaction>), StatusCodes.Status403Forbidden)]
         public async Task<OASISResult<SeedTransaction>> SaveSeedTransaction([FromBody] SaveSeedTransactionRequest request)
         {
             if (request == null)
-                return new OASISResult<SeedTransaction> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with AvatarUserName, Amount, and optional AvatarId, Memo." };
+            {
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                return new OASISResult<SeedTransaction> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with AvatarId, Amount, and optional AvatarUserName, Memo." };
+            }
             var targetAvatarId = request.AvatarId == Guid.Empty ? AvatarId : request.AvatarId;
-            if (targetAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
-                return new OASISResult<SeedTransaction> { IsError = true, Message = "Unauthorized. You can only save seed transactions for your own avatar." };
-            return await SeedsManager.SaveSeedTransactionAsync(targetAvatarId, request.AvatarUserName, request.Amount, request.Memo);
+            OASISResult<SeedTransaction> result = await SeedsManager.SaveSeedTransactionAsync(targetAvatarId, request.AvatarUserName, request.Amount, request.Memo);
+            if (result.IsError && result.ErrorCode == SeedsManager.RecordRequiresWizardErrorCode)
+                Response.StatusCode = StatusCodes.Status403Forbidden;
+            else if (result.IsError && result.ErrorCode == SeedsManager.InvalidTransactionErrorCode)
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+            return result;
         }
 
         /// <summary>

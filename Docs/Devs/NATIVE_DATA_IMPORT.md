@@ -264,7 +264,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Vercel KV (`VercelKVOASIS`) | Set `url` to the migrated Upstash Redis REST origin, `token` to its read credential and `patterns` to comma-separated key patterns. Vercel moved existing stores to Upstash Redis in December 2024. [Vercel Redis migration](https://vercel.com/docs/redis) |
 | Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload. Virtual mappings apply typed predicates in import order using the bounded scan. |
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
-| Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
+| Oracle Database | `host`, `serviceName`, `username`, `password`, `serverCertDn` (required over `tcps`: the expected server certificate subject, for example `CN=db.example.com`; the connection goes to the checked address and the certificate is matched to this name), optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
 | Couchbase | `url` (https origin of the query service), `username`, `password`, `bucket`, optional `collections` (`scope.collection`). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
@@ -705,6 +705,7 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   source and each row a record keyed by those values, paged in primary-key order. `OASIS_` tables are never read.
 - Whole numbers and decimals keep their precision where they fit; binary columns are base64.
 - `protocol` `tcp` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Over `tcps` the host is resolved once, must be public, and the driver connects to that address (it has no certificate callback, so it never resolves the name again). The server certificate is checked against `serverCertDn` (Oracle `SSL_SERVER_DN_MATCH` with `SSL_SERVER_CERT_DN`), so the certificate must carry that subject; a connection without `serverCertDn` is refused. This part runs only against a real TLS listener, so it is checked in CI, not by the unit tests.
 - Test: `OracleNativeDataImportTests` on Oracle Database Free 23 (workflow `native-import-oracle.yml`).
 - Also supports virtual holon mappings with a saved connection (`OracleDBOASIS.NativeDataQuery.cs`): typed predicates run
   in Oracle before the primary-key ordered limit, and rows keep their import identity. `CHAR` columns are not matched

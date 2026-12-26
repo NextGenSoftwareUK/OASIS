@@ -24,6 +24,10 @@ namespace NextGenSoftware.OASIS.Web7.Core.Models
 
         public IntentionState LastIntentionState { get; set; }
 
+        /// <summary>The newest audit entries (at most 100).</summary>
         public List<string> AuditLog { get; set; } = new List<string>();
+
+        /// <summary>How many older audit entries were dropped to keep the log bounded.</summary>
+        public long AuditEntriesDropped { get; set; }
     }
 }

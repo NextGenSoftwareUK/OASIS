@@ -83,19 +83,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Register a given social provider (FaceBook, Twitter, Instagram, LinkedIn, etc)
+        /// Register a given social provider (FaceBook, Twitter, Instagram, LinkedIn, etc) for the current avatar. The
+        /// provider name, access token and settings are sent in the JSON body; a token in the query string is refused.
+        /// Registering the same provider again replaces the earlier registration.
         /// </summary>
-        /// <param name="providerName">Name of the social provider</param>
-        /// <param name="accessToken">Access token for the provider</param>
-        /// <param name="settings">Additional provider settings</param>
+        /// <param name="request">Provider name, access token and optional settings.</param>
         /// <returns></returns>
         [Authorize]
         [HttpPost("register-social-provider")]
-        //public async Task<OASISResult<bool>> RegisterSocialProvider([FromBody] string providerName, [FromBody] string accessToken, [FromBody] Dictionary<string, object> settings = null)
-        public async Task<OASISResult<bool>> RegisterSocialProvider(string providerName, string accessToken, Dictionary<string, object> settings = null)
+        public async Task<OASISResult<bool>> RegisterSocialProvider([FromBody] Models.Social.RegisterSocialProviderRequest request)
         {
-            // Use SocialManager for business logic
-            return await SocialManager.Instance.RegisterSocialProviderAsync(Avatar.Id, providerName, accessToken, settings);
+            return await SocialManager.Instance.RegisterSocialProviderAsync(Avatar.Id, request.ProviderName, request.AccessToken, request.Settings);
         }
 
         /// <summary>
@@ -115,58 +113,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Get registered social providers for the current avatar
+        /// Get registered social providers for the current avatar. Access tokens are never returned: each provider's
+        /// accessToken holds the marker "********" when a token is stored.
         /// </summary>
         /// <returns></returns>
         [Authorize]
         [HttpGet("registered-providers")]
         public async Task<OASISResult<List<SocialProvider>>> GetRegisteredProviders()
         {
-            try
-            {
-                OASISResult<List<SocialProvider>> result = null;
-                try
-                {
-                    // Use SocialManager for business logic
-                    result = await SocialManager.Instance.GetRegisteredProvidersAsync(Avatar.Id);
-                }
-                catch
-                {
-                    // If real data unavailable, use test data
-                }
-
-                // Return test data if setting is enabled and result is null, has error, or result is null
-                if (UseTestDataWhenLiveDataNotAvailable && (result == null || result.IsError || result.Result == null))
-                {
-                    return new OASISResult<List<SocialProvider>>
-                    {
-                        Result = new List<SocialProvider>(),
-                        IsError = false,
-                        Message = "Registered providers retrieved successfully (using test data)"
-                    };
-                }
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                // Return test data if setting is enabled, otherwise return error
-                if (UseTestDataWhenLiveDataNotAvailable)
-                {
-                    return new OASISResult<List<SocialProvider>>
-                    {
-                        Result = new List<SocialProvider>(),
-                        IsError = false,
-                        Message = "Registered providers retrieved successfully (using test data)"
-                    };
-                }
-                return new OASISResult<List<SocialProvider>>
-                {
-                    IsError = true,
-                    Message = $"Error retrieving registered providers: {ex.Message}",
-                    Exception = ex
-                };
-            }
+            return await SocialManager.Instance.GetRegisteredProvidersAsync(Avatar.Id);
         }
     }
 }

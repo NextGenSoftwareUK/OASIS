@@ -36,7 +36,7 @@ public sealed class LocalUsageReservationAuthority : IUsageReservationAuthority
         if(headers.ContainsKey(AppAccountRules.AppIdHeader)||headers.ContainsKey(AppAccountRules.AppKeyHeader))
         {
             if(_apps==null)throw new UnauthorizedAccessException("App credentials are not supported by this deployment.");
-            app=await _apps.VerifyAppCredentialAsync(headers[AppAccountRules.AppIdHeader].ToString(),headers[AppAccountRules.AppKeyHeader].ToString(),token)
+            app=await VerifiedAppIdentity.VerifyOncePerRequestAsync(context,_apps,token)
                 ??throw new UnauthorizedAccessException("The app credential is invalid or the app account is disabled.");
         }
         return await _subscriptions.AuthorizeUsageAsync(avatarId.ToString("D"),await _karma(avatarId,token),request,app,token);

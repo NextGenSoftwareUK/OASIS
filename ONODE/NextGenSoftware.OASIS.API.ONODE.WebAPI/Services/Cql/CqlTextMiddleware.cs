@@ -164,12 +164,15 @@ public sealed class CqlTextMiddleware
 
     private static double Elapsed(long started) => System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
 
-    public static string Web6BaseUrl(string host)
-        => Environment.GetEnvironmentVariable("OASIS_WEB6_BASE_URL") is { Length: > 0 } configured
-            ? configured.TrimEnd('/')
-            : host?.StartsWith("dev.", StringComparison.OrdinalIgnoreCase) == true
-                ? "https://dev.api.web6.oasisomniverse.one"
-                : "https://api.web6.oasisomniverse.one";
+    /// <summary>
+    /// Where drafts go (they carry the caller's bearer token): the environment variable OASIS_WEB6_BASE_URL, otherwise
+    /// OASIS.Web6.Web6BaseUrl in the DNA. Never derived from anything in the request, such as its Host header. Empty when
+    /// neither is set: there is no default address, so a deployment never sends a bearer token to another environment.
+    /// </summary>
+    public static string Web6BaseUrl(NextGenSoftware.OASIS.API.DNA.OASISDNA dna)
+        => (Environment.GetEnvironmentVariable("OASIS_WEB6_BASE_URL") is { Length: > 0 } configured
+            ? configured
+            : (dna?.OASIS?.Web6 ?? new NextGenSoftware.OASIS.API.DNA.Web6Settings()).Web6BaseUrl).TrimEnd('/');
 
     private static async Task<(string Sql, CqlTextOutcome Failure)> DraftAsync(HttpContext http, IAvatar avatar,
         string prompt, string question, IHttpClientFactory clients)
@@ -179,6 +182,10 @@ public sealed class CqlTextMiddleware
         var authorization = http.Request.Headers.Authorization.ToString();
         if (string.IsNullOrEmpty(authorization))
             return (null, CqlTextOutcome.Fail(401, "CQL_AUTHENTICATION_REQUIRED", "Send a WEB4 bearer token."));
+
+        var web6 = Web6BaseUrl(NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA);
+        if (web6.Length == 0)
+            return (null, CqlTextOutcome.Fail(503, "CQL_ASK_NOT_CONFIGURED", "AI drafting is not configured on this server (OASIS.Web6.Web6BaseUrl). You can still write and run CQL."));
 
         var payload = new System.Collections.Generic.Dictionary<string, object>
         {
@@ -190,7 +197,7 @@ public sealed class CqlTextMiddleware
         if (SandboxOptions.Enabled && avatar.Username?.StartsWith(SandboxOptions.Current.DemoAvatarUsernamePrefix, StringComparison.OrdinalIgnoreCase) == true)
             payload["freeOnly"] = true;
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, Web6BaseUrl(http.Request.Host.Host) + "/v1/complete")
+        using var request = new HttpRequestMessage(HttpMethod.Post, web6 + "/v1/complete")
         {
             Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
         };

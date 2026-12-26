@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Azure;
+using Azure.Core.Pipeline;
 using Azure.Storage;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
@@ -141,7 +142,9 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS
             CancellationToken cancellationToken)
         {
             await NativeConnectionGuard.EnsurePublicHostAsync(target.Url.DnsSafeHost, cancellationToken).ConfigureAwait(false);
-            var options = new BlobClientOptions();
+            // Every connection the client opens resolves the host again through the guard and connects to the checked
+            // addresses, so the name cannot answer differently once the check above has passed.
+            var options = new BlobClientOptions { Transport = new HttpClientTransport(NativeConnectionGuard.CreateGuardedHttpHandler()) };
             options.Retry.MaxRetries = 1;
             options.Retry.NetworkTimeout = NativeImportOptions.ReadTimeout;
             var sas = connection.Optional("sasToken");
@@ -156,9 +159,10 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS
 
         private static void NativeFailure<T>(OASISResult<T> result, NativeConnection? connection, Exception cause, string action, string code)
         {
-            var refused = cause is NativeConnectionRefusedException;
+            var refused = NativeConnectionGuard.IsRefusal(cause);
             // Service errors quote request details; only the status and error code are repeated.
-            var message = cause is RequestFailedException failed ? $"the service answered {failed.Status} {failed.ErrorCode}" : cause.Message;
+            var message = refused ? NativeConnectionGuard.Explain(cause)
+                : cause is RequestFailedException failed ? $"the service answered {failed.Status} {failed.ErrorCode}" : cause.Message;
             message = connection?.Redact(message, "accountKey", "sasToken") ?? message;
             OASISErrorHandling.HandleError(ref result, refused ? message : $"{action}: {message}");
             result.ErrorCode = refused ? "NATIVE_IMPORT_CONNECTION_REFUSED" : code;

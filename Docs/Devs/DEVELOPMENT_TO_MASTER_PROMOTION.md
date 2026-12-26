@@ -44,6 +44,27 @@ Production must never point at a submodule's `Development` commit. Each changed 
 - The workflow's `source_ref` defaults to `Development`, which keeps the old behaviour. Use that only for a deliberate promotion of the moving tip.
 - The generated manifests that CI verifies (HyperDrive provider I/O, WEB4 routes) and the dependency pins are part of the snapshot. Regenerate them on the release branch if the snapshot's Core or controllers changed, never against a newer Core.
 
+## Full provider run on the release commit
+
+A dependency pin change starts only the priority workflows (`Scripts/CI/pin_path_filters.py`). The provider workflows
+listed in `Scripts/CI/pin-full-run.txt` run on the following night, so before a release run them on the exact release
+commit and require every one to pass. From an up-to-date checkout of the release branch, with `gh` signed in:
+
+```bash
+python3 Scripts/CI/pin_full_run.py start --ref release/YYYY-MM-DD --force --state /tmp/release-full-run.json
+python3 Scripts/CI/pin_full_run.py verify --ref release/YYYY-MM-DD
+```
+
+`start` dispatches them ten at a time and waits while the Actions queue is long; run the same command again to resume.
+`verify` exits non-zero and lists every workflow without a successful run on that commit. Do not promote while it fails.
+
+On `Development`, `pin-full-run.yml` starts them at night when a shared pin has changed since the last completed run, and
+opens or updates the issue "Pin full run: provider workflows that are not green". **Until this workflow file reaches
+`master`** (it goes with the next release), GitHub cannot schedule it: after a shared pin change run
+`python3 Scripts/CI/pin_full_run.py start --force` by hand. `publish-mcp` is never included (it publishes packages).
+Three listed workflows cannot be started until that release either, because `master` lacks them or their manual
+trigger: `start` reports each as an error.
+
 ## Underlying promotion sequence
 
 The **Promote Development to master** workflow performs this sequence. These details are provided for maintainers and recovery; normal developers should use the quick-start workflow rather than execute them manually.

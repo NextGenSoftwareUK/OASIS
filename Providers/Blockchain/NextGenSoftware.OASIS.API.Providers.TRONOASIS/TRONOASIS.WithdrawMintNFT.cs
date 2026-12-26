@@ -257,10 +257,8 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
                 if (wallet.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IProviderWallet,IWeb3NFTTransactionResponse>(wallet);
                 if (wallet.Result == null || wallet.Result.AvatarId != mintedByAvatarId || string.IsNullOrWhiteSpace(wallet.Result.PrivateKey))
                     throw new InvalidOperationException("Exact requesting avatar TRON signing wallet required.");
-                var resolvedRecipient=await NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.NftMintRecipient.ResolveAsync(transaction,wallet.Result.WalletAddress,
-                    id=>WalletManager.GetAvatarDefaultWalletByIdAsync(id,Core.Enums.ProviderType.TRONOASIS),
-                    username=>WalletManager.GetAvatarDefaultWalletByUsernameAsync(username,providerType:Core.Enums.ProviderType.TRONOASIS),
-                    email=>WalletManager.GetAvatarDefaultWalletByEmailAsync(email,Core.Enums.ProviderType.TRONOASIS));
+                // NFTManager.ValidateNFTRequest is the one recipient rule and sets SendToAddressAfterMinting.
+                var resolvedRecipient=NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.NftMintRecipient.Resolve(transaction,wallet.Result.WalletAddress);
                 if(resolvedRecipient.IsError)return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<string,IWeb3NFTTransactionResponse>(resolvedRecipient);
                 var recipient=resolvedRecipient.Result;
                 var hash = await ExecuteNativeRuntimeAsync(client => client.MintNftAsync(wallet.Result.WalletAddress,

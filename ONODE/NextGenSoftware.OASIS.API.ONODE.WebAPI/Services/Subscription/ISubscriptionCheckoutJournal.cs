@@ -19,4 +19,6 @@ public interface ISubscriptionCheckoutJournal
     Task<string> BeginCheckoutAsync(string avatarId, string planId, CancellationToken token);
     Task RecordCheckoutSessionAsync(string avatarId, string operationId, string stripeSessionId, CancellationToken token);
     Task CloseCheckoutAsync(string avatarId, string operationId, string stripeSessionId, CancellationToken token);
+    /// <summary>Frees the account's checkout reservation for an operation whose provider session was never created (the provider refused the request).</summary>
+    Task ReleaseCheckoutAsync(string avatarId, string operationId, CancellationToken token);
 }

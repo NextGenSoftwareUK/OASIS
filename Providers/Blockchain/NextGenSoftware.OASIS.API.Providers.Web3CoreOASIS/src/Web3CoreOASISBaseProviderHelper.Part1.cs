@@ -52,6 +52,9 @@ internal static partial class Web3CoreOASISBaseProviderHelper
 {
     public const string ProviderNotActivatedError = "Provider is not activated. Please activate provider and try again.";
     public const string InvalidAmountError = "Amount value must be greater than zero.";
+    /// <summary>The operation must be signed by its owner and no owner key was supplied.</summary>
+    public const string OwnerKeyRequiredErrorCode = "OWNER_KEY_REQUIRED";
+    public const string EscrowCapabilityRequiredErrorCode = "OASIS_ESCROW_CAPABILITY_REQUIRED";
     public const string Abi = @"[
   {
     ""inputs"": [],

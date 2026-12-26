@@ -5,11 +5,13 @@
 WEB5–WEB10 now share WEB4's operation-ID reserve → execute → settle protocol. Billable calls require a validated bearer and stable `Idempotency-Key`; consuming services use distinct service credentials and durable settlement outboxes. The old `authorize-request` counter is retired (410). See the [sequence, accounting and recovery contract](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_LEDGER.md) and [configuration, historical migration, live tests and operational runbook](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md). Provider measurements and reviewed price catalogues must be configured before enabling paid execution.
 
 
-The OASIS MCP Server exposes **531 callable typed tools** covering WEB4 through WEB10. They run in the hosted WEB6 service at `/mcp` as the calling avatar and are metered through the WEB4 subscription ledger. This guide provides detailed examples and parameter guidance for the major tool families. The [generated complete command catalog](MCP_TOOL_CATALOG.md) lists every registered command and its source description.
+The OASIS MCP Server exposes **519 callable typed tools** covering WEB4 through WEB10. They run in the hosted WEB6 service at `/mcp` as the calling avatar and are metered through the WEB4 subscription ledger. This guide provides detailed examples and parameter guidance for the major tool families. The [generated complete command catalog](MCP_TOOL_CATALOG.md) lists every registered command and its source description.
 
 All tools return a JSON-serialised `OASISResult<T>` envelope. On success, `isError` is `false` and the data is in `result`. On failure, `isError` is `true` and `message` describes the problem.
 
-Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g NextGenSoftware.OASIS.MCP.Server`, then set `OASIS_USERNAME`/`OASIS_PASSWORD` (or `OASIS_BEARER_TOKEN`) in your IDE MCP config. Tools run in the hosted WEB6 service at `/mcp` as your avatar and are metered by your WEB4 subscription; HTTP MCP clients can call `https://api.web6.oasisomniverse.one/mcp` directly with a bearer token.
+MCP callers are already signed in by their bearer token, so there is no sign-in tool. Results never carry passwords, session or access tokens, second sign-in step secrets or recovery codes, private keys or recovery phrases (also inside an error body a gateway relays), and the `web<n>_api_call` gateways cannot reach the sign-in, token, second sign-in step or private-key routes and never follow a redirect; wallet private keys stay available to their owner through the WEB4 REST API only. Tools that record a session take its IP address from your connection, never from an argument.
+
+Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g NextGenSoftware.OASIS.MCP.Server`, then give it an OASIS token through `OASIS_BEARER_TOKEN`, supplied from your client's secret prompt or your environment rather than typed into the config file (`OASIS_USERNAME`/`OASIS_PASSWORD` also work but put your password in the config). Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`); set your client to ask before it runs a destructive one. Tools run in the hosted WEB6 service at `/mcp` as your avatar and are metered by your WEB4 subscription; HTTP MCP clients can call `https://api.web6.oasisomniverse.one/mcp` directly with a bearer token.
 
 ---
 
@@ -18,7 +20,7 @@ Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g 
 ### Avatar tools
 
 #### `web4_avatar_register`
-Register a new OASIS avatar.
+Register a new OASIS avatar. Anyone can register a `User` avatar. Only an authenticated Wizard can register a `Wizard` avatar, and `System` avatars cannot be registered through any API (the OASIS creates its own system account at boot). Any other request is refused with error code `AVATAR_REGISTRATION_TYPE_FORBIDDEN`.
 
 **Parameters:**
 | Name | Type | Required | Description |
@@ -28,21 +30,9 @@ Register a new OASIS avatar.
 | `password` | string | yes | Password (hashed server-side) |
 | `firstName` | string | no | First name |
 | `lastName` | string | no | Last name |
+| `avatarType` | string | no | `User` (default) or `Wizard` (Wizard callers only) |
 
 **Returns:** The created avatar object including its assigned GUID.
-
----
-
-#### `web4_avatar_authenticate`
-Authenticate an avatar. Returns the avatar including its JWT token.
-
-**Parameters:**
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `username` | string | yes | Username or email |
-| `password` | string | yes | Password |
-
-**Returns:** Avatar object with `jwtToken` field.
 
 ---
 
@@ -198,7 +188,7 @@ Transfer an NFT to another avatar.
 ---
 
 #### `web4_nft_delete`
-Delete an NFT.
+Delete a Web4 NFT you created (a Wizard can delete any). The check runs before anything changes: no child Web3 NFT is deleted or burnt for an NFT you may not delete. A refusal has error code `OWNERSHIP_FORBIDDEN`.
 
 **Parameters:** `nftId` (string, GUID)
 
@@ -249,7 +239,7 @@ Find geo NFTs within a radius of a coordinate.
 ---
 
 #### `web4_geo_nft_delete`
-Delete a geo NFT.
+Delete a geo NFT you created (a Wizard can delete any). As with `web4_nft_delete`, nothing is deleted or burnt unless the check passes.
 
 **Parameters:** `nftId` (string, GUID)
 
@@ -279,6 +269,12 @@ Create a new wallet for an avatar.
 ---
 
 ## WEB5 — Quests, Missions, OAPPs, Holons
+
+> **Download and install tools on the hosted server.** Every `web5_*_download` and `web5_*_download_and_install` tool
+> writes a package to a folder on the machine that runs the MCP server. The hosted OASIS MCP server never writes to, or
+> installs into, a folder a caller names, so there these tools always return an error (`IsError: true`). Get a package's
+> file from the STAR API (`GET /api/starnet/{type}/{id}/package`), and download or install it with the STAR CLI on your
+> own machine. A self-hosted MCP server that runs for one user on their own machine is not affected.
 
 ### Quest tools
 
@@ -363,14 +359,14 @@ Get mission statistics.
 Load, list, or search OAPPs.
 
 #### `web5_oapp_download`
-Download an OAPP.
+Download an OAPP. Always returns an error on the hosted server (see the note at the start of WEB5).
 
 **Parameters:** `oappId` (string, GUID), `avatarId` (string, GUID)
 
 ---
 
 #### `web5_oapp_download_and_install`
-Download and install an OAPP in one step.
+Download and install an OAPP in one step. Always returns an error on the hosted server (see the note at the start of WEB5).
 
 **Parameters:** `oappId` (string, GUID), `avatarId` (string, GUID)
 
@@ -477,7 +473,7 @@ Full FAHRN pipeline in one call. Recommended entry point.
 ---
 
 #### `web6_fahrn_register_agent`
-Register a new agent in the FAHRN network.
+Register a new agent in the FAHRN network. **Wizard only:** agents are shared records that steer every avatar's dispatches. Scores are clamped to 0-1 and a score that is not a number is refused.
 
 **Parameters:** `config` (AgentHolonConfig), `avatarId` (string, optional)
 
@@ -491,7 +487,7 @@ List all registered FAHRN agents.
 ---
 
 #### `web6_fahrn_seed_openserv_agents`
-Auto-seed the agent registry from the OpenSERV SERV catalogue.
+Auto-seed the agent registry from the OpenSERV SERV catalogue. **Wizard only.**
 
 **Parameters:** `avatarId` (string, optional)
 
@@ -514,14 +510,15 @@ Dispatch a problem to the agent network with full control.
 ---
 
 #### `web6_fahrn_get_agent_skill`
-Get the current SkillOpt skill document for an agent and task category.
+Get your own current SkillOpt skill document for an agent and task category. Skills are kept per avatar and agent on a
+record you own; the agent must be a registered FAHRN agent or a holon you created.
 
 **Parameters:** `agentId` (string, GUID), `taskCategory` (string), `avatarId` (string, optional)
 
 ---
 
 #### `web6_fahrn_evolve_agent_skill`
-Run a SkillOpt epoch to improve an agent's skill document.
+Run a SkillOpt epoch to improve your own skill document for an agent (the same agent rule applies).
 
 **Parameters:** `agentId` (string, GUID), `taskCategory` (string), `avatarId` (string, optional)
 
@@ -530,23 +527,25 @@ Run a SkillOpt epoch to improve an agent's skill document.
 ### Holonic BRAID Tools
 
 #### `web6_braid_find_graph`
-Look up the shared reasoning graph for a task type.
+Look up the reasoning graph that serves you for a task type: your own graph, or else a curated graph a Wizard published.
+Another avatar's graph is never returned.
 
 **Parameters:** `taskType` (string), `avatarId` (string, optional)
 
 ---
 
 #### `web6_braid_save_graph`
-Store a new Mermaid reasoning graph.
+Store a Mermaid reasoning graph (at most 8000 characters) as your own graph. Graph text reaches models only inside a
+fence it cannot close.
 
 **Parameters:** `taskType` (string), `mermaidDiagram` (string), `generatedByModel` (string), `version` (int, default 1), `avatarId` (string, optional)
 
 ---
 
 #### `web6_braid_record_outcome`
-Record a solver outcome to update the graph's EMA accuracy score.
+Record a solver outcome to update the EMA accuracy score of one of your own graphs.
 
-**Parameters:** `graphId` (string, GUID), `solverModel` (string), `succeeded` (bool), `qualityScore` (float), `tokensUsed` (int), `avatarId` (string, optional)
+**Parameters:** `graphHolonId` (string, GUID), `wasAccurate` (bool), `emaAlpha` (number, default 0.2), `avatarId` (string, optional)
 
 ---
 
@@ -648,24 +647,25 @@ Delete one ingested document and its shard holons.
 ### External Memory Provider Tools
 
 #### `web6_memory_external_search`
-Semantic search across all configured external memory providers.
+Semantic search of your own memories across the configured external memory providers. A metered provider operation:
+while usage metering is on it is refused before anything is sent (the memory providers have no measured receipt adapter).
 
 **Parameters:**
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `avatarId` | string | yes | Avatar whose memories to search |
 | `query` | string | yes | Search query |
+| `avatarId` | string | no | Ignored: the avatar is always the caller |
 | `providers` | array | no | Subset of providers; omit for all |
-| `topK` | int | no | Max results (default 10) |
+| `topK` | int | no | Max results (default 5) |
 
 **Returns:** Merged, score-ranked results from all queried providers.
 
 ---
 
 #### `web6_memory_external_add`
-Add a memory to a specific external provider.
+Add one of your own memories to a specific external provider. Metered like `web6_memory_external_search`.
 
-**Parameters:** `avatarId` (string), `provider` (string), `content` (string), `metadata` (object, optional)
+**Parameters:** `provider` (string), `content` (string), `avatarId` (string, optional, ignored)
 
 ---
 
@@ -911,20 +911,20 @@ Verifies an avatar's email address using the token sent after registration.
 ---
 
 #### `web4_avatar_forgot_password`
-Triggers the forgot-password email flow for the given avatar email address.
+Requests a password-reset email for the given avatar email address. The reply is the same whether or not an avatar uses that email, and repeat requests within 2 minutes send nothing new. `returnUrl`, when given, must be an approved reset page (exact URL, no query or fragment); the emailed link works for 1 hour.
 **Parameters:** `email` (string), `returnUrl` (string, optional)
 
 ---
 
 #### `web4_avatar_validate_reset_token`
-Validates a password-reset token (checks it has not expired or been used).
+Validates a password-reset token from the reset email (checks it has not expired, been used or been replaced). Any unusable token gets the same fixed message.
 **Parameters:** `token` (string)
 
 ---
 
 #### `web4_avatar_reset_password`
-Resets an avatar's password using a valid token issued by `web4_avatar_forgot_password`.
-**Parameters:** `token` (string), `oldPassword` (string), `newPassword` (string)
+Resets an avatar's password using a valid token from the `web4_avatar_forgot_password` email (the token works once, for 1 hour). The token is the proof: `oldPassword` is optional and ignored. `newPassword` must be at least 6 characters. A successful reset signs out every earlier session.
+**Parameters:** `token` (string), `newPassword` (string), `oldPassword` (string, optional, ignored)
 
 ---
 
@@ -997,15 +997,15 @@ Uploads or replaces an avatar portrait. Provide at least one of `avatarId`, `use
 ## WEB4 — Chat tools
 
 #### `web4_chat_start_session`
-Creates a new chat session. `participantIdsJson` is a JSON array of GUID strings.
+Creates a new chat session with the calling avatar as its first participant. `participantIdsJson` is a JSON array of GUID strings for the other participants.
 **Parameters:** `participantIdsJson` (string), `sessionName` (string, optional)
 **Returns:** Session id.
 
 ---
 
 #### `web4_chat_send_message`
-Sends a message into an existing chat session.
-**Parameters:** `sessionId` (string), `avatarId` (string, GUID), `message` (string)
+Sends a message as the calling avatar into an existing chat session. The sender is always the caller.
+**Parameters:** `sessionId` (string), `message` (string)
 
 ---
 
@@ -1016,52 +1016,52 @@ Retrieves paginated message history for a chat session.
 ---
 
 #### `web4_chat_get_active_sessions`
-Lists all active chat sessions for an avatar.
-**Parameters:** `avatarId` (string, GUID)
+Lists the calling avatar's active chat sessions. There is no avatar argument.
+**Parameters:** none
 
 ---
 
 #### `web4_chat_end_session`
-Ends and closes a chat session.
-**Parameters:** `sessionId` (string), `endedByAvatarId` (string, GUID)
+Ends and closes a chat session as the calling avatar, who must be a participant.
+**Parameters:** `sessionId` (string)
 
 ---
 
 ## WEB4 — Messaging tools
 
 #### `web4_message_send`
-Sends a direct message from one avatar to another. `messageType` is a `MessagingType` value (e.g. `Direct`, `Broadcast`).
-**Parameters:** `fromAvatarId`, `toAvatarId`, `content`, `messageType` (default `Direct`)
+Sends a direct message from the calling avatar to another. The sender is always the caller. `messageType` is a `MessagingType` value (e.g. `Direct`, `Broadcast`).
+**Parameters:** `toAvatarId`, `content`, `messageType` (default `Direct`)
 
 ---
 
 #### `web4_message_get`
-Retrieves messages for an avatar, newest first (paginated).
-**Parameters:** `avatarId` (string, GUID), `limit` (int, default 50), `offset` (int, default 0)
+Retrieves the calling avatar's messages, newest first (paginated). There is no avatar argument.
+**Parameters:** `limit` (int, default 50), `offset` (int, default 0)
 
 ---
 
 #### `web4_message_get_conversation`
-Retrieves the conversation thread between two avatars, newest first (paginated).
-**Parameters:** `avatarId`, `otherAvatarId` (GUIDs), `limit` (int, default 50), `offset` (int, default 0)
+Retrieves the conversation thread between the calling avatar and another avatar, newest first (paginated).
+**Parameters:** `otherAvatarId` (GUID), `limit` (int, default 50), `offset` (int, default 0)
 
 ---
 
 #### `web4_message_mark_read`
-Marks a set of messages as read. `messageIdsJson` is a JSON array of GUID strings.
-**Parameters:** `avatarId` (string, GUID), `messageIdsJson` (string)
+Marks a set of messages as read by the calling avatar. `messageIdsJson` is a JSON array of GUID strings.
+**Parameters:** `messageIdsJson` (string)
 
 ---
 
 #### `web4_notification_get`
-Retrieves notifications for an avatar, newest first (paginated).
-**Parameters:** `avatarId` (string, GUID), `limit` (int, default 20), `offset` (int, default 0)
+Retrieves the calling avatar's notifications, newest first (paginated).
+**Parameters:** `limit` (int, default 20), `offset` (int, default 0)
 
 ---
 
 #### `web4_notification_mark_read`
-Marks a set of notifications as read. `notificationIdsJson` is a JSON array of GUID strings.
-**Parameters:** `avatarId` (string, GUID), `notificationIdsJson` (string)
+Marks a set of the calling avatar's notifications as read. `notificationIdsJson` is a JSON array of GUID strings.
+**Parameters:** `notificationIdsJson` (string)
 
 ---
 
@@ -1069,6 +1069,13 @@ Marks a set of notifications as read. `notificationIdsJson` is a JSON array of G
 
 #### `web4_search`
 Full cross-entity OASIS search. `searchParamsJson` is a JSON object matching `SearchParams` (fields: `SearchQuery`, `SearchAvatars`, `SearchHolons`, `SearchAll`, etc.).
+Runs as the caller: holons the caller may read and other avatars as public directory entries (id, username, names), never
+tokens, password hashes or key material. `web4_avatar_search` (Wizard only) runs the same way. `searchOnlyForCurrentAvatar`
+defaults to true (only the caller's own records); set it to false to search other avatars and shared holons.
+
+Every tool result that contains an avatar follows the avatar response contract (see the WEB4 Avatar API, "Credentials in
+avatar responses"): no password hash, reset or verification token, stored refresh credentials or wallet key material, and
+the JWT and refresh token only on the sign-in response that issued them.
 **Parameters:** `searchParamsJson` (string)
 
 ---
@@ -1082,7 +1089,7 @@ Retrieves the aggregated social-media feed from all registered providers for an 
 ---
 
 #### `web4_social_register_provider`
-Registers a social-media provider (e.g. `Twitter`, `Facebook`) for an avatar with an access token.
+Registers a social-media provider (e.g. `Twitter`, `Facebook`) for an avatar with an access token. Registering the same provider again replaces the earlier registration.
 **Parameters:** `avatarId` (GUID), `providerName` (string), `accessToken` (string), `settingsJson` (JSON object string, optional)
 
 ---
@@ -1094,7 +1101,7 @@ Shares a holon to social media. `providerIdsJson` is an optional JSON array of p
 ---
 
 #### `web4_social_get_registered_providers`
-Lists all social-media providers registered for an avatar.
+Lists all social-media providers registered for an avatar. Access tokens are never returned: `accessToken` is `"********"` when one is stored.
 **Parameters:** `avatarId` (string, GUID)
 
 ---
@@ -1184,38 +1191,32 @@ Links a provider public key to an avatar by email address.
 ---
 
 #### `web4_key_link_private_key_by_id`
-Links a provider private key to an avatar by GUID id. Set `showPrivateKey=true` to return the key in the response.
-**Parameters:** `walletId` (GUID), `avatarId` (GUID), `providerType` (string), `providerPrivateKey` (string), `showPrivateKey` (bool, default false)
+Links a provider private key to an avatar by GUID id. The response never contains the key.
+**Parameters:** `walletId` (GUID), `avatarId` (GUID), `providerType` (string), `providerPrivateKey` (string)
 
 ---
 
 #### `web4_key_link_private_key_by_username`
-Links a provider private key to an avatar by username.
-**Parameters:** `walletId` (GUID), `username` (string), `providerType` (string), `providerPrivateKey` (string), `showPrivateKey` (bool, default false)
+Links a provider private key to an avatar by username. The response never contains the key.
+**Parameters:** `walletId` (GUID), `username` (string), `providerType` (string), `providerPrivateKey` (string)
 
 ---
 
 #### `web4_key_generate_and_link_by_id`
-Generates a key pair with a wallet address and links the keys to an avatar by GUID id.
-**Parameters:** `avatarId` (GUID), `providerType` (string), `showPublicKey` (bool, default true), `showPrivateKey` (bool, default false)
+Generates a key pair with a wallet address and links the keys to an avatar by GUID id. The response carries the public key and wallet address, never the private key or recovery words.
+**Parameters:** `avatarId` (GUID), `providerType` (string)
 
 ---
 
 #### `web4_key_generate_and_link_by_username`
-Generates a key pair with a wallet address and links it to an avatar by username.
-**Parameters:** `username` (string), `providerType` (string), `showPublicKey` (bool, default true), `showPrivateKey` (bool, default false)
+Generates a key pair with a wallet address and links it to an avatar by username. The response carries the public key and wallet address, never the private key or recovery words.
+**Parameters:** `username` (string), `providerType` (string)
 
 ---
 
 #### `web4_key_generate_and_link_by_email`
-Generates a key pair with a wallet address and links it to an avatar by email.
-**Parameters:** `email` (string), `providerType` (string), `showPublicKey` (bool, default true), `showPrivateKey` (bool, default false)
-
----
-
-#### `web4_key_generate_keypair_with_wallet`
-Generates a standalone key pair plus a wallet address for a given provider type (does not link to any avatar).
-**Parameters:** `providerType` (string)
+Generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words.
+**Parameters:** `email` (string), `providerType` (string)
 
 ---
 

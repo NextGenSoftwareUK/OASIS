@@ -71,8 +71,8 @@ public partial class CosmicTrackingTests
             .Returns((Guid id,bool children,bool recursive,int depth,bool keepGoing,bool native,int version)=>new OASISResult<IHolon>(records[id]));
         f.Provider.Setup(p=>p.LoadHolonAsync(It.IsAny<Guid>(),false,false,0,true,false,0))
             .ReturnsAsync((Guid id,bool children,bool recursive,int depth,bool keepGoing,bool native,int version)=>new OASISResult<IHolon>(records[id]));
-        var result=synchronous ? f.Manager.LoadAllHolons(loadChildren:true,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-            :await f.Manager.LoadAllHolonsAsync(loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS);
+        var result=synchronous ? f.Manager.LoadAllHolons(loadChildren:true,cache:false,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true)
+            :await f.Manager.LoadAllHolonsAsync(loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true);
         result.IsError.Should().BeFalse(result.Message+result.Exception);
         var cursor=result.Result.Should().ContainSingle().Subject;var seen=1;
         while(cursor.Children.Any()){cursor=cursor.Children.Should().ContainSingle().Subject;seen++;}
@@ -115,8 +115,8 @@ public partial class CosmicTrackingTests
         }
         else
         {
-            var result = synchronous ? f.Manager.LoadAllHolons(loadChildren:true,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-                : await f.Manager.LoadAllHolonsAsync(loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS);
+            var result = synchronous ? f.Manager.LoadAllHolons(loadChildren:true,cache:false,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true)
+                : await f.Manager.LoadAllHolonsAsync(loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true);
             result.IsError.Should().Be(invalidChild, result.Message + result.Exception);
             if (invalidChild) { result.Result.Should().BeNull(); result.IsLoaded.Should().BeFalse(); result.ErrorCode.Should().Be("HOLON_METADATA_DECRYPTION_FAILED"); }
             else loaded = result.Result.Single();
@@ -189,8 +189,8 @@ public partial class CosmicTrackingTests
     public async Task DefaultV2GraphRejectsUndefinedChildTypeBeforeProviderRead(bool synchronous)
     {
         var f=Fixture(true);
-        var result=synchronous ? f.Manager.LoadAllHolons(loadChildren:true,childHolonType:(HolonType)int.MaxValue,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-            :await f.Manager.LoadAllHolonsAsync(loadChildren:true,childHolonType:(HolonType)int.MaxValue,providerType:ProviderType.SQLLiteDBOASIS);
+        var result=synchronous ? f.Manager.LoadAllHolons(loadChildren:true,childHolonType:(HolonType)int.MaxValue,cache:false,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true)
+            :await f.Manager.LoadAllHolonsAsync(loadChildren:true,childHolonType:(HolonType)int.MaxValue,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true);
         result.IsError.Should().BeTrue();result.ErrorCode.Should().Be("HYPERDRIVE_CHILD_TYPE_INVALID");
         f.Provider.Verify(p=>p.LoadAllHolons(It.IsAny<HolonType>(),It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),It.IsAny<int>(),It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>()),Times.Never);
         f.Provider.Verify(p=>p.LoadAllHolonsAsync(It.IsAny<HolonType>(),It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),It.IsAny<int>(),It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>()),Times.Never);
@@ -211,8 +211,8 @@ public partial class CosmicTrackingTests
         f.Provider.Setup(p=>p.LoadAllHolonsAsync(HolonType.All,true,true,0,0,true,false,0)).ReturnsAsync(new OASISResult<IEnumerable<IHolon>>(roots));
         f.Provider.Setup(p=>p.LoadHolon(child.Id,false,false,0,true,false,0)).Returns(new OASISResult<IHolon>(child));
         f.Provider.Setup(p=>p.LoadHolonAsync(child.Id,false,false,0,true,false,0)).ReturnsAsync(new OASISResult<IHolon>(child));
-        var result=synchronous ? f.Manager.LoadAllHolons(loadChildren:true,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-            :await f.Manager.LoadAllHolonsAsync(loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS);
+        var result=synchronous ? f.Manager.LoadAllHolons(loadChildren:true,cache:false,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true)
+            :await f.Manager.LoadAllHolonsAsync(loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS, systemRead: true);
         result.IsError.Should().BeFalse(result.Message+result.Exception);var actual=result.Result.ToArray();actual.Should().HaveCount(2);
         var nested=actual.Single(value=>value.Id==owner.Id).Children.Should().ContainSingle().Subject;
         nested.Id.Should().Be(child.Id);nested.Should().NotBeSameAs(actual.Single(value=>value.Id==child.Id));

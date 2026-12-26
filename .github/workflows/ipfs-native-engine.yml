@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: ipfs-native-engine-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   native:
     runs-on: ubuntu-24.04
@@ -97,7 +102,8 @@ jobs:
               --filter "$filter" --logger "console;verbosity=detailed" --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
           done
           # Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line).
-          OASIS_HYPERDRIVE_STRICT=1 timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m             --filter "FullyQualifiedName~IpfsCoreStorageConformanceTests" --logger "console;verbosity=detailed"             --logger "trx;LogFileName=conformance.trx" --results-directory "$RUNNER_TEMP/trx" | tee "$RUNNER_TEMP/conformance.log" || status=1
+          # The two IPFSCoreStorage cleanup/inspection tests reconcile records retained on one machine; no runner has them.
+          OASIS_HYPERDRIVE_STRICT=1 timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m             --filter "FullyQualifiedName~IpfsCoreStorageConformanceTests&Category!=IPFSCoreStorageCleanup&Category!=IPFSCoreStorageInspect" --logger "console;verbosity=detailed"             --logger "trx;LogFileName=conformance.trx" --results-directory "$RUNNER_TEMP/trx" | tee "$RUNNER_TEMP/conformance.log" || status=1
           grep -q 'HYPERDRIVE_MATRIX|IPFSOASIS|' "$RUNNER_TEMP/conformance.log" || status=1
           # Two journeys span processes: a write, a daemon restart and a read; and two concurrent writers, then a reader.
           integration() { # report name, filter

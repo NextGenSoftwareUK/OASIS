@@ -223,24 +223,49 @@ public class CosmosNftSignerTests
         finally { Environment.SetEnvironmentVariable("OASIS_COSMOS_SDK_BRIDGE", previous); }
     }
 
-    [DataTestMethod]
-    [DataRow("", "", "fixture-owner", null)]
-    [DataRow("fixture-recipient", "fixture-recipient", "fixture-recipient", null)]
-    [DataRow("fixture-recipient", "another-recipient", null, "different Cosmos wallets")]
-    [DataRow("fixture-recipient", " ", null, "has no address")]
-    public void MintRecipientResolutionRequiresAgreement(string first, string second, string? expected, string? error)
+    // NFTManager.ValidateNFTRequest is the one recipient rule: it accepts any wallet linked to the recipient avatar (not
+    // only its default) and sets SendToAddressAfterMinting. The provider mints to that address and looks up no wallet.
+    [TestMethod]
+    public async Task MintToAnAddressLinkedToTheRecipientAvatarUsesThatAddress()
     {
-        var addresses=first.Length==0 ? new List<string>() : new List<string> { first,second };
-        var method=typeof(CosmosBlockChainOASIS).GetMethod("ResolveMintRecipientAddresses",
-            System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!;
-        if(error==null)
-            Assert.AreEqual(expected,method.Invoke(null,new object[] { addresses,"fixture-owner" }));
-        else
+        var previous=Environment.GetEnvironmentVariable("OASIS_COSMOS_SDK_BRIDGE");
+        Environment.SetEnvironmentVariable("OASIS_COSMOS_SDK_BRIDGE",Path.Combine(AppContext.BaseDirectory,"Fixtures","nft-signer.mjs"));
+        try
         {
-            var failure=Assert.ThrowsException<System.Reflection.TargetInvocationException>(
-                ()=>method.Invoke(null,new object[] { addresses,"fixture-owner" }));
-            StringAssert.Contains(failure.InnerException!.Message,error);
+            using var provider=new CosmosBlockChainOASIS("http://127.0.0.1:1","fixture-chain","test-only-explicit","fixture-contract");
+            var recipientAvatar=Guid.NewGuid();
+            var result=await provider.MintNFTAsync(new MintWeb3NFTRequest { NFTStandardType=Core.Enums.NFTStandardType.OASISCosmWasm, Title="Linked recipient",Price=12.5m,Discount=2m,
+                RoyaltyPercentage=7,MemoText="mint memo",SendToAvatarAfterMintingId=recipientAvatar,SendToAvatarAfterMintingUsername="recipient",
+                SendToAvatarAfterMintingEmail="recipient@example.invalid",SendToAddressAfterMinting="linked-recipient" });
+            Assert.IsFalse(result.IsError,result.Message);
+            Assert.AreEqual("linked-recipient",result.Result.Web3NFT.SendToAddressAfterMinting);
+            Assert.AreEqual(recipientAvatar,result.Result.Web3NFT.CurrentOwnerAvatarId);
         }
+        finally {Environment.SetEnvironmentVariable("OASIS_COSMOS_SDK_BRIDGE",previous);}
+    }
+
+    // A recipient avatar with no address never passed the manager's rule, so it is refused before anything is signed,
+    // and the NFT is never minted to the signer instead.
+    [DataTestMethod]
+    [DataRow("id")]
+    [DataRow("username")]
+    [DataRow("email")]
+    public async Task MintToARecipientAvatarWithoutAnAddressIsRefusedBeforeSigning(string selector)
+    {
+        var previous=Environment.GetEnvironmentVariable("OASIS_COSMOS_SDK_BRIDGE");
+        Environment.SetEnvironmentVariable("OASIS_COSMOS_SDK_BRIDGE",Path.Combine(AppContext.BaseDirectory,"Fixtures","nft-signer.mjs"));
+        try
+        {
+            using var provider=new CosmosBlockChainOASIS("http://127.0.0.1:1","fixture-chain","test-only-explicit","fixture-contract");
+            var result=await provider.MintNFTAsync(new MintWeb3NFTRequest { NFTStandardType=Core.Enums.NFTStandardType.OASISCosmWasm, Title="No address",
+                Price=12.5m,Discount=2m,RoyaltyPercentage=7,MemoText="mint memo",
+                SendToAvatarAfterMintingId=selector=="id"?Guid.NewGuid():Guid.Empty,
+                SendToAvatarAfterMintingUsername=selector=="username"?"recipient":null,
+                SendToAvatarAfterMintingEmail=selector=="email"?"recipient@example.invalid":null });
+            Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);
+            StringAssert.Contains(result.Message,"SendToAddressAfterMinting");
+        }
+        finally {Environment.SetEnvironmentVariable("OASIS_COSMOS_SDK_BRIDGE",previous);}
     }
 
     [TestMethod]

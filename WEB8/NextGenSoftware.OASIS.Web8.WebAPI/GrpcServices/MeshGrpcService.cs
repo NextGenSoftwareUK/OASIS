@@ -16,9 +16,8 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
         {
             try
             {
-                Guid avatarId = Guid.TryParse(request.AvatarId, out Guid aid) ? aid : Guid.Empty;
                 GalacticNode node = ProtoMapper.ToNode(request.Node);
-                var manager = new GalacticMeshManager(avatarId);
+                var manager = new GalacticMeshManager(Web8GrpcCaller.AvatarId(context));
                 var result = await manager.RegisterNodeAsync(node);
                 if (result.IsError)
                     return new RegisterNodeResponse { IsError = true, Message = result.Message ?? string.Empty };
@@ -26,7 +25,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return new RegisterNodeResponse { IsError = true, Message = ex.Message };
+                return new RegisterNodeResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -34,8 +33,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
         {
             try
             {
-                Guid avatarId = Guid.TryParse(request.AvatarId, out Guid aid) ? aid : Guid.Empty;
-                var manager = new GalacticMeshManager(avatarId);
+                var manager = new GalacticMeshManager(Web8GrpcCaller.AvatarId(context));
                 var result = await manager.GetNodesAsync();
                 if (result.IsError)
                     return new GetNodesResponse { IsError = true, Message = result.Message ?? string.Empty };
@@ -46,7 +44,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return new GetNodesResponse { IsError = true, Message = ex.Message };
+                return new GetNodesResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -54,10 +52,9 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
         {
             try
             {
-                Guid avatarId = Guid.TryParse(request.AvatarId, out Guid aid) ? aid : Guid.Empty;
                 Guid nodeAId = Guid.Parse(request.NodeAId);
                 Guid nodeBId = Guid.Parse(request.NodeBId);
-                var manager = new GalacticMeshManager(avatarId);
+                var manager = new GalacticMeshManager(Web8GrpcCaller.AvatarId(context));
                 var result = await manager.AddLinkAsync(nodeAId, nodeBId, request.LatencyMs);
                 if (result.IsError)
                     return new AddLinkResponse { IsError = true, Message = result.Message ?? string.Empty };
@@ -65,7 +62,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return new AddLinkResponse { IsError = true, Message = ex.Message };
+                return new AddLinkResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -73,9 +70,8 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
         {
             try
             {
-                Guid avatarId = Guid.TryParse(request.AvatarId, out Guid aid) ? aid : Guid.Empty;
                 Guid nodeId = Guid.Parse(request.NodeId);
-                var manager = new GalacticMeshManager(avatarId);
+                var manager = new GalacticMeshManager(Web8GrpcCaller.AvatarId(context));
                 var result = await manager.HeartbeatAsync(nodeId);
                 if (result.IsError)
                     return new HeartbeatResponse { IsError = true, Message = result.Message ?? string.Empty };
@@ -83,7 +79,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return new HeartbeatResponse { IsError = true, Message = ex.Message };
+                return new HeartbeatResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -91,10 +87,9 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
         {
             try
             {
-                Guid avatarId = Guid.TryParse(request.AvatarId, out Guid aid) ? aid : Guid.Empty;
                 Guid sourceNodeId = Guid.Parse(request.SourceNodeId);
                 Guid destinationNodeId = Guid.Parse(request.DestinationNodeId);
-                var manager = new GalacticMeshManager(avatarId);
+                var manager = new GalacticMeshManager(Web8GrpcCaller.AvatarId(context));
                 var result = await manager.ComputeRouteAsync(sourceNodeId, destinationNodeId);
                 if (result.IsError)
                     return new ComputeRouteResponse { IsError = true, Message = result.Message ?? string.Empty };
@@ -105,7 +100,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return new ComputeRouteResponse { IsError = true, Message = ex.Message };
+                return new ComputeRouteResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -113,9 +108,8 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
         {
             try
             {
-                Guid avatarId = Guid.TryParse(request.AvatarId, out Guid aid) ? aid : Guid.Empty;
                 MeshMessage message = ProtoMapper.ToMessage(request.MeshMessage);
-                var manager = new GalacticMeshManager(avatarId);
+                var manager = new GalacticMeshManager(Web8GrpcCaller.AvatarId(context));
                 var result = await manager.SendMessageAsync(message);
                 if (result.IsError)
                     return new SendMeshMessageResponse { IsError = true, Message = result.Message ?? string.Empty };
@@ -123,7 +117,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return new SendMeshMessageResponse { IsError = true, Message = ex.Message };
+                return new SendMeshMessageResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) };
             }
         }
     }

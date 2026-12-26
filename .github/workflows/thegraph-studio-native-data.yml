@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS/TheGraphOASIS.cs'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS/TheGraphStudioStatusQuerySource.cs'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.csproj'
@@ -15,6 +13,11 @@ on:
       - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.UnitTests/TheGraphNativeStudioImportTests.cs'
 permissions:
   contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: thegraph-studio-native-data-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   native:

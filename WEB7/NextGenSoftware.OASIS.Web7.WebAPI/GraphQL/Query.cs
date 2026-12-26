@@ -1,74 +1,49 @@
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
+using HotChocolate;
+using Microsoft.AspNetCore.Http;
 using NextGenSoftware.OASIS.Web7.Core.Managers;
 using NextGenSoftware.OASIS.Web7.Core.Models;
 
 namespace NextGenSoftware.OASIS.Web7.WebAPI.GraphQL
 {
-    /// <summary>Root Query type for WEB7 Collective Consciousness GraphQL API.</summary>
+    /// <summary>
+    /// Root Query type for WEB7 Collective Consciousness GraphQL API. Every field acts as the signed-in avatar; the optional
+    /// avatarId arguments are kept only so existing documents still validate, and are ignored.
+    /// </summary>
     public class Query
     {
-        /// <summary>
-        /// Returns the aggregate intention state for a collective consciousness space.
-        /// avatarId is used to authorise the lookup; spaceId identifies the space.
-        /// </summary>
-        public async Task<IntentionState> GetIntentionStateAsync(string avatarId, string spaceId)
+        /// <summary>Returns the aggregate intention state of a space the signed-in avatar created or joined.</summary>
+        public async Task<IntentionState> GetIntentionStateAsync(
+            string spaceId,
+            [Service] IHttpContextAccessor http,
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
         {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId))
-                throw new ArgumentException("avatarId must be a valid GUID.", nameof(avatarId));
-
-            if (!Guid.TryParse(spaceId, out Guid parsedSpaceId))
-                throw new ArgumentException("spaceId must be a valid GUID.", nameof(spaceId));
-
-            var manager = new CollectiveConsciousnessManager(parsedAvatarId);
-            var result = await manager.GetAggregateFieldAsync(parsedSpaceId);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to retrieve intention state.");
-
-            return result.Result?.AggregateState;
+            var manager = new CollectiveConsciousnessManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.GetAggregateFieldAsync(Web7GraphQLCaller.ParseId(spaceId, nameof(spaceId))))?.AggregateState;
         }
 
         /// <summary>
-        /// Returns the collective consciousness space for the given avatarId and spaceId,
-        /// including participant session IDs and the aggregate intention state.
+        /// Returns a space the signed-in avatar created or joined, with its aggregate intention state. Participant session
+        /// ids are returned only to the space's creator.
         /// </summary>
-        public async Task<CollectiveConsciousnessSpace> GetCollectiveSpaceAsync(string avatarId, string spaceId)
+        public async Task<CollectiveConsciousnessSpace> GetCollectiveSpaceAsync(
+            string spaceId,
+            [Service] IHttpContextAccessor http,
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
         {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId))
-                throw new ArgumentException("avatarId must be a valid GUID.", nameof(avatarId));
-
-            if (!Guid.TryParse(spaceId, out Guid parsedSpaceId))
-                throw new ArgumentException("spaceId must be a valid GUID.", nameof(spaceId));
-
-            var manager = new CollectiveConsciousnessManager(parsedAvatarId);
-            var result = await manager.GetAggregateFieldAsync(parsedSpaceId);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to retrieve collective space.");
-
-            return result.Result;
+            var manager = new CollectiveConsciousnessManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.GetAggregateFieldAsync(Web7GraphQLCaller.ParseId(spaceId, nameof(spaceId))));
         }
 
-        /// <summary>
-        /// Returns the symbiosis session for the given avatarId and sessionId.
-        /// </summary>
-        public async Task<SymbiosisSession> GetSymbiosisSessionAsync(string avatarId, string sessionId)
+        /// <summary>Returns one of the signed-in avatar's symbiosis sessions.</summary>
+        public async Task<SymbiosisSession> GetSymbiosisSessionAsync(
+            string sessionId,
+            [Service] IHttpContextAccessor http,
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
         {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId))
-                throw new ArgumentException("avatarId must be a valid GUID.", nameof(avatarId));
-
-            if (!Guid.TryParse(sessionId, out Guid parsedSessionId))
-                throw new ArgumentException("sessionId must be a valid GUID.", nameof(sessionId));
-
-            var manager = new SymbiosisSessionManager(parsedAvatarId);
-            var result = await manager.GetSessionAsync(parsedSessionId);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to retrieve symbiosis session.");
-
-            return result.Result;
+            var manager = new SymbiosisSessionManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.GetSessionAsync(Web7GraphQLCaller.ParseId(sessionId, nameof(sessionId))));
         }
     }
 }

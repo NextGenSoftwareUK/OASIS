@@ -880,6 +880,12 @@ POST /api/star/extinguish
 POST /api/star/beam-in
 ```
 
+`POST /api/star/ignite` and `POST /api/star/beam-in` take `{ "userName"/"username": "...", "password": "..." }` and sign the
+avatar in through the same sign-in as WEB4: a wrong password, an unknown avatar, missing credentials, or an avatar with a
+second sign-in step (MFA) returns 401. There is no default account. An avatar with a second step signs in through the WEB4 API
+(`POST /api/avatar/authenticate`, then `POST /api/avatar/authenticate-mfa`). The gRPC `Ignite` and the GraphQL `igniteStar` and
+`beamIn` mutations apply the same check (gRPC returns `isError`, GraphQL returns an error or `false`).
+
 ### **Templates API**
 
 #### **Templates CRUD Operations**
@@ -1109,7 +1115,7 @@ API calls are rate-limited to prevent abuse.
 For technical support and questions:
 - **Documentation**: [STAR API Docs](https://docs.oasisplatform.world/star-api)
 - **Support**: [support@oasisplatform.world](mailto:support@oasisplatform.world)
-- **Community**: [OASIS Discord](https://discord.gg/oasis)
+- **Community**: [OASIS Discord](https://discord.gg/q9gMKU6)
 
 ## 🔄 **Versioning**
 

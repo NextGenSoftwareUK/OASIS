@@ -1,10 +1,15 @@
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using System.Reflection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Microsoft.OpenApi.Models;
 using NextGenSoftware.OASIS.OASISBootLoader;
 using NextGenSoftware.OASIS.Web10.WebAPI.GrpcServices;
+
+// A shared API host: only the avatar of the current request may sign or read its keys, never the process-wide
+// signed-in avatar. Set first, before anything can run on behalf of an avatar.
+NextGenSoftware.OASIS.API.Core.OASISCallerIdentity.UseApiHostMode();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,7 +52,8 @@ builder.Services
     .AddGraphQLServer()
     .DisableIntrospection(false)
     .AddQueryType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Query>()
-    .AddMutationType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Mutation>();
+    .AddMutationType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Mutation>()
+    .AddType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Types.LayerStatusType>();
 
 builder.Services.AddCors(options =>
 {
@@ -62,7 +68,7 @@ builder.Services.AddRateLimiter(options =>
         if (cfg == null || !cfg.Enabled)
             return RateLimitPartition.GetNoLimiter("no-limit");
 
-        var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var clientIp = NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context) ?? "unknown";
         return RateLimitPartition.GetSlidingWindowLimiter(clientIp,
             _ => new SlidingWindowRateLimiterOptions
             {
@@ -89,6 +95,9 @@ var storageUsagePolicy=builder.Services.AddConfiguredStorageAdmission(builder.Co
 if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB10", storageUsagePolicy);
 
+// One sign-in rule for REST, GraphQL and gRPC: every endpoint needs the signed-in avatar unless it is mapped AllowAnonymous.
+builder.Services.AddSignedInAvatarAuthorization();
+
 var app = builder.Build();
 
 // Baseline security headers (2026-12-04 security audit: the hosted APIs sent none). Same set as WEB4's SecurityHeadersMiddleware; HSTS always sent because TLS ends at Railway and browsers ignore it over plain HTTP.
@@ -110,6 +119,8 @@ app.Use(async (context, next) =>
 });
 // First: a request wakes an idle host before anything else handles it.
 NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
+// Client address and scheme from X-Forwarded-For/Proto only via OASIS.Security.TrustedProxyNetworks.
+NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", string.Concat("WEB10 OASIS Source Layer API v", OASISBootLoader.WEB10APIVersion)));
@@ -121,22 +132,25 @@ if (!string.Equals(app.Environment.EnvironmentName, "Testing", StringComparison.
 app.UseCors("AllowAll");
 app.UseRateLimiter();
 app.UseRouting();
-app.UseMiddleware<NextGenSoftware.OASIS.Web10.WebAPI.Middleware.JwtMiddleware>();
+app.UseMiddleware<NextGenSoftware.OASIS.WebHost.JwtMiddleware>();
+// A request without the API key is answered by the key gate, before authorization asks who is signed in.
+// The Docker HEALTHCHECK (Docker/Dockerfile.web10) and the OPORTAL API Health screen probe /health.
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
 app.UseAuthorization();
-app.UseMiddleware<NextGenSoftware.OASIS.Web10.WebAPI.Middleware.ApiKeyMiddleware>();
+NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();
     app.UseConfiguredStorageAdmission();
 }
 
-app.MapGrpcService<SourceGrpcService>();
-app.MapGraphQL();
-app.MapControllers();
-app.MapGet("/", () => Results.Redirect("/swagger"));
+app.MapGrpcService<SourceGrpcService>().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGraphQL().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapControllers().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
-// "/health" is already exempt from the API key middleware; no billing policy applies.
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB10 OASIS Source Layer API", timestamp = DateTime.UtcNow }));
+// "/health" is the health path named to the API key gate above; no billing policy applies.
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB10 OASIS Source Layer API", timestamp = DateTime.UtcNow })).AllowAnonymous();
 
 // Initialize the configured avatar-login authorities on ordinary hosts as WEB9 does.
 var dnaPath = OASISBootLoader.OASISDNAPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");

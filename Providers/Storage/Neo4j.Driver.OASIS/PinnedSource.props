@@ -19,10 +19,10 @@
       <ExpectedHash>AD5636A1FD785C5D91CAF8E24154E0E3466D578EBC41F873F38ABA1FB5628FA2</ExpectedHash>
     </PinnedDriverSource>
     <PinnedDriverSource Include="Upstream/Config.cs">
-      <ExpectedHash>614BAB11853BDCAFB7BBAB9AED6E7FBDC32CB60ED9144AAC7B855737F194B9A7</ExpectedHash>
+      <ExpectedHash>9E2CC760B7C0D0FC3CC2BB983F25C75C9B9119C3E1FD70578C9177D651A2DC72</ExpectedHash>
     </PinnedDriverSource>
     <PinnedDriverSource Include="Upstream/ConfigBuilder.cs">
-      <ExpectedHash>700185415989CCF7CB68720FC80D434AD56625277586FF0936EA52FD102C42E6</ExpectedHash>
+      <ExpectedHash>AC8C928B654D274116D86CF8189D93820E9645AA6D6D210D0F866BBE1F460776</ExpectedHash>
     </PinnedDriverSource>
     <PinnedDriverSource Include="Upstream/EncryptionLevel.cs">
       <ExpectedHash>E52586C520EFCFCFB12D937B2B17C9411CF9EE7ED8652D532D49AFBC4E69F111</ExpectedHash>
@@ -91,7 +91,7 @@
       <ExpectedHash>22FFD6D644E4CE40E72A48BCBCCB47E1698E8DF1F02B561CE707CE660451AA61</ExpectedHash>
     </PinnedDriverSource>
     <PinnedDriverSource Include="Upstream/Internal/ConnectionSettings.cs">
-      <ExpectedHash>DCBCF7EB7E68CED669D107B61251A86F1114A0D32D8A7AC814E05E71B897FE11</ExpectedHash>
+      <ExpectedHash>67936510F28C958C473FDC0085A1BA848F8965EBE99E20281C87EFCD486600DB</ExpectedHash>
     </PinnedDriverSource>
     <PinnedDriverSource Include="Upstream/Internal/ConnectionValidator.cs">
       <ExpectedHash>D7EBFEA3A63EC0F6B58ED026FB9D0F2134F07570F7BB3980DF2B1E5471AF2512</ExpectedHash>

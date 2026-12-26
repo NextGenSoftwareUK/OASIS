@@ -399,7 +399,7 @@ star profile-dependencies oapp "My Game"
 - **[STARNET Web UI Guide](../STARNET_WEB_UI_OVERVIEW.md)** - Web UI integration
 
 ### **Community Support**
-- **Discord**: [Join our Discord](https://discord.gg/oasis)
+- **Discord**: [Join our Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [Contribute on GitHub](https://github.com/oasisplatform)
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
 

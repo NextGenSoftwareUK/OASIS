@@ -202,6 +202,18 @@ namespace Neo4j.Driver
         }
 
         /// <summary>
+        /// OASIS patch: resolve the host of every connection with <paramref name="resolver"/> instead of the system resolver.
+        /// The driver connects only to the addresses it returns; the host name is still used for TLS.
+        /// </summary>
+        /// <param name="resolver">Returns the addresses to connect to for a host name, or throws to refuse the host.</param>
+        /// <returns>An <see cref="ConfigBuilder"/> instance for further configuration options.</returns>
+        public ConfigBuilder WithHostAddressResolver(Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Net.IPAddress[]>> resolver)
+        {
+            _config.HostAddressResolver = resolver;
+            return this;
+        }
+
+        /// <summary>
         /// Specify the default read buffer size which the driver allocates for its internal buffers.
         /// </summary>
         /// <param name="defaultReadBufferSize">the buffer size</param>

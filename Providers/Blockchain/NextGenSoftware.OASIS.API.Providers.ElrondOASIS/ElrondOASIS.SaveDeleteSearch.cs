@@ -151,8 +151,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                 }
 
                 // Get wallet addresses for avatars
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarId, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarId, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarId);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarId);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -221,8 +221,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                 }
 
                 // Get wallet addresses for avatars
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarId, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarId, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarId);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarId);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -286,8 +286,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                 }
 
                 // Get wallet addresses for avatars by username
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarUsername, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarUsername, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarUsername);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarUsername);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -356,8 +356,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                 }
 
                 // Get wallet addresses for avatars by username
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarUsername, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarUsername, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarUsername);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarUsername);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -426,8 +426,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                 }
 
                 // Get wallet addresses for avatars by email
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarEmail, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarEmail, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, fromAvatarEmail);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ElrondOASIS, toAvatarEmail);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {

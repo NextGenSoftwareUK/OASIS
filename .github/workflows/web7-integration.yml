@@ -1,0 +1,78 @@
+name: WEB7 integration tests
+
+# The WEB7 managers on a real LocalFileOASIS store, and the WEB7 REST and gRPC hosts end to end.
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    # Everything the tested projects build from: the hosts boot OASIS, so that includes every provider.
+    paths: &paths
+      - 'WEB7/**'
+      - 'Scripts/Web7SignalPurge/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'  # submodule pin
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'  # submodule pin
+      - 'HoloNET-ORM'  # submodule pin
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Contracts/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Common/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Contracts/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.ONET/**'
+      - 'OASIS Architecture/HostMiddleware/**'
+      - 'External Libs/net-ipfs-*/**'
+      - 'Providers/**'
+      - '!Providers/**/TestProjects/**'
+      - '.github/workflows/web7-integration.yml'
+  # A work branch is tested by its pull request; pushes run it only on the shared branches.
+  push:
+    branches: [ Development, master, 'release/**' ]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: web7-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build the WEB7 purge script
+        working-directory: OASIS
+        run: dotnet build Scripts/Web7SignalPurge --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Run the WEB7 integration tests
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          for project in WEB7/NextGenSoftware.OASIS.Web7.Core.IntegrationTests WEB7/NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests; do
+            dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
+          done

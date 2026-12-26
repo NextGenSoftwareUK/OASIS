@@ -24,8 +24,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
     {
         private const int MaximumNativePage = 500;
         private static readonly string[] NativeConnectionSettings =
-            { "host", "port", "serviceName", "username", "password", "schema", "tables", "protocol" };
+            { "host", "port", "serviceName", "username", "password", "schema", "tables", "protocol", "serverCertDn" };
         private static readonly Regex NativeHost = new Regex("^[A-Za-z0-9._-]{1,253}$", RegexOptions.CultureInvariant);
+        // The expected subject of the server certificate, e.g. CN=db.example.com,O=Example,C=US: letters, digits and the DN separators only.
+        private static readonly Regex NativeCertDn = new Regex("^[A-Za-z0-9=,._ -]{3,256}$", RegexOptions.CultureInvariant);
         private const string DateFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff";
         private const string OracleDateFormat = "YYYY-MM-DD\"T\"HH24:MI:SS.FF7";
 
@@ -183,21 +185,38 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
         private static async Task<OracleConnection> ConnectNativeAsync(NativeTarget target, NativeConnection connection,
             CancellationToken cancellationToken)
         {
+            // Resolve once and connect to that address, for tcp and tcps alike: the driver has no certificate callback, so a name
+            // resolved a second time by the driver could lead somewhere the check did not see. Over tcps the certificate is
+            // checked against the expected DN the caller gave (not against the address we connect to).
+            string host = await PinnedHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
             var settings = new OracleConnectionStringBuilder
             {
-                DataSource = $"(DESCRIPTION=(ADDRESS=(PROTOCOL={target.Protocol})(HOST={target.Host})(PORT={target.Port}))" +
-                    $"(CONNECT_DATA=(SERVICE_NAME={target.Service})))",
+                DataSource = NativeDescriptor(target, host),
                 UserID = connection.Require("username"),
                 Password = connection.Require("password"),
                 Pooling = false,
                 ConnectionTimeout = (int)NativeImportOptions.ConnectTimeout.TotalSeconds
             };
-            await NativeConnectionGuard.EnsurePublicHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
             var database = new OracleConnection(settings.ConnectionString);
             try { await database.OpenAsync(cancellationToken).ConfigureAwait(false); }
             catch { await database.DisposeAsync().ConfigureAwait(false); throw; }
             return database;
         }
+
+        /// <summary>The one address the connection is made to: the checked result of resolving <paramref name="host"/> once.</summary>
+        internal static async Task<string> PinnedHostAsync(string host, CancellationToken cancellationToken) =>
+            (await NativeConnectionGuard.ResolvePinnedAddressAsync(host, cancellationToken).ConfigureAwait(false)).ToString();
+
+        /// <summary>The connect descriptor for <paramref name="host"/> (the address already checked and pinned). Over tcps it also names the DN the server certificate must carry.</summary>
+        internal static string NativeDescriptor(string protocol, string host, int port, string service, string serverCertDn)
+        {
+            var address = host.Contains(':') ? $"[{host}]" : host;
+            var security = protocol == "tcps" ? $"(SECURITY=(SSL_SERVER_DN_MATCH=TRUE)(SSL_SERVER_CERT_DN=\"{serverCertDn}\"))" : "";
+            return $"(DESCRIPTION=(ADDRESS=(PROTOCOL={protocol})(HOST={address})(PORT={port}))(CONNECT_DATA=(SERVICE_NAME={service})){security})";
+        }
+
+        private static string NativeDescriptor(NativeTarget target, string host) =>
+            NativeDescriptor(target.Protocol, host, target.Port, target.Service, target.ServerCertDn);
 
         private static bool IsNativeFailure(Exception cause, CancellationToken cancellationToken) =>
             cause is DbException or InvalidOperationException or ArgumentException or FormatException or OverflowException
@@ -215,7 +234,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
 
         private sealed record NativeKeyColumn(string Name, bool IsNumber, bool IsTime);
 
-        private sealed record NativeTarget(string Host, int Port, string Service, string Protocol, string Schema, string[] Tables)
+        private sealed record NativeTarget(string Host, int Port, string Service, string Protocol, string Schema, string[] Tables, string ServerCertDn)
         {
             public bool Allows(string table) => !table.StartsWith("OASIS_", StringComparison.OrdinalIgnoreCase)
                 && !table.StartsWith("BIN$", StringComparison.Ordinal)
@@ -235,6 +254,14 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
                 var protocol = (connection.Optional("protocol") ?? "tcps").ToLowerInvariant();
                 if (!(protocol == "tcps" || protocol == "tcp" && NativeConnectionGuard.AllowPrivate))
                     throw new NativeConnectionRefusedException("'protocol' must be 'tcps': native import does not send credentials unencrypted.");
+                var serverCertDn = connection.Optional("serverCertDn");
+                if (protocol == "tcps")
+                {
+                    if (serverCertDn == null)
+                        throw new NativeConnectionRefusedException("The connection needs 'serverCertDn' (the expected server certificate subject, for example CN=db.example.com): the connection is made to a checked address, so the certificate is checked against this name.");
+                    if (!NativeCertDn.IsMatch(serverCertDn))
+                        throw new NativeConnectionRefusedException("'serverCertDn' must be a certificate subject such as CN=db.example.com.");
+                }
                 var portText = connection.Optional("port");
                 var port = 2484;
                 if (portText != null && (!int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out port) || port is < 1 or > 65535))
@@ -242,7 +269,8 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
                 // Unquoted Oracle names are upper case; the account's own schema is the default.
                 var schema = connection.Optional("schema") ?? connection.Require("username").ToUpperInvariant();
                 return new NativeTarget(host, port, service, protocol, schema,
-                    (connection.Optional("tables") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                    (connection.Optional("tables") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                    serverCertDn ?? "");
             }
         }
     }

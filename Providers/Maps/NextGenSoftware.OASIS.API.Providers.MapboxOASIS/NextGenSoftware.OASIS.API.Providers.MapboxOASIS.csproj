@@ -61,4 +61,7 @@
     <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
     <Compile Include="../../Shared/NativeImport/NativeJsonFile.cs" Link="NativeImport/NativeJsonFile.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.MapboxOASIS.UnitTests" />
+  </ItemGroup>
 </Project>

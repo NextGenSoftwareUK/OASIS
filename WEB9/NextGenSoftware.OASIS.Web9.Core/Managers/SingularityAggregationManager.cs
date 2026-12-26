@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
-using System.Text.Json;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Web9.Core.Models;
 
 namespace NextGenSoftware.OASIS.Web9.Core.Managers
@@ -17,7 +17,16 @@ namespace NextGenSoftware.OASIS.Web9.Core.Managers
     /// </summary>
     public class SingularityAggregationManager
     {
+        /// <summary>How long one unified report is reused. Concurrent callers inside the window share one probe.</summary>
+        public static readonly TimeSpan CacheWindow = TimeSpan.FromSeconds(15);
+
+        /// <summary>The fixed reply for a layer that did not answer; the probe's detail goes to the log only.</summary>
+        public const string NotReachableMessage = "Not reachable.";
+
         private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        private static readonly object CacheGate = new object();
+        private static readonly Dictionary<string, (DateTime ExpiresUtc, Task<UnifiedStatusReport> Probe)> Cache =
+            new Dictionary<string, (DateTime ExpiresUtc, Task<UnifiedStatusReport> Probe)>();
 
         /// <summary>The base URL for each layer this aggregator probes, resolved from environment variables with sensible defaults.</summary>
         public Dictionary<string, string> LayerBaseUrls { get; set; } = new Dictionary<string, string>
@@ -29,11 +38,33 @@ namespace NextGenSoftware.OASIS.Web9.Core.Managers
             ["WEB8"] = Environment.GetEnvironmentVariable("WEB8_API_BASE_URL") ?? "https://api.web8.oasisomniverse.one"
         };
 
-        /// <summary>Probes every registered layer in parallel and folds the results into one unified report.</summary>
-        public async Task<UnifiedStatusReport> GetUnifiedStatusAsync()
+        /// <summary>
+        /// Probes every registered layer in parallel and folds the results into one unified report. A report is reused for
+        /// <see cref="CacheWindow"/>, and callers that arrive while a probe is running wait for that probe instead of starting
+        /// another, so the outbound requests per window stay at one per layer however often this is called.
+        /// </summary>
+        public Task<UnifiedStatusReport> GetUnifiedStatusAsync()
         {
-            IEnumerable<Task<LayerStatus>> probes = LayerBaseUrls.Select(kv => ProbeLayerAsync(kv.Key, kv.Value));
-            LayerStatus[] results = await Task.WhenAll(probes);
+            string key = string.Join("|", LayerBaseUrls.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + kv.Value));
+            DateTime now = DateTime.UtcNow;
+
+            lock (CacheGate)
+            {
+                if (Cache.TryGetValue(key, out var entry) && (!entry.Probe.IsCompleted || entry.ExpiresUtc > now))
+                    return entry.Probe;
+
+                foreach (string expired in Cache.Where(kv => kv.Value.Probe.IsCompleted && kv.Value.ExpiresUtc <= now).Select(kv => kv.Key).ToList())
+                    Cache.Remove(expired);
+
+                Task<UnifiedStatusReport> probe = ProbeAllAsync(new Dictionary<string, string>(LayerBaseUrls));
+                Cache[key] = (now + CacheWindow, probe);
+                return probe;
+            }
+        }
+
+        private static async Task<UnifiedStatusReport> ProbeAllAsync(Dictionary<string, string> layers)
+        {
+            LayerStatus[] results = await Task.WhenAll(layers.Select(kv => ProbeLayerAsync(kv.Key, kv.Value)));
 
             UnifiedStatusReport report = new UnifiedStatusReport
             {
@@ -46,63 +77,38 @@ namespace NextGenSoftware.OASIS.Web9.Core.Managers
             return report;
         }
 
-        private async Task<LayerStatus> ProbeLayerAsync(string layerName, string baseUrl)
+        /// <summary>
+        /// One layer's reachability and latency. The reply carries no URL or error detail. Layer metrics are not collected:
+        /// the listing routes they would read need a signed-in avatar, and the aggregator has no service credential for them.
+        /// </summary>
+        private static async Task<LayerStatus> ProbeLayerAsync(string layerName, string baseUrl)
         {
-            LayerStatus status = new LayerStatus { LayerName = layerName, BaseUrl = baseUrl };
+            LayerStatus status = new LayerStatus { LayerName = layerName };
             Stopwatch sw = Stopwatch.StartNew();
 
             try
             {
-                HttpResponseMessage response = await _httpClient.GetAsync($"{baseUrl.TrimEnd('/')}/swagger/v1/swagger.json");
+                using HttpResponseMessage response = await _httpClient.GetAsync($"{baseUrl.TrimEnd('/')}/swagger/v1/swagger.json", HttpCompletionOption.ResponseHeadersRead);
                 sw.Stop();
                 status.ResponseTimeMs = sw.Elapsed.TotalMilliseconds;
                 status.IsReachable = response.IsSuccessStatusCode;
 
                 if (!response.IsSuccessStatusCode)
-                    status.Error = $"HTTP {(int)response.StatusCode}";
-                else
-                    await CollectLayerMetricsAsync(layerName, baseUrl, status);
+                {
+                    OASISErrorHandling.HandleError($"WEB9 probe of {layerName} returned HTTP {(int)response.StatusCode}.");
+                    status.Error = NotReachableMessage;
+                }
             }
             catch (Exception ex)
             {
                 sw.Stop();
                 status.ResponseTimeMs = sw.Elapsed.TotalMilliseconds;
                 status.IsReachable = false;
-                status.Error = ex.Message;
+                OASISErrorHandling.HandleError($"WEB9 probe of {layerName} failed: {ex.Message}");
+                status.Error = NotReachableMessage;
             }
 
             return status;
-        }
-
-        /// <summary>Pulls a few cheap, real metrics from layers that expose a public listing endpoint - skipped silently if unavailable.</summary>
-        private async Task CollectLayerMetricsAsync(string layerName, string baseUrl, LayerStatus status)
-        {
-            try
-            {
-                switch (layerName)
-                {
-                    case "WEB6":
-                    {
-                        string body = await _httpClient.GetStringAsync($"{baseUrl.TrimEnd('/')}/v1/reasoning-network/agents");
-                        using JsonDocument doc = JsonDocument.Parse(body);
-                        if (doc.RootElement.TryGetProperty("result", out JsonElement result) && result.ValueKind == JsonValueKind.Array)
-                            status.Metrics["registeredReasoningAgents"] = result.GetArrayLength().ToString();
-                        break;
-                    }
-                    case "WEB8":
-                    {
-                        string body = await _httpClient.GetStringAsync($"{baseUrl.TrimEnd('/')}/v1/mesh/nodes");
-                        using JsonDocument doc = JsonDocument.Parse(body);
-                        if (doc.RootElement.TryGetProperty("result", out JsonElement result) && result.ValueKind == JsonValueKind.Array)
-                            status.Metrics["registeredMeshNodes"] = result.GetArrayLength().ToString();
-                        break;
-                    }
-                }
-            }
-            catch
-            {
-                // Metric collection is best-effort - a layer being reachable but not exposing this particular metric is not an error.
-            }
         }
     }
 }

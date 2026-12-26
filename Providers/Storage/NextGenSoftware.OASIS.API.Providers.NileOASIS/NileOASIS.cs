@@ -38,18 +38,18 @@ namespace NextGenSoftware.OASIS.API.Providers.NileOASIS
                     // The verified Nile endpoint does not implement Npgsql's pool-reset protocol.
                     // Fresh physical sessions preserve clean transaction/identity state on every lease.
                     var settings = new NpgsqlConnectionStringBuilder(_nileConnectionString) { Pooling = false };
-                    _dataSource = CreateNativeDataSource(settings);
+                    var builder = new NpgsqlDataSourceBuilder(settings.ConnectionString);
+                    ConfigureNativeDataSource(builder);
+                    _dataSource = builder.Build();
                 }
                 return _dataSource.CreateConnection();
             }
         }
 
-        protected override NpgsqlDataSource CreateNativeDataSource(NpgsqlConnectionStringBuilder settings)
+        protected override void ConfigureNativeDataSource(NpgsqlDataSourceBuilder builder)
         {
             // Nile uses PostgreSQL built-in types and rejects the default catalogue discovery exchange.
-            var builder = new NpgsqlDataSourceBuilder(settings.ConnectionString);
             builder.ConfigureTypeLoading(options => options.EnableTypeLoading(false));
-            return builder.Build();
         }
 
         private NpgsqlDataSource? DetachDataSource(bool final)

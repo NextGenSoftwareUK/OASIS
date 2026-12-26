@@ -89,11 +89,12 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class AptosOASISProviderSettings : ProviderSettingsBase
     {
-        public string RpcEndpoint { get; set; } = "https://api.mainnet.aptoslabs.com/v1";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "1";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
         public string PrivateKey { get; set; } = "";
-        public string ContractAddress { get; set; } = "0x1";
+        public string ContractAddress { get; set; } = "";
     }
 
     public class TRONOASISProviderSettings : ProviderSettingsBase
@@ -112,9 +113,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string GenesisBlockId { get; set; } = "";
         public string SigningKeyEnvironmentVariable { get; set; } = "OASIS_TRON_PRIVATE_KEY";
         public string ApiKeyEnvironmentVariable { get; set; } = "OASIS_TRON_API_KEY";
-        public string RpcEndpoint { get; set; } = "https://api.trongrid.io";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "0x2b6653dc";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
     }
 
     public class TronIdBoundEscrowSettings
@@ -148,9 +150,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         // Optional admission ceilings; absence must not implicitly enable sponsored paid queries.
         public HashgraphStorageQueryPreparationSettings StorageQueryPreparation { get; set; }
         public System.Collections.Generic.Dictionary<string, string> ConsensusNodes { get; set; } = new();
-        public string RpcEndpoint { get; set; } = "https://mainnet-public.mirrornode.hedera.com/api/v1";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "295";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
     }
 
     public class HashgraphStorageQueryPreparationSettings
@@ -197,19 +200,21 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class NEAROASISProviderSettings : ProviderSettingsBase
     {
-        public string RpcEndpoint { get; set; } = "https://rpc.mainnet.near.org";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "mainnet";
-        public string ContractAddress { get; set; } = "oasis.near";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
+        public string ContractAddress { get; set; } = "";
         public string AccountId { get; set; } = "";
         public string PrivateKey { get; set; } = "";
     }
 
     public class BaseOASISProviderSettings : ProviderSettingsBase
     {
-        public string RpcEndpoint { get; set; } = "https://mainnet.base.org";
-        public string NetworkId { get; set; } = "8453";
-        public string ChainId { get; set; } = "0x2105";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string NetworkId { get; set; } = "";
+        public string ChainId { get; set; } = "";
         public string ChainPrivateKey { get; set; } = "";
         public string ContractAddress { get; set; } = "";
     }
@@ -402,10 +407,25 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool AutoRegisterOnBootstrap { get; set; } = true;
 
         /// <summary>
-        /// Shared secret required in the X-ONET-API-Key header for POST /onet/nodes/register.
-        /// If empty, the check is skipped (open registration). Set a strong random value in production.
+        /// Shared secret a caller sends in the X-ONET-API-Key header of POST /onet/nodes/register to register a node
+        /// key and a NodeAddress this server will connect to. Empty means no caller can present a key; then only a
+        /// Wizard, or a node whose address host is one of BootstrapServers, may register an address. Set a strong
+        /// random value on bootstrap servers.
         /// </summary>
         public string ONETApiKey { get; set; } = "";
+
+        /// <summary>
+        /// Lets any caller register a node public key (without a NodeAddress) through POST /onet/nodes/register, so
+        /// community nodes can authenticate their signed peer-exchange requests. Off by default: registration then
+        /// needs ONETApiKey or a Wizard. Registering a NodeAddress always needs ONETApiKey, a Wizard or a bootstrap host.
+        /// </summary>
+        public bool AllowOpenNodeRegistration { get; set; } = false;
+
+        /// <summary>
+        /// Sent as X-ONET-API-Key when this node registers with each of BootstrapServers (their ONETApiKey). Only with a
+        /// key does this node send its AdvertisedAddress; without one it registers its public key only.
+        /// </summary>
+        public string BootstrapApiKey { get; set; } = "";
 
         /// <summary>
         /// Starts the authenticated ONET application channel and hosts HyperDrive synchronization on this

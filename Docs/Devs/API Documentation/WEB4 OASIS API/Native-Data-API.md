@@ -193,7 +193,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `LitestreamOASIS` | `fileName`, `fileBase64` |
 | `QuestDBOASIS` | `url`, optional `username`, `password`, `tables` |
 | `BigQueryOASIS` | `projectId`, `dataset`, `accessToken` or `serviceAccountJson`, optional `tables`, `keyColumns` |
-| `OracleDBOASIS` | `host`, `serviceName`, `username`, `password`, optional `port`, `schema`, `tables`, `protocol` |
+| `OracleDBOASIS` | `host`, `serviceName`, `username`, `password`, `serverCertDn` (required over `tcps`: the expected server certificate subject, for example `CN=db.example.com`), optional `port`, `schema`, `tables`, `protocol` |
 | `CouchbaseOASIS` | `url`, `username`, `password`, `bucket`, optional `collections` |
 | `PocketBaseOASIS` | `url`, `email`, `password`, optional `collections` |
 | `TursoOASIS` | `url`, optional `authToken`, `tables` |

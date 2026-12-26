@@ -35,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Models
         /// <summary>Kind of source: App, dApp, hApp, Website or Game.</summary>
         public string SourceType { get; set; }
 
-        /// <summary>Karma delta for this activity. Negative when karma was lost.</summary>
+        /// <summary>Size of the karma change. <see cref="IsPositive"/> says whether it was earnt or lost.</summary>
         public int Karma { get; set; }
 
         /// <summary>The avatar's running karma total after this activity.</summary>
@@ -49,5 +49,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Models
 
         /// <summary>Optional link to the source of the activity.</summary>
         public string WebLink { get; set; }
+
+        /// <summary>The balance transaction behind this activity. Null for records older than those transactions.</summary>
+        public Guid? TransactionId { get; set; }
+
+        /// <summary>The quest, plant, place visit or other item the karma relates to, when one was recorded.</summary>
+        public Guid? RelatedEntityId { get; set; }
     }
 }

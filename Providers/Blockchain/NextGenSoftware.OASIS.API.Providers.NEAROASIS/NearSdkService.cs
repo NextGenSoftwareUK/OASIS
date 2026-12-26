@@ -426,7 +426,12 @@ internal sealed partial class NearSdkService
         };
         if (args != null)
             foreach (var property in args.GetType().GetProperties())
+            {
+                if (property.Name == "operation") throw new ArgumentException("SDK arguments cannot override the authoritative operation.");
+                if (property.Name is "rpcEndpoint" or "networkId" or "contractId")
+                    throw new ArgumentException("SDK arguments cannot override the configured NEAR network identity.");
                 request[property.Name] = property.GetValue(args);
+            }
         // Only these operations construct a native signature. Observation, key
         // generation and submission of an already signed original need no service key.
         if(operation is not ("transfer" or "call" or "putRecordChecked" or "prepareNativeAction"))request.Remove("privateKey");

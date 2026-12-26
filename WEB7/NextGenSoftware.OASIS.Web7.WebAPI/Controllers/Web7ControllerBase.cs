@@ -1,27 +1,20 @@
 using System;
 using Microsoft.AspNetCore.Mvc;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using NextGenSoftware.OASIS.Web7.WebAPI.Attributes;
 
 namespace NextGenSoftware.OASIS.Web7.WebAPI.Controllers
 {
-    /// <summary>Base controller for WEB7 endpoints. Resolves the calling OASIS avatar id from the AvatarId header/query.</summary>
+    /// <summary>
+    /// Base controller for WEB7 endpoints. The acting avatar is always the signed-in caller from the validated bearer token;
+    /// an AvatarId header or query value is ignored.
+    /// </summary>
     [Authorize]
     public abstract class Web7ControllerBase : ControllerBase
     {
-        protected Guid AvatarId
-        {
-            get
-            {
-                string raw = Request.Headers["AvatarId"].ToString();
+        protected Guid AvatarId => SignedInAvatarAccess.CallerAvatarId(HttpContext);
 
-                if (string.IsNullOrEmpty(raw))
-                    raw = Request.Query["avatarId"].ToString();
-
-                return Guid.TryParse(raw, out Guid id) ? id : Guid.Empty;
-            }
-        }
-
-        protected IAvatar Avatar => HttpContext.Items["Avatar"] as IAvatar;
+        protected IAvatar Avatar => SignedInAvatarAccess.CallerAvatar(HttpContext);
     }
 }

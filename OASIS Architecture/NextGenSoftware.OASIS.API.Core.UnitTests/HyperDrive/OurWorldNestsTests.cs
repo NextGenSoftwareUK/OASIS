@@ -430,6 +430,45 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void FernsSeedGrowsOncePerDayAndStopsAtTheFlower()
+    {
+        var day=new DateTime(2026,12,24,23,59,0,DateTimeKind.Utc);
+        var first=CrossTimeManager.TendSeed(null,day);
+        Assert.Equal("1|2026-12-24",first);
+        Assert.Equal(first,CrossTimeManager.TendSeed(first,day.AddSeconds(30)));
+        Assert.Equal(first,CrossTimeManager.TendSeed(first,day.AddDays(-3)));
+        var second=CrossTimeManager.TendSeed(first,day.AddMinutes(2));
+        Assert.Equal(2,CrossTimeManager.ReadSeed(second).Days);
+        // Missing a week never sets the seed back.
+        var flower=CrossTimeManager.TendSeed(second,day.AddDays(9));
+        Assert.Equal(CrossTimeManager.SeedGoal,CrossTimeManager.ReadSeed(flower).Days);
+        Assert.Equal(flower,CrossTimeManager.TendSeed(flower,day.AddDays(20)));
+        foreach(var bad in new[]{null,"","x","9|2026-12-24","2|soon","-1|2026-12-24"})
+            Assert.Equal(0,CrossTimeManager.ReadSeed(bad).Days);
+    }
+
+    [Fact]
+    public void ExpeditionEggsAreOccasionalAndNeedRoom()
+    {
+        var actor=Guid.NewGuid();
+        var pet=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var none=new System.Collections.Generic.List<Egg>();
+        int found=Enumerable.Range(0,2000).Count(i=>EggsManager.ExpeditionEgg(actor,pet,now.AddTicks(-i),none,now)!=null);
+        Assert.InRange(found,380,620);
+        var due=Enumerable.Range(0,2000).Select(i=>now.AddTicks(-i))
+            .First(t=>EggsManager.ExpeditionEgg(actor,pet,t,none,now)!=null);
+        var egg=EggsManager.ExpeditionEgg(actor,pet,due,none,now);
+        Assert.Equal(egg.Id,EggsManager.ExpeditionEgg(actor,pet,due,none,now).Id);
+        Assert.False(egg.Nest.Stored);
+        var busy=Enumerable.Range(0,3).Select(_=>new Egg {Id=Guid.NewGuid(),DiscoveredAt=now.AddDays(-2),
+            Nest=new PetNest()}).ToList();
+        Assert.Null(EggsManager.ExpeditionEgg(actor,pet,due,busy,now));
+        busy.Add(new Egg {Id=Guid.NewGuid(),IsHatched=true,DiscoveredAt=now.AddDays(-2),Nest=new PetNest()});
+        Assert.True(EggsManager.ExpeditionEgg(actor,pet,due,busy,now).Nest.Stored);
+    }
+
+    [Fact]
     public async Task OurWorldNestUsesActiveVisitsAndHatchesOnlyOnce()
     {
         var avatarId = Guid.NewGuid();
@@ -484,6 +523,26 @@ public sealed partial class HyperDriveProviderExecutionTests
         var bookStore=new HolonManager(null,dna,providerManager);
         Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,witness));
         Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,avatarId));
+        // Fern's seed needs the rescue, survives a restart and grows once a day.
+        var stranger=await CrossTimeManager.SeedAsync(settings,Guid.NewGuid(),true);
+        Assert.True(stranger.IsError);
+        Assert.Null((await CrossTimeManager.SeedAsync(settings,witness,false)).Result);
+        var tended=await CrossTimeManager.SeedAsync(settings,witness,true);
+        Assert.False(tended.IsError,tended.Message);
+        Assert.Equal(1,CrossTimeManager.ReadSeed(tended.Result).Days);
+        Assert.Equal(tended.Result,(await CrossTimeManager.SeedAsync(bookStore,witness,true)).Result);
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,witness));
+        // A solo park rescue never opens a gate. Fern in the bag is enough to start the seed.
+        var solo=Guid.NewGuid();
+        InventoryItem Bag(string name,string game="Our World",int count=1) => new InventoryItem {
+            Name=name, GameSource=game, Quantity=count, ItemType=InventoryItemType.QuestItem };
+        foreach(var bag in new[] { null, Array.Empty<InventoryItem>(), new[]{Bag("Gold Key")},
+            new[]{Bag("Fern the Stegosaurus","ODOOM")}, new[]{Bag("Fern the Stegosaurus",count:0)} })
+            Assert.False(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,bag));
+        Assert.True((await CrossTimeManager.SeedAsync(settings,solo,true)).IsError);
+        Assert.True(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,new[]{Bag("Gold Key"),Bag("Fern the Stegosaurus")}));
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,solo));
+        Assert.Equal(1,CrossTimeManager.ReadSeed((await CrossTimeManager.SeedAsync(bookStore,solo,true)).Result).Days);
         var keeperGate=Guid.NewGuid();
         var guideGate=Guid.NewGuid();
         Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,false,keeperGate));
@@ -577,5 +636,26 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.Equal(expected,(await Restart().CareAsync(avatarId,welcome)).Result.Progress.Crystals);
             Assert.Equal(expected,(await Restart().CareAsync(avatarId,welcome)).Result.Progress.Crystals);
         }
+        // Pick a return time whose fixed roll brings an egg home. Free a nest for it.
+        var lucky=DateTime.UtcNow.AddMinutes(-1);
+        expeditionEggs.RemoveAll(e=>!e.IsHatched);
+        while(EggsManager.ExpeditionEgg(avatarId,pet.Id,lucky,expeditionEggs,DateTime.UtcNow)==null) lucky=lucky.AddTicks(-1);
+        companion.Progress.ReturnUtc=lucky;
+        await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(expeditionEggs));
+        async Task<long> EventScore()=>(await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId)).Result.Single().Score;
+        var before=await EventScore();
+        var home=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Return",Revision=2};
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var back=await Restart().CareAsync(avatarId,home);
+            Assert.False(back.IsError,back.Message);
+            var found=(await Restart().GetAllEggsAsync(avatarId)).Result
+                .Single(e=>e.DiscoveryMethod==EggDiscoveryMethod.PetExpedition);
+            Assert.Equal(found.Name,back.Result.Progress.FoundEgg);
+            Assert.False(found.IsHatched);
+            Assert.Null(EggsManager.ExpeditionEgg(avatarId,pet.Id,lucky,new[]{found},DateTime.UtcNow));
+        }
+        // An expedition egg never adds points to a nature tournament.
+        Assert.Equal(before,await EventScore());
     }
 }

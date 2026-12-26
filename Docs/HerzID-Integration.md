@@ -19,24 +19,24 @@
 **How it works in five steps:**
 
 ```
-1. User clicks "Login with OASIS" on your app
-2. Your app redirects to GET /oauth/authorize?client_id=...&redirect_uri=...
-3. OASIS validates the user, issues a short-lived signed auth code, redirects back
-4. Your app exchanges the code via POST /oauth/token → gets access_token + id_token
-5. Your app can call GET /oauth/userinfo with the access_token to get the user's identity
+1. The user signs in to OASIS (POST /api/avatar/authenticate, plus the second step when MFA is on); the OASIS access token stays with your backend or the OASIS sign-in hub, never with your browser code
+2. GET /oauth/authorize?response_type=code&client_id=...&redirect_uri=...&state=... is called with that token (a registered client and a registered redirect URI): by your own backend, server to server, or for a browser app by the OASIS sign-in hub after the avatar approves. A browser app never calls it from its own origin with the avatar's token
+3. OASIS issues a single-use code (60 seconds) for that client and redirect URI and redirects to the redirect URI with the code and the state
+4. Your app exchanges the code (with its PKCE verifier) via POST /oauth/token → gets access_token + refresh_token (a new OASIS session) + id_token (with openid)
+5. Your app calls GET /oauth/userinfo with the access_token to get the user's identity (any WEB4 endpoint too, when the client is allowed oasis_api)
 ```
 
-The `id_token` is a signed JWT that includes standard claims: `sub` (user ID), `email`, `name`, and in OASIS: `did`, `herzid`, `herzid_clearance`. Any OIDC library (auth0, nextauth, passport.js) works out of the box.
+With `openid` granted, the code exchange also returns an `id_token`: a JWT signed RS256 that the client verifies with the public keys from `GET /oauth/jwks` (check `iss`, `aud` = its client id, `exp` and its `nonce`); it names the avatar (`sub`), the client (`azp`) and when the avatar approved (`auth_time`). For the identity claims the client calls `GET /oauth/userinfo`, which returns the claims of the granted scopes: `sub` (user ID), `email`, `name`, and in OASIS: `did`, `herzid`, `herzid_clearance`. A client is granted only the scopes in its `AllowedScopes` (default `openid`, `profile`, `email`). The HERZ app's client needs `herzid` for the HerzID claims, and `oasis_api` if it calls other WEB4 endpoints with the token (with `oasis_api` the access token is the avatar's WEB4 session token; without it the token works only at `/oauth/userinfo`).
 
 **OASIS as an identity provider:** The five standard endpoints added in Phase 1:
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /.well-known/openid-configuration` | Discovery document — tells clients where everything is |
-| `GET /oauth/jwks` | Public keys for verifying tokens |
+| `GET /oauth/jwks` | The public RSA keys that sign ID tokens (`OASIS.Security.Oidc.SigningKeys`; never the private parts) |
 | `GET /oauth/userinfo` | Returns the logged-in user's identity claims |
-| `GET /oauth/authorize` | Starts the login flow, issues auth code |
-| `POST /oauth/token` | Exchanges code for tokens |
+| `GET /oauth/authorize` | Starts the login flow, issues auth code (registered clients and exact redirect URIs only) |
+| `POST /oauth/token` | Exchanges code for tokens (the client authenticates; the refresh token is a new one) |
 
 All gated by `OASIS.Security.Oidc.Enabled = true` in `OASIS_DNA.json`.
 
@@ -115,7 +115,7 @@ HerzID is not a separate identity system. It is a layer on top of the OASIS Avat
    - HerzID string is assembled and saved to the Avatar
    - Voucher's remaining count is decremented
 4. Future OASIS JWT tokens now include `herzid` and `herzid_clearance` claims automatically
-5. The HERZ app reads these from the OIDC `userinfo` endpoint
+5. The HERZ app reads these from the OIDC `userinfo` endpoint (its client is registered with `herzid` in `AllowedScopes`)
 
 **What this means in code:** When `AvatarManager.SaveAvatar()` builds the JWT, it already includes:
 ```json

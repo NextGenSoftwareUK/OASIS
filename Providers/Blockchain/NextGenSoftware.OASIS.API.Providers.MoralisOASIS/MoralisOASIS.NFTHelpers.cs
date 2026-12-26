@@ -139,7 +139,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
         {
             try
             {
-                var avatarJson = JsonSerializer.Serialize(avatar, new JsonSerializerOptions
+                // IPFS content is public and permanent: upload the avatar's storage record, never the avatar itself.
+                var avatarJson = JsonSerializer.Serialize(AvatarStorageRecord.From(avatar), new JsonSerializerOptions
                 {
                     WriteIndented = false,
                     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull

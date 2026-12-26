@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
         }
 
         [TestMethod]
-        public async Task AllLayersReachable_ReportsHealthyAndCollectsTheWeb6AndWeb8Metrics()
+        public async Task AllLayersReachable_ReportsHealthyWithoutCallingTheSignedInListingRoutes()
         {
             SingularityAggregationManager manager = new SingularityAggregationManager
             {
@@ -63,14 +63,15 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
             Assert.AreEqual(3, report.TotalLayerCount);
             Assert.AreEqual(3, report.HealthyLayerCount);
             CollectionAssert.AreEqual(new[] { "WEB4", "WEB6", "WEB8" }, report.Layers.Select(l => l.LayerName).ToArray());
-            Assert.AreEqual("2", report.Layers.Single(l => l.LayerName == "WEB6").Metrics["registeredReasoningAgents"]);
-            Assert.AreEqual("3", report.Layers.Single(l => l.LayerName == "WEB8").Metrics["registeredMeshNodes"]);
-            Assert.AreEqual(0, report.Layers.Single(l => l.LayerName == "WEB4").Metrics.Count);
+            Assert.IsTrue(report.Layers.All(l => l.Metrics.Count == 0));
             Assert.IsTrue(report.Layers.All(l => l.Error == null && l.ResponseTimeMs >= 0));
+            // The listing routes need a signed-in avatar and the aggregator has no service credential, so it does not call them.
+            Assert.IsTrue(_layers.SelectMany(l => l.RequestedPaths).All(path => path == "/swagger/v1/swagger.json"),
+                string.Join(", ", _layers.SelectMany(l => l.RequestedPaths)));
         }
 
         [TestMethod]
-        public async Task LayerReturningAnErrorStatus_IsUnreachableWithItsHttpStatus()
+        public async Task LayerReturningAnErrorStatus_IsUnreachableWithTheFixedText()
         {
             SingularityAggregationManager manager = new SingularityAggregationManager
             {
@@ -81,14 +82,14 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
 
             LayerStatus web5 = report.Layers.Single(l => l.LayerName == "WEB5");
             Assert.IsFalse(web5.IsReachable);
-            Assert.AreEqual("HTTP 500", web5.Error);
+            Assert.AreEqual("Not reachable.", web5.Error);
             Assert.IsFalse(report.AllLayersHealthy);
             Assert.AreEqual(1, report.HealthyLayerCount);
             Assert.AreEqual(2, report.TotalLayerCount);
         }
 
         [TestMethod]
-        public async Task LayerWithNothingListening_IsUnreachableWithTheConnectionError()
+        public async Task LayerWithNothingListening_IsUnreachableWithTheFixedText()
         {
             SingularityAggregationManager manager = new SingularityAggregationManager
             {
@@ -99,7 +100,7 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
 
             LayerStatus web7 = report.Layers.Single();
             Assert.IsFalse(web7.IsReachable);
-            Assert.IsFalse(string.IsNullOrEmpty(web7.Error));
+            Assert.AreEqual("Not reachable.", web7.Error);
             Assert.IsFalse(report.AllLayersHealthy);
             Assert.AreEqual(0, report.HealthyLayerCount);
         }
@@ -123,6 +124,34 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
         }
 
         [TestMethod]
+        public async Task Report_CarriesNoLayerUrl()
+        {
+            LoopbackLayer layer = Layer(200);
+            SingularityAggregationManager manager = new SingularityAggregationManager
+            {
+                LayerBaseUrls = new Dictionary<string, string> { ["WEB4"] = layer.BaseUrl, ["WEB7"] = $"http://127.0.0.1:{UnusedPort()}" }
+            };
+
+            string json = System.Text.Json.JsonSerializer.Serialize(await manager.GetUnifiedStatusAsync());
+
+            StringAssert.DoesNotMatch(json, new System.Text.RegularExpressions.Regex("127\\.0\\.0\\.1|BaseUrl"));
+        }
+
+        [TestMethod]
+        public async Task CallsWithinTheCacheWindow_ProbeEachLayerOnce()
+        {
+            LoopbackLayer layer = Layer(200);
+            SingularityAggregationManager first = new SingularityAggregationManager { LayerBaseUrls = new Dictionary<string, string> { ["WEB4"] = layer.BaseUrl } };
+            SingularityAggregationManager second = new SingularityAggregationManager { LayerBaseUrls = new Dictionary<string, string> { ["WEB4"] = layer.BaseUrl } };
+
+            UnifiedStatusReport[] concurrent = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => first.GetUnifiedStatusAsync()));
+            UnifiedStatusReport later = await second.GetUnifiedStatusAsync();
+
+            Assert.AreEqual(1, layer.RequestedPaths.Count, string.Join(", ", layer.RequestedPaths));
+            Assert.IsTrue(concurrent.All(r => r.AllLayersHealthy) && later.AllLayersHealthy);
+        }
+
+        [TestMethod]
         public void DefaultLayerUrls_CoverWeb4ToWeb8()
         {
             CollectionAssert.AreEquivalent(new[] { "WEB4", "WEB5", "WEB6", "WEB7", "WEB8" },
@@ -136,6 +165,9 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
             private readonly CancellationTokenSource _stop = new CancellationTokenSource();
 
             public string BaseUrl { get; }
+
+            /// <summary>Every path requested from this layer, in order.</summary>
+            public System.Collections.Concurrent.ConcurrentQueue<string> RequestedPaths { get; } = new System.Collections.Concurrent.ConcurrentQueue<string>();
 
             public LoopbackLayer(int swaggerStatus, Dictionary<string, string> jsonRoutes)
             {
@@ -151,6 +183,7 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
                         catch (Exception) when (_stop.IsCancellationRequested || !_listener.IsListening) { return; }
 
                         string path = context.Request.Url.AbsolutePath;
+                        RequestedPaths.Enqueue(path);
                         int status = path == "/swagger/v1/swagger.json" ? swaggerStatus : jsonRoutes.ContainsKey(path) ? 200 : 404;
                         string body = path == "/swagger/v1/swagger.json" ? "{\"openapi\":\"3.0.1\"}" : jsonRoutes.TryGetValue(path, out string json) ? json : "";
                         byte[] bytes = Encoding.UTF8.GetBytes(body);

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>NextGenSoftware.OASIS.KeyRotation</AssemblyName>
+    <RootNamespace>NextGenSoftware.OASIS.KeyRotation</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Core supplies the encryption helpers (PasswordEncryptionHelper and its pinned Rijndael256.Core package);
+         the MongoDB provider supplies the database context built from the DNA's MongoDBOASIS settings. -->
+    <ProjectReference Include="../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/NextGenSoftware.OASIS.API.Core.csproj" />
+    <ProjectReference Include="../../OASIS Architecture/NextGenSoftware.OASIS.API.DNA/NextGenSoftware.OASIS.API.DNA.csproj" />
+    <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.KeyRotation.UnitTests" />
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.KeyRotation.IntegrationTests" />
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.KeyRotation.TestHarness" />
+  </ItemGroup>
+</Project>

@@ -47,6 +47,11 @@ permissions:
   contents: read
   actions: read
 
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: holo-desktop-provider-build-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') && contains(github.workflow_ref, '/holo-desktop-provider-build.yml@')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') && contains(github.workflow_ref, '/holo-desktop-provider-build.yml@') }}
+
 jobs:
   storage:
     runs-on: windows-latest

@@ -39,13 +39,14 @@ namespace Neo4j.Driver.Internal
 
         public ConnectionSettings(Uri uri, IAuthToken auth, Config config)
             : this(auth, EncryptionManager.Create(uri, config.NullableEncryptionLevel, config.TrustManager, config.Logger),
-                config.ConnectionTimeout, config.SocketKeepAlive, config.Ipv6Enabled, config.UserAgent)
+                config.ConnectionTimeout, config.SocketKeepAlive, config.Ipv6Enabled, config.UserAgent, config.HostAddressResolver)
         {
         }
 
         private ConnectionSettings(IAuthToken authToken,
             EncryptionManager encryptionManager, TimeSpan connectionTimeout, 
-            bool socketKeepAlive, bool ipv6Enabled, string userAgent)
+            bool socketKeepAlive, bool ipv6Enabled, string userAgent,
+            Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Net.IPAddress[]>> hostAddressResolver)
         {
             IfNull(authToken, nameof(authToken));
             IfNull(encryptionManager, nameof(encryptionManager));
@@ -61,7 +62,9 @@ namespace Neo4j.Driver.Internal
             
             SocketSettings = new SocketSettings
             {
-                HostResolver = new DefaultHostResolver(systemResolver, ipv6Enabled),
+                HostResolver = hostAddressResolver != null
+                    ? new DelegateHostResolver(hostAddressResolver)
+                    : new DefaultHostResolver(systemResolver, ipv6Enabled),
                 EncryptionManager =  encryptionManager,
                 ConnectionTimeout = connectionTimeout,
                 SocketKeepAliveEnabled = socketKeepAlive,
@@ -69,6 +72,19 @@ namespace Neo4j.Driver.Internal
             };
         }
     }
+    /// <summary>OASIS patch: the caller's resolver answers for every host, literal addresses included.</summary>
+    internal sealed class DelegateHostResolver : IHostResolver
+    {
+        private readonly Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Net.IPAddress[]>> _resolve;
+
+        public DelegateHostResolver(Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Net.IPAddress[]>> resolve) => _resolve = resolve;
+
+        public System.Net.IPAddress[] Resolve(string hostname) => _resolve(hostname, default).GetAwaiter().GetResult();
+
+        public System.Threading.Tasks.Task<System.Net.IPAddress[]> ResolveAsync(string hostname,
+            System.Threading.CancellationToken cancellationToken = default) => _resolve(hostname, cancellationToken);
+    }
+
     internal class SocketSettings
     {
         public IHostResolver HostResolver { get; set; }

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -64,51 +66,23 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
                         // Fall back to CLI
                     }
                 }
-                // Build aztec-wallet send command
-                var args = new StringBuilder();
-                args.Append($"send {functionName}");
-                args.Append($" --node-url {_nodeUrl}");
-                args.Append($" --from accounts:{accountAlias}");
-                args.Append($" --payment method={paymentMethod}");
-                args.Append($" --contract-address {contractAddress}");
-
-                // Add function arguments
-                if (functionArgs != null && functionArgs.Length > 0)
+                // aztec-wallet send: every value is its own argument, so no value can add an option.
+                var args = new List<string>
                 {
-                    foreach (var arg in functionArgs)
-                    {
-                        args.Append($" --args {arg}");
-                    }
-                }
-
-                var processStartInfo = new ProcessStartInfo
-                {
-                    FileName = _aztecCliPath,
-                    Arguments = args.ToString(),
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true,
-                    WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+                    "send", functionName,
+                    "--node-url", _nodeUrl,
+                    "--from", $"accounts:{accountAlias}",
+                    "--payment", $"method={paymentMethod}",
+                    "--contract-address", contractAddress
                 };
-
-                // Set environment variables
-                processStartInfo.Environment["NODE_URL"] = _nodeUrl;
-                processStartInfo.Environment["PATH"] = $"{Path.GetDirectoryName(_aztecCliPath)}:{Environment.GetEnvironmentVariable("PATH")}";
-
-                using var process = Process.Start(processStartInfo);
-                if (process == null)
+                foreach (var arg in functionArgs ?? Array.Empty<object>())
                 {
-                    result.IsError = true;
-                    result.Message = "Failed to start Aztec CLI process";
-                    return result;
+                    args.Add("--args");
+                    args.Add(Convert.ToString(arg, System.Globalization.CultureInfo.InvariantCulture));
                 }
 
-                var output = await process.StandardOutput.ReadToEndAsync();
-                var error = await process.StandardError.ReadToEndAsync();
-                await process.WaitForExitAsync();
-
-                if (process.ExitCode != 0)
+                var (output, error, exitCode) = await RunCliAsync(args);
+                if (exitCode != 0)
                 {
                     result.IsError = true;
                     result.Message = $"Aztec CLI error: {error}";
@@ -149,50 +123,23 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
             var result = new OASISResult<string>();
             try
             {
-                var args = new StringBuilder();
-                args.Append("deploy");
-                args.Append($" --node-url {_nodeUrl}");
-                args.Append($" --from accounts:{accountAlias}");
-                args.Append($" --payment method={paymentMethod}");
-                args.Append($" --alias {contractName.ToLower()}");
-
-                if (constructorArgs != null && constructorArgs.Length > 0)
+                var args = new List<string>
                 {
-                    foreach (var arg in constructorArgs)
-                    {
-                        args.Append($" --args {arg}");
-                    }
-                }
-
-                args.Append(" --no-wait"); // Don't wait for confirmation
-
-                var processStartInfo = new ProcessStartInfo
-                {
-                    FileName = _aztecCliPath,
-                    Arguments = args.ToString(),
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true,
-                    WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+                    "deploy",
+                    "--node-url", _nodeUrl,
+                    "--from", $"accounts:{accountAlias}",
+                    "--payment", $"method={paymentMethod}",
+                    "--alias", contractName.ToLowerInvariant()
                 };
-
-                processStartInfo.Environment["NODE_URL"] = _nodeUrl;
-                processStartInfo.Environment["PATH"] = $"{Path.GetDirectoryName(_aztecCliPath)}:{Environment.GetEnvironmentVariable("PATH")}";
-
-                using var process = Process.Start(processStartInfo);
-                if (process == null)
+                foreach (var arg in constructorArgs ?? Array.Empty<object>())
                 {
-                    result.IsError = true;
-                    result.Message = "Failed to start Aztec CLI process";
-                    return result;
+                    args.Add("--args");
+                    args.Add(Convert.ToString(arg, System.Globalization.CultureInfo.InvariantCulture));
                 }
+                args.Add("--no-wait"); // Don't wait for confirmation
 
-                var output = await process.StandardOutput.ReadToEndAsync();
-                var error = await process.StandardError.ReadToEndAsync();
-                await process.WaitForExitAsync();
-
-                if (process.ExitCode != 0)
+                var (output, error, exitCode) = await RunCliAsync(args);
+                if (exitCode != 0)
                 {
                     result.IsError = true;
                     result.Message = $"Aztec CLI error: {error}";
@@ -240,7 +187,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
                     catch { }
                 }
 
-                var args = $"create-account --node-url {_nodeUrl} --alias {accountAlias}";
+                var args = new List<string> { "create-account", "--node-url", _nodeUrl, "--alias", accountAlias };
                 var (output, error, exitCode) = await RunCliAsync(args);
 
                 if (exitCode != 0)
@@ -292,7 +239,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
                     catch { }
                 }
 
-                var args = $"create-account --node-url {_nodeUrl} --secret-key {secretKey} --alias {accountAlias}";
+                var args = new List<string> { "create-account", "--node-url", _nodeUrl, "--secret-key", secretKey, "--alias", accountAlias };
                 var (output, error, exitCode) = await RunCliAsync(args);
 
                 if (exitCode != 0)
@@ -322,24 +269,38 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
             return result;
         }
 
-        private async Task<(string Output, string Error, int ExitCode)> RunCliAsync(string arguments)
+        private const string FailedToStart = "Failed to start aztec-wallet process";
+
+        /// <summary>Arguments placed before the command's own (empty for aztec-wallet itself).</summary>
+        internal IReadOnlyList<string> CliPrefixArguments { get; init; } = Array.Empty<string>();
+
+        /// <summary>
+        /// The process start for one aztec-wallet command. Each value goes in <see cref="ProcessStartInfo.ArgumentList"/>,
+        /// so the CLI receives it as exactly one argument whatever spaces or option text it contains.
+        /// </summary>
+        internal ProcessStartInfo CreateStartInfo(IEnumerable<string> arguments)
         {
             var psi = new ProcessStartInfo
             {
                 FileName = _aztecCliPath,
-                Arguments = arguments,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
                 WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
             };
+            foreach (var argument in CliPrefixArguments.Concat(arguments))
+                psi.ArgumentList.Add(argument ?? throw new ArgumentException("An aztec-wallet argument cannot be null."));
             psi.Environment["NODE_URL"] = _nodeUrl;
-            psi.Environment["PATH"] = $"{Path.GetDirectoryName(_aztecCliPath)}:{Environment.GetEnvironmentVariable("PATH")}";
+            psi.Environment["PATH"] = $"{Path.GetDirectoryName(_aztecCliPath)}{Path.PathSeparator}{Environment.GetEnvironmentVariable("PATH")}";
+            return psi;
+        }
 
-            using var process = Process.Start(psi);
+        private async Task<(string Output, string Error, int ExitCode)> RunCliAsync(IEnumerable<string> arguments)
+        {
+            using var process = Process.Start(CreateStartInfo(arguments));
             if (process == null)
-                return (string.Empty, "Failed to start aztec-wallet process", -1);
+                return (string.Empty, FailedToStart, -1);
 
             var output = await process.StandardOutput.ReadToEndAsync();
             var error  = await process.StandardError.ReadToEndAsync();

@@ -16,4 +16,7 @@
     <ProjectReference Include="..\..\..\Blockchain\NextGenSoftware.OASIS.API.Providers.MoralisOASIS\NextGenSoftware.OASIS.API.Providers.MoralisOASIS.csproj" />
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/LocalHttpRecorder.cs" Link="TestSupport/LocalHttpRecorder.cs" />
+  </ItemGroup>
 </Project>

@@ -30,7 +30,7 @@ public class Neo4jNativeConnectionTests
     [DataTestMethod]
     [DataRow("http://db.example.com:7474")]
     [DataRow("mongodb://db.example.com")]
-    [DataRow("neo4j+s://user:secret@db.example.com")]
+    [DataRow("bolt+s://user:secret@db.example.com")]
     [DataRow("not a uri")]
     public async Task OnlyBoltSchemesWithoutEmbeddedCredentialsAreAccepted(string uri)
     {
@@ -41,10 +41,10 @@ public class Neo4jNativeConnectionTests
     [TestMethod]
     public async Task CredentialsAreRequiredAndTyposReported()
     {
-        var noPassword = new NativeConnection { ["uri"] = "neo4j+s://db.example.com", ["username"] = "reader" };
+        var noPassword = new NativeConnection { ["uri"] = "bolt+s://db.example.com", ["username"] = "reader" };
         StringAssert.Contains((await Provider().ListNativeDataSourcesAsync(noPassword)).Message, "password");
 
-        var typo = Connection("neo4j+s://db.example.com");
+        var typo = Connection("bolt+s://db.example.com");
         typo["pasword"] = "x";
         StringAssert.Contains((await Provider().ListNativeDataSourcesAsync(typo)).Message, "pasword");
     }
@@ -52,14 +52,14 @@ public class Neo4jNativeConnectionTests
     [TestMethod]
     public void IdentityNamesTheHostAndDatabaseButNeverCredentials()
     {
-        var connection = Connection("neo4j+s://DB.Example.com:7687", "hunter22");
+        var connection = Connection("bolt+s://DB.Example.com:7687", "hunter22");
         connection["database"] = "shop";
 
         var identity = Provider().DescribeNativeConnection(connection);
 
-        Assert.AreEqual("neo4j+s://db.example.com:7687/shop", identity);
+        Assert.AreEqual("bolt+s://db.example.com:7687/shop", identity);
         Assert.IsFalse(identity.Contains("hunter22"));
-        Assert.AreEqual("neo4j+s://db.example.com:7687/default", Provider().DescribeNativeConnection(Connection("neo4j+s://db.example.com")));
+        Assert.AreEqual("bolt+s://db.example.com:7687/default", Provider().DescribeNativeConnection(Connection("bolt+s://db.example.com")));
         Assert.IsNull(Provider().DescribeNativeConnection(null));
     }
 }

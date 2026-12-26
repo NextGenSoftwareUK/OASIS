@@ -322,6 +322,15 @@ Supply a JSON Schema in `schemaJson`; receive extracted data as a JSON string.
 
 **Endpoints:** `POST /v1/batch/submit` · `GET /v1/batch/{id}/status`
 
+Optional `callbackUrl` and `callbackSecret` (also on `POST /v1/video/generate`): the URL must be public `https`; a host
+that is, or resolves to, a private, loopback, link-local or special-purpose address is refused with `400`, and the
+delivery connects only to the address that was checked, without following redirects. `callbackSecret` is your own secret
+of 16 to 256 characters: each delivery carries `X-WEB6-Signature: sha256=<hex HMAC-SHA256(callbackSecret, body)>`. It is
+used only for that job and is never stored or returned; without it the delivery is unsigned.
+
+A job's status can be read only by the avatar that submitted it; any other caller gets `404`. Ownership is kept as an
+OASIS record, so it survives restarts and works across replicas.
+
 ---
 
 ## Agent memory providers
@@ -330,9 +339,14 @@ Supply a JSON Schema in `schemaJson`; receive extracted data as a JSON string.
 |---|---|---|
 | Mem0 | Hosted; automatic memory extraction | `MEM0_API_KEY` |
 | Zep | Self-hosted or cloud; session-based | `ZEP_API_KEY` + `ZEP_BASE_URL` |
-| Letta (MemGPT) | Stateful agents with archival memory | `LETTA_API_KEY` + `LETTA_BASE_URL` + `LETTA_AGENT_ID` |
+| Letta (MemGPT) | Stateful agents with archival memory | `LETTA_API_KEY` + `LETTA_BASE_URL` |
 
 **Endpoints:** `POST /v1/memory/store` · `POST /v1/memory/query`
+
+Memory is always stored and searched for the calling avatar. An optional `userId` (letters, digits, `_`, `.` and `-`, at
+most 100 characters) keeps a separate scope inside your own memory on Mem0 and Zep; Letta has one agent per avatar, so
+`userId` is refused there. These calls are metered provider operations: while usage metering is on, they are refused
+before anything is sent because the memory providers have no measured receipt adapter.
 
 ---
 
@@ -358,6 +372,8 @@ Supply a JSON Schema in `schemaJson`; receive extracted data as a JSON string.
 | Mistral | open-mistral-7b, mistral-small | `MISTRAL_API_KEY` |
 
 **Endpoints:** `POST /v1/fine-tuning/jobs` · `GET /v1/fine-tuning/jobs/{jobId}`
+
+The `callbackUrl`, `callbackSecret` and status ownership rules are the same as for batch jobs above.
 
 ---
 

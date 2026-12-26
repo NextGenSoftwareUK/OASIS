@@ -136,14 +136,24 @@ public sealed class CosmosAvatarMintSignerTests
                 var locking = new LockWeb4TokenRequest { LockedByAvatarId = avatarId, LockId = id, Amount = 1.23m,
                     TokenAddress = useSui ? "0x1::token::TOKEN" : "TREE", EscrowContractAddress = escrowAddress, FromWalletAddress = "fixture-owner",
                     ProviderType = new(providerType) };
-                var locked = viaManager ? synchronous ? manager.LockToken(locking) : await manager.LockTokenAsync(locking)
+                var locked = viaManager ? synchronous ? manager.LockToken(avatarId, locking) : await manager.LockTokenAsync(avatarId, locking)
                     : synchronous ? chain.LockToken(locking) : await chain.LockTokenAsync(locking);
                 locked.IsError.Should().BeFalse(locked.Message);
                 (useSui ? ((API.Providers.SuiOASIS.SuiIdBoundEscrowResponse)locked.Result).LockId : ((CosmosIdBoundEscrowResponse)locked.Result).LockId).Should().Be(id);
                 var unlocking = new UnlockWeb4TokenRequest { UnlockedByAvatarId = avatarId, LockId = id,
                     TokenAddress = locking.TokenAddress, EscrowContractAddress = escrowAddress, ProviderType = new(providerType) };
-                var released = viaManager ? synchronous ? manager.UnlockToken(unlocking) : await manager.UnlockTokenAsync(unlocking)
-                    : synchronous ? chain.UnlockToken(unlocking) : await chain.UnlockTokenAsync(unlocking);
+                NextGenSoftware.OASIS.Common.OASISResult<Core.Interfaces.Wallet.Responses.ITransactionResponse> released;
+                if (viaManager) {
+                    // The manager signs only with the keys of the request's authenticated avatar, which the API sets.
+                    var refused = synchronous ? manager.UnlockToken(avatarId, unlocking) : await manager.UnlockTokenAsync(avatarId, unlocking);
+                    refused.IsError.Should().BeTrue();
+                    refused.ErrorCode.Should().Be(WalletManager.SigningKeyAccessDeniedErrorCode);
+                    var previousCaller = OASISRequestContext.CurrentAvatarId;
+                    OASISRequestContext.CurrentAvatarId = avatarId;
+                    try { released = synchronous ? manager.UnlockToken(avatarId, unlocking) : await manager.UnlockTokenAsync(avatarId, unlocking); }
+                    finally { OASISRequestContext.CurrentAvatarId = previousCaller; }
+                }
+                else released = synchronous ? chain.UnlockToken(unlocking) : await chain.UnlockTokenAsync(unlocking);
                 released.IsError.Should().BeFalse(released.Message);
                 (useSui ? ((API.Providers.SuiOASIS.SuiIdBoundEscrowResponse)released.Result).LockId : ((CosmosIdBoundEscrowResponse)released.Result).LockId).Should().Be(id);
                 using var observed = JsonDocument.Parse(File.ReadAllText(state));

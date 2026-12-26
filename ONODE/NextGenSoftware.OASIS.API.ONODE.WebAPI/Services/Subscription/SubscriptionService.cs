@@ -22,6 +22,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public Task<SubscriptionRecord> GetSubscriptionAsync(string userId) => _billing.GetSubscriptionAsync(userId);
         public Task<SubscriptionRecord> GetSubscriptionByStripeCustomerIdAsync(string stripeCustomerId) => _billing.FindSubscriptionAsync(stripeCustomerId, true);
         public Task<SubscriptionRecord> GetSubscriptionByStripeSubscriptionIdAsync(string stripeSubscriptionId) => _billing.FindSubscriptionAsync(stripeSubscriptionId, false);
+        // A plan switch never clears a block raised by an uncollected overage statement: the billing repository keeps it inside the save transaction.
         public Task UpsertSubscriptionAsync(SubscriptionRecord record) => _billing.SaveSubscriptionAsync(record);
         public Task SetPayAsYouGoAsync(string userId, bool enabled) => _billing.SetPayAsYouGoAsync(userId, enabled);
         public Task<List<OrderRecord>> GetOrdersAsync(string userId) => _billing.GetOrdersAsync(userId);

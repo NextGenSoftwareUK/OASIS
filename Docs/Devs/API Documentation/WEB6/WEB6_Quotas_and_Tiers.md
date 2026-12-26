@@ -12,10 +12,10 @@ For the full protocol see [WEB4 Subscription Usage Ledger](../../../WIP/Subscrip
 
 | Plan | Price | Monthly requests | Storage | Support | Intended for |
 |---|---|---:|---|---|---|
-| Free | $0 | 30,000 | — | Community | Evaluation |
-| Bronze | $9/mo | 300,000 | 1 GB | Community | Developer entry tier |
-| Silver | $29/mo | 3,000,000 | 10 GB | Email | Individual developers, small projects |
-| Gold | $99/mo | 30,000,000 | 100 GB | Priority + SLA | Teams and production applications |
+| Free | £0 | 30,000 | — | Community | Evaluation |
+| Bronze | £9/mo | 300,000 | 1 GB | Community | Developer entry tier |
+| Silver | £29/mo | 3,000,000 | 10 GB | Email | Individual developers, small projects |
+| Gold | £99/mo | 30,000,000 | 100 GB | Priority + SLA | Teams and production applications |
 | Enterprise | Custom (contact sales) | Unlimited | Unlimited | Dedicated + SLA/SSO | Unlimited usage, custom contracts |
 
 Plans are listed by `GET /api/subscription/plans` on WEB4 and purchased through Stripe checkout. Your plan is resolved by WEB4 from your authenticated avatar. Plan or karma values in a JWT are never trusted, and the request body cannot choose the billing identity.

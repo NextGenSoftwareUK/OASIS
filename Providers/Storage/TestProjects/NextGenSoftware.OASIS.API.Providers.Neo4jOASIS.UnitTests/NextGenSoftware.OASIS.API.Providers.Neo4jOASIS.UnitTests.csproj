@@ -21,4 +21,7 @@
     <Compile Include="../NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/Neo4jSqliteOutageTests.cs" Link="Native/Neo4jSqliteOutageTests.cs" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/NativeConnectionProbe.cs" Link="TestSupport/NativeConnectionProbe.cs" />
+  </ItemGroup>
 </Project>

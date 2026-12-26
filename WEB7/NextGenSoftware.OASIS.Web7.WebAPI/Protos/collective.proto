@@ -30,7 +30,9 @@ service CollectiveConsciousnessService {
 }
 
 message CreateSpaceRequest {
-  string avatar_id = 1;
+  // The acting avatar is the signed-in caller (bearer token); field 1 was the caller-supplied avatar id.
+  reserved 1;
+  reserved "avatar_id";
   string name      = 2;
 }
 
@@ -41,7 +43,9 @@ message CreateSpaceResponse {
 }
 
 message JoinSpaceRequest {
-  string avatar_id  = 1;
+  // The acting avatar is the signed-in caller (bearer token); field 1 was the caller-supplied avatar id.
+  reserved 1;
+  reserved "avatar_id";
   string space_id   = 2;
   string session_id = 3;
 }
@@ -53,7 +57,9 @@ message JoinSpaceResponse {
 }
 
 message GetAggregateFieldRequest {
-  string avatar_id = 1;
+  // The acting avatar is the signed-in caller (bearer token); field 1 was the caller-supplied avatar id.
+  reserved 1;
+  reserved "avatar_id";
   string space_id  = 2;
 }
 
@@ -69,6 +75,7 @@ message CollectiveConsciousnessSpaceProto {
   repeated string participant_session_ids = 3;
   IntentionStateProto aggregate_state     = 4;
   google.protobuf.Timestamp created_utc   = 5;
+  int32 participant_count = 6; // participant_session_ids is filled only for the space's creator
 }
 
 // ──────────────────────────────────────────────
@@ -83,7 +90,9 @@ service SymbiosisService {
 }
 
 message StartSessionRequest {
-  string avatar_id       = 1;
+  // The acting avatar is the signed-in caller (bearer token); field 1 was the caller-supplied avatar id.
+  reserved 1;
+  reserved "avatar_id";
   bool   consent_granted = 2;
   string retention       = 3; // RetentionMode enum as string
 }
@@ -95,7 +104,9 @@ message StartSessionResponse {
 }
 
 message GetSessionRequest {
-  string avatar_id  = 1;
+  // The acting avatar is the signed-in caller (bearer token); field 1 was the caller-supplied avatar id.
+  reserved 1;
+  reserved "avatar_id";
   string session_id = 2;
 }
 
@@ -114,7 +125,9 @@ message BioSignalSampleProto {
 }
 
 message SubmitSignalsRequest {
-  string avatar_id  = 1;
+  // The acting avatar is the signed-in caller (bearer token); field 1 was the caller-supplied avatar id.
+  reserved 1;
+  reserved "avatar_id";
   string session_id = 2;
   repeated BioSignalSampleProto samples = 3;
 }
@@ -126,7 +139,9 @@ message SubmitSignalsResponse {
 }
 
 message EndSessionRequest {
-  string avatar_id  = 1;
+  // The acting avatar is the signed-in caller (bearer token); field 1 was the caller-supplied avatar id.
+  reserved 1;
+  reserved "avatar_id";
   string session_id = 2;
 }
 
@@ -145,5 +160,6 @@ message SymbiosisSessionProto {
   google.protobuf.Timestamp started_utc = 6;
   google.protobuf.Timestamp ended_utc   = 7; // zero value = not ended
   IntentionStateProto last_intention_state = 8;
-  repeated string audit_log = 9;
+  repeated string audit_log = 9; // the newest 100 entries
+  int64 audit_entries_dropped = 10;
 }

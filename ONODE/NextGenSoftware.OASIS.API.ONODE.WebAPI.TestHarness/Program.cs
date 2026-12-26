@@ -21,6 +21,10 @@ using System.Threading.Tasks;
 /// Optional:
 ///   ONODE_JWT_TOKEN         - skip auto-login and use this JWT directly
 ///   STRIPE_PRICE_BRONZE     - Stripe price ID for bronze plan (used for checkout session test)
+///   OIDC_REQUIRED           - "true": a 404 from the OIDC discovery document (OIDC off) is a failure, not a warning
+///   OIDC_CLIENT_ID          - a client registered in OASIS.Security.Oidc.Clients, to run the whole sign-in flow
+///   OIDC_REDIRECT_URI       - one of that client's registered redirect URIs
+///   OIDC_CLIENT_SECRET      - that client's secret (confidential clients only)
 ///
 /// What this tests:
 ///   1. Authenticate with the OASIS API and get a JWT
@@ -32,6 +36,8 @@ using System.Threading.Tasks;
 ///   7. Simulate customer.subscription.deleted webhook  - cancel the subscription
 ///   8. GET /subscription/subscriptions/me  - verify status changed to cancelled
 ///   9. Restore the original free plan via checkout/session
+///  13. OAuth / OpenID Connect: discovery and key set; with OIDC_CLIENT_ID the full flow (client details, authorize with
+///      S256 PKCE, token, ID token verified against the key set, userinfo, refresh)
 /// </summary>
 class Program
 {
@@ -236,9 +242,173 @@ class Program
             },
             "should return CanProceed");
 
+        // ── 13. OAuth / OpenID Connect ────────────────────────────────────────
+        await Section("13. OAuth / OpenID Connect");
+        await OidcFlow();
+
         // ── Summary ───────────────────────────────────────────────────────────
         Summary();
         return _fail > 0 ? 1 : 0;
+    }
+
+    // ── OAuth / OpenID Connect ───────────────────────────────────────────────
+
+    static async Task OidcFlow()
+    {
+        using var anonymous = new HttpClient { BaseAddress = new Uri(BaseUrl), Timeout = TimeSpan.FromSeconds(20) };
+        var discoveryResponse = await anonymous.GetAsync("/.well-known/openid-configuration");
+        if (discoveryResponse.StatusCode == HttpStatusCode.NotFound)
+        {
+            if (string.Equals(Environment.GetEnvironmentVariable("OIDC_REQUIRED"), "true", StringComparison.OrdinalIgnoreCase))
+                Fail("  OIDC discovery document", "404: OIDC is not enabled on this instance (OIDC_REQUIRED=true)");
+            else
+                Warn("OIDC is not enabled on this instance (discovery answered 404): the OAuth steps did not run. Set OIDC_REQUIRED=true to fail instead.");
+            return;
+        }
+        var discoveryText = await discoveryResponse.Content.ReadAsStringAsync();
+        var discovery = TryParse(discoveryText);
+        var issuer = discovery?["issuer"]?.GetValue<string>();
+        var algs = discovery?["id_token_signing_alg_values_supported"]?.AsArray().Select(a => a?.GetValue<string>()).ToList();
+        var pkce = discovery?["code_challenge_methods_supported"]?.AsArray().Select(a => a?.GetValue<string>()).ToList();
+        if (discoveryResponse.StatusCode == HttpStatusCode.OK && !string.IsNullOrEmpty(issuer) && algs != null && algs.Contains("RS256") &&
+            pkce != null && pkce.Contains("S256"))
+            Pass("  OIDC discovery: issuer, RS256, S256", discoveryResponse.StatusCode, issuer!);
+        else
+        {
+            Fail("  OIDC discovery: issuer, RS256, S256", $"{(int)discoveryResponse.StatusCode}: {discoveryText[..Math.Min(200, discoveryText.Length)]}");
+            return;
+        }
+
+        var jwksResponse = await anonymous.GetAsync("/oauth/jwks");
+        var jwksText = await jwksResponse.Content.ReadAsStringAsync();
+        var keys = TryParse(jwksText)?["keys"]?.AsArray();
+        var publicOnly = keys != null && keys.Count > 0 && keys.All(k => k?["kty"]?.GetValue<string>() == "RSA" && k?["kid"] != null &&
+            new[] { "d", "p", "q", "dp", "dq", "qi", "k" }.All(part => k![part] == null));
+        if (jwksResponse.StatusCode == HttpStatusCode.OK && publicOnly)
+            Pass("  OIDC key set: RSA public keys only", jwksResponse.StatusCode, $"{keys!.Count} key(s)");
+        else
+        {
+            Fail("  OIDC key set: RSA public keys only", $"{(int)jwksResponse.StatusCode}: {jwksText[..Math.Min(200, jwksText.Length)]}");
+            return;
+        }
+
+        var clientId = Environment.GetEnvironmentVariable("OIDC_CLIENT_ID");
+        var redirectUri = Environment.GetEnvironmentVariable("OIDC_REDIRECT_URI");
+        var clientSecret = Environment.GetEnvironmentVariable("OIDC_CLIENT_SECRET");
+        if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(redirectUri))
+        {
+            Warn("OIDC_CLIENT_ID and OIDC_REDIRECT_URI are not set: the sign-in flow (authorize, token, ID token, userinfo, refresh) did not run.");
+            return;
+        }
+
+        const string scope = "openid profile email";
+        var verifier = B64Url(RandomNumberGenerator.GetBytes(32));
+        var challenge = B64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+        var state = B64Url(RandomNumberGenerator.GetBytes(16));
+        var nonce = B64Url(RandomNumberGenerator.GetBytes(16));
+        string Q(string v) => Uri.EscapeDataString(v);
+
+        // What the sign-in hub shows before the avatar approves.
+        await GetExpect($"/oauth/authorize/client?client_id={Q(clientId)}&redirect_uri={Q(redirectUri)}&scope={Q(scope)}", 200,
+            "GET /oauth/authorize/client", j => j?["client_id"]?.GetValue<string>() == clientId && j?["scopes"] != null, "names the client and scopes");
+
+        // Authorize with the avatar's own session token; the answer is a redirect to the client with the code.
+        using var noRedirect = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(BaseUrl), Timeout = TimeSpan.FromSeconds(20) };
+        var authorize = new HttpRequestMessage(HttpMethod.Get,
+            $"/oauth/authorize?response_type=code&client_id={Q(clientId)}&redirect_uri={Q(redirectUri)}&scope={Q(scope)}&state={state}&nonce={nonce}" +
+            $"&code_challenge={challenge}&code_challenge_method=S256");
+        authorize.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _jwt);
+        var authorizeResponse = await noRedirect.SendAsync(authorize);
+        var location = authorizeResponse.Headers.Location?.ToString() ?? "";
+        var query = location.Contains('?') ? System.Web.HttpUtility.ParseQueryString(location[(location.IndexOf('?') + 1)..]) : null;
+        var code = query?["code"];
+        if (authorizeResponse.StatusCode == HttpStatusCode.Redirect && location.StartsWith(redirectUri, StringComparison.Ordinal) && !string.IsNullOrEmpty(code) && query?["state"] == state)
+            Pass("  GET /oauth/authorize (S256 PKCE)", authorizeResponse.StatusCode, "code issued, state returned");
+        else
+        {
+            Fail("  GET /oauth/authorize (S256 PKCE)", $"{(int)authorizeResponse.StatusCode} to '{(query?["error"] ?? location)}'");
+            return;
+        }
+
+        var form = new List<KeyValuePair<string, string>>
+        {
+            new("grant_type", "authorization_code"), new("code", code!), new("redirect_uri", redirectUri), new("code_verifier", verifier), new("client_id", clientId),
+        };
+        if (!string.IsNullOrEmpty(clientSecret)) form.Add(new("client_secret", clientSecret));
+        var tokenResponse = await anonymous.PostAsync("/oauth/token", new FormUrlEncodedContent(form));
+        var tokens = TryParse(await tokenResponse.Content.ReadAsStringAsync());
+        var accessToken = tokens?["access_token"]?.GetValue<string>();
+        var idToken = tokens?["id_token"]?.GetValue<string>();
+        var refreshToken = tokens?["refresh_token"]?.GetValue<string>();
+        if (tokenResponse.StatusCode == HttpStatusCode.OK && accessToken != null && idToken != null && refreshToken != null)
+            Pass("  POST /oauth/token (authorization_code)", tokenResponse.StatusCode, "access, refresh and ID tokens");
+        else
+        {
+            Fail("  POST /oauth/token (authorization_code)", $"{(int)tokenResponse.StatusCode}: {tokens?["error"]}");
+            return;
+        }
+
+        var idProblem = VerifyIdToken(idToken!, keys!, issuer!, clientId, nonce, out var subject);
+        if (idProblem == null)
+            Pass("  ID token verified with the key set (RS256)", HttpStatusCode.OK, $"sub {subject}");
+        else
+            Fail("  ID token verified with the key set (RS256)", idProblem);
+
+        var userInfo = new HttpRequestMessage(HttpMethod.Get, "/oauth/userinfo");
+        userInfo.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+        var userInfoResponse = await anonymous.SendAsync(userInfo);
+        var claims = TryParse(await userInfoResponse.Content.ReadAsStringAsync());
+        if (userInfoResponse.StatusCode == HttpStatusCode.OK && claims?["sub"]?.GetValue<string>() == subject)
+            Pass("  GET /oauth/userinfo", userInfoResponse.StatusCode, "sub matches the ID token");
+        else
+            Fail("  GET /oauth/userinfo", $"{(int)userInfoResponse.StatusCode}: {claims?["error"]}");
+
+        var refreshForm = new List<KeyValuePair<string, string>> { new("grant_type", "refresh_token"), new("refresh_token", refreshToken!), new("client_id", clientId) };
+        if (!string.IsNullOrEmpty(clientSecret)) refreshForm.Add(new("client_secret", clientSecret));
+        var refreshResponse = await anonymous.PostAsync("/oauth/token", new FormUrlEncodedContent(refreshForm));
+        var refreshed = TryParse(await refreshResponse.Content.ReadAsStringAsync());
+        if (refreshResponse.StatusCode == HttpStatusCode.OK && refreshed?["access_token"] != null && refreshed?["refresh_token"]?.GetValue<string>() != refreshToken)
+            Pass("  POST /oauth/token (refresh_token)", refreshResponse.StatusCode, "rotated");
+        else
+            Fail("  POST /oauth/token (refresh_token)", $"{(int)refreshResponse.StatusCode}: {refreshed?["error"]}");
+    }
+
+    /// <summary>Checks an ID token by hand: RS256 only, the key named by kid in the key set, the signature, iss, aud, exp and
+    /// nonce. Returns why it fails, or null.</summary>
+    static string? VerifyIdToken(string idToken, JsonArray keys, string issuer, string clientId, string nonce, out string? subject)
+    {
+        subject = null;
+        var parts = idToken.Split('.');
+        if (parts.Length != 3) return "not a signed JWT";
+        var header = TryParse(Encoding.UTF8.GetString(FromB64Url(parts[0])));
+        var payload = TryParse(Encoding.UTF8.GetString(FromB64Url(parts[1])));
+        if (header?["alg"]?.GetValue<string>() != "RS256") return "alg is not RS256";
+        var kid = header?["kid"]?.GetValue<string>();
+        var jwk = keys.FirstOrDefault(k => k?["kid"]?.GetValue<string>() == kid);
+        if (jwk == null) return $"kid '{kid}' is not in the key set";
+        using var rsa = RSA.Create();
+        rsa.ImportParameters(new RSAParameters { Modulus = FromB64Url(jwk["n"]!.GetValue<string>()), Exponent = FromB64Url(jwk["e"]!.GetValue<string>()) });
+        if (!rsa.VerifyData(Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]), FromB64Url(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+            return "the signature does not verify";
+        if (payload?["iss"]?.GetValue<string>() != issuer) return "iss is not the discovery issuer";
+        if (payload?["aud"]?.ToString() != clientId) return "aud is not the client";
+        if (payload?["nonce"]?.GetValue<string>() != nonce) return "nonce does not match";
+        if (DateTimeOffset.FromUnixTimeSeconds(payload?["exp"]?.GetValue<long>() ?? 0) <= DateTimeOffset.UtcNow) return "expired";
+        subject = payload?["sub"]?.GetValue<string>();
+        return null;
+    }
+
+    static JsonNode? TryParse(string text)
+    {
+        try { return JsonNode.Parse(text); } catch (JsonException) { return null; }
+    }
+
+    static string B64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    static byte[] FromB64Url(string text)
+    {
+        var s = text.Replace('-', '+').Replace('_', '/');
+        return Convert.FromBase64String(s.PadRight(s.Length + (4 - s.Length % 4) % 4, '='));
     }
 
     // ── Auth ─────────────────────────────────────────────────────────────────

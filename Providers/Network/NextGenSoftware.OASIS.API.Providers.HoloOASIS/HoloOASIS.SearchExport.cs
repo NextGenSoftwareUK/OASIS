@@ -377,41 +377,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         }
 
         /// <summary>
-        /// Convert Avatar to Holochain format
-        /// </summary>
-        private string ConvertAvatarToHolochain(IAvatar avatar)
-        {
-            try
-            {
-                // Serialize Avatar to JSON with Holochain structure
-                var holochainData = new
-                {
-                    username = avatar.Username,
-                    email = avatar.Email,
-                    first_name = avatar.FirstName,
-                    last_name = avatar.LastName,
-                    created = avatar.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                    modified = avatar.ModifiedDate.ToString("yyyy-MM-ddTHH:mm:ssZ")
-                };
-
-                return System.Text.Json.JsonSerializer.Serialize(holochainData, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-            catch (Exception)
-            {
-                // Fallback to basic JSON serialization
-                return System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-        }
-
-        /// <summary>
         /// Convert Holon to Holochain format
         /// </summary>
         private string ConvertHolonToHolochain(IHolon holon)

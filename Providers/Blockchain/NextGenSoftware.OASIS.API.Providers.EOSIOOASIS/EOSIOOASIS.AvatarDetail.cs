@@ -162,7 +162,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 WithStorageIdentity(stored);
                 var row = new AvatarDto
                 {
-                    Info = OasisJson.Serialize<object>(stored),
+                    Info = AvatarRowInfo(stored),
                     AvatarId = stored.Id.ToString("D"),
                     EntityId = HashUtility.GetNumericHash(stored.Id),
                     IsDeleted = false
@@ -184,6 +184,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
             }
             return result;
         }
+
+        /// <summary>The info column of an avatar row. A chain table is public and permanent, so the row holds only the
+        /// storage record of the avatar (no password hash, tokens or wallets).</summary>
+        internal static string AvatarRowInfo(IAvatar avatar) => OasisJson.Serialize<object>(AvatarStorageRecord.From(avatar));
 
         public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail Avatar)
             => SaveAvatarDetailAsync(Avatar).GetAwaiter().GetResult();

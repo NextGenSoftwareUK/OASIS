@@ -47,21 +47,13 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
             {
                 if (_SEEDS == null)
                 {
-                    if (ProviderManager.Instance.IsProviderRegistered(ProviderType.SEEDSOASIS))
-                        _SEEDS = (SEEDSOASIS)ProviderManager.Instance.GetStorageProvider(ProviderType.SEEDSOASIS);
+                    // SEEDS runs on Telos: the BootLoader builds it from the Telos DNA block, the same way every host does.
+                    OASISResult<IOASISStorageProvider> result = OASISBootLoader.OASISBootLoader.RegisterProvider(ProviderType.SEEDSOASIS);
+
+                    if (result != null && !result.IsError)
+                        _SEEDS = (SEEDSOASIS)result.Result;
                     else
-                    {
-                        // We could re-use the TelosOASIS Provider but it could have a different connection string to SEEDSOASIS so they need to be seperate.
-                        // TODO: The only other way is to share it and have to keep disconnecting and re-connecting with the different connections (SEEDS or EOSIO may even work with any EOSIO node end point? NEED TO TEST... if so then we can use the commented out line below).
-                        //_SEEDS = new SEEDSOASIS(Telos); 
-                        _SEEDS = new SEEDSOASIS(new TelosOASIS(
-                            _OASISDNA.OASIS.StorageProviders.EOSIOOASIS.ConnectionString,
-                            _OASISDNA.OASIS.StorageProviders.EOSIOOASIS.AccountName,
-                            _OASISDNA.OASIS.StorageProviders.EOSIOOASIS.ChainId,
-                            _OASISDNA.OASIS.StorageProviders.EOSIOOASIS.AccountPrivateKey
-                            ));
-                        ProviderManager.Instance.RegisterProvider(_SEEDS);
-                    }
+                        OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In SEEDS Property Getter. Reason: {result?.Message}");
                 }
 
                 return _SEEDS;

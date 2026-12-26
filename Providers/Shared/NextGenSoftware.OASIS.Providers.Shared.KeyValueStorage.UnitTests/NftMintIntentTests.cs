@@ -15,9 +15,13 @@ public sealed class NftMintIntentTests
     {
         var input = new MintWeb3NFTRequest();
         var properties = typeof(IMintWeb3NFTRequest).GetInterfaces().Append(typeof(IMintWeb3NFTRequest))
-            .SelectMany(type => type.GetProperties()).GroupBy(property => property.Name).Select(group => group.First()).ToArray();
+            .SelectMany(type => type.GetProperties()).GroupBy(property => property.Name).Select(group => group.First())
+            .Where(property => property.Name != nameof(IMintWeb3NFTRequest.SigningPrivateKeys)).ToArray();
         foreach (var property in properties) property.SetValue(input, Example(property.PropertyType));
+        // Signing keys are not part of the public mint contract: the captured intent never carries them.
+        input.SigningPrivateKeys = new[] { "a-signing-key" };
         var saved = NftMintIntent.Capture(input);
+        Assert.IsNull(saved.SigningPrivateKeys);
         foreach (var property in properties)
         {
             var original = property.GetValue(input); var copied = property.GetValue(saved);

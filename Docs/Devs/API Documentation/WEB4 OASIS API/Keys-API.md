@@ -7,6 +7,7 @@
 - [Keypair & Wallet Address Generation](#keypair--wallet-address-generation)
 - [Lookup by Keys](#lookup-by-keys)
 - [WIF & Encoding Utilities](#wif--encoding-utilities)
+- [Key Records](#key-records)
 
 ## Overview
 
@@ -27,73 +28,94 @@ All responses are wrapped in `OASISResult<T>`.
 ## Cache & Provider Key Linking
 
 - **Clear key cache**
-  - `POST /api/keys/clear_cache`
+  - `POST /api/keys/clear-cache`
   - Calls `KeyManager.ClearCache`
 
 - **Link provider public key to avatar (by ID)**
-  - `POST /api/keys/link_provider_public_key_to_avatar_by_id`
+  - `POST /api/keys/link-provider-public-key-to-avatar-by-id`
   - Body: `LinkProviderKeyToAvatarParams`
   - Calls `KeyManager.LinkProviderPublicKeyToAvatarById`
 
 - **Link provider public key to avatar (by username)**
-  - `POST /api/keys/link_provider_public_key_to_avatar_by_username`
+  - `POST /api/keys/link-provider-public-key-to-avatar-by-username`
 
 - **Link provider public key to avatar (by email)**
-  - `POST /api/keys/link_provider_public_key_to_avatar_by_email`
+  - `POST /api/keys/link-provider-public-key-to-avatar-by-email`
+
+> A wallet linked by public key alone holds no private key, so it is address-only (watch-only) and is never made the avatar's default wallet, even when the avatar has no default for that provider.
 
 - **Link provider private key to avatar (by ID)**
-  - `POST /api/keys/link_provider_private_key_to_avatar_by_id`
+  - `POST /api/keys/link-provider-private-key-to-avatar-by-id`
 
 - **Link provider private key to avatar (by username)**
-  - `POST /api/keys/link_provider_private_key_to_avatar_by_username`
+  - `POST /api/keys/link-provider-private-key-to-avatar-by-username`
+
+> The new wallet is proven (OASIS holds its key), so it becomes the avatar's default wallet for the provider when the avatar has no proven default for it, and then replaces a watch-only default. A key that a Wizard links for an avatar other than itself is never made that avatar's default (REST, GraphQL `linkProviderPrivateKey`, gRPC `LinkProviderPrivateKey` and the WEB6 MCP tools `web4_key_link_private_key_by_id` and `_by_username`; `KeyManager.LinkProviderPrivateKeyToAvatar*` take `linkedOnBehalfOfAnotherAvatar`). The same holds for a key a Wizard imports for another avatar (WEB6 MCP tool `web4_wallet_import_key`; `WalletManager.ImportWalletUsingPrivateKey*` take `linkedOnBehalfOfAnotherAvatar`).
+
+> Linking the private key for an address the avatar itself linked watch-only (by address or public key) upgrades that wallet in place: it keeps its `WalletId`, gets the derived public key and the encrypted key, and is then proven, so the default rule above applies to it (a Wizard linking it for another avatar still never makes it the default). Proof is per avatar: another avatar's watch-only link of the same address stays separate and unproven. A key whose public key or address is already on another wallet of the avatar for the provider is still refused, including a watch-only wallet with the same public key but a different address.
 
 > The email-based private key endpoint is intentionally commented out for security reasons in the controller.
+
+The two private-key link routes take the key only in the JSON body (`providerKey`). A request that also carries a key in
+the query string, as `providerKey` or under any private-key, WIF or recovery-phrase name, is refused with HTTP 400 and
+error code `PRIVATE_KEY_IN_URL`.
+
+- **Link provider wallet address to avatar (by ID, username or email)**
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-id`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-username`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-email`
+  - Body: `LinkProviderKeyToAvatarParams` (`WalletId` empty to create a new wallet, the avatar selector, `ProviderType`, `WalletAddress`)
+  - Calls `KeyManager.LinkProviderWalletAddressToAvatar`
+  - Only the avatar's owner or a Wizard may link.
+  - **Idempotent for the same avatar:** linking an address that is already linked to that avatar succeeds and returns the existing wallet; nothing is saved.
+  - **A linked address never becomes the default wallet**, even when the avatar has no wallet or no default for that provider, whether the owner or a Wizard links it. The link proves no control of the address, and a mint or send to the avatar with no explicit address goes to the default, so an address linked for an unverified email (as the Founders site does for a paid order) must not receive those. To send to a linked address, name it explicitly (for example as `SendToAddressAfterMinting`). A wallet becomes the default only when it holds a key that the avatar linked or generated itself, and the avatar has no default wallet for that provider yet. A link never replaces an existing default wallet, and a link naming the default wallet's `WalletId` is refused.
+  - For `SolanaOASIS` the address must be a base58 encoded 32 byte public key, with no whitespace (it is stored and compared exactly as sent, case-sensitive, never trimmed).
+  - Within one avatar an address can be on only one wallet per provider. It is not checked against other avatars: the same address can be linked to more than one avatar. This is deliberate. A link by address proves no ownership of the address, so a first-come rule across avatars would let anyone block another person's address by linking it first. The link gives no signing power (see below), and the NFT mint recipient rule only accepts an address linked to the recipient avatar itself.
+  - A wallet linked by address holds no private key or recovery phrase. It can receive (for example as an NFT mint recipient) but cannot sign. Sends from it without explicit credentials are refused with an `OASISResult` error: error code `WALLET_ADDRESS_ONLY_CANNOT_SIGN` for NFT sends, bound sends and token sends between providers, and `WALLET_OWNERSHIP_NOT_PROVEN` for burns. A token send on one provider without credentials signs only with the avatar's default wallet for that provider when that wallet holds a private key, and is refused otherwise (message "Could not resolve the authenticated avatar's token signing wallet.", no error code).
 
 ---
 
 ## Keypair & Wallet Address Generation
 
+> A generated wallet is proven, so it becomes the avatar's default wallet for the provider when the avatar has no proven default for it, also when watch-only wallets are already linked. A key pair a Wizard generates for an avatar other than itself is linked but never made that avatar's default (REST `generate-keypair-and-link-provider-keys-to-avatar-by-id|username|email` and `generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id|username|email`, GraphQL `generateKeyPairAndLink`, gRPC `GenerateKeyPairAndLink` and the WEB6 MCP tools `web4_key_generate_and_link_by_id`, `_by_username` and `_by_email`; `KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatar*` take `linkedOnBehalfOfAnotherAvatar`).
+
 - **Generate keypair and link provider keys to avatar (by ID)**
-  - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_id`
+  - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id`
   - Body: `LinkProviderKeyToAvatarParams`
   - Calls `KeyManager.GenerateKeyPairAndLinkProviderKeysToAvatarById`
 
 - **Generate keypair and link provider keys to avatar (by username)**
-  - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_username`
+  - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-username`
 
 - **Generate keypair and link provider keys to avatar (by email)**
-  - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_email`
+  - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-email`
 
 - **Generate keypair with wallet address & link to avatar (by ID)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_id`
+  - `POST /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id`
 
 - **Generate keypair with wallet address & link to avatar (by username)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_username`
+  - `POST /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-username`
 
 - **Generate keypair with wallet address & link to avatar (by email)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_email`
+  - `POST /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-email`
 
 - **Generate keypair for provider (no avatar linkage)**
-  - `POST /api/keys/generate_keypair_for_provider/{providerType}`
-  - Returns `KeyPair`
-
-- **Generate raw keypair**
-  - `POST /api/keys/generate_keypair/{keyPrefix}`
+  - `POST /api/keys/generate-keypair-for-provider/{providerType}`
   - Returns `KeyPair`
 
 - **Generate keypair with wallet address (no avatar linkage)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_for_provider/{providerType}`
+  - `POST /api/keys/generate-keypair-with-wallet-address-for-provider/{providerType}`
   - Returns `IKeyPairAndWallet`
 
 - **Link provider wallet address to avatar (by ID)**
-  - `POST /api/keys/link_provider_wallet_address_to_avatar_by_id`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-id`
   - Calls `KeyManager.LinkProviderWalletAddressToAvatarById`
 
 - **Link provider wallet address to avatar (by username)**
-  - `POST /api/keys/link_provider_wallet_address_to_avatar_by_username`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-username`
 
 - **Link provider wallet address to avatar (by email)**
-  - `POST /api/keys/link_provider_wallet_address_to_avatar_by_email`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-email`
 
 ---
 
@@ -103,84 +125,113 @@ These endpoints resolve avatars or keys from provider-specific storage/public/pr
 
 - **Get provider unique storage key for avatar**
   - By ID:
-    - `GET /api/keys/get_provider_unique_storage_key_for_avatar_by_id`
+    - `GET /api/keys/get-provider-unique-storage-key-for-avatar-by-id`
   - By username:
-    - `GET /api/keys/get_provider_unique_storage_key_for_avatar_by_username`
+    - `GET /api/keys/get-provider-unique-storage-key-for-avatar-by-username`
   - By email:
-    - `GET /api/keys/get_provider_unique_storage_key_for_avatar_by_email`
+    - `GET /api/keys/get-provider-unique-storage-key-for-avatar-by-email`
 
 - **Get provider private key(s) for avatar**
   - By ID:
-    - `GET /api/keys/get_provider_private_key_for_avatar_by_id`
+    - `GET /api/keys/get-provider-private-key-for-avatar-by-id`
   - By username:
-    - `GET /api/keys/get_provider_private_key_for_avatar_by_username`
+    - `GET /api/keys/get-provider-private-key-for-avatar-by-username`
   - (Email variant is intentionally commented out)
 
 - **Get provider public keys for avatar**
   - By ID:
-    - `GET /api/keys/get_provider_public_keys_for_avatar_by_id`
+    - `GET /api/keys/get-provider-public-keys-for-avatar-by-id`
   - By username:
-    - `GET /api/keys/get_provider_public_keys_for_avatar_by_username`
+    - `GET /api/keys/get-provider-public-keys-for-avatar-by-username`
   - By email:
-    - `GET /api/keys/get_provider_public_keys_for_avatar_by_email`
+    - `GET /api/keys/get-provider-public-keys-for-avatar-by-email`
 
 - **Get all provider public keys for avatar**
   - By ID:
-    - `GET /api/keys/get_all_provider_public_keys_for_avatar_by_id/{id}`
+    - `GET /api/keys/get-all-provider-public-keys-for-avatar-by-id/{id}`
   - By username:
-    - `GET /api/keys/get_all_provider_public_keys_for_avatar_by_username/{username}`
+    - `GET /api/keys/get-all-provider-public-keys-for-avatar-by-username/{username}`
   - By email:
-    - `GET /api/keys/get_all_provider_public_keys_for_avatar_by_email/{email}`
+    - `GET /api/keys/get-all-provider-public-keys-for-avatar-by-email/{email}`
 
 - **Get all provider private keys for avatar**
   - By ID:
-    - `GET /api/keys/get_all_provider_private_keys_for_avatar_by_id/{id}`
+    - `GET /api/keys/get-all-provider-private-keys-for-avatar-by-id/{id}`
   - By username:
-    - `GET /api/keys/get_all_provider_private_keys_for_avatar_by_username/{username}`
+    - `GET /api/keys/get-all-provider-private-keys-for-avatar-by-username/{username}`
 
 - **Get all provider unique storage keys for avatar**
   - By ID:
-    - `GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_id/{id}`
+    - `GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-id/{id}`
   - By username:
-    - `GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_username/{username}`
+    - `GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-username/{username}`
   - By email:
-    - `GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_email/{email}`
+    - `GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-email/{email}`
 
-- **Reverse lookup from unique storage key**
-  - `GET /api/keys/get_avatar_id_for_provider_unique_storage_key/{providerKey}`
-  - `GET /api/keys/get_avatar_username_for_provider_unique_storage_key/{providerKey}`
-  - `GET /api/keys/get_avatar_email_for_provider_unique_storage_key/{providerKey}`
-  - `GET /api/keys/get_avatar_for_provider_unique_storage_key/{providerKey}`
+- **Reverse lookup from unique storage key** (Wizard only; others get 403)
+  - `GET /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}`
+  - `GET /api/keys/get-avatar-username-for-provider-unique-storage-key/{providerKey}`
+  - `GET /api/keys/get-avatar-email-for-provider-unique-storage-key/{providerKey}`
+  - `GET /api/keys/get-avatar-for-provider-unique-storage-key/{providerKey}`
 
 - **Reverse lookup from public key**
-  - `GET /api/keys/get_avatar_id_for_provider_public_key/{providerKey}`
-  - `GET /api/keys/get_avatar_username_for_provider_public_key/{providerKey}`
-  - `GET /api/keys/get_avatar_email_for_provider_public_key/{providerKey}`
-  - `GET /api/keys/get_avatar_for_provider_public_key/{providerKey}`
+  - `GET /api/keys/get-avatar-id-for-provider-public-key/{providerKey}` (Wizard only; others get 403)
+  - `GET /api/keys/get-avatar-username-for-provider-public-key/{providerKey}`
+  - `GET /api/keys/get-avatar-email-for-provider-public-key/{providerKey}`
+  - `GET /api/keys/get-avatar-for-provider-public-key/{providerKey}`
 
 ---
 
 ## WIF & Encoding Utilities
 
 - **Get private WIF**
-  - `POST /api/keys/get_private_wifi/{source}`
-  - Body: `byte[] source` (raw private key bytes)
+  - `POST /api/keys/get-private-wifi`
+  - Body: `PrivateWifRequest` (`source`: the raw private key bytes, base64 in JSON)
+  - The private key goes in the request body, never in the URL, so it is not written to access logs or proxies.
 
 - **Get public WIF**
-  - `POST /api/keys/get_public_wifi`
+  - `POST /api/keys/get-public-wifi`
   - Body: `WifParams` (`publicKey`, `prefix`)
 
 - **Decode private WIF**
-  - `POST /api/keys/decode_private_wif/{data}`
+  - `POST /api/keys/decode-private-wif`
+  - Body: `DecodePrivateWifRequest` (`data`: the WIF string)
   - Returns `byte[]`
 
 - **Base58 check decode**
-  - `POST /api/keys/base58_check_decode/{data}`
+  - `POST /api/keys/base58-check-decode`
+  - Body: `Base58CheckDecodeRequest` (`data`: the Base58Check string, often a WIF private key)
   - Returns `byte[]`
 
+The three private-key helpers above refuse a request that also carries a key in the query string (for example `?wif=`,
+`?privateKey=`, or the body field name itself: `?source=` or `?data=`) with HTTP 400 and error code `PRIVATE_KEY_IN_URL`. The old forms that took the key as a path segment
+(`get-private-wifi/{source}`, `decode-private-wif/{data}`, `base58-check-decode/{data}`) no longer exist.
+
 - **Encode signature**
-  - `POST /api/keys/encode_signature/{source}`
+  - `POST /api/keys/encode-signature/{source}`
   - Returns `string`
+
+---
+
+## Key Records
+
+Key records are labelled entries for the signed-in avatar (they hold no key material). A key record is one the avatar
+created under itself; every route below works only on the signed-in avatar's own records. Updating or deleting any other
+id, whether it does not exist or belongs to someone else, answers 404 "Key not found." and changes nothing; no role can
+change another avatar's records. Holons other avatars parented to you are not listed or counted.
+
+- **List key records**
+  - `GET /api/keys/all`
+- **Create a key record**
+  - `POST /api/keys/create`
+  - Body: `CreateKeyRequest`
+- **Update a key record**
+  - `PUT /api/keys/{keyId}`
+  - Body: `UpdateKeyRequest`
+- **Delete a key record**
+  - `DELETE /api/keys/{keyId}`
+- **Key statistics**
+  - `GET /api/keys/stats`
 
 > For DTOs see `NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Keys.*` and  
 > `NextGenSoftware.OASIS.API.Core.Objects.KeyPair`.

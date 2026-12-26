@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- For the provider and Core used to seed and check the database; the tool itself runs as a separate process. -->
+    <ProjectReference Include="..\NextGenSoftware.OASIS.KeyRotation\NextGenSoftware.OASIS.KeyRotation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\OASIS Architecture\NextGenSoftware.OASIS.API.DNA\Default\OASIS_DNA.json" Link="TemplateDNA\OASIS_DNA.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

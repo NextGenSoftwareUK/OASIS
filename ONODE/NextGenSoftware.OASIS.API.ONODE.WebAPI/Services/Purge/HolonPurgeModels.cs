@@ -63,7 +63,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Purge
     public class HolonPurgeCaller
     {
         public Guid AvatarId { get; set; }
-        /// <summary>Set by the host (header X-OASIS-App-Id); only recorded in the audit entry.</summary>
+        /// <summary>The request's verified app (OASISRequestContext.AppId), never the bare X-OASIS-App-Id header; only recorded in the audit entry.</summary>
         public string AppId { get; set; }
     }
 

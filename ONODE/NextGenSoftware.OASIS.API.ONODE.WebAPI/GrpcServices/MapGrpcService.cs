@@ -34,6 +34,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await CreateMapManager(avatarId).GetNearbyLocationsAsync(avatarId, request.Latitude, request.Longitude, request.RadiusKm > 0 ? request.RadiusKm : 10.0);
                 return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
             }
@@ -46,6 +48,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await CreateMapManager(avatarId).GetVisitHistoryAsync(avatarId, 50, 0);
                 return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
             }
@@ -58,6 +62,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await CreateMapManager(avatarId).GetMapStatsAsync(avatarId);
                 return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
             }
@@ -70,6 +76,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId) || !Guid.TryParse(request.LocationId, out var locationId))
                     return new OASISGrpcResponse { IsError = true, Message = "Invalid avatar or location ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new OASISGrpcResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await CreateMapManager(avatarId).VisitLocationAsync(avatarId, locationId, request.Purpose);
                 return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
             }

@@ -1112,7 +1112,7 @@ The OASIS is available now through the comprehensive API and development framewo
 
 *For technical documentation and API references, visit OASIS Documentation*
 
-*For developer support and community, join our [Discord](https://discord.gg/oasis)*
+*For developer support and community, join our [Discord](https://discord.gg/q9gMKU6)*
 
 *For business inquiries and partnerships, contact [partnerships@oasis.one](mailto:partnerships@oasis.one)*
 

@@ -36,6 +36,8 @@ public interface ISubscriptionPlanPriceReader
 public sealed class StripeSubscriptionPlanPriceReader : ISubscriptionPlanPriceReader
 {
     private static readonly TimeSpan CataloguePriceLifetime = TimeSpan.FromSeconds(30);
+    /// <summary>A failed price lookup is remembered this long, so a public caller cannot turn every request into a Stripe call.</summary>
+    private static readonly TimeSpan CatalogueFailureLifetime = TimeSpan.FromSeconds(15);
     private readonly IConfiguration _configuration;
     private readonly Func<string, IStripeClient> _createClient;
     private readonly TimeProvider _clock;
@@ -68,7 +70,18 @@ public sealed class StripeSubscriptionPlanPriceReader : ISubscriptionPlanPriceRe
             if (slot.Cached is { } cached && cached.AccountKey == accountKey && cached.PriceId == id && cached.ExpiresAt > _clock.GetUtcNow())
                 return cached.Value;
 
-            var price = await new PriceService(_createClient(secret)).GetAsync(id, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (slot.FailedUntil > _clock.GetUtcNow())
+                throw new InvalidOperationException("Subscription prices are temporarily unavailable.");
+            Price price;
+            try
+            {
+                price = await new PriceService(_createClient(secret)).GetAsync(id, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (StripeException)
+            {
+                slot.FailedUntil = _clock.GetUtcNow().Add(CatalogueFailureLifetime);
+                throw;
+            }
             if (!price.Active || price.Recurring?.Interval != "month" || price.Recurring.IntervalCount != 1 || price.UnitAmount == null)
                 throw new InvalidOperationException($"The configured Stripe price for '{planId}' must be active, fixed, and monthly.");
 
@@ -87,6 +100,7 @@ public sealed class StripeSubscriptionPlanPriceReader : ISubscriptionPlanPriceRe
     {
         public SemaphoreSlim Gate { get; } = new(1, 1);
         public CachedPrice Cached { get; set; }
+        public DateTimeOffset FailedUntil { get; set; }
     }
 
     private sealed record CachedPrice(string AccountKey, string PriceId, DateTimeOffset ExpiresAt, SubscriptionPlanPrice Value);

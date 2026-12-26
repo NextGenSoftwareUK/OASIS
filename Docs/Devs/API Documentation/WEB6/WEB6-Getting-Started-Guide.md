@@ -490,7 +490,7 @@ ws.on('message', (data) => {
 
 WEB6 self-registers as an MCP orchestrator on startup. Every FAHRN agent, memory provider and protocol adapter is exposed as an MCP tool — auto-discovered by Claude Code, Cursor, Continue and any MCP-compatible host.
 
-**Hosted MCP endpoint (all 531 tools, for cloud agents and claude.ai connectors):**
+**Hosted MCP endpoint (all 519 tools, for cloud agents and claude.ai connectors):**
 
 ```
 POST https://api.web6.oasisomniverse.one/mcp                    — MCP JSON-RPC (Streamable HTTP, stateless)
@@ -513,18 +513,20 @@ Every `tools/call` runs as the avatar in the bearer token and is metered through
 }
 ```
 
-**IDE config via the stdio proxy** (`npm install -g @oasisomniverse/mcp-server`), which signs in and renews your token for you:
+**IDE config via the stdio proxy** (`npm install -g @oasisomniverse/mcp-server`). Give it a token from your environment or your client's secret prompt rather than typing a password into the config file:
 
 ```json
 {
   "mcpServers": {
     "oasis": {
       "command": "oasis-mcp",
-      "env": { "OASIS_USERNAME": "your-avatar-username-or-email", "OASIS_PASSWORD": "your-avatar-password" }
+      "env": { "OASIS_BEARER_TOKEN": "${env:OASIS_BEARER_TOKEN}" }
     }
   }
 }
 ```
+
+Every tool carries the MCP annotations `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`. Tools that send, burn, bridge, transfer, mint, purchase or delete, and the `web<n>_api_call` gateways, are destructive: set your client to ask before it runs them. There is no sign-in tool, and results never carry passwords, session tokens or private keys.
 
 ---
 
@@ -794,10 +796,10 @@ The `StorageProviders` section (separate from `Web6`) controls which of the 40+ 
 
 | Plan | Price | Requests/month | Daily calls | Daily tokens | Monthly AI budget |
 |------|-------|----------------|-------------|--------------|-------------------|
-| Free | $0 | 30,000 | 1,000 | 50,000 | $1 |
-| Bronze | $9/mo | 300,000 | 10,000 | 250,000 | $4 |
-| Silver | $29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
-| Gold | $99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
+| Free | £0 | 30,000 | 1,000 | 50,000 | $1 |
+| Bronze | £9/mo | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | £29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | £99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
 | ONODE (self-hosted) | — | Unlimited | — | — | See below |
 
@@ -989,7 +991,7 @@ httpx.post(
 `https://api.web6.oasisomniverse.one`
 
 - Free ($0): 30,000 requests/month, 1,000 calls/day
-- Bronze ($9), Silver ($29), Gold ($99): 300,000 / 3,000,000 / 30,000,000 requests/month with higher daily call, token and budget limits
+- Bronze (£9), Silver (£29), Gold (£99): 300,000 / 3,000,000 / 30,000,000 requests/month with higher daily call, token and budget limits
 - Enterprise (custom): unlimited, SLA, dedicated support
 - Plans are enforced by WEB4 — see [Quotas & Tiers](WEB6_Quotas_and_Tiers.md)
 - No infrastructure to manage; your data governed by OASIS membrane rules
@@ -1016,7 +1018,7 @@ See [Section 12](#12-spinning-up-your-own-onode) for the full ONODE configuratio
 | Resource | Description |
 |----------|-------------|
 | [WEB6 REST API Reference](WEB6_REST_API_Reference.md) | Full endpoint docs — request/response shapes, auth, gRPC and GraphQL |
-| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 531 MCP tools — parameters and return values |
+| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 519 MCP tools — parameters and return values |
 | [WEB6 User Guide](WEB6_User_Guide.md) | Common workflows, environment setup, recipes |
 | [WEB6 for Leela AI](WEB6-Leela-AI-Integration-Guide.md) | Cost reduction playbook — Bedrock swap, BRAID/caching, holonic document storage |
 | [Holonic Braid Whitepaper](https://web6.oasisomniverse.one/holonic-braid-whitepaper.html) | Deep technical detail on BRAID, FAHRN, holonic memory |

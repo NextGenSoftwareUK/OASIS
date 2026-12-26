@@ -9,6 +9,9 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 [TestClass]
 public class Web3NftTokenIdTests
 {
+    // Public, unfunded unit-only key. No RPC transport, signing or broadcast exists here.
+    private const string UnitOnlyKey = "1111111111111111111111111111111111111111111111111111111111111111";
+
     [DataTestMethod]
     [DataRow("0")]
     [DataRow("1")]
@@ -19,7 +22,8 @@ public class Web3NftTokenIdTests
         Assert.IsTrue(Web3NftTokenId.TryParse(value, out var actual));
         Assert.AreEqual(BigInteger.Parse(value, CultureInfo.InvariantCulture), actual);
         var provider = new PolygonProvider("http://127.0.0.1:18546", "", "0x0000000000000000000000000000000000000000");
-        var result = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = value, Amount = 1 });
+        // A valid id with the owner's key passes admission and stops at activation; nothing is signed or sent.
+        var result = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = value, Amount = 1, OwnerPrivateKey = UnitOnlyKey });
         Assert.IsTrue(result.IsError);
         Assert.AreEqual("Provider is not activated. Please activate provider and try again.", result.Message);
     }

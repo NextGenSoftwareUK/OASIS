@@ -23,18 +23,23 @@ namespace NextGenSoftware.OASIS.API.Providers.WorldIDOASIS
     /// <summary>
     /// OASIS provider for World ID (Worldcoin ZK-proof identity).
     /// Verified users (nullifier_hash) → Avatars; verification records → Holons.
-    /// Set WORLDID_APP_ID and WORLDID_API_KEY env vars.
+    /// Set WORLDID_APP_ID and WORLDID_API_KEY env vars, and WORLDID_ACTION to the action registered for the app.
+    /// World ID stores no avatars, so the avatar loaders report not found.
     /// </summary>
     public class WorldIDOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _http;
         private readonly string _appId;
+        private readonly string _action;
         private const string ApiBase = "https://developer.worldcoin.org/api/v2";
 
-        public WorldIDOASIS(string appId = null, string apiKey = null)
+        public WorldIDOASIS(string appId = null, string apiKey = null, string action = null) : this(appId, apiKey, action, null) { }
+
+        internal WorldIDOASIS(string appId, string apiKey, string action, HttpMessageHandler handler)
         {
-            _http = new HttpClient();
+            _http = handler == null ? new HttpClient() : new HttpClient(handler);
             _appId = appId ?? Environment.GetEnvironmentVariable("WORLDID_APP_ID") ?? string.Empty;
+            _action = action ?? Environment.GetEnvironmentVariable("WORLDID_ACTION") ?? string.Empty;
             var key = apiKey ?? Environment.GetEnvironmentVariable("WORLDID_API_KEY") ?? string.Empty;
             if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
 
@@ -88,10 +93,23 @@ namespace NextGenSoftware.OASIS.API.Providers.WorldIDOASIS
 
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
-        /// <summary>Verify a World ID proof. providerKey = action name; signal is optional (defaults to empty string).</summary>
-        public async Task<OASISResult<IAvatar>> VerifyProofAsync(string merkleRoot, string nullifierHash, string proof, string action, string signal = "")
+        /// <summary>
+        /// Verify a World ID proof for the avatar making the current request. The server chooses what the proof must be
+        /// bound to: the action is the one configured for this app (WORLDID_ACTION) and the signal is the authenticated
+        /// caller's avatar id, so a proof made for another action or another avatar is never accepted.
+        /// </summary>
+        public async Task<OASISResult<IAvatar>> VerifyProofAsync(string merkleRoot, string nullifierHash, string proof)
         {
             var result = new OASISResult<IAvatar>();
+            if (string.IsNullOrEmpty(_action)) { OASISErrorHandling.HandleError(ref result, "WorldIDOASIS: WORLDID_ACTION must be set to the action registered for the app."); return result; }
+            if (OASISCallerIdentity.CurrentAvatarId is not Guid caller || caller == Guid.Empty)
+            {
+                OASISErrorHandling.HandleError(ref result, "WorldIDOASIS: a World ID proof is verified only for an authenticated avatar.");
+                return result;
+            }
+
+            var action = _action;
+            var signal = caller.ToString("D");
             try
             {
                 var payload = JsonSerializer.Serialize(new { merkle_root = merkleRoot, nullifier_hash = nullifierHash, proof, action, signal });
@@ -121,11 +139,11 @@ namespace NextGenSoftware.OASIS.API.Providers.WorldIDOASIS
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)
         {
-            // providerKey = nullifier_hash; World ID is privacy-preserving — we reconstruct the avatar from the stored hash
+            // World ID keeps no avatar records: an avatar exists only in the OASIS stores after VerifyProofAsync. A key that
+            // was never verified must not come back as an avatar, so every lookup here reports not found.
             var result = new OASISResult<IAvatar>();
             if (string.IsNullOrEmpty(providerKey)) { OASISErrorHandling.HandleError(ref result, "WorldIDOASIS: providerKey (nullifier_hash) must not be empty."); return result; }
-            result.Result = MapNullifierToAvatar(providerKey);
-            result.Message = $"WorldIDOASIS: Loaded avatar for nullifier_hash {providerKey}.";
+            OASISErrorHandling.HandleError(ref result, $"WorldIDOASIS: no avatar found for {providerKey}. World ID stores no avatars; load the avatar from an OASIS storage provider.");
             return await Task.FromResult(result);
         }
 

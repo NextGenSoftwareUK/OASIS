@@ -7,7 +7,9 @@ name: Bump submodules on Development
 # Railway pins matching, in one commit.
 on:
   schedule:
-    - cron: '17,47 * * * *'
+    # Twice a day. Every bump is a push to Development that starts dozens of workflows and rebuilds the WEB services.
+    # Run it by hand (workflow_dispatch) when Solution Integrity needs a new pin sooner.
+    - cron: '17 5,17 * * *'
   workflow_dispatch:
 
 concurrency:

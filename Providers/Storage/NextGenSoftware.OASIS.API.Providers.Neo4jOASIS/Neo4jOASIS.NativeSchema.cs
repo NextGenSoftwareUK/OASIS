@@ -25,7 +25,7 @@ public async Task<OASISResult<NativeDataSchema>> DiscoverNativeSchemaAsync(strin
  await transaction.CommitAsync().ConfigureAwait(false);
  return new(new NativeDataSchema(NativeDataProviderType,sourceName,"label",CaptureNativeSchema(slots,rows),NativeDataSchemaEvidence.Sampled,rows,truncated,DescribeVirtualQueryConnection(connection))){IsLoaded=true};
  }catch(OperationCanceledException){return new(){IsError=true,ErrorCount=1,ErrorCode="NATIVE_SCHEMA_CANCELLED",Message="Schema discovery cancelled."};}
- catch(NativeConnectionRefusedException){return new(){IsError=true,ErrorCount=1,ErrorCode="NATIVE_IMPORT_CONNECTION_REFUSED",Message="The native schema connection was refused."};}
+ catch(Exception cause) when(NativeConnectionGuard.IsRefusal(cause)){return new(){IsError=true,ErrorCount=1,ErrorCode="NATIVE_IMPORT_CONNECTION_REFUSED",Message="The native schema connection was refused."};}
  catch(Exception cause) when(cause is Neo4jException){return new(){IsError=true,ErrorCount=1,ErrorCode="NATIVE_SCHEMA_READ_FAILED",Message="Native schema metadata could not be read."};}
  catch(Exception cause) when(cause is ArgumentException or InvalidOperationException or NotSupportedException){return new(){IsError=true,ErrorCount=1,ErrorCode="NATIVE_SCHEMA_UNSUPPORTED",Message="Native source has no bounded homogeneous scalar schema."};}
 }

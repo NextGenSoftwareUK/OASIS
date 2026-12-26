@@ -144,6 +144,8 @@ public sealed class NativeSuiMintManagerTests
             }
             else
             {
+                // Minting needs a Wizard caller: the actor saved above is one, so it is the request's caller here.
+                NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actorId;
                 var result = await manager.MintNftAsync(request);
                 minted = result.Result;
                 await RecordReturnedIntent(journal, minted, result.IsError);

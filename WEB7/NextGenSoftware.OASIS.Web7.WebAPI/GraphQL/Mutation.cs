@@ -1,116 +1,79 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using HotChocolate;
+using Microsoft.AspNetCore.Http;
 using NextGenSoftware.OASIS.Web7.Core.Enums;
 using NextGenSoftware.OASIS.Web7.Core.Managers;
 using NextGenSoftware.OASIS.Web7.Core.Models;
 
 namespace NextGenSoftware.OASIS.Web7.WebAPI.GraphQL
 {
-    /// <summary>Root Mutation type for WEB7 Collective Consciousness GraphQL API.</summary>
+    /// <summary>
+    /// Root Mutation type for WEB7 Collective Consciousness GraphQL API. Every field acts as the signed-in avatar; the optional
+    /// avatarId arguments are kept only so existing documents still validate, and are ignored.
+    /// </summary>
     public class Mutation
     {
-        /// <summary>
-        /// Creates a new collective consciousness space for the given avatar.
-        /// </summary>
-        public async Task<CollectiveConsciousnessSpace> CreateCollectiveSpaceAsync(string avatarId, string name)
+        /// <summary>Creates a collective consciousness space owned by the signed-in avatar.</summary>
+        public async Task<CollectiveConsciousnessSpace> CreateCollectiveSpaceAsync(
+            string name,
+            [Service] IHttpContextAccessor http,
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
         {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId))
-                throw new ArgumentException("avatarId must be a valid GUID.", nameof(avatarId));
+            var manager = new CollectiveConsciousnessManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.CreateSpaceAsync(name));
+        }
 
-            if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("name must not be empty.", nameof(name));
-
-            var manager = new CollectiveConsciousnessManager(parsedAvatarId);
-            var result = await manager.CreateSpaceAsync(name);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to create collective space.");
-
-            return result.Result;
+        /// <summary>Joins one of the signed-in avatar's own consenting sessions to a space.</summary>
+        public async Task<bool> JoinCollectiveSpaceAsync(
+            string spaceId,
+            string sessionId,
+            [Service] IHttpContextAccessor http,
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
+        {
+            var manager = new CollectiveConsciousnessManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.JoinSpaceAsync(
+                Web7GraphQLCaller.ParseId(spaceId, nameof(spaceId)), Web7GraphQLCaller.ParseId(sessionId, nameof(sessionId))));
         }
 
         /// <summary>
-        /// Joins an existing collective consciousness space with the given session.
-        /// </summary>
-        public async Task<bool> JoinCollectiveSpaceAsync(string avatarId, string spaceId, string sessionId)
-        {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId) ||
-                !Guid.TryParse(spaceId, out Guid parsedSpaceId) ||
-                !Guid.TryParse(sessionId, out Guid parsedSessionId))
-                throw new ArgumentException("avatarId, spaceId, and sessionId must all be valid GUIDs.");
-
-            var manager = new CollectiveConsciousnessManager(parsedAvatarId);
-            var result = await manager.JoinSpaceAsync(parsedSpaceId, parsedSessionId);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to join collective space.");
-
-            return result.Result;
-        }
-
-        /// <summary>
-        /// Starts a new consent-gated symbiosis session for the given avatar.
+        /// Starts a new consent-gated symbiosis session for the signed-in avatar.
         /// retention defaults to Ephemeral per the Borg-Free Pledge sovereignty principle.
         /// </summary>
         public async Task<SymbiosisSession> StartSymbiosisSessionAsync(
-            string avatarId,
             bool consentGranted,
-            string retention = "Ephemeral")
+            [Service] IHttpContextAccessor http,
+            string retention = "Ephemeral",
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
         {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId))
-                throw new ArgumentException("avatarId must be a valid GUID.", nameof(avatarId));
-
-            if (!consentGranted)
-                throw new ArgumentException("Consent must be granted before a symbiosis session can be started (Borg-Free Pledge).");
-
             RetentionMode retentionMode = RetentionMode.Ephemeral;
-            if (!string.IsNullOrWhiteSpace(retention))
-                Enum.TryParse<RetentionMode>(retention, true, out retentionMode);
+            if (!string.IsNullOrWhiteSpace(retention) && !Enum.TryParse(retention, true, out retentionMode))
+                throw Web7GraphQLCaller.Error("retention must be one of the RetentionMode values.", "INVALID_ARGUMENT");
 
-            var manager = new SymbiosisSessionManager(parsedAvatarId);
-            var result = await manager.StartSessionAsync(parsedAvatarId, consentGranted, retentionMode);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to start symbiosis session.");
-
-            return result.Result;
+            var manager = new SymbiosisSessionManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.StartSessionAsync(consentGranted, retentionMode));
         }
 
-        /// <summary>
-        /// Submits a batch of raw bio-signal samples for the given session and returns the freshly computed intention state.
-        /// </summary>
-        public async Task<IntentionState> SubmitSymbiosisSignalsAsync(string avatarId, string sessionId, List<BioSignalSample> samples)
+        /// <summary>Submits a batch of raw bio-signal samples for one of the signed-in avatar's sessions and returns the freshly computed intention state.</summary>
+        public async Task<IntentionState> SubmitSymbiosisSignalsAsync(
+            string sessionId,
+            List<BioSignalSample> samples,
+            [Service] IHttpContextAccessor http,
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
         {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId) ||
-                !Guid.TryParse(sessionId, out Guid parsedSessionId))
-                throw new ArgumentException("avatarId and sessionId must be valid GUIDs.");
-
-            var manager = new SymbiosisSessionManager(parsedAvatarId);
-            var result = await manager.SubmitSignalsAsync(parsedSessionId, samples);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to submit signals.");
-
-            return result.Result;
+            var manager = new SymbiosisSessionManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.SubmitSignalsAsync(Web7GraphQLCaller.ParseId(sessionId, nameof(sessionId)), samples));
         }
 
-        /// <summary>
-        /// Ends an active symbiosis session.
-        /// </summary>
-        public async Task<bool> EndSymbiosisSessionAsync(string avatarId, string sessionId)
+        /// <summary>Ends one of the signed-in avatar's symbiosis sessions.</summary>
+        public async Task<bool> EndSymbiosisSessionAsync(
+            string sessionId,
+            [Service] IHttpContextAccessor http,
+            [GraphQLDeprecated(Web7GraphQLCaller.IgnoredAvatarIdReason)] string avatarId = null)
         {
-            if (!Guid.TryParse(avatarId, out Guid parsedAvatarId) ||
-                !Guid.TryParse(sessionId, out Guid parsedSessionId))
-                throw new ArgumentException("avatarId and sessionId must be valid GUIDs.");
-
-            var manager = new SymbiosisSessionManager(parsedAvatarId);
-            var result = await manager.EndSessionAsync(parsedSessionId);
-
-            if (result.IsError)
-                throw new Exception(result.Message ?? "Failed to end symbiosis session.");
-
-            return result.Result;
+            var manager = new SymbiosisSessionManager(Web7GraphQLCaller.AvatarId(http));
+            return Web7GraphQLCaller.Unwrap(await manager.EndSessionAsync(Web7GraphQLCaller.ParseId(sessionId, nameof(sessionId))));
         }
     }
 }

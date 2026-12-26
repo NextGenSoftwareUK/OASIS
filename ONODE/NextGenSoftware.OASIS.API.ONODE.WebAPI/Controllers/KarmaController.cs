@@ -135,6 +135,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-karma-for-avatar/{avatarId}")]
         public async Task<OASISResult<long>> GetKarmaForAvatar(Guid avatarId)
         {
+            if (await KarmaRequestRules.IsHiddenFromAsync(avatarId, AvatarId, Avatar?.AvatarType?.Value == AvatarType.Wizard, Program.SettingsManager.GetPrivacySettingsAsync))
+                return new OASISResult<long> { IsError = true, Message = "This avatar keeps their karma private." };
             try
             {
                 OASISResult<long> result = null;
@@ -202,14 +204,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("get-karma-akashic-records-for-avatar/{avatarId}")]
-        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId)
+        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId, int? limit = null, int offset = 0)
         {
             if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IEnumerable<IKarmaAkashicRecord>>() { IsError = true, Message = "Unauthorized. You can only access your own karma records." };
             OASISResult<IAvatarDetail> avatarResult = Program.AvatarManager.LoadAvatarDetail(avatarId);
 
             if (!avatarResult.IsError && avatarResult.Result != null)
-                return new OASISResult<IEnumerable<IKarmaAkashicRecord>>(avatarResult.Result.KarmaAkashicRecords);
+                return new OASISResult<IEnumerable<IKarmaAkashicRecord>>(KarmaRequestRules.Page(avatarResult.Result.KarmaAkashicRecords, limit, offset));
             else
                 return new OASISResult<IEnumerable<IKarmaAkashicRecord>>() { IsError = true, Message = $"Error loading avatar detail. Reason: {avatarResult.Message}" };
         }
@@ -222,10 +224,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="setGlobally"> Set this to false for this provider to be used only for this request or true for it to be used for all future requests too.</param>
         /// <returns></returns>+
         [HttpGet("get-karma-akashic-records-for-avatar/{avatarId}/{providerType}/{setGlobally}")]
-        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId, ProviderType providerType, bool setGlobally = false)
+        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId, ProviderType providerType, bool setGlobally = false, int? limit = null, int offset = 0)
         {
             GetAndActivateProvider(providerType, setGlobally);
-            return GetKarmaAkashicRecordsForAvatar(avatarId);
+            return GetKarmaAkashicRecordsForAvatar(avatarId, limit, offset);
         }
 
         /// <summary>
@@ -236,6 +238,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// serve as the OASIS activity log -- there is no separate event store to read.
         /// Each record is flattened into an <see cref="ActivityFeedEntry"/> so clients do
         /// not have to unpack the <c>EnumValue&lt;T&gt;</c> wrappers on the raw record.
+        /// A balance transaction whose record is missing is included, so the feed is complete.
         /// </remarks>
         /// <param name="avatarId">Avatar to load the feed for. Defaults to the signed-in avatar.</param>
         /// <param name="limit">Maximum entries to return. Clamped to 1-200.</param>
@@ -245,7 +248,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <response code="400">Error loading the avatar or its records</response>
         [Authorize]
         [HttpGet("activity")]
-        public OASISResult<IEnumerable<ActivityFeedEntry>> GetActivityFeed([FromQuery] Guid? avatarId = null, [FromQuery] int limit = 50, [FromQuery] int offset = 0)
+        public async Task<OASISResult<IEnumerable<ActivityFeedEntry>>> GetActivityFeed([FromQuery] Guid? avatarId = null, [FromQuery] int limit = 50, [FromQuery] int offset = 0)
         {
             // Clamp paging so a caller cannot ask for the whole history in one go.
             if (limit < 1) limit = 1;
@@ -264,42 +267,24 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     Message = "No avatar to load a feed for. Pass ?avatarId= or call this as a signed-in avatar."
                 };
 
-            OASISResult<IAvatarDetail> avatarResult = Program.AvatarManager.LoadAvatarDetail(targetAvatarId);
+            OASISResult<List<KarmaActivity>> activity = await KarmaManager.Instance.GetKarmaActivityAsync(targetAvatarId, limit, offset);
 
-            if (avatarResult.IsError || avatarResult.Result == null)
-                return new OASISResult<IEnumerable<ActivityFeedEntry>>
-                {
-                    IsError = true,
-                    Message = $"Error loading avatar detail. Reason: {avatarResult.Message}"
-                };
+            if (activity.IsError || activity.Result == null)
+                return new OASISResult<IEnumerable<ActivityFeedEntry>> { IsError = true, Message = activity.Message };
 
-            IEnumerable<IKarmaAkashicRecord> records = avatarResult.Result.KarmaAkashicRecords;
-
-            if (records == null)
-                return new OASISResult<IEnumerable<ActivityFeedEntry>>(new List<ActivityFeedEntry>())
-                {
-                    Message = "No activity yet."
-                };
-
-            List<ActivityFeedEntry> entries = records
-                .Where(record => record != null)
-                .OrderByDescending(record => record.Date)
-                .Skip(offset)
-                .Take(limit)
-                .Select(ToActivityFeedEntry)
-                .ToList();
-
-            return new OASISResult<IEnumerable<ActivityFeedEntry>>(entries)
+            return new OASISResult<IEnumerable<ActivityFeedEntry>>(activity.Result.Select(ToActivityFeedEntry).ToList())
             {
-                Message = $"{entries.Count} activity entries retrieved successfully."
+                IsWarning = activity.IsWarning,
+                Message = activity.Message
             };
         }
 
         /// <summary>
         /// Flattens a Karma Akashic Record into a feed entry, unwrapping its EnumValue fields.
         /// </summary>
-        private static ActivityFeedEntry ToActivityFeedEntry(IKarmaAkashicRecord record)
+        private static ActivityFeedEntry ToActivityFeedEntry(KarmaActivity activity)
         {
+            IKarmaAkashicRecord record = activity.Record;
             bool isPositive = record.KarmaEarntOrLost?.Value == KarmaEarntOrLost.Earnt;
 
             // A record carries either a positive or a negative karma type, never both.
@@ -319,7 +304,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 TotalKarma = record.TotalKarma,
                 IsPositive = isPositive,
                 Provider = record.Provider?.Name,
-                WebLink = record.WebLink
+                WebLink = record.WebLink,
+                TransactionId = activity.TransactionId,
+                RelatedEntityId = activity.RelatedEntityId
             };
         }
 
@@ -463,6 +450,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (avatarId != Avatar.Id && Avatar.AvatarType.Value != AvatarType.Wizard)
                 return new() { IsError = true, Message = "Unauthorized" };
 
+            string tooLong = KarmaRequestRules.Check(addKarmaToAvatarRequest);
+            if (tooLong != null) return new() { IsError = true, Message = tooLong };
             object karmaTypePositiveObject = null;
             object karmaSourceTypeObject = null;
 
@@ -508,6 +497,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (avatarId != Avatar.Id && Avatar.AvatarType.Value != AvatarType.Wizard)
                 return new() { IsError = true, Message = "Unauthorized" };
 
+            string tooLong = KarmaRequestRules.Check(addKarmaToAvatarRequest);
+            if (tooLong != null) return new() { IsError = true, Message = tooLong };
             object karmaTypeNegativeObject = null;
             object karmaSourceTypeObject = null;
 

@@ -222,12 +222,17 @@ public class CqlTextCompilerTests
     }
 
     [Theory]
-    [InlineData("dev.api.web4.oasisomniverse.one", "https://dev.api.web6.oasisomniverse.one")]
-    [InlineData("api.web4.oasisomniverse.one", "https://api.web6.oasisomniverse.one")]
-    public void Web6HostFollowsTheRequestHost(string host, string expected)
+    [InlineData("https://dev.api.web6.oasisomniverse.one/", "https://dev.api.web6.oasisomniverse.one")]
+    [InlineData("https://api.web6.oasisomniverse.one", "https://api.web6.oasisomniverse.one")]
+    public void Web6AddressComesFromTheDna(string configured, string expected)
     {
-        if (Environment.GetEnvironmentVariable("OASIS_WEB6_BASE_URL") == null)
-            CqlTextMiddleware.Web6BaseUrl(host).Should().Be(expected);
+        if (Environment.GetEnvironmentVariable("OASIS_WEB6_BASE_URL") != null)
+            throw new InvalidOperationException("Unset OASIS_WEB6_BASE_URL to run this test.");
+        var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { Web6 = new NextGenSoftware.OASIS.API.DNA.Web6Settings { Web6BaseUrl = configured } } };
+        CqlTextMiddleware.Web6BaseUrl(dna).Should().Be(expected);
+        // No address configured: nothing to send a bearer token to (never another environment's WEB6 by default).
+        CqlTextMiddleware.Web6BaseUrl(null).Should().BeEmpty();
+        CqlTextMiddleware.Web6BaseUrl(new NextGenSoftware.OASIS.API.DNA.OASISDNA()).Should().BeEmpty();
     }
 
     // Usage admission is looked up by path, so the text routes must carry the compiled query's path before it runs.

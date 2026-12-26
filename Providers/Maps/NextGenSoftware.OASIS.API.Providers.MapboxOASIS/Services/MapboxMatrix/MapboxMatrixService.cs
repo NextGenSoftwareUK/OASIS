@@ -18,16 +18,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMatrix
         
         public MapboxMatrixService() : this(MapboxAccessToken.FromEnvironment()) { }
 
-        public MapboxMatrixService(string accessToken)
+        public MapboxMatrixService(string accessToken) : this(accessToken, null) { }
+
+        internal MapboxMatrixService(string accessToken, HttpMessageHandler handler)
         {
-            _baseUrl = "https://api.mapbox.com/";
+            _baseUrl = MapboxUrl.BaseAddress;
             _mapBoxToken = MapboxAccessToken.Normalise(accessToken)
                 ?? throw new InvalidOperationException(MapboxAccessToken.MissingMessage("Mapbox Matrix API"));
-            _httpClient = new HttpClient()
-            {
-                BaseAddress = new Uri(_baseUrl),
-                Timeout = TimeSpan.FromMinutes(1)
-            };
+            _httpClient = MapboxUrl.CreateClient(handler);
         }
         
         /// <summary>
@@ -46,7 +44,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMatrix
             
             try
             {
-                var url = $"directions-matrix/v1/{request.RoutingProfile}/{string.Join(";", request.Coordinates)}?access_token={_mapBoxToken}";
+                var url = $"directions-matrix/v1/{MapboxUrl.Profile(request.RoutingProfile)}/{MapboxUrl.Coordinates(request.Coordinates)}"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken));
                 var requestMessage = new HttpRequestMessage()
                 {
                     Method = HttpMethod.Get,

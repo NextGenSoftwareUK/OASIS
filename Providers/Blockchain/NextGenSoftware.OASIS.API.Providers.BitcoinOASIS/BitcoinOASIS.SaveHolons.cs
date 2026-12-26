@@ -232,41 +232,6 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS
             return null;
         }
 
-        /// <summary>
-        /// Convert Avatar to Bitcoin blockchain format
-        /// </summary>
-        private string ConvertAvatarToBitcoin(IAvatar avatar)
-        {
-            try
-            {
-                // Serialize Avatar to JSON with Bitcoin blockchain structure
-                var bitcoinData = new
-                {
-                    address = avatar.Username,
-                    email = avatar.Email,
-                    first_name = avatar.FirstName,
-                    last_name = avatar.LastName,
-                    created = avatar.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                    modified = avatar.ModifiedDate.ToString("yyyy-MM-ddTHH:mm:ssZ")
-                };
-
-                return System.Text.Json.JsonSerializer.Serialize(bitcoinData, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-            catch (Exception)
-            {
-                // Fallback to basic JSON serialization
-                return System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-        }
-
         public void Dispose()
         {
             _httpClient?.Dispose();

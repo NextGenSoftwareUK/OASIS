@@ -148,8 +148,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 }
 
                 // Get wallet addresses for avatars
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarId, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarId, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarId);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarId);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -196,8 +196,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 }
 
                 // Get wallet addresses for avatars
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarId, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarId, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarId);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarId);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -239,8 +239,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 }
 
                 // Get wallet addresses for avatars by username
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarUsername, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarUsername, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarUsername);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarUsername);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -287,8 +287,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 }
 
                 // Get wallet addresses for avatars by username
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarUsername, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarUsername, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarUsername);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarUsername);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -335,8 +335,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 }
 
                 // Get wallet addresses for avatars by email
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarEmail, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarEmail, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarEmail);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarEmail);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {
@@ -383,8 +383,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 }
 
                 // Get wallet addresses for avatars by email
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarEmail, _httpClient);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarEmail, _httpClient);
+                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, fromAvatarEmail);
+                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.HoloOASIS, toAvatarEmail);
 
                 if (fromWalletResult.IsError || toWalletResult.IsError)
                 {

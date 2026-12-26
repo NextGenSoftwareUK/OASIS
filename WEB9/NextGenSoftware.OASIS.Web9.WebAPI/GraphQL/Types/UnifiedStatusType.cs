@@ -9,12 +9,12 @@ namespace NextGenSoftware.OASIS.Web9.WebAPI.GraphQL.Types
         {
             descriptor.Description("The live, real-time status of a single OASIS layer (WEB4-WEB8), as observed by an HTTP probe.");
             descriptor.Field(f => f.LayerName).Description("The name of the OASIS layer (e.g. WEB4, WEB5).");
-            descriptor.Field(f => f.BaseUrl).Description("The base URL that was probed.");
+            descriptor.Field("baseUrl").Type<StringType>().Resolve(_ => (string)null).Deprecated("No longer returned: always null.").Description("Not returned.");
             descriptor.Field(f => f.IsReachable).Description("Whether the layer responded with a success status code.");
             descriptor.Field(f => f.ResponseTimeMs).Description("Round-trip probe time in milliseconds.");
-            descriptor.Field(f => f.Error).Description("Error message if the probe failed; empty otherwise.");
+            descriptor.Field(f => f.Error).Description("\"Not reachable.\" if the probe failed; null otherwise.");
             descriptor.Field(f => f.CheckedUtc).Description("UTC timestamp when this layer was last probed.");
-            descriptor.Field(f => f.Metrics).Description("Cheap, real metrics pulled from the layer's own endpoints where available.");
+            descriptor.Field(f => f.Metrics).Description("Layer metrics. Currently empty: the routes they come from need a signed-in avatar.");
         }
     }
 

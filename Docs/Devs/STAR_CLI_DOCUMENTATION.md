@@ -914,7 +914,7 @@ star --trace publish oapp "My OAPP"
 - **Dependency Management** - Dependency best practices
 
 ### **Community Support**
-- **Discord**: [Join our Discord](https://discord.gg/oasis)
+- **Discord**: [Join our Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [Contribute on GitHub](https://github.com/oasisplatform)
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
 

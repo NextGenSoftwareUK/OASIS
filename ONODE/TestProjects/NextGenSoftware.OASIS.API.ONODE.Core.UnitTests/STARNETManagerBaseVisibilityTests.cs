@@ -46,6 +46,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         }
 
         [Fact]
+        public void Only_the_creator_sees_a_holon_without_STARNETDNA()
+        {
+            var holon = new Mock<ISTARNETHolon>();
+            holon.SetupGet(h => h.STARNETDNA).Returns((ISTARNETDNA)null);
+            holon.SetupGet(h => h.CreatedByAvatarId).Returns(Owner);
+
+            OAPPManager.IsVisibleToAvatar(holon.Object, Owner).Should().BeTrue();
+            OAPPManager.IsVisibleToAvatar(holon.Object, Other).Should().BeFalse();
+        }
+
+        [Fact]
         public void Owner_sees_own_drafts()
         {
             OAPPManager.IsVisibleToAvatar(Holon(false, Owner, DateTime.MinValue), Owner).Should().BeTrue();

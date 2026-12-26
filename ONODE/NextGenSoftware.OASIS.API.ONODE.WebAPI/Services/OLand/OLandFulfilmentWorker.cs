@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.DNA;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OLand;
@@ -27,7 +28,14 @@ public sealed class OLandFulfilmentWorker(IServiceProvider services, ILogger<OLa
                     var commerce = services.GetRequiredService<OLandCommerceService>();
                     foreach (var order in await store.PendingMint(stoppingToken))
                     {
-                        try { await commerce.Fulfil(Guid.Parse(order.AvatarId), order.Id, stoppingToken); }
+                        try
+                        {
+                            // This job has no request. The paid order is the buyer's authorisation, so the delivery acts
+                            // for that buyer, named explicitly, as the buyer's own fulfil request would.
+                            var buyer = Guid.Parse(order.AvatarId);
+                            using (OASISCallerIdentity.ActFor(buyer))
+                                await commerce.Fulfil(buyer, order.Id, stoppingToken);
+                        }
                         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
                         catch (Exception ex) { logger.LogError(ex, "OLAND order {OrderId} NFT delivery needs reconciliation.", order.Id); }
                     }

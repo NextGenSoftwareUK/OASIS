@@ -14,4 +14,7 @@
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" Version="3.7.502" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/NativeConnectionProbe.cs" Link="TestSupport/NativeConnectionProbe.cs" />
+  </ItemGroup>
 </Project>

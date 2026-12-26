@@ -1179,3 +1179,8 @@ Full Changelog: https://github.com/NextGenSoftwareUK/OASIS/compare/OASIS-Runtime
 - **Public sandbox**: throwaway demo avatars, per-avatar provider outages for HyperDrive failover demos, demo data and automatic cleanup (`/api/sandbox`).
 - **CQL**: bounded JSON queries across providers (`/api/data/query-cql`).
 - **DNA**: new `OASIS.Sandbox` and `OASIS.NativeImport` sections; every setting comes from DNA.
+
+----------------------------------------------------------------------------------------------------------------------------
+## Unreleased (22/12/26)
+
+- **GeoNFT collection needs a position**: `POST /api/nft/collect-geo-nft` (and the gRPC and GraphQL operations that wrap it, and the hosted-sync `GeoNftCollection` command) now take `latitude` and `longitude` (degrees). The server refuses a collection with no position, an impossible position, or one more than 50 m from the placement (`GEONFT_COLLECT_LOCATION_REFUSED`). The avatar's per-placement collection limits still apply. A GeoHotSpot trigger keeps checking its own radius.

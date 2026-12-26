@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
@@ -20,6 +21,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     [ApiController]
     public class WalletTokenController : OASISControllerBase
     {
+        // A missing or unreadable body is the caller's error: 400, and nothing reaches WalletManager.
+        private OASISResult<T> MissingTokenRequest<T>(string operation)
+        {
+            if (Response != null)
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+            return new OASISResult<T> { IsError = true, ErrorCount = 1,
+                Message = $"The request body is required. Please provide a valid {operation} token request." };
+        }
+
         private OASISResult<ITransactionResponse> ForbiddenTokenOperation(string operation)
         {
             Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -27,6 +37,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 Message = $"Forbidden. You can only {operation} tokens for your own avatar." };
         }
         private WalletManager _walletManager;
+
+        public WalletTokenController()
+        {
+        }
+
+        /// <summary>Runs the controller over a given wallet manager (a host that owns its storage provider).</summary>
+        internal WalletTokenController(WalletManager walletManager)
+        {
+            _walletManager = walletManager ?? throw new ArgumentNullException(nameof(walletManager));
+        }
 
         private WalletManager WalletManager
         {
@@ -61,7 +81,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ICreateTokenResponse>> CreateToken([FromBody] CreateWeb4TokenRequest request)
         {
-            if (request?.CreatedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (request == null)
+                return MissingTokenRequest<ICreateTokenResponse>("create");
+            if (request.CreatedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
             {
                 Response.StatusCode = StatusCodes.Status403Forbidden;
                 return new OASISResult<ICreateTokenResponse> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
@@ -86,9 +108,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ITransactionResponse>> BurnToken([FromBody] BurnWeb4TokenRequest request)
         {
+            if (request == null)
+                return MissingTokenRequest<ITransactionResponse>("burn");
             if (request.BurntByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("burn");
-            return await WalletManager.BurnTokenAsync(request);
+            return await WalletManager.BurnTokenAsync(AvatarId, request);
         }
 
 
@@ -97,7 +121,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         // ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Locks a token on the given blockchain provider so it cannot be transferred.
+        /// Locks a token in an escrow keyed by its lock id on the given blockchain provider, so it can be unlocked by that id.
+        /// Providers without that escrow return error code OASIS_ESCROW_CAPABILITY_REQUIRED and submit nothing.
         /// </summary>
         [Authorize]
         [HttpPost("lock-token")]
@@ -107,9 +132,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ITransactionResponse>> LockToken([FromBody] LockWeb4TokenRequest request)
         {
+            if (request == null)
+                return MissingTokenRequest<ITransactionResponse>("lock");
             if (request.LockedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("lock");
-            return await WalletManager.LockTokenAsync(request);
+            return await WalletManager.LockTokenAsync(AvatarId, request);
         }
 
 
@@ -128,9 +155,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ITransactionResponse>> UnlockToken([FromBody] UnlockWeb4TokenRequest request)
         {
+            if (request == null)
+                return MissingTokenRequest<ITransactionResponse>("unlock");
             if (request.UnlockedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("unlock");
-            return await WalletManager.UnlockTokenAsync(request);
+            return await WalletManager.UnlockTokenAsync(AvatarId, request);
         }
 
 
@@ -139,9 +168,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         // ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Imports a wallet for an avatar by secret phrase (by avatar ID).
+        /// Imports a wallet for an avatar by secret phrase (by avatar ID). The phrase goes in the JSON body only; a
+        /// phrase or key in the query string is refused with 400 PRIVATE_KEY_IN_URL.
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/{avatarId}/import/secret-phrase")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
@@ -157,6 +188,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Imports a wallet for an avatar by secret phrase (by username).
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/username/{username}/import/secret-phrase")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
@@ -172,6 +204,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Imports a wallet for an avatar by secret phrase (by email).
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/email/{email}/import/secret-phrase")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]

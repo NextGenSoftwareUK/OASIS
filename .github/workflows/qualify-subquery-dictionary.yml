@@ -5,14 +5,17 @@ on:
     branches: [work/cosmic-teaching-release-candidate]
     paths:
       - '.github/workflows/qualify-subquery-dictionary.yml'
-      - 'Docker/oasis-dependency-versions.env'
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS.UnitTests/**'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: qualify-subquery-dictionary-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   dictionary:

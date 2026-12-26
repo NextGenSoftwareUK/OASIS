@@ -46,7 +46,7 @@ public sealed class WalletTokenBurnRequestTests
         var manager = (WalletManager)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WalletManager));
         var request = new BurnWeb4TokenRequest
         { Amount = amount, OwnerPrivateKey = "", OwnerPublicKey = "", OwnerSeedPhrase = "" };
-        foreach (var result in new[] { manager.BurnToken(request), await manager.BurnTokenAsync(request) })
+        foreach (var result in new[] { manager.BurnToken(Guid.NewGuid(), request), await manager.BurnTokenAsync(Guid.NewGuid(), request) })
         {
             Assert.True(result.IsError);
             Assert.Null(result.Result);

@@ -76,6 +76,78 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   `revokeDeviceKey`, `getMyDevices` and `revokeDevice`.
 - Open: batch 2 (Nearby plugin), batch 3 (closed-app push), store accounts (G5).
 
+### 2026-12-14 (batch B4: group consent, storage-layer paging, send limits)
+- Group consent: a person added to a group is invited and must accept. New `groups/invitations`, `groups/{id}/accept`,
+  `groups/{id}/decline`; members, reads, message loads and fan-out use accepted members only.
+- Paging: sync, message lists, conversation list, summary and group messages are answered by the provider through typed
+  queries (filter, cursor, order and page window); the full-history loader is gone. Conversation records now hold the
+  newest message and activity time, written at send time.
+- Send limits: `OASIS.Messaging` DNA (60 a minute, 5000 a day, 200 invitations a day), counted from stored records;
+  `MESSAGE_RATE_LIMITED` is HTTP 429 with `Retry-After` on WEB4.
+- Open at the end of the build (all closed in the review entry below): records stored before this change lacked the new
+  keys; two ONODE instances could race on one conversation record; clients had to show invitations; the gRPC and GraphQL
+  sends took a caller-supplied sender id.
+
+### 2026-12-14, B4 review (independent reviewer, same branch `security/a3-b4-messaging`)
+- Older records: a store upgrade runs once per manager before any paged read. It selects only records still missing a
+  key (typed query on `Exists`), stamps each message's receipt time, creates the direct-conversation record and the
+  newest-message fields from the messages themselves, stamps groups with no message yet, and stamps chat messages'
+  `TimestampTicks` so they count towards the send limit. Each write is conditional, so it is idempotent and safe on
+  several instances. One read path only. SQLite test stores records in the older shape and reads them through sync,
+  lists, conversation list, conversation and group reads.
+- Several instances: WEB4 can run more than one Railway replica, so the process lock was replaced by optimistic writes.
+  `HolonManager.UpdateSystemRecordAsync` reads the record with its provider revision, decides, and writes against that
+  revision (create-only for new records); a conflict re-reads and decides again (8 attempts, then
+  `SYSTEM_RECORD_WRITE_CONTENDED`). Used for group create/accept/decline/leave/invite, conversation activity, receipts,
+  device keys and new messages. SQLite tests interleave a second instance's commit (V2 and Legacy) and prove it is kept.
+- Sender is always the caller: gRPC `SendMessageRequest.from_avatar_id` and `SendChatMessageRequest.sender_id` are
+  reserved, the GraphQL `sendMessage`/`sendChatMessage` mutations lost their sender argument, and MCP
+  `web4_message_send`/`web4_chat_send_message` lost `fromAvatarId`/`avatarId` (Wizards included). Catalogues, tool
+  reference and READMEs updated; tests check the proto descriptors, the GraphQL schema and the tool parameters.
+- Paging bounds: every message page is clamped to 1..500 with offset >= 0; sync no longer splits messages that share
+  one receipt instant across a page boundary.
+- Deployed store: WEB4 runs on MongoDBOASIS; a test plans every query messaging runs against the MongoDB capabilities.
+  A store without typed queries (LocalFile) answers an error, never an empty inbox (tested).
+- Send limits: chat and messages share one allowance, invitations are counted separately, every surface reaches the
+  same Core check, and there are no system sends to block. Residual (closed in B4b above): concurrent requests at the
+  limit could each pass the count before either was stored.
+- Clients: SDK, OChat and OPORTAL-JS show invitations with accept and decline (branches `security/a3-b4-messaging`, not
+  pushed); the STAR WebUI downloadable client gained the invitation calls and its chat calls now use the real routes.
+- Still open: push the SDK branch so OChat and OPORTAL `npm ci` resolve it; publish the SDK so the UI libraries pick
+  up the invitation screen; notification and chat-history caches are per process (a second instance sees them only
+  after a store read); the first messaging call after a deploy waits for the upgrade, which is long on a big history.
+- Docs in this entry are on the task branch only; this reviewer may not push, so they reach `Development` and `master`
+  with the batch merge.
+
+### 2026-12-20 (batch B4b: exact send limits, caller-only avatar arguments; branch `security/a3-b4b-messaging`)
+- Send limits no longer overshoot. Each avatar has one allowance record per kind (`send`, `invite`; a fixed id derived from
+  the avatar, entity type `messagingQuota`, owned by the messaging managers so an ordinary save cannot reset or forge it).
+  `MessageSendQuota` reserves the share with `HolonManager.UpdateSystemRecordAsync` (read with the provider revision,
+  check, raise, write against that revision, re-decide on a conflict), before the message, chat message or group is
+  stored. One invariant for direct, group, chat and invitations, under HyperDrive V2 and Legacy; no in-process lock. The
+  allowance of an avatar with no record yet is counted once from its stored records, so older records still count. A
+  window is 60 buckets, so a send counts for up to 1/60 of the window longer, never shorter. A reservation is spent
+  even if the send then fails.
+- Tests (SQLite, real managers): a second instance uses the whole allowance between the waiting send's decision and its
+  write; the waiting send must be refused and exactly the limit stored. Per minute, per day, Legacy, chat vs direct (both
+  ways), group invitations; plus no limits means nothing is counted, and the allowance cannot be reset through an
+  ordinary save. These six failed on the B4 code (the waiting send was stored) and pass now. True parallel sends cannot
+  be exercised on the shared SQLite connection (one DbContext), hence the deterministic interleaving used for the
+  concurrent-writer tests.
+- Avatar arguments: gRPC `GetMessages`, `GetConversation`, `GetNotifications`, `MarkMessagesAsRead`,
+  `MarkNotificationsAsRead`, `PublishDeviceKey` and `RevokeDeviceKey` lost `avatar_id` (field 1 and the name reserved), the
+  GraphQL fields lost `avatarId`, and MCP `web4_message_get`, `web4_message_get_conversation`, `web4_message_mark_read`,
+  `web4_notification_get` and `web4_notification_mark_read` lost `avatarId`. All act as the signed-in caller. REST was
+  already caller-bound (checked by a test). There is no admin path: a Wizard acting for another avatar is refused by there
+  being no way to say it. `GetDeviceKeys` keeps its avatar argument (it returns public keys of the named avatar, as REST does).
+- SDK, OChat and OPORTAL-JS call REST only and pass no avatar id to these operations: no change.
+- Chat sessions (follow-up in the same batch): gRPC `GetActiveChatSessions`, `GetChatStats` and `EndChatSession` lost their
+  avatar fields (reserved), the GraphQL fields lost their arguments, MCP `web4_chat_get_active_sessions` and
+  `web4_chat_end_session` lost theirs; gRPC and GraphQL chat history now check the caller is a participant (they read any
+  session before); new sessions on gRPC, GraphQL and MCP must include the caller, who is placed first, as on REST.
+- Open: the stored-record seed and the older `conversationInvite` records can go once every avatar has an
+  allowance record.
+
 ### 2026-12-09 (OChat batch 3: push to a closed app)
 - WEB4 (OASIS branch `work/messaging-safety-ui`): `api/messaging/push-subscriptions` (POST register, GET list, DELETE one,
   GET `vapid-public-key`), scoped to the caller, `OASISResult<T>`. `MessagingPushService` hooks `MessageStored`, sends Web
@@ -119,3 +191,10 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   and manual runs, to save minutes. Real radio behaviour needs phones (G2).
 - Fixed along the way: the BLE compile job had been queued on a macOS runner since 8 Dec, so the Android compile and
   the portable tests now run on Linux (`67545cb263`).
+
+### 2026-12-13 (follow-ups after batch 3)
+- STARNET PR 1 (head 5669b155): web4-api pinned to main a1b80cd (2.4.0), notifications toggle, `public/sw.js`, Jest 8/8, production build compiled. Browser check of /messaging against dev WEB4 still open (needs a dev test avatar).
+- SDK PR 13 (endpoints-coverage test: `skip` not `todo`) and STAR-ODK PR 31 merged.
+- OASIS-WEB6 PR 62: push-subscription routes in the MCP route catalogue.
+- Docs: Development 70ed164bd3 (STAR Web UI note now "moved to the STARNET repo and upgraded there"); master 919b82a0d2 (OASIS.MessagingPush section in OASIS_DNA_Reference.md; master's copy has no generated key index, so only the section was added).
+- OChat CI red on every run: GitHub reports the jobs never start because account payments failed or the spending limit needs raising (ACTIONS G7).

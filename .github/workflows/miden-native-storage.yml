@@ -22,6 +22,11 @@ env:
   MIDEN_VERSION: v0.18.3 # the SDK worker pins @miden-sdk/miden-sdk 0.18.1, the client line for this node release
   TESTS: Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.IntegrationTests
 
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: miden-native-storage-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   sdk-packaging:
     if: ${{ inputs.packaging_only }}

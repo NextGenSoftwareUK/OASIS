@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
 
@@ -97,9 +98,9 @@ public class HyperDriveWalletTokenBindingTests
             await controller.SetAvatarDefaultWalletByIdAsync(id, wallet, default),
             await controller.SetAvatarDefaultWalletByUsernameAsync(username, wallet, default),
             await controller.SetAvatarDefaultWalletByEmailAsync(email, wallet, default),
-            controller.ImportWalletUsingPrivateKeyById(id, key, default),
-            controller.ImportWalletUsingPrivateKeyByUsername(username, key, default),
-            controller.ImportWalletUsingPrivateKeyByEmail(email, key, default),
+            controller.ImportWalletUsingPrivateKeyById(id, new ImportPrivateKeyRequest { Key = key, ProviderToImportTo = ProviderType.EthereumOASIS }),
+            controller.ImportWalletUsingPrivateKeyByUsername(username, new ImportPrivateKeyRequest { Key = key, ProviderToImportTo = ProviderType.EthereumOASIS }),
+            controller.ImportWalletUsingPrivateKeyByEmail(email, new ImportPrivateKeyRequest { Key = key, ProviderToImportTo = ProviderType.EthereumOASIS }),
             controller.ImportWalletUsingPublicKeyById(id, key, "other-wallet", default),
             controller.ImportWalletUsingPublicKeyByUsername(username, key, "other-wallet", default),
             controller.ImportWalletUsingPublicKeyByEmail(email, key, "other-wallet", default)

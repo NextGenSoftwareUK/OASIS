@@ -81,6 +81,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public string ProviderReceiptsJson { get; set; }
         /// <summary>Delegated grant that authorized this reservation; null for avatar-bearer reservations.</summary>
         public string GrantId { get; set; }
+        /// <summary>What this reservation added to the grant's reserved bucket (the service's cost plus the request fee). Settlement and release take back
+        /// exactly this, never a recomputed figure.</summary>
+        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedGrantChargeUsd { get; set; }
         /// <summary>Set when an unknown-outcome hold could not move to platform exposure and needs an administrator.</summary>
         [BsonIgnoreIfNull] public DateTime? ExposureReviewAtUtc { get; set; }
         [BsonIgnoreIfNull] public string ExposureReviewReason { get; set; }

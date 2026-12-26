@@ -6,13 +6,17 @@ on:
     paths:
       - 'Core'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/XmtpInboxIdentity.proto'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.csproj'
       - '.github/workflows/xmtp-native-data.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/XmtpNativeInboxReader.cs'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.UnitTests/XmtpNativeInboxTests.cs'
 permissions:
   contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: xmtp-native-data-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   native:

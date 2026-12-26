@@ -19,7 +19,8 @@ public class Web3NftRequestSnapshotTests
     public async Task TransferAdmissionUsesOriginalContractFieldsWhileWaiting(bool conflicting)
     {
         var provider = Create(out _);
-        var request = new SendWeb3NFTRequest { TokenId = "1", Amount = 1,
+        // The owner's key is present, so admission reaches the signing gate; nothing is signed or sent.
+        var request = new SendWeb3NFTRequest { TokenId = "1", Amount = 1, OwnerPrivateKey = Key,
             TokenAddress = conflicting ? Contract : "invalid-contract", FromNFTTokenAddress = conflicting ? Other : "" };
         var gate = Field<SemaphoreSlim>(provider, "_nftSigningGate");
         await gate.WaitAsync();

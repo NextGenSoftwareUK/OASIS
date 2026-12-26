@@ -43,5 +43,24 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             // Assert
             exception.Should().BeAssignableTo<Exception>();
         }
+
+        [Fact]
+        public void OASISException_MessageIsTheReason()
+        {
+            var exception = new OASISException("The provider could not be activated.");
+
+            exception.Message.Should().Be("The provider could not be activated.");
+        }
+
+        [Fact]
+        public void GenericOASISException_MessageIsTheReason()
+        {
+            var result = new NextGenSoftware.OASIS.Common.OASISResult<NextGenSoftware.OASIS.API.Core.Holons.Holon>();
+            var exception = new OASISException<NextGenSoftware.OASIS.API.Core.Holons.Holon>("The holon could not be saved.", result);
+
+            exception.Message.Should().Be("The holon could not be saved.");
+            exception.Reason.Should().Be("The holon could not be saved.");
+            exception.Result.Should().BeSameAs(result);
+        }
     }
 }

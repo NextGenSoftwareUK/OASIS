@@ -97,7 +97,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             entry.ReservedAppRequestOverageDeltaUsd = -operation.ReservedAppRequestOverageUsd;
             entry.PayloadJson = JsonSerializer.Serialize(new { operation.OperationId, HeldCostUsd = operation.ReservedCostUsd });
             if (operation.GrantId != null)
-                await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, 0m, now, ct);
+                await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), 0m, now, ct);
             await ApplyDeltaAsync(session, operation, entry, ct);
             operation.Status = PlatformExposed;
             total.MovedUsd += operation.ReservedCostUsd;

@@ -13,6 +13,7 @@ using Amazon.S3.Model;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.NativeImport;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.S3
 {
@@ -155,7 +156,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
             return new AmazonS3Client(credentials, new AmazonS3Config
             {
                 ServiceURL = target.Endpoint.ToString(), AuthenticationRegion = target.Region, ForcePathStyle = true,
-                AllowAutoRedirect = false, MaxErrorRetry = 1, Timeout = NativeImportOptions.ReadTimeout
+                AllowAutoRedirect = false, MaxErrorRetry = 1, Timeout = NativeImportOptions.ReadTimeout,
+                // Connections resolve the endpoint through the guard and go to the checked addresses only.
+                HttpClientFactory = new GuardedAwsHttpClientFactory()
             });
         }
 
@@ -165,8 +168,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
 
         private static void NativeFailure<T>(OASISResult<T> result, NativeConnection? connection, Exception cause, string action, string code)
         {
-            var message = connection?.Redact(cause.Message, "secretAccessKey", "sessionToken") ?? cause.Message;
-            var refused = cause is NativeConnectionRefusedException;
+            var refused = NativeConnectionGuard.IsRefusal(cause);
+            var text = refused ? NativeConnectionGuard.Explain(cause) : cause.Message;
+            var message = connection?.Redact(text, "secretAccessKey", "sessionToken") ?? text;
             OASISErrorHandling.HandleError(ref result, refused ? message : $"{action}: {message}");
             result.ErrorCode = refused ? "NATIVE_IMPORT_CONNECTION_REFUSED" : code;
         }

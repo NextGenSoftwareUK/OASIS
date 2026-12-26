@@ -6,7 +6,8 @@ using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 /// <summary>Invocation-owned copy of the public mint contract, captured before any await.
-/// Does not validate, authorize, publish, sign or change defaults. Callers must not mutate during capture.</summary>
+/// Does not validate, authorize, publish, sign or change defaults. Callers must not mutate during capture.
+/// Signing keys (<c>SigningPrivateKeys</c>) are never copied: they are not part of the public contract, and an intent may be kept.</summary>
 public static class NftMintIntent
 {
     public static MintWeb3NFTRequest Capture(IMintWeb3NFTRequest request)

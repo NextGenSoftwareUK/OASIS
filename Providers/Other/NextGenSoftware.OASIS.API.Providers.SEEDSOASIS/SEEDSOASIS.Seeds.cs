@@ -145,10 +145,15 @@ namespace NextGenSoftware.OASIS.API.Providers.SEEDSOASIS
             return PayWithSeeds(fromTelosAccountName, fromTelosAccountPrivateKey, toTelosAccountName, quanitity, KarmaTypePositive.PayWithSeeds, KarmaTypePositive.BeAHero, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
         }
 
+        /// <summary>Sends SEEDS from <paramref name="fromAvatarId"/>, who must be the authenticated caller, signed with the
+        /// caller's own Telos key as the caller's own account.</summary>
         public OASISResult<string> PayWithSeedsUsingAvatar(Guid fromAvatarId, Guid toAvatarId, int quanitity, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null, string memo = null)
         {
             //TODO: Add support for multiple accounts later.
-            return PayWithSeedsUsingTelosAccount(TelosOASIS.GetTelosAccountNamesForAvatar(fromAvatarId)[0], TelosOASIS.GetTelosAccountPrivateKeyForAvatar(toAvatarId), TelosOASIS.GetTelosAccountNamesForAvatar(toAvatarId)[0], quanitity, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
+            var transfer = ResolveCallerTransfer<string>(fromAvatarId, toAvatarId, out var sender, out var recipientAccount);
+            if (transfer != null)
+                return transfer;
+            return PayWithSeedsUsingTelosAccount(sender.Account, sender.PrivateKey, recipientAccount, quanitity, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
         }
 
         public OASISResult<string> DonateWithSeedsUsingTelosAccount(string fromTelosAccountName, string fromTelosAccountPrivateKey, string toTelosAccountName, int quanitity, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null, string memo = null)
@@ -156,10 +161,15 @@ namespace NextGenSoftware.OASIS.API.Providers.SEEDSOASIS
             return PayWithSeeds(fromTelosAccountName, fromTelosAccountPrivateKey, toTelosAccountName, quanitity, KarmaTypePositive.DonateWithSeeds, KarmaTypePositive.BeASuperHero, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
         }
 
+        /// <summary>Sends SEEDS from <paramref name="fromAvatarId"/>, who must be the authenticated caller, signed with the
+        /// caller's own Telos key as the caller's own account.</summary>
         public OASISResult<string> DonateWithSeedsUsingAvatar(Guid fromAvatarId, Guid toAvatarId, int quanitity, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null, string memo = null)
         {
             //TODO: Add support for multiple accounts later.
-            return DonateWithSeedsUsingTelosAccount(TelosOASIS.GetTelosAccountNamesForAvatar(fromAvatarId)[0], TelosOASIS.GetTelosAccountPrivateKeyForAvatar(toAvatarId), TelosOASIS.GetTelosAccountNamesForAvatar(toAvatarId)[0], quanitity, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
+            var transfer = ResolveCallerTransfer<string>(fromAvatarId, toAvatarId, out var sender, out var recipientAccount);
+            if (transfer != null)
+                return transfer;
+            return DonateWithSeedsUsingTelosAccount(sender.Account, sender.PrivateKey, recipientAccount, quanitity, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
         }
 
         public OASISResult<string> RewardWithSeedsUsingTelosAccount(string fromTelosAccountName, string fromTelosAccountPrivateKey, string toTelosAccountName, int quanitity, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null, string memo = null)
@@ -167,10 +177,15 @@ namespace NextGenSoftware.OASIS.API.Providers.SEEDSOASIS
             return PayWithSeeds(fromTelosAccountName, fromTelosAccountPrivateKey, toTelosAccountName, quanitity, KarmaTypePositive.RewardWithSeeds, KarmaTypePositive.BeASuperHero, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
         }
 
+        /// <summary>Sends SEEDS from <paramref name="fromAvatarId"/>, who must be the authenticated caller, signed with the
+        /// caller's own Telos key as the caller's own account.</summary>
         public OASISResult<string> RewardWithSeedsUsingAvatar(Guid fromAvatarId, Guid toAvatarId, int quanitity, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null, string memo = null)
         {
             //TODO: Add support for multiple accounts later.
-            return RewardWithSeedsUsingTelosAccount(TelosOASIS.GetTelosAccountNamesForAvatar(fromAvatarId)[0], TelosOASIS.GetTelosAccountPrivateKeyForAvatar(toAvatarId), TelosOASIS.GetTelosAccountNamesForAvatar(toAvatarId)[0], quanitity, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
+            var transfer = ResolveCallerTransfer<string>(fromAvatarId, toAvatarId, out var sender, out var recipientAccount);
+            if (transfer != null)
+                return transfer;
+            return RewardWithSeedsUsingTelosAccount(sender.Account, sender.PrivateKey, recipientAccount, quanitity, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink, memo);
         }
 
         public OASISResult<SendInviteResult> SendInviteToJoinSeedsUsingTelosAccount(string sponsorTelosAccountName, string sponsorTelosAccountNamePrivateKey, string referrerTelosAccountName, int transferQuantitiy, int sowQuantitiy, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null)
@@ -215,10 +230,47 @@ namespace NextGenSoftware.OASIS.API.Providers.SEEDSOASIS
             return result;
         }
 
+        /// <summary>Sends an invite sponsored by <paramref name="sponsorAvatarId"/>, who must be the authenticated caller, signed
+        /// with the caller's own Telos key as the caller's own account.</summary>
         public OASISResult<SendInviteResult> SendInviteToJoinSeedsUsingAvatar(Guid sponsorAvatarId, Guid referrerAvatarId, int transferQuantitiy, int sowQuantitiy, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null)
         {
             //TODO: Add support for multiple accounts later.
-            return SendInviteToJoinSeedsUsingTelosAccount(TelosOASIS.GetTelosAccountNamesForAvatar(sponsorAvatarId)[0], TelosOASIS.GetTelosAccountPrivateKeyForAvatar(sponsorAvatarId), TelosOASIS.GetTelosAccountNamesForAvatar(referrerAvatarId)[0], transferQuantitiy, sowQuantitiy, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink);
+            var transfer = ResolveCallerTransfer<SendInviteResult>(sponsorAvatarId, referrerAvatarId, out var sponsor, out var referrerAccount);
+            if (transfer != null)
+                return transfer;
+            return SendInviteToJoinSeedsUsingTelosAccount(sponsor.Account, sponsor.PrivateKey, referrerAccount, transferQuantitiy, sowQuantitiy, receivingKarmaFor, appWebsiteServiceName, appWebsiteServiceDesc, appWebsiteServiceLink);
+        }
+
+        /// <summary>
+        /// The signer and the counterparty account of a transfer by avatar. The sending avatar must be the authenticated
+        /// caller: a transfer is only ever signed with the caller's own Telos key, as the caller's own account, and nothing is
+        /// looked up for a sender who is not the caller. Returns null when both were found, otherwise the refusal.
+        /// </summary>
+        private OASISResult<T> ResolveCallerTransfer<T>(Guid senderAvatarId, Guid counterpartyAvatarId, out (string Account, string PrivateKey) sender, out string counterpartyAccount)
+        {
+            sender = default;
+            counterpartyAccount = null;
+
+            var caller = WalletManager.RequireCallerAvatar(senderAvatarId);
+            if (caller.IsError)
+                return new OASISResult<T> { IsError = true, ErrorCode = caller.ErrorCode, Message = caller.Message };
+
+            string account = TelosOASIS.GetTelosAccountNamesForAvatar(senderAvatarId)?.FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(account))
+                return new OASISResult<T> { IsError = true, ErrorCode = WalletManager.OwnerKeyRequiredErrorCode,
+                    Message = "The sending avatar has no Telos account linked, so there is nothing to sign with." };
+
+            string privateKey = TelosOASIS.GetTelosAccountPrivateKeyForAvatar(senderAvatarId);
+            if (string.IsNullOrWhiteSpace(privateKey))
+                return new OASISResult<T> { IsError = true, ErrorCode = WalletManager.OwnerKeyRequiredErrorCode,
+                    Message = $"OASIS holds no private key for the sending avatar's Telos account {account}, so the transfer cannot be signed." };
+
+            counterpartyAccount = TelosOASIS.GetTelosAccountNamesForAvatar(counterpartyAvatarId)?.FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(counterpartyAccount))
+                return new OASISResult<T> { IsError = true, Message = "The receiving avatar has no Telos account linked." };
+
+            sender = (account, privateKey);
+            return null;
         }
 
         public OASISResult<string> AcceptInviteToJoinSeedsUsingTelosAccount(string telosAccountName, string inviteSecret, KarmaSourceType receivingKarmaFor, string appWebsiteServiceName, string appWebsiteServiceDesc, string appWebsiteServiceLink = null)
@@ -551,41 +603,6 @@ namespace NextGenSoftware.OASIS.API.Providers.SEEDSOASIS
             catch (Exception)
             {
                 return null;
-            }
-        }
-
-        /// <summary>
-        /// Convert Avatar to SEEDS blockchain format
-        /// </summary>
-        private string ConvertAvatarToSEEDS(IAvatar avatar)
-        {
-            try
-            {
-                // Serialize Avatar to JSON with SEEDS blockchain structure
-                var seedsData = new
-                {
-                    account = avatar.Username,
-                    email = avatar.Email,
-                    first_name = avatar.FirstName,
-                    last_name = avatar.LastName,
-                    created = avatar.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                    modified = avatar.ModifiedDate.ToString("yyyy-MM-ddTHH:mm:ssZ")
-                };
-
-                return System.Text.Json.JsonSerializer.Serialize(seedsData, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-            catch (Exception)
-            {
-                // Fallback to basic JSON serialization
-                return System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
             }
         }
 

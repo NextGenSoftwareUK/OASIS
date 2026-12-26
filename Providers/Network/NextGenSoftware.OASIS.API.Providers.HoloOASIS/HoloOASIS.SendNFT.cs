@@ -431,46 +431,18 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             return result;
         }
 
-        public OASISResult<IKeyPairAndWallet> GenerateKeyPair()
+        // The conductor makes an agent's keys and keeps the private key in its own keystore, so there is no key pair to return.
+        private static OASISResult<T> KeysStayInTheConductor<T>(string operation) => new OASISResult<T>
         {
-            return GenerateKeyPairAsync().Result;
-        }
+            IsError = true,
+            ErrorCount = 1,
+            ErrorCode = "PROVIDER_OPERATION_NOT_SUPPORTED",
+            Message = $"HoloOASIS cannot {operation}: the Holochain conductor makes agent keys and never gives out the private key."
+        };
 
-        public async Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync()
-        {
-            var result = new OASISResult<IKeyPairAndWallet>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Holo provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
+        public OASISResult<IKeyPairAndWallet> GenerateKeyPair() => KeysStayInTheConductor<IKeyPairAndWallet>("generate a key pair");
 
-                // Generate Holochain key pair using KeyManager
-                var keyManager = KeyManager.Instance;
-                var keyPairResult = keyManager.GenerateKeyPairWithWalletAddress(Core.Enums.ProviderType.HoloOASIS);
-
-                if (keyPairResult.IsError || keyPairResult.Result == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to generate key pair: {keyPairResult.Message}");
-                    return result;
-                }
-
-                result.Result = keyPairResult.Result;
-                result.IsError = false;
-                result.Message = "Key pair generated successfully for Holochain";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error generating key pair for Holochain: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => Task.FromResult(GenerateKeyPair());
 
         public async Task<OASISResult<decimal>> GetAccountBalanceAsync(string accountAddress, CancellationToken token = default)
         {
@@ -519,44 +491,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             return result;
         }
 
-        public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
-        {
-            var result = new OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Holo provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Generate key pair and seed phrase using KeyManager
-                var keyManager = KeyManager.Instance;
-                var keyPairResult = keyManager.GenerateKeyPairWithWalletAddress(Core.Enums.ProviderType.HoloOASIS);
-
-                if (keyPairResult.IsError || keyPairResult.Result == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to create account: {keyPairResult.Message}");
-                    return result;
-                }
-
-                // Generate seed phrase (12 words) for Holochain
-                var seedPhrase = GenerateHolochainSeedPhrase();
-
-                result.Result = (keyPairResult.Result.PublicKey, keyPairResult.Result.PrivateKey, seedPhrase);
-                result.IsError = false;
-                result.Message = "Account created successfully on Holochain";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error creating account on Holochain: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
+            => Task.FromResult(KeysStayInTheConductor<(string PublicKey, string PrivateKey, string SeedPhrase)>("create an account"));
 
     }
 }

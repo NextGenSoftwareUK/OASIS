@@ -22,6 +22,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         private static OLandManager CreateOLandManager()
             => new OLandManager(new NFTManager(Guid.Empty), Guid.Empty);
 
+        /// <summary>OLAND writes act as the authenticated caller (a Wizard; see ApiSurfaceAuthorization).</summary>
+        private static OLandManager CreateOLandManagerFor(ServerCallContext context)
+        {
+            Guid caller = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext());
+            return new OLandManager(new NFTManager(caller), caller);
+        }
+
         public override async Task<JsonResponse> GetOlandPrice(GetOlandPriceRequest request, ServerCallContext context)
         {
             try
@@ -69,9 +76,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                if (!Guid.TryParse(request.OlandId, out var olandId) || !Guid.TryParse(request.AvatarId, out var avatarId))
-                    return new OASISGrpcResponse { IsError = true, Message = "Invalid IDs." };
-                var result = await CreateOLandManager().DeleteOlandAsync(olandId, avatarId);
+                // request.AvatarId is kept for existing clients and ignored: the authenticated caller is the acting avatar.
+                if (!Guid.TryParse(request.OlandId, out var olandId))
+                    return new OASISGrpcResponse { IsError = true, Message = "Invalid OLAND id." };
+                Guid caller = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext());
+                var result = await new OLandManager(new NFTManager(caller), caller).DeleteOlandAsync(olandId, caller);
                 return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
             }
             catch (Exception ex) { return new OASISGrpcResponse { IsError = true, Message = ex.Message }; }
@@ -81,9 +90,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                var oland = JsonSerializer.Deserialize<IOLand>(request.Json);
+                var oland = JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.Oland>(request.Json);
                 if (oland == null) return new OASISGrpcResponse { IsError = true, Message = "Invalid OLand JSON." };
-                var result = await CreateOLandManager().SaveOlandAsync(oland);
+                var result = await CreateOLandManagerFor(context).SaveOlandAsync(oland);
                 return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
             }
             catch (Exception ex) { return new OASISGrpcResponse { IsError = true, Message = ex.Message }; }
@@ -93,9 +102,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                var oland = JsonSerializer.Deserialize<IOLand>(request.Json);
+                var oland = JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.Oland>(request.Json);
                 if (oland == null) return new OASISGrpcResponse { IsError = true, Message = "Invalid OLand JSON." };
-                var result = await CreateOLandManager().UpdateOlandAsync(oland);
+                var result = await CreateOLandManagerFor(context).UpdateOlandAsync(oland);
                 return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
             }
             catch (Exception ex) { return new OASISGrpcResponse { IsError = true, Message = ex.Message }; }

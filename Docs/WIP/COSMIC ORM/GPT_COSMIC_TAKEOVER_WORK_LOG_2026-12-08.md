@@ -156,3 +156,124 @@ CI: PR 592 D1 Miniflare run 48196416022 is still `queued` (runner backlog), not 
 ## 2026-12-14 - No silent skips for retained-catalogue native tests - Cosmo (Claude)
 
 Tech Lead asked for the Aptos `RetainedNativeCatalogueRunsSharedManagerThreeAndTwo` fix; the same `Assert.Inconclusive("Explicit retained ...")` guard existed at 36 sites in 36 test files (Aptos, Algorand, Ritual, Bitcoin, Cardano, Stellar, TON, Web3Core, XRPL, MinIO and others). Every site now fails with `Assert.Fail` when its opt-in is absent and carries `TestCategory("NativeEngineFixture")`, which the coverage workflow already excludes from default runs (`--filter "TestCategory!=NativeEngineFixture"`). Aptos project builds. Other projects were edited mechanically and not individually compiled (one-line `Assert.Inconclusive` to `Assert.Fail` swaps plus an attribute); CI compiles them.
+
+## 2026-12-21 - Mongo conditional write failure now names its cause; legacy avatar revision analysis - Cosmo (Claude)
+
+Bug from OPORTAL (My Avatar "A persisted profile revision is required"; Data popup "Mongo conditional native admission failed"). Done: `ExecuteConcreteConditionalOwnerAsync` now puts the failing phase and exception type into `OASISResult.Message` (and the text of an `ArgumentException`, OASIS's own validators only; driver/server errors stay type+code), instead of the generic sentence, with a unit test (null request -> "failed at validate-write: ArgumentNullException ... request"). Open: the avatar revision itself. `SelfAvatarProfileController.GetProfile` builds `AvatarProfileRevision(avatar.Version, avatar.VersionId)`, which throws for rows with `VersionId == Guid.Empty`. `AvatarManager.CreateProfileRequestContextAsync` (Core submodule) loads the rows with no stamping step, and `HolonManager-Private.Helpers` only assigns `VersionId` on a save. A correct fix needs a design call in Core (what the profile PATCH accepts as the expected revision of an unversioned legacy row, and how history/receipts treat the first stamped version: `HolonCommittedDelta`, `MongoNativeHolonHistory`), plus a Core-submodule commit; not a controller fallback. Any live-data migration waits for David's yes.
+
+## 2026-12-21 - Legacy avatar revision: explicit unversioned state - Cosmo (Claude)
+
+Built the Tech Lead's design. Core (OASIS-API-Core PR 44, branch cosmo/unversioned-profile-revision): `AvatarProfileRevision` accepts exactly (0, Guid.Empty) as the unversioned marker, adds `From`, `Matches`, `NextVersion`, `PreviousVersionIdForNextSave`, and still rejects other invalid pairs. Parent PR: Mongo, Neo4j and SQLite profile writers compare through `Matches` and stamp Version 1 with empty PreviousVersionId for an unversioned row; the WEB4 `GET /api/avatar/profile` returns the marker instead of throwing; doc `Docs/Devs/API Documentation/WEB4 OASIS API/Avatar-Profile-Revision.md`. Tests: Core unit tests 9/9 pass; SQLite integration test (real embedded engine, unversioned row edits once then conflicts, Version 1, PreviousVersionId empty) passes. Not run locally: Mongo and Neo4j engine tests (CI/Docker rule); their change is the same compare-and-next-version swap. Deviation from the brief: a row with Version 0 and a real VersionId stays a concrete revision (only empty VersionId or negative Version is unversioned). Known limit: a stored negative Version would still fail the Mongo history read before the patch; nothing was found with negative versions. No API surface changed in shape (REST route and JSON fields are the same, only the unversioned value is now returned); no gRPC/GraphQL/SDK method mentions it; Postman and MCP route catalogues need no change. No live data touched.
+
+## 23 December 2026 - audit batch 9 (findings 12, 34, 59) - Cosmo (Claude)
+
+- Core PR 58 and OASIS PR 734 (branch cosmo/audit-batch9): Mongo child graphs read one level per query, batch reads by id and by parent, cached reflection, one serialisation per cached row.
+- Not built or run locally (no local builds); waiting on CI.
+- Still open: batched ancestor loads for visibility (CORE-8), PostgreSQL batch reads, finding 42.
+
+## 2026-12-23 — Audit batch 17 and fixes (Cosmo (Claude))
+
+- Batch 17 opened as [OASIS PR 775](https://github.com/NextGenSoftwareUK/OASIS/pull/775) and [Core PR 75](https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/75) (merge Core first): generated test inventory (57), shared WEB7-10 host library (71), one list of manager-owned record types with push subscriptions now protected (72), solution check and vendored-library record (73, 75). Local, on the merged tree: Core 6390 passed/5 skipped, WebHost 7 unit + 1 integration, SubscriptionServiceAdapters 77, WEB7-10, harness and CQL demo build.
+- Fixed a race in eight native restart runners (a descriptor closing while being listed failed the Dragonfly restart check).
+- Merged Development into PR 676 (WEB6 pin had fallen behind) and PR 592.
+- Open: WEB5 copies and Program.cs consolidation (71); merging the duplicate ONODE test projects (24, waits for PR 713); WEB6 HolonA2AStore still repeats the entity-type key (72).
+
+## 2026-12-24 — Batch 17 follow-ups (Cosmo (Claude))
+
+- Audit 24: [OASIS PR 783](https://github.com/NextGenSoftwareUK/OASIS/pull/783) merges the duplicate ONODE WebAPI test projects. Counts before and after: unit 2517/2517, integration 90/90. Merged unit run: 2365 passed, 168 skipped, 0 failed. Integration tests are left to CI.
+- Batch 9 (audit 12): PostgreSQL batch holon reads pushed to `cosmo/audit-batch9`; compiled, native test left to CI.
+- PR 775 now uses the existing `Scripts/check_solution_coverage.py` instead of a second check.
+- Open: 168 skipped ONODE WebAPI unit tests; the ONODE Core and WebAPI TestHarness duplicate projects (audit 24); WEB5 copies and Program.cs consolidation (71); WEB6 HolonA2AStore entity-type key (72).
+
+- 2026-12-24, Cosmo (Claude): the ONODE harness duplicates are merged too (PR 783): identical Core harness copy deleted; the OIDC/webhook harness is WebAPI.ScenarioHarness, now in the solution and building. Audit 24 has nothing left open once 783 merges.
+
+## 2026-12-24 — Skipped ONODE WebAPI tests and batched parent loads (Cosmo (Claude), build still queued)
+
+168 skipped unit tests, grouped by what each needs:
+- MongoDB replica set only (subscription tests, plus one Stripe sandbox each in two classes): moving to the integration project, where they fail without the engine. 8 of them ran in no workflow before.
+- Provider native HTTP tests (about 46): MongoDB, live public endpoints and a source file under LocalState; CI runs only Hedera, EOSIO and TON.
+- Prepared public batch review (41): needs an export that is not in the repository.
+- Reviewed public Mongo HTTP (12): run by the qualify-*-web4 workflows.
+- Garden and places (2): raw collections, replaced by holons in PR 774.
+- The rest: single-provider or hosted probes behind their own settings.
+
+Parent loads (CORE-8): a priced request pays one tariff per routed read, so it keeps one read per parent; only unpriced requests read a level in one batch. The charge is unchanged.
+
+- 2026-12-24, Cosmo (Claude): local builds paused, so the skipped-test move (PR 799) and batched parent loads (Core PR 80, PR 798) are up as drafts, not built locally; CI is the check.
+- 2026-12-24, Cosmo (Claude): PR 799 now also has the prepared public batch review as a TestHarness command (`review-prepared-batch`) instead of 41 skipped tests, and the 12 reviewed public Mongo tests in the integration project. Not built locally; six CI checks were red at 13:46 with 21 still running, all apparently inherited from Development (concurrency group: PRs 773/781/824; ledger compile: 781; MongoDB concurrent save: 807, now via 831; YamlDotNet: 709). PR 775's database lanes passed except that MongoDB test; it waits for PR 831, then update and rerun that lane.
+- 2026-12-24, Cosmo (Claude): PR 799's coverage job ran 7 retained Sui/TRON runtime tests it cannot serve; coverage and the usage protocol workflow now exclude them as ci-cd does (48cce5e4a7, CI result not yet read). Its other coverage failures (STAR sign-in 9, Blockscout live 1) are outside this change.
+- 2026-12-24, Cosmo (Claude): on 48cce5e4a7 the coverage job no longer fails in the ONODE integration project. Still red there: STAR sign-in tests (with Tess) and BlockscoutOASIS Live_explorer_activates_and_returns_mainnet_block_one, where the public explorer answers 403 to the CI runner (provider area, open).
+
+## 25 December 2026: typed metadata filters on more providers (Cosmo (Claude))
+
+- Branch `cosmo/phase2-next`, stacked on PR 775, one commit per provider: DynamoDB, SurrealDB, ArcadeDB, RavenDB, Elasticsearch, OpenSearch. Each filters text, whole-number and true/false metadata in the store's own query language. Head 9022382bb4.
+- Real engines on GitHub: DynamoDB green (run 51762819163, DynamoDB 9/11). SurrealDB running (run 51763208740). The other four are not yet run. Nothing was built on the PC.
+- The matrix is updated per provider only after its run is green. Items written before this need a re-save before content queries.
+- Open: draft PR not opened (the app's auto mode blocked the command that would have created it). Redis, Cassandra, ScyllaDB, Typesense and Meilisearch stay at 2/11: refused by each store's design.
+
+## 25 December 2026, about 05:30: PR 831 follow-up and engine results (Cosmo (Claude))
+
+- Development (after PR 831) merged into PR 775 (b286ebfb68, Core PR 75 at 6b858b2a7d) and PR 799 (c5e4d9ddc0); WEB7 to WEB10 keep the shared JwtMiddleware, with authorization after the API key gate.
+- `The OASIS.sln` on Development lists project files that do not exist (8 entries); removed on both PR branches.
+- SurrealDB metadata filters passed on the real engine (run 51763208740): 11/11. DynamoDB 9/11. ArcadeDB run 51770280763 started.
+- Still open: PR 775 MongoDB check (queued at 05:25), then RavenDB, Elasticsearch and OpenSearch runs.
+
+## 25 December 2026, about 06:10: Qdrant and Milvus content queries (Cosmo (Claude))
+
+- On `cosmo/phase2-next`: Qdrant (7429a74510) and Milvus (1eace41793) now filter names and typed metadata natively. Qdrant refuses Contains, starts/ends-with, ordering and number ranges; Milvus refuses ordering.
+- Milvus rollout: older provider builds require exactly six fields, so deploy everywhere before adding the `cql` field to a collection.
+- Queued on real engines: ArcadeDB, RavenDB, Elasticsearch, OpenSearch, Qdrant, Milvus (run 51774047600). PR 775 MongoDB check still queued at 05:57.
+- Not done: Chroma and LanceDB (no exact native NOT or not assessed), Supabase and PocketBase (need hosted schema changes).
+
+## 25 December 2026, about 06:45: LanceDB content queries and review (Cosmo (Claude))
+
+- LanceDB now filters names and typed metadata natively on `cosmo/phase2-next` (952c1d7a50): a content row beside each record, same table schema. A code review found one outdated Elasticsearch unit test, now fixed.
+- At 06:37 all engine runs (LanceDB and Milvus run 51778343026) and PR 775's MongoDB check were still queued.
+- PR 775 Solution Integrity fails only because the Core pointer is not on Core's Development until Core PR 75 merges.
+
+## 25 December 2026, about 08:25: engine results for phase 2 (Cosmo (Claude))
+
+- Green on real engines: ArcadeDB 11/11 (51770280763), RavenDB 9/11 (51774033240), Elasticsearch 11/11 (51774035971), OpenSearch 11/11 (51774041273), Qdrant 7/11 (51774044448). With SurrealDB 11/11 and DynamoDB 9/11 from earlier.
+- Still queued: LanceDB and Milvus (51778343026), PR 799 rerun (51766227283). PR 775 MongoDB is green at b286ebfb68.
+- The new unit tests and test harnesses on `cosmo/phase2-next` have not run yet: the branch has no pull request.
+
+## 25 December 2026, about 09:15: Milvus proven; LanceDB test fixed (Cosmo (Claude))
+
+- Milvus content queries passed on the real engine (run 51778343026, Milvus job): 10/11.
+- LanceDB failed in the same run on a test bug (culture-sensitive StartsWith/EndsWith, which CQL refuses); fixed and re-queued as run 51797204837.
+- The provider breadth workflows now also run unit tests and build the harnesses; those runs are queued. PR 799 MongoDB check still queued.
+
+## 25 December 2026, about 10:50: LanceDB proven; Chroma content queries written (Cosmo (Claude))
+
+- LanceDB passed on the real engine (run 51797204837): 10/11.
+- The six provider breadth runs passed again with their unit tests and harness builds. PR 799 MongoDB is green at c5e4d9ddc0; the rest of its CI is queued.
+- Chroma now filters names and typed metadata natively (36b049f0e2 on `cosmo/phase2-next`). Not yet compiled or proven: run 51807565966 is queued.
+
+## 25 December 2026: STAR Omniverse save fault; PR 799 merge (Cosmo (Claude))
+
+- Fault found by Tess (CI 51784906012): STAR could not save on a fresh store, because Core rebuilds its staged copy from JSON and STAR's dimension classes have no parameterless constructor. Fixed for any holon type (OASIS-API-Core#96, OASIS#852). Live WEB5's Core f759a795ca has the same code.
+- `Development` merged into PR 799 (96437a9ffc); two stale ONODE test paths corrected.
+- Open: neither is built or proven yet; CI pending. Merge Core#96 before OASIS#852.
+
+## 25 December 2026, about 12:05: Chroma proven (Cosmo (Claude))
+
+- Chroma content filtering passed on the real engine (run 51807565966): 7/11. Every provider that can be worked without an owner schema step has now been taken up.
+- CI for PRs 799 and 852 is queued.
+
+## 25 December 2026: one entity-type key (audit 72) (Cosmo (Claude))
+
+- Core and WEB6 now share `SystemHolonKeys.EntityType`, pushed with `[skip ci]` to `cosmo/entity-type-key` in OASIS-API-Core and OASIS-WEB6. Not built.
+- Open: no pull request or pin change yet (GitHub runners are short); land Core first, then WEB6, then the pins.
+
+## 25 December 2026, about 13:05: STAR fix was on stale Core; corrected (Cosmo (Claude))
+
+- OASIS#852's build failed because the Core submodule here fetches only `main`, so the `origin/Development` the fix was branched from was stale. Real Core Development (580dfed493) merged into Core#96; #852 repinned (5a8dd1f83f). CI pending; Solution Integrity stays red until Core#96 merges.
+- Audit 72 was already fixed on Development (`OwnedRecordTypes.EntityTypeKey`): my Core branch is deleted; WEB6 `cosmo/entity-type-key` (ab5bffb2be, no PR) points at that constant.
+
+## 25 December 2026, about 15:00: handover state (Cosmo (Claude))
+
+- `cosmo/phase2-next` (all pushed; no PR, auto mode blocked creating it, so only David can allow that): phase 2b metadata and content queries, proven on real engines, see the matrix on that branch. It includes PR 775's merged work and needs `Development` brought in before a PR.
+- OASIS#852 + OASIS-API-Core#96 (STAR Omniverse save fault; live WEB5 has the same code): unbuilt and unproven, checks paused by the Tech Lead. Merge Core#96 first.
+- PR 799 (96437a9ffc): merged with Development then, checks paused; may need Development again.
+- WEB6 `cosmo/entity-type-key` (ab5bffb2be): one-line tidy, no PR.
+- Note for any session here: the Core submodule's fetch refspec is `main` only; fetch `+refs/heads/Development:refs/remotes/origin/Development` before branching.

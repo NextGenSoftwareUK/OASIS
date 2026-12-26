@@ -172,6 +172,13 @@ namespace Neo4j.Driver
         public IServerAddressResolver Resolver { get; internal set; } = new PassThroughServerAddressResolver();
 
         /// <summary>
+        /// OASIS patch: resolves the host of every connection the driver opens, in place of the system resolver, so a caller
+        /// can check the addresses and connect only to those. The host name is still used for TLS. Null (the default) keeps the
+        /// system resolver.
+        /// </summary>
+        public Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Net.IPAddress[]>> HostAddressResolver { get; internal set; }
+
+        /// <summary>
         /// Enable the driver level metrics.
         /// Internally used for testing and experimenting.
         /// </summary>

@@ -21,15 +21,16 @@ public partial class EthereumOASIS
                 || !Nethereum.Util.AddressUtil.Current.IsValidEthereumAddressHexFormat(request.ToWalletAddress)
                 || string.Equals(request.ToWalletAddress, "0x" + new string('0', 40), StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Mint requires a minter avatar, positive amount, existing token contract and nonzero recipient.");
-            var keys = ResolveTokenSigningKeys(request.MintedByAvatarId);
-            if (keys.IsError)
+            // The minter's keys come in the request; the provider never resolves them from MintedByAvatarId.
+            var keys = request.SigningPrivateKeys;
+            if (keys == null || keys.Count == 0)
             {
-                OASISErrorHandling.HandleError(ref result, keys.Message, keys.Exception);
-                result.ErrorCode = keys.ErrorCode;
+                OASISErrorHandling.HandleError(ref result, "The minting avatar's signing keys are required. Nothing was submitted.");
+                result.ErrorCode = OwnerKeyRequiredErrorCode;
                 return result;
             }
             var selected=await NextGenSoftware.OASIS.Providers.Shared.Evm.EvmMintAccountSelection.SelectAsync(
-                keys.Result,ChainId,()=>ResolveDefaultTokenMintWalletAsync(request.MintedByAvatarId));
+                keys.ToList(),ChainId,()=>ResolveDefaultTokenMintWalletAsync(request.MintedByAvatarId));
             if(selected.IsError)
             {
                 OASISErrorHandling.HandleError(ref result,selected.Message,selected.Exception);result.ErrorCode=selected.ErrorCode;return result;
@@ -44,9 +45,8 @@ public partial class EthereumOASIS
         return result;
     }
 
-    // Existing KeyManager authorization, configured quantum/Rijndael key handling and wallet storage remain authoritative.
-    protected virtual OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId)
-        => KeyManager.GetProviderPrivateKeysForAvatarById(avatarId, Core.Enums.ProviderType.EthereumOASIS);
+    /// <summary>The operation must be signed by its owner and no owner key was supplied.</summary>
+    public const string OwnerKeyRequiredErrorCode = "OWNER_KEY_REQUIRED";
 
     protected virtual async Task<OASISResult<string>> ResolveDefaultTokenMintWalletAsync(Guid avatarId)
     {

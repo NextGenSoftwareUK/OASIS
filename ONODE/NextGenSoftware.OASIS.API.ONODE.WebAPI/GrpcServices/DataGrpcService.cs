@@ -118,7 +118,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                     recursive: request.Recursive,
                     maxChildDepth: request.MaxChildDepth,
                     continueOnError: request.ContinueOnError,
-                    version: request.Version);
+                    version: request.Version, avatarId: Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()), includePublic: true);
 
                 if (result.IsError)
                     return new LoadAllHolonsResponse { IsError = true, Message = result.Message };

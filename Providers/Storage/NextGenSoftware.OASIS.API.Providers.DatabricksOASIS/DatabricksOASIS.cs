@@ -43,6 +43,12 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
         private const string CollHolons = "oasis_holons";
 
         public DatabricksOASIS(string workspaceUrl, string token, string warehouseId)
+            : this(workspaceUrl, token, warehouseId, new HttpClientHandler())
+        {
+        }
+
+        /// <summary>Builds the provider over the given HTTP handler (tests pass an in-process one).</summary>
+        internal DatabricksOASIS(string workspaceUrl, string token, string warehouseId, HttpMessageHandler handler)
         {
             _baseUrl = workspaceUrl.TrimEnd('/');
             _warehouseId = warehouseId;
@@ -51,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.DatabricksOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 
-            _http = new HttpClient();
+            _http = new HttpClient(handler);
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
@@ -986,10 +992,16 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
 
         // ─── Backend helpers ─────────────────────────────────────────────────────
 
-        private async Task<List<T>> SqlAsync<T>(string sql) where T : class
+        // Every value a caller supplies travels as a named parameter of the Statement Execution API and is bound by the
+        // warehouse, never spliced into the statement text; table and column names come only from the constants above.
+        private static object Parameter(string name, string value) => new { name, value = value ?? string.Empty, type = "STRING" };
+
+        private StringContent Statement(string sql, object[] parameters)
+            => Json(new { warehouse_id = _warehouseId, statement = sql, parameters, wait_timeout = "30s" });
+
+        private async Task<List<T>> SqlAsync<T>(string sql, params object[] parameters) where T : class
         {
-            var resp = await _http.PostAsync($"{_baseUrl}/api/2.0/sql/statements",
-                Json(new { warehouse_id = _warehouseId, statement = sql, wait_timeout = "30s" }));
+            var resp = await _http.PostAsync($"{_baseUrl}/api/2.0/sql/statements", Statement(sql, parameters));
             resp.EnsureSuccessStatusCode();
 
             var json = await resp.Content.ReadAsStringAsync();
@@ -1010,37 +1022,36 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             return list;
         }
 
-        private async Task ExecAsync(string sql)
+        private async Task ExecAsync(string sql, params object[] parameters)
         {
-            var resp = await _http.PostAsync($"{_baseUrl}/api/2.0/sql/statements",
-                Json(new { warehouse_id = _warehouseId, statement = sql, wait_timeout = "30s" }));
+            var resp = await _http.PostAsync($"{_baseUrl}/api/2.0/sql/statements", Statement(sql, parameters));
             resp.EnsureSuccessStatusCode();
         }
 
         private async Task IngestAsync(string table, string id, string doc, string u, string e, string p)
             => await ExecAsync($@"MERGE INTO {table} t
-                USING (SELECT '{Esc(id)}' AS id, '{Esc(doc)}' AS doc, '{Esc(u)}' AS username,
-                              '{Esc(e)}' AS email, '{Esc(p)}' AS parent_holon_id) s
+                USING (SELECT :id AS id, :doc AS doc, :username AS username,
+                              :email AS email, :parent_holon_id AS parent_holon_id) s
                 ON t.id = s.id
                 WHEN MATCHED THEN UPDATE SET doc = s.doc, username = s.username, email = s.email,
                                              parent_holon_id = s.parent_holon_id, updated_at = current_timestamp()
                 WHEN NOT MATCHED THEN INSERT (id, doc, username, email, parent_holon_id, updated_at)
-                                      VALUES (s.id, s.doc, s.username, s.email, s.parent_holon_id, current_timestamp())");
+                                      VALUES (s.id, s.doc, s.username, s.email, s.parent_holon_id, current_timestamp())",
+                Parameter("id", id), Parameter("doc", doc), Parameter("username", u), Parameter("email", e),
+                Parameter("parent_holon_id", p));
 
         private async Task DeleteRowAsync(string table, string id)
-            => await ExecAsync($"DELETE FROM {table} WHERE id = '{Esc(id)}'");
+            => await ExecAsync($"DELETE FROM {table} WHERE id = :id", Parameter("id", id));
 
         private StringContent Json(object o)
             => new StringContent(JsonSerializer.Serialize(o), Encoding.UTF8, "application/json");
-
-        private static string Esc(string v) => (v ?? string.Empty).Replace("'", "''");
 
         private static string FieldColumn(string field) => field switch
         {
             "Username" => "username",
             "Email" => "email",
             "ParentHolonId" => "parent_holon_id",
-            _ => field.ToLowerInvariant()
+            _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Databricks lookups are by username, email or parent holon id.")
         };
 
         private static (string doc, string username, string email, string parent) Shred<T>(T obj)
@@ -1056,7 +1067,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
 
         private async Task<T?> GetDocAsync<T>(string table, string id) where T : class
         {
-            var rows = await SqlAsync<T>($"SELECT doc FROM {table} WHERE id = '{Esc(id)}' ORDER BY updated_at DESC LIMIT 1");
+            var rows = await SqlAsync<T>($"SELECT doc FROM {table} WHERE id = :id ORDER BY updated_at DESC LIMIT 1", Parameter("id", id));
             return rows.Count > 0 ? rows[0] : null;
         }
 
@@ -1071,12 +1082,13 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
 
         private async Task<T?> FindOneAsync<T>(string table, string field, string value) where T : class
         {
-            var rows = await SqlAsync<T>($"SELECT doc FROM {table} WHERE {FieldColumn(field)} = '{Esc(value)}' ORDER BY updated_at DESC LIMIT 1");
+            var rows = await SqlAsync<T>($"SELECT doc FROM {table} WHERE {FieldColumn(field)} = :value ORDER BY updated_at DESC LIMIT 1",
+                Parameter("value", value));
             return rows.Count > 0 ? rows[0] : null;
         }
 
         private async Task<List<T>> FindAllAsync<T>(string table, string field, string value) where T : class
-            => await SqlAsync<T>($"SELECT doc FROM {table} WHERE {FieldColumn(field)} = '{Esc(value)}' LIMIT 1000");
+            => await SqlAsync<T>($"SELECT doc FROM {table} WHERE {FieldColumn(field)} = :value LIMIT 1000", Parameter("value", value));
 
         private async Task<List<T>> GetAllDocsAsync<T>(string table) where T : class
             => await SqlAsync<T>($"SELECT doc FROM {table} LIMIT 1000");

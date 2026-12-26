@@ -15,7 +15,14 @@ public sealed class NFTMintQuantityTests
     [Fact]
     public async Task InvalidFirstEntryStopsBeforeChangingOrProcessingLaterEntry()
     {
-        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var wizard = Guid.NewGuid();
+        // Minting needs a Wizard caller; this one reaches the entry validation.
+        NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar
+        {
+            Id = wizard,
+            AvatarType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.AvatarType>(NextGenSoftware.OASIS.API.Core.Enums.AvatarType.Wizard)
+        };
+        var manager = new NFTManager((IOASISStorageProvider)null!, wizard, new NextGenSoftware.OASIS.API.DNA.OASISDNA());
         var later = new MintWeb3NFTRequest { NumberToMint = 0 };
         var request = new MintWeb4NFTRequest {
             NumberToMint = 1,

@@ -734,41 +734,6 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
         }
 
         /// <summary>
-        /// Convert Avatar to PLAN format
-        /// </summary>
-        private string ConvertAvatarToPLAN(IAvatar avatar)
-        {
-            try
-            {
-                // Serialize Avatar to JSON with PLAN structure
-                var planData = new
-                {
-                    id = avatar.Username,
-                    email = avatar.Email,
-                    first_name = avatar.FirstName,
-                    last_name = avatar.LastName,
-                    created = avatar.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                    modified = avatar.ModifiedDate.ToString("yyyy-MM-ddTHH:mm:ssZ")
-                };
-
-                return System.Text.Json.JsonSerializer.Serialize(planData, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-            catch (Exception)
-            {
-                // Fallback to basic JSON serialization
-                return System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-        }
-
-        /// <summary>
         /// Convert Holon to PLAN format
         /// </summary>
         private string ConvertHolonToPLAN(IHolon holon)

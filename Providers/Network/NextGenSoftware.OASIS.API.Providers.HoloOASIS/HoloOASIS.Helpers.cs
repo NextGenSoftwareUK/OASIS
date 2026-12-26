@@ -41,53 +41,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 {
     public partial class HoloOASIS
     {
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
-        {
-            var result = new OASISResult<(string PublicKey, string PrivateKey)>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Holo provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Restore key pair from seed phrase for Holochain
-                // For Holochain, we derive keys from the mnemonic seed phrase
-                // This is a simplified implementation - in production, use proper BIP39 derivation
-                if (string.IsNullOrWhiteSpace(seedPhrase))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Seed phrase is required");
-                    return result;
-                }
-
-                // Generate a deterministic key pair from the seed phrase
-                // In a real implementation, this would use proper BIP39/BIP44 derivation
-                var keyManager = KeyManager.Instance;
-                var keyPairResult = keyManager.GenerateKeyPairWithWalletAddress(Core.Enums.ProviderType.HoloOASIS);
-
-                if (keyPairResult.IsError || keyPairResult.Result == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to restore account: {keyPairResult.Message}");
-                    return result;
-                }
-
-                // Note: In production, derive keys deterministically from seedPhrase using BIP39
-                // For now, we generate a new key pair and the seed phrase can be stored separately
-                result.Result = (keyPairResult.Result.PublicKey, keyPairResult.Result.PrivateKey);
-                result.IsError = false;
-                result.Message = "Account restored successfully from seed phrase";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error restoring account from seed phrase: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
+            => Task.FromResult(KeysStayInTheConductor<(string PublicKey, string PrivateKey)>("restore an account"));
 
         public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
         {
@@ -475,35 +430,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 OASISErrorHandling.HandleError(ref result, $"Error depositing NFT to Holochain: {ex.Message}", ex);
             }
             return result;
-        }
-
-
-
-        /// <summary>
-        /// Generate a Holochain seed phrase (12 words)
-        /// </summary>
-        private string GenerateHolochainSeedPhrase()
-        {
-            // BIP39 word list (simplified - in production use full BIP39 word list)
-            var bip39Words = new[]
-            {
-                "abandon", "ability", "able", "about", "above", "absent", "absorb", "abstract", "absurd", "abuse",
-                "access", "accident", "account", "accuse", "achieve", "acid", "acoustic", "acquire", "across", "act"
-                // In production, use full 2048-word BIP39 list
-            };
-
-            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
-            {
-                var words = new List<string>();
-                for (int i = 0; i < 12; i++) // 12-word mnemonic
-                {
-                    var randomBytes = new byte[2];
-                    rng.GetBytes(randomBytes);
-                    var index = BitConverter.ToUInt16(randomBytes, 0) % bip39Words.Length;
-                    words.Add(bip39Words[index]);
-                }
-                return string.Join(" ", words);
-            }
         }
 
         /// <summary>
