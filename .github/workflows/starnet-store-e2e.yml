@@ -35,6 +35,10 @@ on:
         description: Exact STARNET commit SHA
         required: true
         type: string
+      current_web4_digest:
+        description: Optional WEB4 image digest built from this exact workflow commit
+        required: false
+        type: string
       full_matrix:
         description: Run the full browser and visual matrix
         type: boolean
@@ -84,7 +88,7 @@ jobs:
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
-      STARNET_REVISION: ${{ inputs.starnet_revision || '55a5f39d9d81d085489019236011c76e19721b41' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '328c7675f7ae3cc88a5055a8600ae7fb9c010c33' }}
       # Build WEB4 image run 51940848225 published this exact source and digest.
       OASIS_SOURCE: 3791301f2d37e96f05204da9208a5f382db6549f
       WEB4_DIGEST: sha256:9d9614f280033d192c3f807709741cc458023f927aa17995ade949bf13a5e72f
@@ -107,11 +111,13 @@ jobs:
           path: control
           persist-credentials: false
           sparse-checkout: |
+            Docker
             Scripts/TestHosts
             ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
       - name: Validate immutable checkout and WEB4 package pins
         id: pins
         env:
+          CURRENT_WEB4_DIGEST: ${{ inputs.current_web4_digest }}
           STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
           STARNET_EMAIL: ${{ inputs.resend_email && 'true' || 'false' }}
           STARNET_PLANS: ${{ inputs.plans_checkout && 'true' || 'false' }}
@@ -123,12 +129,34 @@ jobs:
           import os, re
           assert sum(os.environ[name] == 'true' for name in ('STARNET_PUSH', 'STARNET_EMAIL', 'STARNET_PLANS', 'STARNET_HEDERA_ONLY', 'STARNET_PINATA_ONLY', 'STARNET_FULL_MATRIX')) <= 1, 'Dedicated provider qualifications and full matrix are separate.'
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
+          from pathlib import Path
+          manifest = Path('control/Docker/oasis-dependency-versions.env').read_text()
+          digest = os.environ.get('CURRENT_WEB4_DIGEST')
+          overrides = {}
+          if digest:
+              if not re.fullmatch(r'sha256:[a-f0-9]{64}', digest):
+                  raise SystemExit('Expected a full WEB4 image digest.')
+              overrides.update(OASIS_SOURCE=os.environ['GITHUB_SHA'], WEB5_OASIS_SOURCE=os.environ['GITHUB_SHA'], WEB4_DIGEST=digest)
+          for key, target in [('OASIS_API_CORE_COMMIT', 'OASIS_API_CORE_SOURCE'),
+                              ('OASIS_ONODE_CORE_COMMIT', 'ONODE_CORE_SOURCE'),
+                              ('STAR_ODK_COMMIT', 'STAR_SOURCE')]:
+              pins = re.findall(rf'^{key}=([a-f0-9]{{40}})$', manifest, re.M)
+              if len(pins) != 1:
+                  raise SystemExit(f'Missing or ambiguous control revision for {key}.')
+              if digest:
+                  overrides[target] = pins[0]
+              elif pins[0] != os.environ[target]:
+                  raise SystemExit(f'{key} changed. Build WEB4 for this commit and dispatch with current_web4_digest.')
+          os.environ.update(overrides)
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['WEB5_OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STAR_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['ONODE_CORE_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_API_CORE_SOURCE'])
           assert re.fullmatch(r'sha256:[a-f0-9]{64}', os.environ['WEB4_DIGEST'])
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for key, value in overrides.items():
+                  print(f'{key}={value}', file=env)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('starnet=' + os.environ['STARNET_REVISION'], file=output)
               print('source=' + os.environ['OASIS_SOURCE'], file=output)
