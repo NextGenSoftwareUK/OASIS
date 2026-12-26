@@ -64,6 +64,18 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             self.assertEqual('validator-' + label, failure.reason)
             self.assertNotIn('private', str(failure))
 
+    def test_agave_terminal_reason_precedes_unrelated_warnings_and_hides_paths(self):
+        for detail, expected in [('ELF error: private', 'program-binary'),
+                                 ('Failed to create ledger at private: Operation not permitted', 'operation-denied'),
+                                 ('Failed to create ledger at private: unknown', 'ledger-create'),
+                                 ('Blockstore error: private', 'blockstore')]:
+            docker = Mock(side_effect=[
+                SimpleNamespace(stdout=json.dumps(dict(Running=False, ExitCode=1))),
+                SimpleNamespace(stderr='earlier permission denied', stdout='Error: failed to start validator: ' + detail)])
+            failure = validator_failure(docker, 'owned', 'rpc')
+            self.assertEqual(expected, failure.reason)
+            self.assertNotIn('private', str(failure))
+
     def test_startup_categories_do_not_expose_provider_output(self):
         for output, category in [('STARNET_TRON_STAGE=nft-authority', 'tron-nft-authority'),
                                  ('STARNET_ARWEAVE_STAGE=bridge', 'arweave-bridge'),

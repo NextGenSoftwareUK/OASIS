@@ -64,7 +64,12 @@ def validator_failure(docker, name, stage):
     if state.get('OOMKilled'):
         return NativeStartupError('out of memory')
     logs = docker('logs', '--tail', '200', name, check=False)
-    failure = NativeStartupError(logs.stderr + logs.stdout)
+    output = logs.stderr + '\n' + logs.stdout
+    # Agave prints its final startup failure on stdout. Prefer that line over
+    # unrelated warnings in the log tail, retaining only fixed categories.
+    terminal = next((line for line in reversed(output.splitlines())
+                     if line.startswith('Error: failed to start validator:')), None)
+    failure = NativeStartupError(terminal or output)
     if failure.reason != 'startup':
         return failure
     if not state.get('Running'):
@@ -85,6 +90,11 @@ def _startup_reason(message):
     if stage:
         return 'tron-' + stage.group(1)
     for pattern, label in (
+        ('operation not permitted', 'operation-denied'), ('os error 13', 'permission'),
+        ('resource temporarily unavailable', 'resource-limit'), ('failed to set rlimit', 'resource-limit'),
+        ('elf error:', 'program-binary'), ('invalid port range', 'port-range'),
+        ('failed to bind', 'socket-bind'), ('failed to open genesis', 'genesis-open'),
+        ('failed to create ledger at', 'ledger-create'), ('blockstore error:', 'blockstore'),
         ('no space left', 'disk-full'), ('glibc_', 'runtime-library'),
         ('unspecifiedipaddr', 'invalid-advertised-address'),
         ('address already in use', 'port-conflict'), ('could not resolve host', 'dns'),
