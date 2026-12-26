@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests;
@@ -29,6 +30,26 @@ public class MongoDBOASISIntegrationTests
         Assert.IsNotNull(loaded.Result);
         Assert.AreEqual(avatar.Username, loaded.Result.Username);
         Assert.AreEqual(avatar.Email, loaded.Result.Email);
+    }
+
+    /// <summary>Sign-in relies on this code to answer an unknown account like a wrong password.</summary>
+    [TestMethod]
+    public async Task UnknownAvatar_IsReportedAsRecordNotFound()
+    {
+        var provider = _provider;
+        var unknown = "nobody-" + Guid.NewGuid().ToString("N");
+
+        foreach (var result in new[]
+        {
+            await provider.LoadAvatarByUsernameAsync(unknown),
+            provider.LoadAvatarByUsername(unknown),
+            await provider.LoadAvatarByEmailAsync(unknown + "@example.invalid"),
+            provider.LoadAvatarByEmail(unknown + "@example.invalid")
+        })
+        {
+            Assert.IsNull(result.Result, result.Message);
+            Assert.AreEqual(OASISResultErrorCodes.RecordNotFound, result.ErrorCode, result.Message);
+        }
     }
 
     [TestMethod]
