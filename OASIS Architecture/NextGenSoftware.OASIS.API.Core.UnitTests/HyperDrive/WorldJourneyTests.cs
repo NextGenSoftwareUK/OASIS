@@ -229,6 +229,38 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void TitanLightFollowsEachCastersOwnVisitAndNeverDoubleCounts()
+    {
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var session=Guid.NewGuid();
+        var ids=Enumerable.Range(0,4).Select(_=>Guid.NewGuid()).ToArray();
+        var rows=ids.Select(id=>Ledger(id,0)).ToArray();
+        for(int i=0;i<4;i++)
+        {
+            var visit=new PlaceVisitRecord{Id=Guid.NewGuid(),Category="Park",PlaceId=i==3?"hill":"lake",VisitedUtc=now};
+            var prior=new Dictionary<string,object>{{"placeVisits.v1",Newtonsoft.Json.JsonConvert.SerializeObject(new[]{visit})}};
+            var reward=KarmaManager.TitanReward(prior,ids[i],session,now,now,out _,visit.Id);
+            Assert.Equal(visit.PlaceId,reward["ourWorldTitanSite"]);
+            var next=KarmaManager.TitanReward(reward,ids[i],Guid.NewGuid(),now.AddDays(1),now.AddDays(1),out _,Guid.NewGuid());
+            Assert.False(next.ContainsKey("ourWorldTitanSite"));
+            foreach(var key in new[]{"ourWorldTitanDay","ourWorldTitanSite"}) rows[i].MetaData[key]=reward[key];
+        }
+        rows[0].MetaData["ourWorldAuraDay"]="2026-12-26";
+        rows[0].MetaData["ourWorldAuraSite"]="lake";
+        rows[1].MetaData["ourWorldLightDay"]="2026-12-26";
+        rows[1].MetaData["ourWorldLightSite"]="lake";
+        rows[1].MetaData["ourWorldLightStage"]=3;
+        var helpers=new Dictionary<string,int>();
+        HolonManager.SumPlanetLight(rows,ids.ToHashSet(),helpers,"2026-12-26");
+        Assert.Equal(3,helpers["lake"]);
+        Assert.Equal(1,helpers["hill"]);
+        Assert.Equal("lake",Assert.Single(HolonManager.Restored(helpers)));
+        helpers.Clear();
+        HolonManager.SumPlanetLight(rows,ids.ToHashSet(),helpers,"2026-12-27");
+        Assert.Empty(helpers);
+    }
+
+    [Fact]
     public void OnlyTodaysDistinctCompletedMissionsCanLightASite()
     {
         var ids=Enumerable.Range(0,6).Select(_=>Guid.NewGuid()).ToArray();
