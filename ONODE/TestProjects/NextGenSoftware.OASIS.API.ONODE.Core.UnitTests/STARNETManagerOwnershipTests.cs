@@ -541,6 +541,44 @@ public sealed class STARNETManagerOwnershipTests
         public PackageReader(IOASISStorageProvider provider, OASISDNA dna)
             : base(provider, AvatarA, new STARDNA(), dna) { }
         public Task<byte[]> ReadAsync(OAPP app) => LoadBoundPackageAsync(app);
+        public void Store(OAPP app, string source) => StoreLocalPackage(app.STARNETDNA, source);
+    }
+
+    [Fact]
+    public async Task RegistrationReadsTheSameServerArchiveAsTheDownloadAndRejectsChangedContent()
+    {
+        using var world = new World();
+        var manager = world.OappManager();
+        var app = world.SeedOapp(AvatarA, false);
+        var root = System.IO.Directory.CreateTempSubdirectory();
+        var previous = Environment.GetEnvironmentVariable("STARNET_PACKAGE_STORE");
+        try
+        {
+            Environment.SetEnvironmentVariable("STARNET_PACKAGE_STORE", root.FullName);
+            var source = System.IO.Path.Combine(root.FullName, "test.zip");
+            var bytes = app.PublishedSTARNETHolon;
+            await System.IO.File.WriteAllBytesAsync(source, bytes);
+            var dna = app.STARNETDNA;
+            dna.Version = "1.0.0";
+            dna.FileSize = bytes.LongLength;
+            app.STARNETDNA = dna;
+            app.PublishedSTARNETHolon = null;
+            world.SaveRelease(app);
+            manager.Store(app, source);
+            var result = await manager.DeployRuntimeAsync(AvatarA, app.Id, 1);
+            result.IsError.Should().BeFalse();
+            result.Result.PackageSha256.Should().BeEquivalentTo(
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)));
+            await System.IO.File.WriteAllBytesAsync(source, OAPPRuntimeTargetTests.Package(Guid.NewGuid()));
+            manager.Store(app, source);
+            (await manager.LoadRuntimeAsync(AvatarA, app.Id, 1)).IsError.Should().BeTrue();
+            world.RuntimeWrites.Should().Equal("queued", "running", "done");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("STARNET_PACKAGE_STORE", previous);
+            root.Delete(true);
+        }
     }
 
     [Fact]
@@ -652,12 +690,12 @@ public sealed class STARNETManagerOwnershipTests
 
         public List<string> RuntimeWrites { get; } = new();
 
-        public OAPPManager OappManager()
+        public PackageReader OappManager()
         {
             _provider.Setup(x => x.LoadHolonsForParentAsync(It.IsAny<Guid>(), HolonType.Custom, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .ReturnsAsync((Guid id, HolonType t, bool a, bool b, int c, int d, bool e, bool f, int g) =>
                     new OASISResult<IEnumerable<IHolon>>(Query(t, new()).Result.Where(h => h.ParentHolonId == id).ToList()));
-            return new OAPPManager(_provider.Object, AvatarA, new STARDNA(), Dna);
+            return Reader();
         }
 
         public void RestoreArchive(OAPP app)
@@ -665,6 +703,8 @@ public sealed class STARNETManagerOwnershipTests
             app.PublishedSTARNETHolon = OAPPRuntimeTargetTests.Package(app.Id);
             Put(app);
         }
+
+        public void SaveRelease(OAPP app) => Put(app);
 
         public PackageReader Reader() => new(_provider.Object, Dna);
 
@@ -691,7 +731,15 @@ public sealed class STARNETManagerOwnershipTests
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
         public string Snapshot(Guid id) => _store[id].Json;
-        public Holon Load(Guid id) => (Holon)JsonConvert.DeserializeObject(_store[id].Json, _store[id].Type, Json)!;
+        public Holon Load(Guid id)
+        {
+            var row = (Holon)JsonConvert.DeserializeObject(_store[id].Json, _store[id].Type, Json)!;
+            // A typed Data load maps base holon fields and custom property metadata.
+            // Restore binary values from the provider snapshot after its JSON round trip.
+            if (row is OAPP app && app.PublishedSTARNETHolon is { } bytes)
+                app.MetaData[nameof(app.PublishedSTARNETHolon)] = bytes;
+            return row;
+        }
 
         private IHolon Put(IHolon holon)
         {
