@@ -84,7 +84,7 @@ jobs:
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'e014f4e4d60c531e51ac77489927a5defbb7f760' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '34a6070a047ce2fb76ea54bbebb975caaa66dc72' }}
       # Build WEB4 image run 51934231938 published this exact source and digest.
       OASIS_SOURCE: f940be472d983861b17bc24f69a5c1531020a19a
       WEB4_DIGEST: sha256:f8167838506e284aec32993fba7d64fdf976abbd6611c301d39560b992b6eaa2
