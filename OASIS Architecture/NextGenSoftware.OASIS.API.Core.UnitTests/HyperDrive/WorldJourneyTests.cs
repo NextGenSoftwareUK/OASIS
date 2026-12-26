@@ -15,6 +15,58 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void JourneyIsManagerOwnedWithoutRestrictingOtherCustomSaves()
+    {
+        var row=new STARNETHolon(HolonType.Custom){Id=Guid.NewGuid(),CustomHolonType="StoryDraft"};
+        SystemHolonWrites.Demand(row);
+        row.CustomHolonType=JourneyManager.Kind;
+        Assert.Throws<SystemHolonWriteDeniedException>(()=>SystemHolonWrites.Demand(row));
+        using(SystemHolonWrites.Enter()) SystemHolonWrites.Demand(row);
+        row.CustomHolonType=" "+JourneyManager.Kind.ToUpperInvariant()+" ";
+        Assert.Throws<SystemHolonWriteDeniedException>(()=>SystemHolonWrites.Demand(row));
+    }
+
+    [Fact]
+    public void GuideCanResumeAProtectedKeeperPortalWithoutReplayingTheFlood()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var portal=new STARNETHolon(HolonType.Portal){Id=Guid.NewGuid(),CreatedByAvatarId=keeper,
+            ParentHolonId=keeper,MetaData=new Dictionary<string,object>()};
+        var gate=new CrossTimeManager.Gate();
+        CrossTimeCommand Command(string action)=>new CrossTimeCommand{Action=action,SessionId=portal.Id,
+            OperationId=Guid.NewGuid(),Revision=gate.Revision};
+        void Reload()
+        {
+            portal.MetaData[CrossTimeManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(gate);
+            Assert.Throws<SystemHolonWriteDeniedException>(()=>SystemHolonWrites.Demand(portal));
+            gate=CrossTimeManager.ReadGate(portal,portal.Id);
+            Assert.NotNull(gate);
+        }
+        CrossTimeManager.Apply(gate,keeper,Command("Sanctuary"),null,now);
+        Reload();
+        CrossTimeManager.Apply(gate,guide,Command("Join"),null,now);
+        Reload();
+        CrossTimeManager.Apply(gate,keeper,Command("Align"),null,now);
+        var turn=Command("Divert");
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,keeper,turn,null,now));
+        CrossTimeManager.Apply(gate,guide,turn,null,now);
+        Reload();
+        int revision=gate.Revision;
+        CrossTimeManager.Apply(gate,guide,turn,null,now);
+        Assert.Equal(revision,gate.Revision);
+        Assert.Equal("Shield",gate.Stage);
+        Assert.Equal(keeper,gate.Keeper);
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,Guid.NewGuid(),turn,null,now));
+        Assert.Null(CrossTimeManager.ReadGate(portal,Guid.NewGuid()));
+        portal.ParentHolonId=guide;
+        Assert.Null(CrossTimeManager.ReadGate(portal,portal.Id));
+        portal.CreatedByAvatarId=guide;
+        Assert.Null(CrossTimeManager.ReadGate(portal,portal.Id));
+    }
+
+    [Fact]
     public void ArenaRejectsOrdinaryGameRecordsAndProtectsMatchWrites()
     {
         var record=new STARNETHolon(HolonType.GameSession){Id=Guid.NewGuid(),
