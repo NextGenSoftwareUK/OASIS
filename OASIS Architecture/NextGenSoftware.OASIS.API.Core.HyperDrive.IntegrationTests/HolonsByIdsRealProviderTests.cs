@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -8,6 +9,7 @@ using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.LocalFileOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using Xunit;
 
@@ -52,6 +54,8 @@ public sealed class HolonsByIdsStores : IAsyncLifetime
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync();
     }
+
+    public IMongoCollection<BsonDocument> MongoHolons => new MongoClient(Uri).GetDatabase(_database).GetCollection<BsonDocument>("Holon");
 
     public IOASISStorageProvider Provider(ProviderType type) => _providers[type];
 
@@ -141,6 +145,30 @@ public sealed class HolonsByIdsRealProviderTests(HolonsByIdsStores stores) : ICl
         Assert.False(read.IsError, read.Message);
         Assert.Equal(children.Select(child => child.Id).OrderBy(id => id), read.Result.Select(child => child.Id).OrderBy(id => id));
         Assert.All(read.Result, child => Assert.Empty(child.Children ?? new List<IHolon>()));
+    }
+
+    [Fact]
+    public async Task ATreeWithTwoRecordsOfOneHolonIsRefused()
+    {
+        var root = await stores.SaveAsync(ProviderType.MongoDBOASIS, Guid.NewGuid());
+        var child = await stores.SaveAsync(ProviderType.MongoDBOASIS, Guid.NewGuid(), parent: root.Id);
+        var load = () => stores.Provider(ProviderType.MongoDBOASIS).LoadHolonAsync(root.Id, true, true, 0, true, true, 0);
+        var single = await load();
+        Assert.False(single.IsError, single.Message);
+        Assert.Equal(child.Id, Assert.Single(single.Result.Children).Id);
+
+        // An older record without a provider key is outside the unique index on the holon id.
+        var rows = stores.MongoHolons;
+        var copy = (await rows.Find(FilterDefinition<BsonDocument>.Empty).ToListAsync()).Single(row => row["Name"] == child.Name);
+        copy["_id"] = ObjectId.GenerateNewId(); copy.Remove("ProviderUniqueStorageKey");
+        await rows.InsertOneAsync(copy);
+        try
+        {
+            var twice = await load();
+            Assert.True(twice.IsError); Assert.Null(twice.Result);
+            Assert.Equal(OASISResultErrorCodes.AmbiguousIdentity, twice.ErrorCode);
+        }
+        finally { await rows.DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", copy["_id"])); }
     }
 
     [Fact]
