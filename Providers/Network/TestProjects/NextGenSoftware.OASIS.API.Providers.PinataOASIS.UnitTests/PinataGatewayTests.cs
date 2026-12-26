@@ -9,10 +9,13 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests;
 public class PinataGatewayTests
 {
     [DataTestMethod]
-    [DataRow("fixture", 200)]
-    [DataRow("", 200)]
-    [DataRow("fixture", 403)]
-    public async Task MetadataDoesNotCarryApiCredentialsOrReturnErrorPages(string jwt, int status)
+    [DataRow("fixture", 200, false)]
+    [DataRow("", 200, false)]
+    [DataRow("fixture", 403, false)]
+    [DataRow("fixture", 206, true)]
+    [DataRow("fixture", 206, false)]
+    [DataRow("fixture", 200, true)]
+    public async Task MetadataDoesNotCarryApiCredentialsOrReturnErrorPages(string jwt, int status, bool ranged)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -29,8 +32,9 @@ public class PinataGatewayTests
             var name = line.Split(':')[0].ToLowerInvariant();
             Assert.IsFalse(name is "authorization" or "pinata_api_key" or "pinata_secret_api_key" or "cookie");
         }
-        var response = $"HTTP/1.1 {status} Test\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata";
+        var range = ranged ? "Content-Range: bytes 0-3/8\r\n" : "";
+        var response = $"HTTP/1.1 {status} Test\r\n{range}Content-Length: 4\r\nConnection: close\r\n\r\ndata";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(response), timeout.Token);
-        Assert.AreEqual(status == 200 ? "data" : "", await read.WaitAsync(timeout.Token));
+        Assert.AreEqual(status == 200 && !ranged ? "data" : "", await read.WaitAsync(timeout.Token));
     }
 }

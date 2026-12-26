@@ -297,14 +297,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                 var url = $"{_gatewayUrl}/ipfs/{ipfsHash}";
                 using var response = await PinataService.ReadGatewayAsync(url);
 
-                if (response.IsSuccessStatusCode)
+                if (PinataService.IsCompleteGatewayResponse(response))
                 {
                     result.Result = await response.Content.ReadAsByteArrayAsync();
                     result.Message = "File downloaded from Pinata successfully";
                 }
                 else
                 {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to download file from Pinata. Status: {response.StatusCode}");
+                    OASISErrorHandling.HandleError(ref result, $"Pinata did not return a complete file. Status: {response.StatusCode}");
                 }
             }
             catch (Exception e)

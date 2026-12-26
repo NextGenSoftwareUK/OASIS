@@ -463,9 +463,13 @@ jobs:
             -m:2 -nr:false -p:UseSharedCompilation=false
           python3 - "$RUNNER_TEMP/starnet-pinata-contracts/gateway.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
+          from pathlib import Path
           cases = ET.parse(sys.argv[1]).findall('.//{*}UnitTestResult')
-          if len(cases) < 3 or any(case.get('outcome') != 'Passed' for case in cases):
-              raise SystemExit('All three Pinata gateway credential cases must pass.')
+          suite = Path('Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/PinataGatewayTests.cs')
+          expected = suite.read_text().count('[DataRow(')
+          if expected < 3 or len(cases) < expected or any(case.get('outcome') != 'Passed' for case in cases):
+              raise SystemExit(f'All {expected} Pinata gateway credential and response cases must pass.')
+          print(f'Pinata gateway contracts passed: {len(cases)}')
           PY
       - name: Test STARNET with owned shipping services
         working-directory: OASIS

@@ -723,6 +723,12 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
 
         internal static Task<HttpResponseMessage> ReadGatewayAsync(string url) => Gateway.GetAsync(url);
 
+        // These callers requested a complete IPFS object. A byte range can
+        // still parse as JSON, but cannot establish the contents of a pin.
+        internal static bool IsCompleteGatewayResponse(HttpResponseMessage response) =>
+            response.StatusCode == System.Net.HttpStatusCode.OK &&
+            !response.Content.Headers.Contains("Content-Range");
+
         public PinataService(string apiKey, string secretKey, string jwt = null,
             string apiUrl = "https://api.pinata.cloud", string gatewayUrl = "https://gateway.pinata.cloud")
         {
@@ -761,7 +767,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
             try
             {
                 using var response = await ReadGatewayAsync($"{_gatewayUrl}/ipfs/{hash}");
-                if (!response.IsSuccessStatusCode) return string.Empty;
+                if (!IsCompleteGatewayResponse(response)) return string.Empty;
                 return await response.Content.ReadAsStringAsync();
             }
             catch
