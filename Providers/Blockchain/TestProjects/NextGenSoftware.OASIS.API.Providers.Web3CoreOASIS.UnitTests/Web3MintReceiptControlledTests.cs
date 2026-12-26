@@ -86,8 +86,12 @@ public class Web3MintReceiptControlledTests
         return(sdk,provider,(MintRpc)client);
     }
 
+    [TestMethod]
+    public async Task ZeroEstimatedGasStopsBeforePreparationAndSubmission()
+        => await Run(false, false, false, true, false, prepared: true, zeroEstimate: true);
+
     private static async Task Run(bool noOp,bool transfer,bool unmined,bool? inlineMetadata,bool explicitCollection,
-        bool arbitrum=false,bool prepared=false,bool omittedRecipient=false,bool erc1155=false)
+        bool arbitrum=false,bool prepared=false,bool omittedRecipient=false,bool erc1155=false,bool zeroEstimate=false)
     {
         const string key = "1111111111111111111111111111111111111111111111111111111111111111";
         const string contract = "0x1111111111111111111111111111111111111111";
@@ -115,6 +119,7 @@ public class Web3MintReceiptControlledTests
         rpc.ExpectedData = transfer ? abi.GetFunction("sendNFT").GetData(account.Address,recipient,(BigInteger.One<<256)-1,"None","None",BigInteger.One,"original mint")
             : abi.GetFunction("mint").GetData(recipient, JsonConvert.SerializeObject(new {request.JSONMetaDataURL,JSONMetaData=inlineMetadata==true?request.JSONMetaData:null}));
         rpc.Sender = account.Address; rpc.Contract = target; rpc.Recipient = recipient; rpc.NoOp = noOp;
+        rpc.ZeroEstimate = zeroEstimate;
         rpc.Transfer = transfer; rpc.Unmined = unmined; rpc.Erc1155 = erc1155;
         rpc.BeforeNonce = () => { request.SendToAddressAfterMinting = contract; request.MemoText = "changed after admission";
             request.CollectionPublicKey=contract;request.JSONMetaData="changed";request.JSONMetaDataURL="changed";request.StoreNFTMetaDataOnChain=inlineMetadata!=true;
@@ -126,6 +131,15 @@ public class Web3MintReceiptControlledTests
             preparations++;Assert.AreEqual(target,evidence.GetProperty("contract").GetString());
             Assert.AreEqual(rpc.ExpectedData,evidence.GetProperty("calldata").GetString());return Task.CompletedTask;
         }):await Invoke();
+        Assert.AreEqual(1, rpc.Estimates, "Estimate the exact admitted transaction once.");
+        if (zeroEstimate)
+        {
+            Assert.IsTrue(result.IsError);
+            Assert.IsFalse(result.IsSaved);
+            Assert.AreEqual(0, preparations);
+            Assert.AreEqual(0, rpc.Submissions);
+            return;
+        }
         Assert.AreEqual(prepared?1:0,preparations);
         Assert.AreEqual(1, rpc.Submissions, "Exactly one in-memory submission, never a public RPC. " + result.Exception?.ToString() + result.Message);
         if (noOp || unmined)
@@ -154,7 +168,8 @@ public class Web3MintReceiptControlledTests
         public Action? BeforeNonce;
         public string ExpectedData = "", Sender = "", Contract = "", Recipient = "", Hash = "";
         public bool NoOp, Transfer, Unmined, Erc1155;
-        public int Submissions,Requests;
+        public int Submissions,Requests,Estimates;
+        public bool ZeroEstimate;
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             if (method!.Name.StartsWith("get_") || method.Name.StartsWith("set_")) return null;
@@ -166,6 +181,15 @@ public class Web3MintReceiptControlledTests
                 case "eth_call" when Erc1155:
                     response = "0x" + new string('0', 63) + "1"; break;
                 case "eth_getTransactionCount": BeforeNonce?.Invoke(); response = "0x0"; break;
+                case "eth_estimateGas":
+                    var call = JObject.FromObject(request.RawParameters[0]);
+                    Assert.AreEqual(Sender, (string?)call["from"], true);
+                    Assert.AreEqual(Contract, (string?)call["to"], true);
+                    Assert.AreEqual(ExpectedData, (string?)call["data"], true);
+                    Assert.IsNull((string?)call["gas"], "The SDK must ask the node without a fixed limit.");
+                    Estimates++;
+                    response = ZeroEstimate ? "0x0" : "0x493e0";
+                    break;
                 case "eth_gasPrice": response = "0x1"; break;
                 case "eth_chainId": response = "0x7a69"; break;
                 case "eth_getBlockByNumber": response = new { number = "0x7", gasLimit = "0x1c9c380", baseFeePerGas = "0x1" }; break;
