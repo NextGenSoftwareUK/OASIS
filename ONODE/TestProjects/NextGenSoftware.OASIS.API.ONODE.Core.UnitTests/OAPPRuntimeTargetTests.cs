@@ -44,6 +44,25 @@ public sealed class OAPPRuntimeTargetTests
     }
 
     [Fact]
+    public void OnlyConsistentRegistrationsMayBeReadOrResumed()
+    {
+        var id = Guid.NewGuid();
+        var queued = OAPPRuntimeTarget.Queue(id, Guid.NewGuid(), 1);
+        var running = queued.Start();
+        var failed = running.Fail();
+        var done = running.Register(Package(id), id, "forms", "sample");
+        static string Encode(OAPPRuntimeTarget row) => System.Text.Json.JsonSerializer.Serialize(row);
+        foreach (var row in new[] { queued, running, failed, done })
+            Assert.Equal(row, OAPPRuntimeTarget.FromStorage(Encode(row)));
+        foreach (var row in new[] { queued with { VersionSequence = 0 }, running with { ErrorCode = "OTHER" },
+            failed with { ErrorCode = null }, failed with { PackageSha256 = done.PackageSha256 },
+            done with { ErrorCode = "OTHER" }, done with { PackageSha256 = new string('z', 64) } })
+            Assert.Throws<InvalidDataException>(() => OAPPRuntimeTarget.FromStorage(Encode(row)));
+        Assert.Throws<InvalidDataException>(() =>
+            OAPPRuntimeTarget.FromStorage(Encode(done).Replace(OAPPRuntimeTarget.RuntimeName, "unknown")));
+    }
+
+    [Fact]
     public void InvalidOrAmbiguousPackagesCannotBeRegistered()
     {
         var id = Guid.NewGuid();
