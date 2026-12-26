@@ -19,7 +19,7 @@ public sealed partial class CqlV1FixtureReconciliationTests
     {
         const string hash = "AC9E6BCCD1AF2A90133F85E32DB7DFD1A7CEA31E28C79EAA90E2908F3ADB2565";
         const string evidenceHash = "76BF29D58AFBACE4140246061A735B234DB0AEF966B618E2B1FD419CAB3480AB";
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string storageDb = "cosmic_cql_v1_web4_storage", usageDb = "cosmic_cql_v1_web4_usage";
         Assert.AreEqual(uri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         Assert.AreEqual("bolt://127.0.0.1:17687", Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));

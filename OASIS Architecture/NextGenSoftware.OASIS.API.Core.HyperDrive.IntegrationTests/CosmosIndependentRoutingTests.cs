@@ -44,7 +44,7 @@ public sealed class CosmosIndependentRoutingTests(Xunit.Abstractions.ITestOutput
         if(versioned)avatar.MetaData["version-proof"]="original";
         var detail=new AvatarDetail{Id=avatarId,Username=avatar.Username,Email=avatar.Email};
         var journal=Path.Combine(root,"independent-routing-pending.json");Assert.False(File.Exists(journal));
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = NativeMongoEndpoint.Uri;
         Assert.Equal(connection,Required("SUBSCRIPTION_TEST_MONGODB_URI"));
         const string database="usage_cosmos_independent_routing";
         var mongo=new MongoClient(connection);using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(480));var token=deadline.Token;

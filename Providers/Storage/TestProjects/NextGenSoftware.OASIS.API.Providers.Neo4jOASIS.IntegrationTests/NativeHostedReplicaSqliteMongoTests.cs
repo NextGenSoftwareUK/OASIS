@@ -53,7 +53,7 @@ public partial class NativeHostedReplicaRestartTests
     [DataRow(true,true,true)]
     public async Task ShippingWorkerUsesBoundMongoAndSqliteSourcesAcrossProviderRestart(bool mongoSource,bool unavailableProbe,bool newSaveAfterRestart)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string databaseName = "cosmic_bound_source_worker_fixture";
         Assert.AreEqual(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var root = new DirectoryInfo(AppContext.BaseDirectory);

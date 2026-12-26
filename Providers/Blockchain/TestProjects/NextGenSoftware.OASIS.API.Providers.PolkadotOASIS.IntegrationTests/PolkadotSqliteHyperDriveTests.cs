@@ -46,8 +46,7 @@ public sealed class PolkadotSqliteHyperDriveTests
         var port = ((IPEndPoint)closed.LocalEndPoint!).Port;
         using var unavailablePolkadot = new PolkadotOASIS($"http://127.0.0.1:{port}", genesis, signer, null, configuration);
 
-        const string mongoEndpoint = "mongodb://127.0.0.1:27029/?serverSelectionTimeoutMS=5000";
-        Assert.AreEqual(mongoEndpoint, Required("OASIS_POLKADOT_ROUTING_MONGO"));
+        var mongoEndpoint = Required("OASIS_POLKADOT_ROUTING_MONGO");
         var database = $"oasis_polkadot_routing_{Guid.NewGuid():N}";
         var outbox = new MongoUsageOutboxStore(mongoEndpoint, database);
         var operation = new UsageOutboxOperation

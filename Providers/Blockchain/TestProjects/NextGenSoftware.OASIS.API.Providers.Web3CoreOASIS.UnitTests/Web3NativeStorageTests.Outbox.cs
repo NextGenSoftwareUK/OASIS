@@ -21,7 +21,7 @@ public partial class Web3NativeStorageTests
     private static async Task VerifyRealOutboxAsync(PolygonOASIS.PolygonOASIS provider,Web3CoreOASIS native)
     {
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        Assert.IsTrue(uri?.StartsWith("mongodb://127.0.0.1:27029/",StringComparison.Ordinal)==true,"Owned existing Mongo replica required.");
+        Assert.IsTrue(uri?.StartsWith(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri.Split('?')[0],StringComparison.Ordinal)==true,"Owned existing Mongo replica required.");
         const string database="oasis_web3_prepared_native";
         var client=new MongoClient(uri);
         Assert.IsFalse((await (await client.ListDatabaseNamesAsync()).ToListAsync()).Contains(database),"Retained outbox evidence exists; refusing overwrite.");

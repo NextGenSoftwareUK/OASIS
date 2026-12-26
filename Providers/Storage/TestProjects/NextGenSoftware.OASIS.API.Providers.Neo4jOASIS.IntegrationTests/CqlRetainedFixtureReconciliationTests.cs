@@ -57,7 +57,7 @@ public sealed class CqlRetainedFixtureReconciliationTests
             await ArchiveBytes(Path.GetFileName(file) + ".gz", await File.ReadAllBytesAsync(file));
         await ArchiveBytes("local-sqlite-copy.sqlite.gz", sqliteBytes);
 
-        var mongo = new MongoClient("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000");
+        var mongo = new MongoClient(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri);
         var expectedCollections = proof.GetProperty("collectionInventory").EnumerateArray().ToArray();
         async Task<Dictionary<string, List<BsonDocument>>> ValidateMongo()
         {

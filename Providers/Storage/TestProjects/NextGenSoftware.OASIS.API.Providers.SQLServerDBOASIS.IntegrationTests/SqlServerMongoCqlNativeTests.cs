@@ -22,7 +22,7 @@ public class SqlServerMongoCqlNativeTests
     public async Task NativeSqlServerMongoFederationRunsSdkAndHttpWithProviderProvenance()
     {
 
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var contentDemo = Environment.GetEnvironmentVariable("OASIS_SQLSERVER_CQL_CONTENT") == "1";
         var database = contentDemo ? "cosmic_cql_mongo_sqlserver_content_demo" : "cosmic_cql_mongo_sqlserver_demo";
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));

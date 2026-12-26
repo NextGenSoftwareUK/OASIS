@@ -65,7 +65,7 @@ public sealed partial class CqlV1Web4NativeTests
         Action<Guid>? createdObserver = null, bool guidDistinct = false,
         Dictionary<string, long>? queryTimings = null, Guid? virtualOnlyId = null, bool guidRows = false, bool predicateCrossing = false, bool guidFilters = false, bool int32Http = false, bool unfiltered = false, bool dateKeys = false, CqlProjectionV1Column[]? computedColumns = null)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(uri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var reader = (INativeDataProjectionQueryProvider)provider;
         var type = reader.NativeDataProviderType;

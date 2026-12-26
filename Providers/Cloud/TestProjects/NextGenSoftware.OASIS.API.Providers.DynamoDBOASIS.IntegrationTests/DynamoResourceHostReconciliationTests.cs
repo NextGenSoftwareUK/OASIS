@@ -27,7 +27,7 @@ public sealed class DynamoResourceHostReconciliationTests
         Assert.AreEqual(proof.GetProperty("JournalSha256").GetString(),Hash(originalBytes));
         var id=proof.GetProperty("NativeId").GetGuid();var operation=proof.GetProperty("OperationId").GetString()!;
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI")!;var url=new MongoUrl(uri);
-        Assert.AreEqual("127.0.0.1",url.Server.Host);Assert.AreEqual(27029,url.Server.Port);Assert.AreEqual("oasisRecoveryRs",url.ReplicaSetName);
+        Assert.AreEqual("127.0.0.1",url.Server.Host);Assert.AreEqual(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Port,url.Server.Port);Assert.AreEqual("oasisRecoveryRs",url.ReplicaSetName);
         var settings=MongoClientSettings.FromConnectionString(uri);settings.WriteConcern=WriteConcern.WMajority.With(journal:true);
         settings.ReadConcern=ReadConcern.Majority;settings.ReadPreference=ReadPreference.Primary;
         var collection=new MongoClient(settings).GetDatabase("oasis_sdk_resource_join_test").GetCollection<BsonDocument>("subscription_usage_outbox_v1");
@@ -70,7 +70,7 @@ public sealed class DynamoResourceHostReconciliationTests
         var operation=intent.GetProperty("OperationId").GetString()!;var marker=intent.GetProperty("Marker").GetString();
         Assert.AreEqual("owned-resource-host-"+id.ToString("N"),marker);
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI")!;var url=new MongoUrl(uri);
-        Assert.AreEqual("127.0.0.1",url.Server.Host);Assert.AreEqual(27029,url.Server.Port);Assert.AreEqual("oasisRecoveryRs",url.ReplicaSetName);
+        Assert.AreEqual("127.0.0.1",url.Server.Host);Assert.AreEqual(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Port,url.Server.Port);Assert.AreEqual("oasisRecoveryRs",url.ReplicaSetName);
         var stored=await new MongoUsageOutboxStore(uri,"oasis_sdk_resource_join_test").GetAsync(operation,default);
         Assert.AreEqual(user,stored.UserId);Assert.AreEqual("DynamoResourceHostNativeTests",stored.Service);
         var document=await new MongoClient(uri).GetDatabase("oasis_sdk_resource_join_test").GetCollection<BsonDocument>("subscription_usage_outbox_v1")

@@ -25,7 +25,7 @@ public class AwsS3MongoCqlNativeTests
             Assert.Inconclusive("Explicit existing-source S3/Mongo opt-in required.");
         static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value : throw new InvalidOperationException($"Missing {name}.");
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database = "cosmic_cql_mongo_s3_demo";
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var state = Path.GetFullPath(Required("OASIS_S3_CQL_STATE"));

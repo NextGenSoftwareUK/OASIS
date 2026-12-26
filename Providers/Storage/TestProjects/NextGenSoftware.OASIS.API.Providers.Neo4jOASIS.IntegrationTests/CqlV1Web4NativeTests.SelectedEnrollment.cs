@@ -50,7 +50,7 @@ public sealed partial class CqlV1Web4NativeTests
     public async Task SelectedOwnedWritesDeliverBoundNativeReplicasWithoutWholeSaveDowngrade(string providerName)
     {
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         const string neoUri = "bolt://127.0.0.1:17687";
         var sourceType = Enum.Parse<ProviderType>(providerName);

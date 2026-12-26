@@ -24,7 +24,7 @@ public class RedisMongoCqlNativeTests
 
         var mongoUri = OperatingSystem.IsLinux()
             ? "mongodb://127.0.0.1:27039/?replicaSet=cosmicLinuxDemoRs&serverSelectionTimeoutMS=3000"
-            : "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+            : global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database = "cosmic_cql_mongo_redis_demo";
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var state = Environment.GetEnvironmentVariable("OASIS_REDIS_CQL_STATE")!;

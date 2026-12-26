@@ -26,7 +26,7 @@ public class TronPreparedStorageTests
     [InlineData(false,false,true,false,true)] [InlineData(false,false,true,true,true)]
     public async Task EncryptedPhysicalWritesPersistBeforeSdkBroadcast(bool rejectPersistence,bool concurrent=false,bool routed=false,bool synchronous=false,bool attemptBudget=false)
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         const string database="usage_tron_prepared_storage_owned";
         var mongo=new MongoDB.Driver.MongoClient(connection);

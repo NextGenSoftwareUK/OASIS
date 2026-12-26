@@ -32,7 +32,7 @@ public sealed class CqlAllChildDescendantReconciliationTests
         var originalPath = Path.Combine(work, "cql-v1-web4-fixture.json");
         var original = await File.ReadAllBytesAsync(originalPath);
         Assert.AreEqual("892A8AF780ED445887ECBD6C191A7577B053872A13E5CF35FE592A56899894C5", Convert.ToHexString(SHA256.HashData(original)));
-        var mongo = new MongoClient("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000")
+        var mongo = new MongoClient(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri)
             .GetDatabase("cosmic_cql_v1_web4_storage").GetCollection<BsonDocument>("Holon");
         Assert.AreEqual(0L, await mongo.CountDocumentsAsync(new BsonDocument("HolonId", new BsonDocument("$in", new BsonArray(textIds)))));
         using var driver = GraphDatabase.Driver("bolt://127.0.0.1:17687", AuthTokens.Basic("neo4j", "oasis-local-test-only"));

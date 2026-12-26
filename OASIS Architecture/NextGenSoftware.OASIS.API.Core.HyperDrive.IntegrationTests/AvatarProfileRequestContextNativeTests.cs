@@ -27,7 +27,7 @@ public sealed class AvatarProfileRequestContextNativeTests
     public async Task ProfileRecordsStayOnTheirServingStoreWithoutChangingGlobalRouting(
         bool hyperDriveV2, bool selectSqlite, bool missingSelectedDetail)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = NativeMongoEndpoint.Uri;
         if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
             throw new InvalidOperationException("The owned loopback MongoDB runner is required.");
         var database = "profile_scope_" + Guid.NewGuid().ToString("N");

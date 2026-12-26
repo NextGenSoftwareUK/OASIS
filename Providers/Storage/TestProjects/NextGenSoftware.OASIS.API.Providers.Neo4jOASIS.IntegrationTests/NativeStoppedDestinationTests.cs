@@ -62,7 +62,7 @@ public partial class NativeHostedReplicaRestartTests
     [TestMethod]
     public async Task ShippingWorkerPersistsNewSaveWhileMongoDestinationProcessIsStopped()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database = "cosmic_stopped_destination_fixture";
         Assert.AreEqual(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var phase = Environment.GetEnvironmentVariable("OASIS_OFFLINE_REPLICATION_PHASE");
@@ -119,7 +119,7 @@ public partial class NativeHostedReplicaRestartTests
         if (phase == "offline")
         {
             using var socket = new TcpClient();
-            await Assert.ThrowsExceptionAsync<SocketException>(async () => await socket.ConnectAsync("127.0.0.1", 27029));
+            await Assert.ThrowsExceptionAsync<SocketException>(async () => await socket.ConnectAsync("127.0.0.1", global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Port));
         }
         else
         {
@@ -329,7 +329,7 @@ public partial class NativeHostedReplicaRestartTests
                 await Publish("ready-to-stop");
                 await WaitForRunner("stopped");
                 using (var socket = new TcpClient())
-                    await Assert.ThrowsExceptionAsync<SocketException>(async () => await socket.ConnectAsync("127.0.0.1", 27029));
+                    await Assert.ThrowsExceptionAsync<SocketException>(async () => await socket.ConnectAsync("127.0.0.1", global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Port));
                 Assert.IsTrue(mongo.IsProviderActivated, "Keep the actual native receiver client alive across the process outage.");
                 await SaveAt(1);
                 if (consistencyProof) await VerifyPrimaryWitness(unavailable: true);

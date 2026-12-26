@@ -21,7 +21,7 @@ internal static class NativeProtocolMongoAcceptance
     internal static async Task RunAsync(string root,IOASISStorageProvider nativeProvider,string[] keys,Guid actor,
         NextGenSoftware.OASIS.API.DNA.OASISDNA dna,NextGenSoftware.OASIS.API.Core.Managers.ProviderManager registry)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var protocol=(ICosmicQueryStorageProvider)nativeProvider;
         var protocolName=protocol.QueryProviderType.ToString();
         var database=protocol.QueryProviderType==ProviderType.ActivityPubOASIS?"cosmic_cql_protocol_federation_v1":"cosmic_cql_federation_"+protocolName.ToLowerInvariant();

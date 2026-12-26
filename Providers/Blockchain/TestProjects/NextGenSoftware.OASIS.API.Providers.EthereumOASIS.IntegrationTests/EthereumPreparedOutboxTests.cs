@@ -22,7 +22,7 @@ public partial class EthereumOASISIntegrationTests
     private static async Task VerifyEthereumPreparedOutboxAsync(EthereumOASIS healthy,string address,string kind,Action<object> journal)
     {
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        Assert.IsTrue(uri?.StartsWith("mongodb://127.0.0.1:27029/",StringComparison.Ordinal)==true,"Retained owned Mongo replica required.");
+        Assert.IsTrue(uri?.StartsWith(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri.Split('?')[0],StringComparison.Ordinal)==true,"Retained owned Mongo replica required.");
         const string database="oasis_ethereum_prepared_native";
         var client=new MongoClient(uri);Assert.IsFalse((await(await client.ListDatabaseNamesAsync()).ToListAsync()).Contains(database),"Retained original outbox exists; refusing overwrite.");
         var verified=false;var id=Guid.NewGuid();var originalFlag=healthy.IsVersionControlEnabled;

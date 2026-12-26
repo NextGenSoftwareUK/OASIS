@@ -33,7 +33,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual("oasisRecoveryRs", client.Settings.ReplicaSetName);
         var server = client.Settings.Servers.Single();
         Assert.AreEqual("127.0.0.1", server.Host);
-        Assert.AreEqual(27029, server.Port);
+        Assert.AreEqual(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Port, server.Port);
         var options = new FindOptions { MaxTime = TimeSpan.FromSeconds(3) };
         var native = client.GetDatabase(database);
         var ids = new BsonArray { textId.ToString("D"), flagId.ToString("D") };

@@ -22,7 +22,7 @@ public sealed partial class CosmicCqlNativeTests
     [Trait("Category","OwnedFixtureReconciliation")]
     public async Task ReviewedMongoSourceRelationshipFixtureHasNativeProtectedScopes()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         var state=Path.Combine(workspace,"LocalState/COSMIC/Neo4jCurrent");

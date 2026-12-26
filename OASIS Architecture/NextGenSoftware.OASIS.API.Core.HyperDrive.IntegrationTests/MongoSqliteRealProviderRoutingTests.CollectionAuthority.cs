@@ -16,7 +16,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
     [Fact]
     public async Task CollectionAuthorityPreservesThreeNativeActorScopesAgainstPartialReplica()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = NativeMongoEndpoint.Uri;
         if(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI")!=uri)
             throw new InvalidOperationException("Only the owned loopback MongoDB fixture is admitted.");
         var database="hd_collection_authority_"+Guid.NewGuid().ToString("N");

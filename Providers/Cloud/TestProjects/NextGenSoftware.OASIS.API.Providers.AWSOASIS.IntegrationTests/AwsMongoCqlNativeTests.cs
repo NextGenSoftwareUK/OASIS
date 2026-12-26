@@ -22,7 +22,7 @@ public class AwsMongoCqlNativeTests
     public async Task NativeAwsMongoFederationRunsSdkAndHttpWithProviderProvenance()
     {
         const string endpoint = "http://127.0.0.1:18002";
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database = "cosmic_cql_mongo_aws_demo";
         Assert.AreEqual(endpoint, Environment.GetEnvironmentVariable("OASIS_AWS_CQL_ENDPOINT"));
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));

@@ -55,7 +55,7 @@ public sealed partial class CqlV1Web4NativeTests
         bool customProperties = false, bool protectedMetadata = false)
     {
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var authority = Enum.Parse<ProviderType>(providerName);
         var owner = Guid.NewGuid(); var writer = Guid.NewGuid(); var id = Guid.NewGuid();

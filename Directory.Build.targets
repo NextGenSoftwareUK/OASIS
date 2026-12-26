@@ -44,4 +44,9 @@
   <PropertyGroup Condition="'$(RunSettingsFilePath)' == '' and '$(RunRequiresSetting)' != 'true' and (($([System.String]::Copy('$(MSBuildProjectName)').StartsWith('NextGenSoftware.OASIS.API.Providers.')) and $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.UnitTests'))) or '$(MSBuildProjectName)' == 'NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests')">
     <RunSettingsFilePath>$(MSBuildThisFileDirectory)Providers/unit-tests.runsettings</RunSettingsFilePath>
   </PropertyGroup>
+  <!-- Provider unit and integration tests take the owned loopback Mongo address from SUBSCRIPTION_TEST_MONGODB_URI through
+       one shared helper (no hardcoded port in a test), so every such project compiles it. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('NextGenSoftware.OASIS.API.Providers.')) and ($([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.UnitTests')) or $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.IntegrationTests')))">
+    <Compile Include="$(MSBuildThisFileDirectory)Providers/Shared/TestSupport/NativeMongoEndpoint.cs" Link="TestSupport/NativeMongoEndpoint.cs" />
+  </ItemGroup>
 </Project>

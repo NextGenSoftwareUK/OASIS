@@ -36,7 +36,7 @@ public sealed class CosmosReviewedRoutingRecoveryTests(Xunit.Abstractions.ITestO
         if(versioned)Assert.True(intent.RootElement.GetProperty("versioned").GetBoolean());
         var archive=Path.Combine(root,archiveName);Assert.False(File.Exists(archive));
         var resolved=Path.Combine(root,resolvedName);Assert.False(File.Exists(resolved));
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = NativeMongoEndpoint.Uri;
         Assert.Equal(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(180));var token=deadline.Token;
         var store=new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing");
