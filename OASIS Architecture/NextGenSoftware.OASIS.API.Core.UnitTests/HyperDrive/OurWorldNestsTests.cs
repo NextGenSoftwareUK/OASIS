@@ -270,14 +270,32 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
         m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{first}});
-        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"},Role="Healer"});
         m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{second}});
         HarmonyArenaManager.Move(m,0,"Pulse");
+        Assert.Equal(81,m.Target);
         HarmonyArenaManager.Move(m,1,"Guard");
+        Assert.Equal(76,m.Target);
         HarmonyArenaManager.Move(m,2,"Pulse");
         Assert.Contains(name,m.Message);
         Assert.DoesNotContain("Cosmic",m.Message);
         Assert.Equal(49,m.Target);
+    }
+
+    [Fact]
+    public void DefaultDefenderAddsFiveToGuardWithoutConsumingStorm()
+    {
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Air"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Water"}});
+        Assert.Equal("Defender",m.Players[1].Role);
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        HarmonyArenaManager.Move(m,1,"Guard");
+        Assert.Equal(71,m.Target);
+        HarmonyArenaManager.Move(m,2,"Pulse");
+        Assert.Contains("Storm",m.Message);
+        Assert.Equal(44,m.Target);
     }
 
     [Fact]
