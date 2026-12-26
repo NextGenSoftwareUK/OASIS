@@ -390,7 +390,15 @@ public class WorldJourneyTests
             return egg;
         }
         var festival=Find(discovered,EggDiscoveryMethod.OurWorldNest);
-        var ordinary=Find(discovered.AddSeconds(1),EggDiscoveryMethod.OurWorldNest);
+        Assert.Equal("Christmas",Find(discovered.AddSeconds(1),EggDiscoveryMethod.OurWorldNest).Nest.Festival);
+        Assert.Equal("Halloween",PetNest.Celebration(new DateTime(2026,10,31)));
+        Assert.Null(PetNest.Celebration(new DateTime(2026,11,1)));
+        Assert.Null(PetNest.Celebration(new DateTime(2026,4,2)));
+        for(int i=3;i<=6;i++) Assert.Equal("Easter",PetNest.Celebration(new DateTime(2026,4,i)));
+        Assert.Null(PetNest.Celebration(new DateTime(2026,4,7)));
+        Assert.Equal("Easter",PetNest.Celebration(new DateTime(2027,3,28)));
+        Assert.Equal("Easter",PetNest.Celebration(new DateTime(2008,3,23)));
+        var ordinary=Find(discovered.AddDays(-7),EggDiscoveryMethod.OurWorldNest);
         Assert.Null(ordinary.Nest.Festival);
         Assert.Null(Find(discovered,EggDiscoveryMethod.PetExpedition).Nest.Festival);
         Assert.Equal(EggsManager.CalculateEggScore(ordinary),EggsManager.CalculateEggScore(festival));
