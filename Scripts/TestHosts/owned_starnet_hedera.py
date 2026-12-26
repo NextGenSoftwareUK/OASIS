@@ -104,6 +104,15 @@ class OwnedStarnetHedera:
             raise RuntimeError('The native Hedera service is outside its owned local compose project.')
         return state
 
+    def verify_web4(self, api, settings):
+        script = (Path(__file__).parent / 'Fixtures/StarnetMint/verify-hedera-web4.cjs').read_text()
+        result = self.docker('exec', api, 'node', '-e', script, settings['consensus'],
+                             settings['storageContractId'], check=False, timeout=95)
+        if result.returncode:
+            stage = {10: 'local configuration', 11: 'SDK load', 12: 'storage owner',
+                     13: 'storage enumeration'}.get(result.returncode, 'container process')
+            raise RuntimeError('Owned Hedera WEB4 read-only check failed at ' + stage + '.')
+
     def attach(self, network):
         state = json.loads(self.docker('network', 'inspect', network).stdout)[0]
         if not state['Internal'] or state['Labels'].get('oasis.startup.owner') != self.marker:

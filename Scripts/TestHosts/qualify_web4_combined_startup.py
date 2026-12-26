@@ -8315,6 +8315,8 @@ console.log(JSON.stringify(b));
                     time.sleep(2)
 
         wait_for_api()
+        if starnet_hedera_sdk is not None:
+            starnet_hedera.verify_web4(api, hedera)
         if sandbox_site and temporal_seed is not None:
             runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
             probe = docker('exec', api, 'dotnet', 'exec', '--runtimeconfig', runtime + '.runtimeconfig.json',
