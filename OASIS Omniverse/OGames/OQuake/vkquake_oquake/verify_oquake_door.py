@@ -62,6 +62,8 @@ static void ogengine_free_item_list(ogengine_item_list_t *p){}
 static int ogengine_sync_use_item_in_progress(void){return occupied;}
 static void ogengine_sync_use_item_start(const char*item,const char*ctx,void(*cb)(void*),void*data){
     starts++;done=cb;
+    if(!strcmp(ctx,"oquake_door_silver") && !strcmp(item,"oasis_echo_silver")){context=3;return;}
+    if(!strcmp(ctx,"oquake_door_gold") && !strcmp(item,"oasis_echo_gold")){context=4;return;}
     context=!strcmp(ctx,"oquake_door_silver") && !strcmp(item,"Silver Key")?1:
             !strcmp(ctx,"oquake_door_gold") && (!strcmp(item,"gold_key") ||
             !strcmp(item,"Golden Key") || !strcmp(item,"GOLDEN_KEY"))?2:0;
@@ -158,8 +160,19 @@ int verify(void){
     CHECK(!door("arch","Gold Key") && starts==11 && context==2);
     done(NULL);
     CHECK(door("arch","Gold Key") && starts==11);
+    inventory.count=0;
+    CHECK(!door("relay","oasis_echo_silver") && starts==12 && context==3);
+    ok=1;done(NULL);
+    CHECK(!door("relay","silver_key") && starts==12);
+    CHECK(door("relay","oasis_echo_silver") && starts==12);
+    CHECK(!door("relay","oasis_echo_gold") && starts==13 && context==4);
+    ok=0;done(NULL);
+    CHECK(!door("relay","oasis_echo_gold") && starts==14);
+    ok=1;done(NULL);
+    CHECK(door("relay","oasis_echo_gold") && starts==14);
+    CHECK(!door("relay","gold_key") && starts==14);
     cl.mapname="";
-    CHECK(!door("late","gold_key") && starts==11);
+    CHECK(!door("late","gold_key") && starts==14);
     return 0;
 }
 """

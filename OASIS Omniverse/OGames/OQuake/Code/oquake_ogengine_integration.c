@@ -162,7 +162,7 @@ static ogengine_edge_status_t g_edge_status;
 static int g_star_initialized = 0;
 /* The sync pump runs on the game thread. Only one door request can own a reply. */
 static struct {
-    int pending, approved, silver;
+    int pending, approved, silver, echo;
     char target[256], map[256], player[64];
 } oq_door;
 /** 1 only after user has run "star beamin" and it succeeded (or async auth callback). Used to gate mint/add so we do not mint shells/shotgun etc. at startup before beamin. */
@@ -4583,22 +4583,28 @@ int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* require
         !cl.mapname[0] || strlen(g_star_username) >= sizeof(oq_door.player) ||
         strlen(target) >= sizeof(oq_door.target) || strlen(cl.mapname) >= sizeof(oq_door.map))
         return 0;
-    int kind = OQ_DoorKeyKind(required_key_name);
+    int echo = !strcmp(required_key_name,"oasis_echo_silver") ? 1 :
+               !strcmp(required_key_name,"oasis_echo_gold") ? 2 : 0;
+    int kind = echo ? echo : OQ_DoorKeyKind(required_key_name);
     if (!kind) return 0;
     silver = kind == 1;
     if (oq_door.pending) return 0;
     if (oq_door.approved) {
         if (!strcmp(oq_door.map, cl.mapname) && !strcmp(oq_door.player, g_star_username)) {
-            if (silver != oq_door.silver || strcmp(oq_door.target, target)) return 0;
+            if (silver != oq_door.silver || echo != oq_door.echo || strcmp(oq_door.target, target)) return 0;
             oq_door.approved = 0;
             return 1;
         }
         oq_door.approved = 0;
     }
-    if (ogengine_sync_use_item_in_progress() ||
-        !OQ_FindKeyForDoor(kind, actual_name, sizeof(actual_name)))
+    if (ogengine_sync_use_item_in_progress()) return 0;
+    /* Only the two campaign relays may ask the authenticated worker to
+       recover an existing story milestone when the key has been spent. */
+    if (echo) q_strlcpy(actual_name, required_key_name, sizeof(actual_name));
+    else if (!OQ_FindKeyForDoor(kind, actual_name, sizeof(actual_name)))
         return 0;
     oq_door.pending = 1;
+    oq_door.echo = echo;
     oq_door.silver = silver;
     q_strlcpy(oq_door.target, target, sizeof(oq_door.target));
     q_strlcpy(oq_door.map, cl.mapname, sizeof(oq_door.map));

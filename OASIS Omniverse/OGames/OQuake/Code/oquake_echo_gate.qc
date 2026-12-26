@@ -15,12 +15,12 @@ void() oasis_echo_use =
 
     if (self.classname == "oasis_silver_gate")
     {
-        if (!ex_OQuake_CheckDoorAccess(self.targetname, "silver_key"))
+        if (!ex_OQuake_CheckDoorAccess(self.targetname, "oasis_echo_silver"))
             return;
     }
     else if (self.classname == "oasis_gold_gate")
     {
-        if (!ex_OQuake_CheckDoorAccess(self.targetname, "gold_key"))
+        if (!ex_OQuake_CheckDoorAccess(self.targetname, "oasis_echo_gold"))
             return;
     }
     else

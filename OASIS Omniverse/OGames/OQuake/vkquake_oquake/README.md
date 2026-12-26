@@ -40,3 +40,7 @@ Call the door builtin from the door entity's own QuakeC function, with the door 
 From this directory, run `python verify_oquake_door.py PATH_TO_OASIS HEAD` with a trusted checkout. On Windows append the path to the LLVM bin directory containing clang.exe and ld.lld.exe. On Linux install a C compiler named cc. The check compiles the committed builtin, handler and reply callback with simulated engine and inventory functions. It does not need game assets or an account.
 
 In a playable level, check two doors with identical or empty names. Activate one, wait for confirmation, and try the other before returning to the first. Only the first may open. Check the campaign milestone and the single inventory spend with the same development avatar in Our World. Repeat with an ordinary local key to check the stock path.
+### Restoring an Echo door
+
+Build the two relays together with the updated native bridge and OGEngineClient. They request `oasis_echo_silver` and `oasis_echo_gold` through the existing worker. The first interaction checks the signed-in avatar's story. A saved door milestone can restore that gate after a disconnect without another inventory write. Otherwise the worker requires the corresponding live bag flag and checks the exact item name and source in WEB4 before spending one key. Gold requires silver first. Use the same button again after approval. Ordinary key requests do not accept an Echo approval.
+
