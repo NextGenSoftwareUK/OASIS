@@ -137,15 +137,24 @@ jobs:
                       "integration": {"HolonsByIdsRealProviderTests": 9, "OwnerCheckRealProviderTests": 3, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 15},
                       "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
                       "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
+          # The whole Core unit suite holds five tests that need a store or network this job does not own. Any other skip fails.
+          elsewhere = {"IdleSleepNativeQualificationTests.MongoGoesQuietWhileAsleepAndTheSameClientWorksAfterWaking",
+                       "IdleSleepNativeQualificationTests.RedisClosesThePoolAtIdleAndCreatesANewConnectionAfterWake",
+                       "CqlV1Web4Tests.UrbitNativeWeb4MvcReadsOwnedBook",
+                       "CqlV1Web4Tests.UrbitNativeWeb4FederationReadsOwnedMongoCopies",
+                       "BlockscoutPublicNativeQualificationTests.ExplicitOriginalAnonymousExplorerAddressesNeverCreateAccountsOrTransactions"}
           for name, classes in expected.items():
               run = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx")
               rows = run.findall(".//{*}UnitTestResult")
               # MSTest's testName is the method alone, so the class comes from the test definition.
               owner = {test.get("id"): test.find("{*}TestMethod").get("className") for test in run.findall(".//{*}UnitTest")}
-              bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
+              not_run = [row.get("testName") for row in rows if name == "unit" and row.get("outcome") == "NotExecuted"
+                         and row.get("testName").removeprefix("NextGenSoftware.OASIS.API.Core.UnitTests.") in elsewhere]
+              bad = [(row.get("testName"), row.get("outcome")) for row in rows
+                     if row.get("outcome") != "Passed" and row.get("testName") not in not_run]
               found = {part: sum(part in owner[row.get("testId")] for row in rows) for part in classes}
               assert not bad and all(found[part] >= least for part, least in classes.items()), (name, found, bad)
-              print(name, len(rows), "passed", found)
+              print(name, len(rows) - len(not_run), "passed", found, "not run here:" if not_run else "", *not_run)
           PY
       - name: Remove the owned stores
         if: always()
