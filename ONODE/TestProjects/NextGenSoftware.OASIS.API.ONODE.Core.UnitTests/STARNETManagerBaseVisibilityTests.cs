@@ -136,6 +136,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         }
 
         [Fact]
+        public void Missing_DNA_requires_a_known_matching_creator()
+        {
+            var record = Holon(null, Owner, DateTime.MinValue);
+            RuntimeManager.IsVisibleToAvatar(record, Guid.Empty).Should().BeFalse();
+            RuntimeManager.IsVisibleToAvatar(record, Other).Should().BeFalse();
+            Mock.Get(record).SetupGet(h => h.CreatedByAvatarId).Returns(Owner);
+            RuntimeManager.IsVisibleToAvatar(record, Owner).Should().BeTrue();
+            RuntimeManager.IsVisibleToAvatar(record, Other).Should().BeFalse();
+            RuntimeManager.IsVisibleToAvatar(record, Guid.Empty).Should().BeFalse();
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void Partial_publication_is_visible_only_to_its_creator(bool registered, bool dated)
+        {
+            var record = Holon(registered, Owner, dated ? DateTime.UtcNow : DateTime.MinValue);
+            RuntimeManager.IsVisibleToAvatar(record, Owner).Should().BeTrue();
+            RuntimeManager.IsVisibleToAvatar(record, Other).Should().BeFalse();
+            RuntimeManager.IsVisibleToAvatar(record, Guid.Empty).Should().BeFalse();
+        }
+
+        [Fact]
         public void Owner_sees_own_drafts()
         {
             OAPPManager.IsVisibleToAvatar(Holon(false, Owner, DateTime.MinValue), Owner).Should().BeTrue();
