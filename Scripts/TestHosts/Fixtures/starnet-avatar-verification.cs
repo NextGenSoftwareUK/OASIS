@@ -111,19 +111,13 @@ try
 
     if (args.Length == 4 && args[3] == "mint" && Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_KEY") is string hederaKey)
     {
-        try
-        {
-            var owner = Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_OWNER");
-            var publicKey = Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_PUBLIC_KEY");
-            if (!Regex.IsMatch(owner ?? "", @"^0\.0\.[1-9][0-9]*$") ||
-                !Regex.IsMatch(hederaKey, @"^[a-fA-F0-9]{64,200}$") || !Regex.IsMatch(publicKey ?? "", @"^[a-fA-F0-9]{64,200}$"))
-                throw new InvalidOperationException();
-            await SeedOwnedNativeWalletAsync(avatarId, ProviderType.HashgraphOASIS, hederaKey, publicKey, owner, "Owned Hedera mint signer");
-        }
-        catch
-        {
-            Console.Error.WriteLine("STARNET_HEDERA_WALLET_FIXTURE_FAILURE");
-        }
+        stage = "VERIFY_HEDERA_SIGNER";
+        var owner = Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_OWNER");
+        var publicKey = Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_PUBLIC_KEY");
+        if (!Regex.IsMatch(owner ?? "", @"^0\.0\.[1-9][0-9]*$") ||
+            !Regex.IsMatch(hederaKey, @"^[a-fA-F0-9]{64,200}$") || !Regex.IsMatch(publicKey ?? "", @"^[a-fA-F0-9]{64,200}$"))
+            throw new InvalidOperationException();
+        await SeedOwnedNativeWalletAsync(avatarId, ProviderType.HashgraphOASIS, hederaKey, publicKey, owner, "Owned Hedera mint signer");
     }
 
     Console.WriteLine("STARNET_OWNED_AVATAR_VERIFIED");
@@ -163,8 +157,13 @@ static async System.Threading.Tasks.Task SeedOwnedNativeWalletAsync(Guid avatarI
     existing.Add(wallet);
     var saved = await walletManager.SaveProviderWalletsForAvatarByIdAsync(avatarId, wallets, ProviderType.MongoDBOASIS);
     if (saved.IsError || !saved.Result) throw new InvalidOperationException();
-    var selected = await walletManager.GetAvatarDefaultWalletByIdAsync(avatarId, provider);
+    // Only the dedicated Hedera job has this disposable signer. Verify the same
+    // detached wallet read the mint will use, without printing any key material.
+    var verifySigner = provider == ProviderType.HashgraphOASIS;
+    var selected = await walletManager.GetAvatarDefaultWalletByIdAsync(avatarId, provider, showPrivateKeys: verifySigner);
     if (selected.IsError || selected.Result == null || selected.Result.WalletId != wallet.WalletId ||
-        !selected.Result.IsDefaultWallet || selected.Result.WalletAddress != owner)
+        !selected.Result.IsDefaultWallet || selected.Result.WalletAddress != owner ||
+        (verifySigner && (selected.Result.AvatarId != avatarId || selected.Result.PublicKey != publicKey ||
+            selected.Result.PrivateKey != privateKey)))
         throw new InvalidOperationException();
 }

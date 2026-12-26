@@ -7,6 +7,11 @@ const { createOwnedAvatar } = require('./startup-authentication.cjs');
 
 let stage = 'validate arguments';
 let verificationFailure;
+function verificationStage(stderr) {
+  return String(stderr || '').match(
+    /^STARNET_AVATAR_VERIFICATION_FAILURE:(VALIDATE_OWNED_SCOPE|LOAD_REGISTERED_AVATAR|VERIFY_REGISTERED_AVATAR|SEED_COMPETITION|GRANT_OWNED_MINT_PLAN|VERIFY_HEDERA_SIGNER)$/m,
+  )?.[1];
+}
 let registrationHttp;
 let missingScreens;
 const observeHttp = (fact) => { registrationHttp = fact; };
@@ -35,9 +40,7 @@ function verifyOwnedAvatar(username, avatarId, preparation = '') {
       throw new Error('Owned avatar verification acknowledgement missing.');
     }
   } catch (error) {
-    verificationFailure = String(error.stderr || '').match(
-      /STARNET_AVATAR_VERIFICATION_FAILURE:(VALIDATE_OWNED_SCOPE|LOAD_REGISTERED_AVATAR|VERIFY_REGISTERED_AVATAR|SEED_COMPETITION|GRANT_OWNED_MINT_PLAN)/,
-    )?.[1];
+    verificationFailure = verificationStage(error.stderr);
     throw new Error('Owned avatar verification failed.');
   }
 }
@@ -211,7 +214,7 @@ async function main() {
   }
 }
 
-module.exports = { verifyBrowserReport, verifyOwnedAvatar, projectArgs };
+module.exports = { verifyBrowserReport, verifyOwnedAvatar, projectArgs, verificationStage };
 
 if (require.main === module) main().catch(async (error) => {
   missingScreens = error.missingScreens;

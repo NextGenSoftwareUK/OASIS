@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { verifyBrowserReport, projectArgs } = require('./starnet-checks.cjs');
+const { verifyBrowserReport, projectArgs, verificationStage } = require('./starnet-checks.cjs');
 
 const requiredScreens = new Set(['store']);
 const project = 'chromium-desktop';
@@ -11,6 +11,13 @@ test('dedicated spec files precede the variadic Playwright project option', () =
   assert.deepEqual(projectArgs(project, true, false), ['--', 'subscription.spec.js', '--project', project]);
   assert.deepEqual(projectArgs(project, false, true), ['--', 'hedera-mint-submission.spec.js', '--project', project]);
   assert.deepEqual(projectArgs(project, false, false), ['--', '--project', project]);
+});
+
+test('isolated signer setup reports only a known stage, never wallet data', () => {
+  assert.equal(verificationStage('STARNET_AVATAR_VERIFICATION_FAILURE:VERIFY_HEDERA_SIGNER\r\n'), 'VERIFY_HEDERA_SIGNER');
+  assert.equal(verificationStage('STARNET_AVATAR_VERIFICATION_FAILURE:VERIFY_HEDERA_SIGNER_PRIVATE'), undefined);
+  assert.equal(verificationStage('unrelated error'), undefined);
+  assert.equal(verificationStage(Buffer.from('notice\nSTARNET_AVATAR_VERIFICATION_FAILURE:GRANT_OWNED_MINT_PLAN\n')), 'GRANT_OWNED_MINT_PLAN');
 });
 
 function report(attachments = []) {
