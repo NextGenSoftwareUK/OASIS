@@ -21,6 +21,8 @@ Files here let you build **OQuake**: vkQuake with OASIS STAR API so cross-game k
 
 ### Building a campaign level
 
+After installing both files, run `python -B Code/check_echo_map.py --mod PATH_TO_GAME/echoes` before launch. This checks the loose files maps/echo_walk.bsp and progs.dat together. It rejects the minimal compiler fixture and missing spawn handlers. It cannot confirm which files a running engine loads from packages or whether the native extension is enabled.
+
 For a small test map without an editor, build the Echo mod as described below, then run `python -B Code/build_echo_walk.py PATH_TO_ERICW_TOOLS PATH_TO_GAME/echoes` from the OQuake directory. Use a trusted directory containing qbsp, vis and light. Tested with ericw-tools 2.0.0-alpha11. The script generates a corridor and indexed textures, compiles the level, checks both relay chains and writes only a new maps/echo_walk.bsp. It refuses to replace a previous build.
 
 Launch the patched engine with `-game echoes +map echo_walk` in single player using a development avatar. This level uses real campaign key requests. Use a test account with the appropriate keys or saved milestones. Walk into the striped wall button on the left before the first door, step back until the button resets, then touch it again after confirmation. Repeat with the two-stripe button at the second door. The far end displays “Both Echo gates opened!” Verify the two milestones on the same avatar in Our World. No keys are placed in the corridor. The BSP alone does not supply the relay mod, engine or base game data.

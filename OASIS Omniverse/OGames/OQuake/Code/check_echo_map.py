@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 import struct
 
+from build_echo_gates import verify
+
 
 def entities(data):
     header = 4 + 15 * 8
@@ -89,13 +91,31 @@ def check(data, required=("silver", "gold")):
     return sorted(found)
 
 
+def check_mod(mod):
+    """Check installed loose files together, without launching or using an account."""
+    program = mod / "progs.dat"
+    level = mod / "maps" / "echo_walk.bsp"
+    for path in (program, level):
+        if not path.is_file():
+            raise ValueError(f"Missing required file {path}")
+    verify(program.read_bytes(), playable=True)
+    return check(level.read_bytes())
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("level", type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("level", nargs="?", type=Path)
+    source.add_argument("--mod", type=Path, help="Check Echo Walk with the installed progs.dat")
     parser.add_argument("--require", choices=("silver", "gold", "both"), default="both")
     args = parser.parse_args()
     try:
-        metals = check(args.level.read_bytes(), ("silver", "gold") if args.require == "both" else (args.require,))
+        if args.mod:
+            if args.require != "both":
+                parser.error("Echo Walk needs both keys")
+            metals = check_mod(args.mod)
+        else:
+            metals = check(args.level.read_bytes(), ("silver", "gold") if args.require == "both" else (args.require,))
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print("Checked Echo wiring:", ", ".join(metals))

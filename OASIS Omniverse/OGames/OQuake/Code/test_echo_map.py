@@ -1,8 +1,10 @@
 """Synthetic entity lumps only. These are not playable levels."""
 import struct
 import unittest
+import tempfile
+from pathlib import Path
 
-from check_echo_map import check
+from check_echo_map import check, check_mod
 
 
 def fixture(change=None):
@@ -21,6 +23,34 @@ def fixture(change=None):
 
 
 class EchoMapTests(unittest.TestCase):
+    def test_installed_files(self):
+        symbols = ["ex_OQuake_CheckDoorAccess", "oasis_silver_gate", "oasis_gold_gate",
+                   "oasis_echo_use", "worldspawn", "PutClientInServer", "info_player_start",
+                   "func_button", "func_door", "trigger_once", "SUB_UseTargets"]
+        functions, strings = bytearray(), bytearray()
+        for index, symbol in enumerate(symbols):
+            functions.extend(struct.pack("<i12xi16x", index, len(strings)))
+            strings.extend(symbol.encode() + b"\0")
+        header = bytearray(60)
+        code = bytes(8*len(symbols))
+        struct.pack_into("<4i", header, 0, 6, 0, 60, len(symbols))
+        struct.pack_into("<4i", header, 32, 60+len(code), len(symbols),
+                         60+len(code)+len(functions), len(strings))
+        stub = header + code + functions + strings
+        with tempfile.TemporaryDirectory() as folder:
+            mod = Path(folder)
+            (mod/"maps").mkdir()
+            (mod/"maps"/"echo_walk.bsp").write_bytes(fixture())
+            with self.assertRaisesRegex(ValueError, "progs.dat"):
+                check_mod(mod)
+            program = mod/"progs.dat"
+            program.write_bytes(stub)
+            self.assertEqual(check_mod(mod), ["gold", "silver"])
+            for symbol in symbols:
+                program.write_bytes(stub.replace(symbol.encode(), b"x"*len(symbol)))
+                with self.subTest(symbol=symbol), self.assertRaises(ValueError):
+                    check_mod(mod)
+
     def test_both_and_split(self):
         self.assertEqual(check(fixture()), ["gold", "silver"])
         single = fixture(lambda rows: rows.__delitem__(slice(4, None)))

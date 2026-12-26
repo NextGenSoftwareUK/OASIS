@@ -35,6 +35,13 @@ void() SUB_UseTargets = { self.health = self.health + 1; };
         product = mod / "progs.dat"
         data = product.read_bytes()
         verify(data)
+        try:
+            verify(data, playable=True)
+        except ValueError as exc:
+            if "worldspawn" not in str(exc):
+                raise
+        else:
+            raise RuntimeError("Compiler fixture accepted as a playable game")
         if (root / "progs.dat").exists() or (src / "oquake_echo_gate.qc").exists():
             raise RuntimeError("The build changed the source installation")
         for name in (b"oasis_silver_gate", b"oasis_gold_gate", b"oasis_echo_use", b"ex_OQuake_CheckDoorAccess"):

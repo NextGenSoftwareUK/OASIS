@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 
-def verify(data):
+def verify(data, *, playable=False):
     if len(data) < 60 or struct.unpack_from("<i", data)[0] != 6:
         raise ValueError("Expected a standard version 6 progs.dat")
     offset, count, strings, size = struct.unpack_from("<4i", data, 32)
@@ -29,6 +29,17 @@ def verify(data):
             raise ValueError("Missing relay function " + entry.decode())
     if names.get(b"ex_OQuake_CheckDoorAccess") != 0:
         raise ValueError("Missing named OQuake door builtin")
+    if playable:
+        # The minimal compiler fixture contains the relay symbols too. It cannot
+        # spawn a player, a button, a door or the end of the corridor.
+        code, statements = struct.unpack_from("<ii", data, 8)
+        if code < 60 or statements <= 0 or code + statements*8 > len(data):
+            raise ValueError("Invalid statement table")
+        for entry in (b"worldspawn", b"PutClientInServer", b"info_player_start",
+                      b"func_button", b"func_door", b"trigger_once", b"SUB_UseTargets",
+                      b"oasis_silver_gate", b"oasis_gold_gate", b"oasis_echo_use"):
+            if not 0 < names.get(entry, 0) < statements:
+                raise ValueError("Missing playable level function " + entry.decode())
 
 
 def main():
