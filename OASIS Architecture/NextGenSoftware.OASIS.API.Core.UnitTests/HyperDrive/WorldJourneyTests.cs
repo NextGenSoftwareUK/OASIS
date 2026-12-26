@@ -15,6 +15,40 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void FriendlyDuelRewardsBothPlayersOnceAcrossRetriesAndRematches()
+    {
+        var now=new DateTime(2026,12,26,11,0,0,DateTimeKind.Utc);
+        var match=new HarmonyArenaManager.Match{Mode="Duel",Begun=true};
+        foreach(var element in new[]{"Fire","Water"})
+            match.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Elements=new[]{element}});
+        Assert.False(HarmonyArenaManager.FriendlyFinish(match));
+        while(!match.Finished && match.Round<40) HarmonyArenaManager.Move(match,match.Turn,"Pulse");
+        match.CompletedUtc=now;
+        Assert.True(HarmonyArenaManager.FriendlyFinish(match));
+        var session=Guid.NewGuid();
+        foreach(var player in match.Players)
+        {
+            var actor=player.Owner;
+            var saved=KarmaManager.DuelReward(new Dictionary<string,object>(),actor,session,now,now,out _);
+            Assert.Equal(10,Convert.ToInt64(saved["totalKarma"]));
+            Assert.Null(KarmaManager.DuelReward(saved,actor,session,now,now,out var retry));
+            Assert.Contains("+10 Karma",retry);
+            Assert.Null(KarmaManager.DuelReward(saved,actor,Guid.NewGuid(),now,now,out var capped));
+            Assert.Contains("already",capped);
+            var titan=KarmaManager.TitanReward(saved,actor,Guid.NewGuid(),now,now,out _);
+            Assert.Equal(1010,Convert.ToInt64(titan["totalKarma"]));
+            Assert.Null(KarmaManager.DuelReward(titan,actor,session,now,now.AddDays(1),out _));
+            var tomorrow=KarmaManager.DuelReward(titan,actor,Guid.NewGuid(),now.AddDays(1),now.AddDays(1),out _);
+            Assert.Equal(1020,Convert.ToInt64(tomorrow["totalKarma"]));
+        }
+        match.Abandoned=true;
+        Assert.False(HarmonyArenaManager.FriendlyFinish(match));
+        match.Abandoned=false;
+        match.Mode="Practice";
+        Assert.False(HarmonyArenaManager.FriendlyFinish(match));
+    }
+
+    [Fact]
     public void PublicEggViewsKeepStandingsButLeaveIdentityAndReceiptsPrivate()
     {
         var actor=Guid.NewGuid();
