@@ -371,6 +371,28 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void CampaignLocksIgnoreInvalidReceiptsAndLocalKeys()
+    {
+        var data=new Dictionary<string,object>();
+        var gold=Guid.NewGuid();
+        foreach(var invalid in new object[]{null,"",Guid.Empty,"missing"})
+        {
+            data["OurWorld.Echoes.Silver"]=invalid;
+            Assert.False(AvatarManager.HasDoorReceipt(data,false));
+            Assert.NotNull(AvatarManager.RecordDoorSpend(data,"Our World","gold",gold));
+            Assert.False(data.ContainsKey("OurWorld.Echoes.Gold"));
+        }
+        Assert.Null(AvatarManager.RecordDoorSpend(data,"OQUAKE","silver",Guid.NewGuid()));
+        Assert.False(AvatarManager.HasDoorReceipt(data,false));
+        Assert.Null(AvatarManager.RecordDoorSpend(data,"ODOOM","silver",Guid.NewGuid()));
+        Assert.True(AvatarManager.HasDoorReceipt(data,false));
+        Assert.Null(AvatarManager.RecordDoorSpend(data,"Our World","gold",gold));
+        Assert.True(AvatarManager.HasDoorReceipt(data,true));
+        data["OurWorld.Echoes.Gold"]=Guid.Empty;
+        Assert.False(AvatarManager.HasDoorReceipt(data,true));
+    }
+
+    [Fact]
     public void RecoverOnlyTheCampaignGrantThatOpenedTheDoor()
     {
         var operation=Guid.NewGuid();
@@ -378,6 +400,8 @@ public class WorldJourneyTests
         var metadata=new Dictionary<string,object>{{"OurWorld.Echoes.Gold",item.ToString()}};
         Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
         metadata["Inventory.OperationLedger.v1"]="{\"" + operation + "\":\"" + item + "\"}";
+        Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
+        metadata["OurWorld.Echoes.Silver"]=Guid.NewGuid().ToString();
         Assert.True(CrossTimeManager.SpentCampaignKey(metadata,operation));
         Assert.False(CrossTimeManager.SpentCampaignKey(metadata,Guid.NewGuid()));
         metadata["OurWorld.Echoes.Gold"]=Guid.NewGuid().ToString();
