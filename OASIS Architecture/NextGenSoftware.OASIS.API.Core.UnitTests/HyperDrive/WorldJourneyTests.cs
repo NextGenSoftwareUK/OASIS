@@ -600,11 +600,38 @@ public class WorldJourneyTests
         Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
         metadata["OurWorld.Echoes.Silver"]=Guid.NewGuid().ToString();
         Assert.True(CrossTimeManager.SpentCampaignKey(metadata,operation));
+        var firstSilver=metadata["OurWorld.Echoes.Silver"];
+        Assert.Null(AvatarManager.RecordDoorSpend(metadata,"ODOOM","silver",Guid.NewGuid()));
+        Assert.Null(AvatarManager.RecordDoorSpend(metadata,"Our World","gold",Guid.NewGuid()));
+        Assert.Equal(firstSilver,metadata["OurWorld.Echoes.Silver"]);
+        Assert.Equal(item.ToString(),metadata["OurWorld.Echoes.Gold"]);
+        Assert.True(CrossTimeManager.SpentCampaignKey(metadata,operation));
         Assert.False(CrossTimeManager.SpentCampaignKey(metadata,Guid.NewGuid()));
         metadata["OurWorld.Echoes.Gold"]=Guid.NewGuid().ToString();
         Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
         metadata["Inventory.OperationLedger.v1"]="bad ledger";
         Assert.False(CrossTimeManager.SpentCampaignKey(metadata,operation));
+    }
+
+    [Fact]
+    public void GateRequiresTheActualCampaignItemBeforeAdvancing()
+    {
+        const string name="Spiral Workshop Blueprint";
+        var item=new InventoryItem { Id=Guid.NewGuid(),Name=name,GameSource="Our World",
+            Quantity=1,ItemType=InventoryItemType.QuestItem };
+        bool Match()=>CrossTimeManager.MatchesStoryGrant(item,name,InventoryItemType.QuestItem);
+        Assert.True(Match());
+        item.GameSource="OQUAKE";
+        Assert.False(Match());
+        item.GameSource="Our World";
+        item.ItemType=InventoryItemType.KeyItem;
+        Assert.False(Match());
+        item.ItemType=InventoryItemType.QuestItem;
+        item.Quantity=0;
+        Assert.False(Match());
+        item.Quantity=1;
+        item.Id=Guid.Empty;
+        Assert.False(Match());
     }
 
     [Fact]
