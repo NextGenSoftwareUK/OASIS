@@ -30,9 +30,16 @@ void PF_OQuake_CheckDoorAccess (void)
 {
 	const char *doorname = G_STRING (OFS_PARM0);
 	const char *requiredkey = G_STRING (OFS_PARM1);
+	/* Call from the door's own QuakeC function. Names can be empty or shared
+	   by several entities. Bind the local approval to this door instance. */
+	char target[256];
 	float r = 0.0f;
-	if (requiredkey)
-		r = (float) OQuake_STAR_CheckDoorAccess (doorname ? doorname : "", requiredkey);
+	if (requiredkey && pr_global_struct && pr_global_struct->self > 0)
+	{
+		int len = q_snprintf (target, sizeof (target), "%d:%s", (int) pr_global_struct->self, doorname ? doorname : "");
+		if (len > 0 && (size_t) len < sizeof (target))
+			r = (float) OQuake_STAR_CheckDoorAccess (target, requiredkey);
+	}
 	G_FLOAT (OFS_RETURN) = r;
 }
 
