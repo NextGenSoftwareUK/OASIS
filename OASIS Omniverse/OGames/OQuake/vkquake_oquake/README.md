@@ -19,6 +19,20 @@ Files here let you build **OQuake**: vkQuake with OASIS STAR API so cross-game k
 
 ## Cross-game door checks
 
+### Building a campaign level
+
+Use a trusted, self-contained QuakeC source directory with a conventional progs.src and a compiler that accepts a named #0 extension and reads progs.src from its working directory. From the OQuake folder run
+
+```text
+python Code/build_echo_gates.py PATH_TO/progs.src PATH_TO_COMPILER PATH_TO_GAME/echoes
+```
+
+This builds in a temporary directory, checks the version 6 function table for both relay classes, the handler and the door extension, and writes a new echoes/progs.dat. It refuses to overwrite existing game data. The engine build scripts stage the relay source when the optional QuakeC checkout exists. They do not install a mod into the base game.
+
+In TrenchBroom load OASIS_OQuake.fgd. For each door connect a repeatable player button to an oasis_silver_gate or oasis_gold_gate point entity by its unique targetname. Set the relay target to a named, initially closed func_door with wait -1, no local key flags and no other opening triggers. Use distinct target names for the two doors. Allow the player to reach the button again while the door is shut. The relay deliberately ignores multiplayer and dead or non-player activators because the native inventory belongs to the local account.
+
+Launch the patched engine with `-game echoes +map YOUR_MAP`. Press the button once, wait for acceptance and press it again. Confirm only the connected door opens and that pressing again spends nothing. Test gold before silver, then silver followed by gold. Ordinary local doors continue to use their existing logic. A successful function-table check alone cannot prove the map wiring or live receipt.
+
 Call the door builtin from the door entity's own QuakeC function, with the door as `self`. A world entity cannot spend a key. Use the same door again after the confirmation message. A different door with the same target name, including an empty name, must stay locked. The entity identifier is local to the game. Only the item name and the silver or gold context go to the service.
 
 From this directory, run `python verify_oquake_door.py PATH_TO_OASIS HEAD` with a trusted checkout. On Windows append the path to the LLVM bin directory containing clang.exe and ld.lld.exe. On Linux install a C compiler named cc. The check compiles the committed builtin, handler and reply callback with simulated engine and inventory functions. It does not need game assets or an account.
