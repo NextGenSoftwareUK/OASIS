@@ -27,6 +27,13 @@ public sealed class PlacesController : OASISControllerBase
     public Task<OASISResult<object>> Visits([FromQuery] int offset = 0, [FromQuery] int limit = 50)
         => places.Visits(AvatarId, offset, limit);
 
+    [HttpPost("light-mission")]
+    public Task<OASISResult<LightMission>> RestoreLight([FromBody] LightCommand command)
+        => KarmaManager.Instance.LightAsync(AvatarId,command);
+
+    [HttpGet("planet-light")]
+    public Task<OASISResult<PlanetLight>> ReadPlanetLight() => HolonManager.Instance.PlanetLightAsync();
+
     [HttpPost("journey")]
     public Task<OASISResult<NextGenSoftware.OGEngine.Shared.WorldJourney>> Journey([FromBody] JourneyCommand command)
         => JourneyManager.PlayAsync(AvatarId,command);

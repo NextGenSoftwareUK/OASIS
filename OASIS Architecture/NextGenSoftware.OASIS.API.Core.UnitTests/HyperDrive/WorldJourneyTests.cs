@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OGEngine.Shared;
+using Xunit;
+
+namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
+
+public class WorldJourneyTests
+{
+    static IHolon Ledger(Guid owner,long value)
+    {
+        var id=(Guid)typeof(HolonManager).GetMethod("GetSettingsHolonId",BindingFlags.Static|BindingFlags.NonPublic)
+            .Invoke(null,new object[]{owner,"karma"});
+        var row=(IHolon)typeof(HolonManager).GetMethod("CreateSettingsHolon",BindingFlags.Static|BindingFlags.NonPublic)
+            .Invoke(null,new object[]{id,owner,"karma"});
+        row.MetaData["totalKarma"]=value;
+        return row;
+    }
+
+    [Fact]
+    public void OnlyVerifiedCurrentAvatarsContribute()
+    {
+        Guid a=Guid.NewGuid(),b=Guid.NewGuid(),c=Guid.NewGuid();
+        var missing=new HashSet<Guid>{a,b,c};
+        var bad=Ledger(c,5000);
+        bad.Id=Guid.NewGuid();
+        Assert.Equal(85L,HolonManager.SumPlanetLight(new[]{Ledger(a,100),Ledger(b,-15),Ledger(Guid.NewGuid(),25),bad},missing));
+        Assert.Equal(c,Assert.Single(missing));
+    }
+
+    [Fact]
+    public void RepeatedLedgersCannotInflatePlanetLight()
+    {
+        var id=Guid.NewGuid();
+        Assert.Throws<InvalidOperationException>(()=>HolonManager.SumPlanetLight(new[]{Ledger(id,10),Ledger(id,10)},new HashSet<Guid>{id}));
+    }
+
+    [Fact]
+    public void GuideMatchesEveryHatch()
+    {
+        var all=CompanionGuide.EditionOne();
+        Assert.True(CompanionGuide.Complete(all));
+        foreach(var row in all)
+        {
+            var pet=PetSpecies.Resolve(row.Element,row.Species!="Dragon");
+            Assert.Equal(row.Id,pet.Id);
+            Assert.Equal(row.Ability,pet.Ability);
+            Assert.Equal(row.DefinitionVersion,pet.DefinitionVersion);
+        }
+        Assert.Equal("Dragon",PetSpecies.Resolve("Rainbow",true).Species);
+    }
+
+    [Fact]
+    public void LightRequiresSamePlaceDayAndNextStep()
+    {
+        var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};
+        var cmd=new LightCommand{Action="Cast",Day="2026-12-26"};
+        Assert.False(KarmaManager.CanLight(KarmaManager.ReadLight(data,cmd.Day,"river"),cmd));
+        Assert.False(KarmaManager.CanLight(KarmaManager.ReadLight(data,"2026-12-27","park"),cmd));
+        Assert.True(KarmaManager.CanLight(KarmaManager.ReadLight(data,cmd.Day,"park"),cmd));
+        data["ourWorldLightStage"]=3;
+        Assert.False(KarmaManager.CanLight(KarmaManager.ReadLight(data,cmd.Day,"park"),cmd));
+        data.Clear();
+        Assert.False(KarmaManager.CanLight(KarmaManager.ReadLight(data,cmd.Day,"park"),cmd));
+    }
+
+    [Fact]
+    public void SharedTurnCannotApplyTwice()
+    {
+        var journey=new WorldJourney();
+        var op=Guid.NewGuid();
+        Assert.True(journey.Apply("awake",0,op));
+        Assert.True(journey.Apply("awake",0,op));
+        Assert.False(journey.Apply("dream",0,op));
+        Assert.False(journey.Apply("awake",0,Guid.NewGuid()));
+        Assert.Equal(1,journey.Progress);
+    }
+}
