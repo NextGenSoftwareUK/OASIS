@@ -15,6 +15,34 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void PublicEggViewsKeepStandingsButLeaveIdentityAndReceiptsPrivate()
+    {
+        var actor=Guid.NewGuid();
+        var row=new LeaderboardEntry { AvatarId=actor,AvatarName="PrivateName",AvatarUsername="PrivateLogin",
+            Rank=7,Score=123,SeasonType=SeasonType.Weekly,GainToday=90 };
+        row.Metadata["receipt"]=actor;
+        row.Stats["actor"]=actor;
+        var game=new Tournament { CreatedBy=actor,CurrentParticipants=1,Name="Spring" };
+        game.Participants.Add(new TournamentParticipant { AvatarId=actor });
+        game.Metadata["receipt"]=actor;
+        var score=CompetitionManager.PublicEggScore(row);
+        var listing=CompetitionManager.PublicEggEvent(game);
+        var serialized=Newtonsoft.Json.JsonConvert.SerializeObject(new {score,listing});
+        Assert.DoesNotContain(actor.ToString(),serialized);
+        Assert.DoesNotContain("Private",serialized);
+        Assert.DoesNotContain(row.Id.ToString(),serialized);
+        Assert.Equal(7,score.Rank);
+        Assert.Equal(123,score.Score);
+        Assert.Equal(0,score.GainToday);
+        Assert.Equal(game.Id,listing.Id);
+        Assert.Equal(1,listing.CurrentParticipants);
+        Assert.Empty(listing.Participants);
+        Assert.Single(game.Participants);
+        Assert.Equal(actor,row.AvatarId);
+        Assert.Single(row.Metadata);
+    }
+
+    [Fact]
     public void ArenaClockStopsWithMovesAndDoesNotExtendAResumedMatch()
     {
         var start=new DateTime(2026,12,26,23,50,0,DateTimeKind.Utc);
