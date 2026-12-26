@@ -186,6 +186,25 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void BusyDayDoesNotHideWalkingHeartBehindOtherRewards()
+    {
+        var actor=Guid.NewGuid();
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var pet=new Pet{IsActive=true,Progress=new PetProgress{FollowingSinceUtc=now.AddHours(-2)}};
+        var history=Enumerable.Range(1,120).Select(i=>new KarmaTransaction{
+            Id=Guid.NewGuid(), AvatarId=actor, Timestamp=now.AddSeconds(-i), Amount=10,
+            SourceType=KarmaSourceType.Game, PositiveActivity="Generic"}).ToList();
+        history.Last().PositiveActivity="Walking100Steps";
+        var saved=KarmaManager.BuildDurableKarmaSettings(new(),1200,history,history.First());
+        var ledger=KarmaManager.ParseDurableKarmaState(actor,new(){Result=saved});
+        Assert.False(ledger.IsError);
+        Assert.False(PetProgress.WalkTogether(actor,pet,now,ledger.Result.Transactions.OrderByDescending(r=>r.Timestamp).Take(100)));
+        Assert.True(PetProgress.WalkTogether(actor,pet,now,ledger.Result.Transactions));
+        Assert.False(PetProgress.WalkTogether(actor,pet,now,ledger.Result.Transactions));
+        Assert.Equal(1,pet.Progress.Friendship);
+    }
+
+    [Fact]
     public void WalkingHeartNeedsAnOwnedRewardAfterFollowingAndOnlyCountsOnce()
     {
         var actor=Guid.NewGuid();
