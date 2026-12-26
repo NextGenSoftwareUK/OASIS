@@ -83,6 +83,25 @@ public class HederaNftDeliveryResponseTests
         Assert.AreEqual(mintId, response.Web3NFT.MintTransactionHash);
     }
 
+    [DataTestMethod]
+    [DataRow("0.0.1001", "0.0.1001", true)]
+    [DataRow("0.0.1001", "0.0.1002", false)]
+    [DataRow("0.0.1002", "0.0.1002", false)]
+    public void OnlyConfirmedTreasuryMintsCountAsDirectDelivery(string signer, string recipient, bool delivered)
+    {
+        const string mintId = "0.0.1001@1700000000.000000001";
+        var template = new Web3NFT { CollectionPublicKey = "0.0.1234", NFTMintedUsingWalletAddress = signer,
+            SendToAddressAfterMinting = recipient, SendToAvatarAfterMintingId = Guid.NewGuid() };
+        var method = typeof(HashgraphOASIS).GetMethod("CreateHederaMintResponse", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var response = (Web3NFTTransactionResponse)method.Invoke(null, new object[] { template, new[] { "7", "8" }, mintId })!;
+        Assert.AreEqual(delivered, response.SendNFTTransactionResult == mintId);
+        foreach (var nft in response.Web3NFTs)
+        {
+            Assert.AreEqual(delivered, nft.SendNFTTransactionHash == mintId);
+            Assert.AreEqual(template.SendToAvatarAfterMintingId, nft.SendToAvatarAfterMintingId);
+        }
+    }
+
     [TestMethod]
     public void MissingReceiptIdCannotProduceDeliveryMarker()
     {
