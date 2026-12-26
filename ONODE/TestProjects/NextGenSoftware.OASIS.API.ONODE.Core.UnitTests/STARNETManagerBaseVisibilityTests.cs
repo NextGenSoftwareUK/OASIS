@@ -159,6 +159,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         }
 
         [Fact]
+        public void Legacy_draft_follows_the_same_owner_rule_as_the_owner_catalogue()
+        {
+            var legacy = Holon(false, Guid.Empty, DateTime.MinValue);
+            Mock.Get(legacy).SetupGet(h => h.CreatedByAvatarId).Returns(Owner);
+            RuntimeManager.IsVisibleToAvatar(legacy, Owner).Should().BeTrue();
+            RuntimeManager.IsVisibleToAvatar(legacy, Other).Should().BeFalse();
+            RuntimeManager.IsVisibleToAvatar(legacy, Guid.Empty).Should().BeFalse();
+
+            var assigned = Holon(false, Other, DateTime.MinValue);
+            Mock.Get(assigned).SetupGet(h => h.CreatedByAvatarId).Returns(Owner);
+            RuntimeManager.IsVisibleToAvatar(assigned, Owner).Should().BeFalse();
+            RuntimeManager.IsVisibleToAvatar(assigned, Other).Should().BeTrue();
+        }
+
+        [Fact]
         public void Owner_sees_own_drafts()
         {
             OAPPManager.IsVisibleToAvatar(Holon(false, Owner, DateTime.MinValue), Owner).Should().BeTrue();
