@@ -35,7 +35,8 @@ class OwnedStarnetHedera:
             fixture = self.root / 'Scripts/TestHosts/Fixtures/StarnetMint'
             for name in ('package.json', 'package-lock.json'):
                 shutil.copyfile(fixture / 'hedera-runtime' / name, self.work / name)
-            shutil.copyfile(fixture / 'prepare-hedera.mjs', self.work / 'prepare-hedera.mjs')
+            for name in ('prepare-hedera.mjs', 'verify-hedera-web4.cjs'):
+                shutil.copyfile(fixture / name, self.work / name)
             shutil.copyfile(self.root / 'Providers/Shared/Contracts/OASISKeyValueStore.sol', self.work / 'OASISKeyValueStore.sol')
             shutil.copytree(self.root / 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge',
                             self.work / 'SdkBridge', ignore=shutil.ignore_patterns('node_modules'))
@@ -111,7 +112,7 @@ class OwnedStarnetHedera:
 
     def verify_web4(self, api, settings):
         script = (Path(__file__).parent / 'Fixtures/StarnetMint/verify-hedera-web4.cjs').read_text()
-        result = self.docker('exec', api, 'node', '-e', script, settings['consensus'],
+        result = self.docker('exec', api, 'node', '-e', script + '\nvoid verify();', settings['consensus'],
                              settings['storageContractId'], settings['collection'], check=False, timeout=95)
         if result.returncode:
             stage = {10: 'local configuration', 11: 'SDK load', 12: 'storage owner',

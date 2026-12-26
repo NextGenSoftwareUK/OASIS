@@ -1,3 +1,5 @@
+import check from './verify-hedera-web4.cjs';
+const { matchesCollection } = check;
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -61,13 +63,16 @@ try {
   const storage = await submit('contractCreate', { fileId: file.fileId });
   const storageProbe = await execute('storageProbe', { ...request, contractId: storage.contractId });
   if (storageProbe.contractId !== storage.contractId || storageProbe.sender !== request.sender) throw new Error('Native storage owner verification failed.');
-  let mirrored;
+  let verified = false;
   for (let attempt = 0; attempt < 120; attempt++) {
-    mirrored = await mirror('tokens/' + collection);
-    if (mirrored?.token_id === collection && mirrored.treasury_account_id === owner && mirrored.type === 'NON_FUNGIBLE_UNIQUE') break;
+    const mirrored = await mirror('tokens/' + collection);
+    if (matchesCollection(mirrored, collection, owner)) {
+      verified = true;
+      break;
+    }
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
-  if (mirrored?.token_id !== collection || mirrored.treasury_account_id !== owner) throw new Error('The owned mirror did not verify the new NFT collection.');
+  if (!verified) throw new Error('The owned mirror did not verify the new NFT collection.');
   writeFileSync('hedera-fixture.json', JSON.stringify({ owner, recipient, collection, storageContractId: storage.contractId,
     ownerPrivateKey: ownerKey.toStringDer(), ownerPublicKey: ownerKey.publicKey.toStringDer() }), { flag: 'wx', mode: 0o600 });
 } finally {

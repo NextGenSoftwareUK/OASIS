@@ -464,6 +464,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         docker.return_value = SimpleNamespace(returncode=0)
         fixture.verify_web4('owned-api', settings)
         self.assertEqual(docker.call_args.args[:4], ('exec', 'owned-api', 'node', '-e'))
+        self.assertTrue(docker.call_args.args[-4].endswith('void verify();'))
         self.assertEqual(docker.call_args.args[-3:], ('127.0.0.1:50211', '0.0.1010', '0.0.1234'))
         self.assertNotIn('sensitive', str(docker.call_args))
 

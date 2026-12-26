@@ -93,3 +93,15 @@ test('TRON relays require the exact genesis from both native RPC services', asyn
   status = '14';
   await assert.rejects(checkGenesis(port, 'Wallet', genesis), /genesis/);
 });
+
+test('Hedera mirror must identify the fresh owned NFT treasury before minting', () => {
+  const { matchesCollection } = require('./verify-hedera-web4.cjs');
+  const token = { token_id: '0.0.500', treasury_account_id: '0.0.400', type: 'NON_FUNGIBLE_UNIQUE',
+    total_supply: '0', deleted: false };
+  const matches = overrides => matchesCollection({ ...token, ...overrides }, token.token_id, token.treasury_account_id);
+  assert.equal(matches({}), true);
+  assert.equal(matches({ total_supply: 0 }), true);
+  for (const change of [{ token_id: '0.0.501' }, { treasury_account_id: '0.0.401' },
+    { type: 'FUNGIBLE_COMMON' }, { total_supply: '1' }, { total_supply: ['0'] },
+    { deleted: true }, { deleted: undefined }]) assert.equal(matches(change), false);
+});
