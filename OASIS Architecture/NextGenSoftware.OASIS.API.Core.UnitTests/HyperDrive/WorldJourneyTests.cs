@@ -108,6 +108,26 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void ArenaReceiptSurvivesRetriesAndReflectsCapsAndDailyLimits()
+    {
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var session=Guid.NewGuid();
+        var team=new[]{new Pet{Experience=9890,Level=99},new Pet{Experience=9900,Level=100},new Pet{Level=1}};
+        var receipt=EggsManager.CelebrateTeam(session,team,now,out bool changed);
+        Assert.True(changed);
+        Assert.Contains("+35 XP",receipt);
+        Assert.Equal(100,team[0].Level);
+        Assert.Equal(receipt,EggsManager.CelebrateTeam(session,team,now,out changed));
+        Assert.False(changed);
+        Assert.Contains("already",EggsManager.CelebrateTeam(Guid.NewGuid(),team,now,out changed));
+        Assert.False(changed);
+        Assert.Equal(1,team[0].Progress.Friendship);
+        Assert.Contains("+25 XP",EggsManager.CelebrateTeam(Guid.NewGuid(),team,now.AddDays(1),out changed));
+        Assert.True(changed);
+        Assert.Equal(2,team[0].Progress.Friendship);
+    }
+
+    [Fact]
     public void LightRequiresSamePlaceDayAndNextStep()
     {
         var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};
