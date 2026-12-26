@@ -8157,7 +8157,7 @@ console.log(JSON.stringify({
                         starnet_mint_env.update(OASIS_STARTUP_STARNET_SUI_RPC=sui['bridge'], OASIS_STARTUP_STARNET_SUI_FAUCET=sui['faucet'],
                             OASIS_STARTUP_STARNET_SUI_CHAIN=sui['chain_id'], OASIS_STARTUP_STARNET_SUI_PACKAGE=sui['package'],
                             OASIS_STARTUP_STARNET_SUI_RECIPIENT=sui['recipient'], OASIS_STARTUP_STARNET_SUI_SDK_BRIDGE=str(starnet_sui_sdk / 'bridge.mjs'))
-                    from owned_starnet_tron import provision_tron, start_web4_tron_relays, verify_web4_tron
+                    from owned_starnet_tron import configure_web4_tron_transport, provision_tron, start_web4_tron_relays, verify_web4_tron
                     try:
                         tron = provision_tron(docker, network, marker, created, tmp, root, processes)
                     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
@@ -8168,6 +8168,7 @@ console.log(JSON.stringify({
                         mint_oasis = mint_dna['OASIS']
                         for key in ('EnabledProviders', 'LoadBalancingProviders'):
                             mint_oasis['OASISHyperDriveConfig'][key].append('TRONOASIS')
+                        configure_web4_tron_transport(web4_fixture_env, tron)
                         starnet_tron_host = tron['relay_host']
                         mint_oasis['StorageProviders']['TRONOASIS'].update(ConnectionMode='Local',
                             LocalAddress=tron['endpoint'], RpcEndpoint=tron['endpoint'], ConnectionString=tron['endpoint'],

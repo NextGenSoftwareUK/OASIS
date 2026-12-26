@@ -14,7 +14,7 @@ from owned_starnet_arweave import provision_arweave, arweave_provider_config, RP
 from owned_starnet_mint import NativeStartupError, validator_failure, native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode, verify_metaplex_binary, METAPLEX
 from owned_starnet_sui import provision_sui, ready_chain
-from owned_starnet_tron import confirmed_height, provision_tron, verify_funding_blocks, verify_web4_tron
+from owned_starnet_tron import configure_web4_tron_transport, confirmed_height, provision_tron, verify_funding_blocks, verify_web4_tron
 from owned_starnet_hedera import OwnedStarnetHedera, configure_mint_provider
 from owned_starnet_pinata import OwnedStarnetPinata
 
@@ -104,6 +104,17 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             failure = NativeStartupError('private\n' + output)
             self.assertNotIn('private', str(failure))
             self.assertEqual('line 0, ' + category, native_failure_code(failure, provision_solana))
+
+    def test_tron_grpc_loopback_does_not_use_the_stripe_relay(self):
+        env = {'HTTPS_PROXY': 'protected', 'https_proxy': 'protected'}
+        tron = dict(full_grpc='http://127.0.0.1:50051', solidity_grpc='http://127.0.0.1:50052')
+        configure_web4_tron_transport(env, tron)
+        self.assertEqual({'HTTPS_PROXY': 'protected', 'https_proxy': 'protected', 'no_grpc_proxy': '127.0.0.1'}, env)
+        for key in tron:
+            other = {}
+            with self.assertRaises(RuntimeError):
+                configure_web4_tron_transport(other, {**tron, key: 'https://external.invalid'})
+            self.assertEqual(other, {})
 
     def test_tron_web4_reports_only_fixed_transport_results(self):
         for code, expected in [(0, None), (21, 'full-node-http2'), (22, 'solidity-node-http2'),

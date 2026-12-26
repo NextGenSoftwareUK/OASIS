@@ -617,9 +617,12 @@ public sealed class STARNETManagerOwnershipTests
             record.MetaData["STARNETHolonId"] = (series ?? record.Id).ToString();
             record.MetaData["VersionSequence"] = sequence;
             record.MetaData["Version"] = version;
-            record.STARNETDNA.Id = series ?? record.Id;
-            record.STARNETDNA.Version = version;
-            record.STARNETDNA.VersionSequence = sequence;
+            // The setter persists the DNA JSON that provider reads reconstruct.
+            var dna = record.STARNETDNA;
+            dna.Id = series ?? record.Id;
+            dna.Version = version;
+            dna.VersionSequence = sequence;
+            record.STARNETDNA = dna;
             return Seed(record);
         }
 

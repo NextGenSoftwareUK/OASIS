@@ -39,6 +39,14 @@ def verify_funding_blocks(initial, blocks, confirmed):
         raise RuntimeError('The private TRON chain did not confirm both fresh funding blocks.')
 
 
+def configure_web4_tron_transport(env, tron):
+    # Grpc.Core honours https_proxy even for insecure loopback channels.
+    # The Stripe relay accepts only Stripe. Keep HTTPS policy unchanged.
+    if (tron['full_grpc'], tron['solidity_grpc']) != ('http://127.0.0.1:50051', 'http://127.0.0.1:50052'):
+        raise RuntimeError('TRON requires its two owned loopback relays.')
+    env['no_grpc_proxy'] = '127.0.0.1'
+
+
 def start_web4_tron_relays(docker, api, address):
     script = (Path(__file__).parent / 'Fixtures/StarnetMint/mint-loopback.cjs').read_text()
     docker('exec', '-d', api, 'node', '-e', script, 'owned-mint-relay', 'tron', address)
