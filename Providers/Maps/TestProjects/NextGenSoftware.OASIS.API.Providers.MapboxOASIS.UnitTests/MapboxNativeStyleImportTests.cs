@@ -6,7 +6,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.UnitTests;
 [TestClass]
 public sealed class MapboxNativeStyleImportTests
 {
-    [TestMethod]
+    // Needs the pinned Mapbox style exports (OASIS_MAPBOX_*_STYLE) supplied by the native qualification run, so the offline run excludes it by category.
+    [TestMethod, TestCategory("MapboxStyleNative")]
     public async Task ImportsPublishedStyleLayersAndProjectsLegacyReferences()
     {
         const string source = "mapbox-style-layers";
