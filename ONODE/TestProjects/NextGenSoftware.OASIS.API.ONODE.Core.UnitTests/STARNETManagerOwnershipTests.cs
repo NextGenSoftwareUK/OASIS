@@ -517,6 +517,25 @@ public sealed class STARNETManagerOwnershipTests
 
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
+    [Fact]
+    public async Task RepairedOappResumesTheSameFailedRegistration()
+    {
+        using var world = new World();
+        var manager = world.OappManager();
+        var app = world.SeedOapp(AvatarA, broken: true);
+        var failed = await manager.DeployRuntimeAsync(AvatarA, app.Id, 1);
+        failed.IsError.Should().BeTrue();
+        failed.Result.ErrorCode.Should().Be("OAPP_PACKAGE_UNCONFIRMED");
+        (await manager.LoadRuntimeAsync(AvatarA, app.Id, 1)).Result.Should().Be(failed.Result);
+
+        world.RestoreArchive(app);
+        var resumed = await manager.DeployRuntimeAsync(AvatarA, app.Id, 1);
+        resumed.IsError.Should().BeFalse();
+        resumed.Result.Id.Should().Be(failed.Result.Id);
+        world.RuntimeWrites.Should().Equal("queued", "running", "failed", "queued", "running", "done");
+        (await manager.LoadRuntimeAsync(AvatarA, app.Id, 1)).Result.Should().Be(resumed.Result);
+    }
+
     private sealed class PackageReader : OAPPManager
     {
         public PackageReader(IOASISStorageProvider provider, OASISDNA dna)
@@ -639,6 +658,12 @@ public sealed class STARNETManagerOwnershipTests
                 .ReturnsAsync((Guid id, HolonType t, bool a, bool b, int c, int d, bool e, bool f, int g) =>
                     new OASISResult<IEnumerable<IHolon>>(Query(t, new()).Result.Where(h => h.ParentHolonId == id).ToList()));
             return new OAPPManager(_provider.Object, AvatarA, new STARDNA(), Dna);
+        }
+
+        public void RestoreArchive(OAPP app)
+        {
+            app.PublishedSTARNETHolon = OAPPRuntimeTargetTests.Package(app.Id);
+            Put(app);
         }
 
         public PackageReader Reader() => new(_provider.Object, Dna);
