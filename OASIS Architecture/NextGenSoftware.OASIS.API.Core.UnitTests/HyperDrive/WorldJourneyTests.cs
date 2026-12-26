@@ -15,6 +15,30 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void OlderWalkingRewardsStillWarmEachEligibleNestOnce()
+    {
+        var actor=Guid.NewGuid();
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var history=Enumerable.Range(0,120).Select(i=>new KarmaTransaction {
+            Id=Guid.NewGuid(),AvatarId=actor,SourceType=KarmaSourceType.Game,
+            Timestamp=now.AddMinutes(-i),Amount=10,Description=i>=115?"Walking reward":"Other"
+        }).ToList();
+        history.Add(history.Last());
+        history.Add(new KarmaTransaction{AvatarId=actor,SourceType=KarmaSourceType.Game,Timestamp=now.AddDays(-1)});
+        var activity=PetNest.ActivityToday(actor,now,history);
+        Assert.Equal(121,activity.Count);
+        Assert.Equal(now.AddMinutes(-119),activity.First().Timestamp);
+        var nest=new PetNest{ReadyUtc=now.AddHours(1)};
+        for(int i=0;i<2;i++) nest.ApplyActivity(actor,now.AddHours(-3),now,activity);
+        Assert.Equal(1,nest.BonusMinutes);
+        Assert.Equal(0,nest.WalkingRemainder);
+        var recent=new PetNest{StartedUtc=now.AddMinutes(-30),ReadyUtc=now.AddHours(1)};
+        recent.ApplyActivity(actor,now.AddHours(-3),now,activity);
+        Assert.Equal(0,recent.BonusMinutes);
+        Assert.Equal(0,recent.WalkingRemainder);
+    }
+
+    [Fact]
     public void FriendlyDuelRewardsBothPlayersOnceAcrossRetriesAndRematches()
     {
         var now=new DateTime(2026,12,26,11,0,0,DateTimeKind.Utc);
