@@ -89,13 +89,13 @@ jobs:
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'c83ec882f4c2d2ede8288a0779cf1c2656042deb' }}
-      # Build WEB4 image run 51940848225 published this exact source and digest.
-      OASIS_SOURCE: 3791301f2d37e96f05204da9208a5f382db6549f
-      WEB4_DIGEST: sha256:9d9614f280033d192c3f807709741cc458023f927aa17995ade949bf13a5e72f
-      WEB5_OASIS_SOURCE: 3791301f2d37e96f05204da9208a5f382db6549f
-      STAR_SOURCE: 1b618acb09b7063c53db9d4756d05702b3511233
-      ONODE_CORE_SOURCE: b9aa2bd85baaab5d7e3b369c643b1c23c6b6a292
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'd64bef192dbf9edc07b4d72f159e8a337c79910f' }}
+      # Build WEB4 image run 51955585527 published this exact source and digest.
+      OASIS_SOURCE: 5588f40c58344a0fc2afefa298e9fe26530e9233
+      WEB4_DIGEST: sha256:6ac438c6f668646fc9a21f7a421a96afe6acbdffdae175b661f9fa9d43a93963
+      WEB5_OASIS_SOURCE: 5588f40c58344a0fc2afefa298e9fe26530e9233
+      STAR_SOURCE: d9f4bb24ef5e770234180eb72b1213a40ac2f459
+      ONODE_CORE_SOURCE: 8ef18539f6c2d2af1f012851d554291c6c955f42
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - name: Require the dedicated protected Pinata account before starting its fixture
