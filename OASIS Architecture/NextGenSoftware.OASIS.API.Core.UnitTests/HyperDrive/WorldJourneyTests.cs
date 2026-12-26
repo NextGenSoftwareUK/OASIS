@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects;
@@ -172,6 +173,37 @@ public class WorldJourneyTests
         Assert.True(CrossTimeManager.CarriesKey(bag,true));
         key.Quantity=0;
         Assert.False(CrossTimeManager.CarriesKey(bag,true));
+    }
+
+    [Fact]
+    public void ClosingBellCanRecoverShellWithoutRewritingRanks()
+    {
+        var end=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var helper=new TournamentParticipant{AvatarId=Guid.NewGuid(),JoinedAt=end.AddMinutes(-5),Rank=3};
+        var game=new Tournament{CompetitionType=CompetitionType.EggCollection,Status=TournamentStatus.Completed,
+            StartDate=end.AddHours(-1),EndDate=end,Participants=new(){helper,
+                new TournamentParticipant{AvatarId=Guid.NewGuid(),Score=10,Rank=1},
+                new TournamentParticipant{AvatarId=Guid.NewGuid(),Score=5,Rank=2}}};
+        var find=new Egg{Id=Guid.NewGuid(),AvatarId=helper.AvatarId,Nest=new PetNest(),DiscoveredAt=end};
+        bool Recover()=>CompetitionManager.RecoverEggShells(new[]{game},helper.AvatarId,new[]{find,find},end.AddDays(1));
+        Assert.False(Recover());
+        find.DiscoveredAt=end.AddMinutes(-6);
+        Assert.False(Recover());
+        find.DiscoveredAt=end.AddSeconds(-1);
+        find.DiscoveryMethod=EggDiscoveryMethod.PetExpedition;
+        Assert.False(Recover());
+        find.DiscoveryMethod=default;
+        Assert.True(Recover());
+        Assert.False(Recover());
+        Assert.Equal(0L,helper.Score);
+        Assert.Equal(3,helper.Rank);
+        foreach(var participant in game.Participants)
+        {
+            var card=CompetitionManager.EggCard(game,participant.AvatarId,end.AddDays(1));
+            Assert.Equal("Aurora",card.Shell);
+            Assert.Equal(3,card.Helpers);
+            Assert.False(card.Playing);
+        }
     }
 
     [Fact]
