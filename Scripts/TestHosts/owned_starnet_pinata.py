@@ -183,7 +183,27 @@ class OwnedStarnetPinata:
     def check_gateway(self):
         # Some gateways allow HEAD but reject the GET used for verification and cleanup.
         # Read one byte only. The baseline pin may be unrelated to this run.
-        request = Request(self.gateway + '/ipfs/' + min(self.baseline), headers={'Accept': 'application/json'})
+        # A stale CID can fail even when another pin on the same account is readable.
+        # Limit discovery to two inventory entries and stop on any explicit access denial.
+        for cid in sorted(self.baseline)[:2]:
+            reason = self.probe_pin(cid)
+            if reason is None:
+                self.preflight['stage'] = 'readable'
+                return self
+            if (reason not in ('HTTP 403', 'HTTP 404') or
+                    self.preflight['gateway'] + 'DenialHint' in self.preflight):
+                break
+        if reason == 'HTTP 403' and self.gateway == GATEWAY and not self.configured_gateway:
+            self.preflight['stage'] = 'gateway-discovery'
+            if self.select_account_gateway():
+                self.preflight.update(stage='gateway', gateway='dedicated')
+                return self.check_gateway()
+        self.preflight['failure'] = reason
+        mode = self.preflight['gateway']
+        raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
+
+    def probe_pin(self, cid):
+        request = Request(self.gateway + '/ipfs/' + cid, headers={'Accept': 'application/json'})
         for delay in (0, 1, 2):
             if delay:
                 time.sleep(delay)
@@ -191,8 +211,7 @@ class OwnedStarnetPinata:
                 with self.opener.open(request, timeout=15) as response:
                     # A partial gateway response cannot support the later ownership check.
                     if response.status == 200 and response.headers.get('Content-Range') is None and response.read(1):
-                        self.preflight['stage'] = 'readable'
-                        return self
+                        return None
                     reason = 'incomplete response'
                     break
             except HTTPError as error:
@@ -206,14 +225,7 @@ class OwnedStarnetPinata:
                     break
             except (URLError, HTTPException, OSError):
                 reason = 'connection failed'
-        if reason == 'HTTP 403' and self.gateway == GATEWAY and not self.configured_gateway:
-            self.preflight['stage'] = 'gateway-discovery'
-            if self.select_account_gateway():
-                self.preflight.update(stage='gateway', gateway='dedicated')
-                return self.check_gateway()
-        self.preflight['failure'] = reason if re.fullmatch(r'HTTP [1-5][0-9]{2}|connection failed|incomplete response', reason) else 'invalid response'
-        mode = self.preflight['gateway']
-        raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
+        return reason if re.fullmatch(r'HTTP [1-5][0-9]{2}|connection failed|incomplete response', reason) else 'invalid response'
 
     def select_account_gateway(self):
         # Never replace an explicit gateway, guess between domains or forward the JWT.

@@ -77,7 +77,7 @@ def validator_failure(docker, name, stage):
     failure = NativeStartupError(terminal or '\n'.join(detail))
     if failure.reason != 'startup':
         return failure
-    # The v4.3 test-validator installs a panic hook that exits with code 1.
+    # The test-validator can exit with code 1 through its panic hook.
     # Keep only a known subsystem. Never copy thread names, paths or panic text.
     if panic is not None and not terminal:
         source = lines[panic].split('panicked at ', 1)[1]

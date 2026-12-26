@@ -400,6 +400,29 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             with denial:
                 self.assertEqual(gateway_denial_hint(denial), expected)
 
+    def test_pinata_second_inventory_probe_is_bounded_and_stops_on_access_policy(self):
+        from contextlib import nullcontext
+        from urllib.error import HTTPError
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': 'fixture.mypinata.cloud'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        fixture.api = Mock(return_value={'message': 'ok'})
+        fixture.pinned = Mock(return_value={'Qm' + c * 44 for c in 'abc'})
+        for body, expected in [(b'', 2), (b'Gateway token required', 1)]:
+            fixture.opener.open = Mock(side_effect=[
+                HTTPError('private', 403, 'private', {}, BytesIO(body)),
+                nullcontext(SimpleNamespace(headers={}, status=200, read=Mock(return_value=b'{')))])
+            if expected == 2:
+                self.assertIs(fixture.__enter__(), fixture)
+            else:
+                with self.assertRaisesRegex(RuntimeError, 'No new pins'):
+                    fixture.__enter__()
+            self.assertEqual(fixture.opener.open.call_count, expected)
+            for call, c in zip(fixture.opener.open.call_args_list, 'ab'):
+                request = call.args[0]
+                self.assertEqual(request.full_url, 'https://fixture.mypinata.cloud/ipfs/Qm' + c * 44)
+                self.assertFalse(request.has_header('Authorization'))
+
     def test_pinata_reports_only_fixed_denial_hints_for_each_gateway(self):
         from urllib.error import HTTPError
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
@@ -827,6 +850,17 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'existing'):
                 verify_metaplex_binary(dump, 'owned', work, expected)
             self.assertEqual(output.read_bytes(), b'preexisting')
+
+    def test_solana_uses_container_compatible_validator_and_cli(self):
+        setup = (Path(__file__).parent / 'Fixtures/StarnetMint/prepare-solana.sh').read_text()
+        self.assertIn('/v3.0.14/solana-release-x86_64-unknown-linux-gnu.tar.bz2', setup)
+        self.assertIn('65614325423316a48f57f1ceeaa91ca78f4516e165e305b38c01873cf8c6b8b4', setup)
+        self.assertIn('sha256sum --check', setup)
+        import inspect
+        launch = inspect.getsource(provision_solana)
+        for option in ('--privileged', '--security-opt', '--rpc-pubsub-worker-threads',
+                       '--rpc-pubsub-notification-threads'):
+            self.assertNotIn(option, launch)
 
     def test_solana_key_encoding_keeps_leading_zero_bytes(self):
         self.assertEqual('112', base58_encode(bytes([0, 0, 1])))
