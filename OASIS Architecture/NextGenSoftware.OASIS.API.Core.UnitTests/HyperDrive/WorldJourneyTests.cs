@@ -207,6 +207,40 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void RiverRemembersApproachesAcrossClientsAndOldSaves()
+    {
+        var endings=new HashSet<string>();
+        foreach(var route in new[]{"GGGGGGGG","CCCCCCCC","GCGCGCGC"})
+        {
+            var state=new WorldJourney();
+            for(int i=0;i<48 && state.Chapter<8;i++)
+            {
+                bool grove=route[state.Chapter]=='G';
+                var action=(state.Dream()?"dream/":"awake/")+(grove?"grove":"crystal");
+                var op=Guid.NewGuid();
+                int revision=state.Revision;
+                Assert.True(state.Apply(action,revision,op));
+                state=Newtonsoft.Json.JsonConvert.DeserializeObject<WorldJourney>(
+                    Newtonsoft.Json.JsonConvert.SerializeObject(state));
+                Assert.True(state.Apply(action,revision,op));
+                Assert.Equal(revision+1,state.Revision);
+                Assert.True(state.Valid());
+            }
+            Assert.Equal(route,state.RiverChoices);
+            Assert.True(endings.Add(state.RiverEnding()));
+        }
+        var old=new WorldJourney{Chapter=2,Progress=5};
+        Assert.True(old.Valid());
+        Assert.False(old.Apply("awake/grove",0,Guid.NewGuid()));
+        Assert.True(old.Apply("dream/grove",0,Guid.NewGuid()));
+        Assert.Equal("--G",old.RiverChoices);
+        Assert.Equal(2,old.ApproachPower(false));
+        Assert.Equal(1,old.ApproachPower(true));
+        old.CrystalWork=1;
+        Assert.False(old.Valid());
+    }
+
+    [Fact]
     public void LightRequiresSamePlaceDayAndNextStep()
     {
         var data=new Dictionary<string,object>{{"ourWorldLightDay","2026-12-26"},{"ourWorldLightStage",2},{"ourWorldLightSite","park"}};
