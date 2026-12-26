@@ -108,6 +108,33 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void WalkingHeartNeedsAnOwnedRewardAfterFollowingAndOnlyCountsOnce()
+    {
+        var actor=Guid.NewGuid();
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var pet=new Pet{IsActive=true,Progress=new PetProgress{FollowingSinceUtc=now.AddMinutes(-3)}};
+        var reward=new KarmaTransaction{Id=Guid.NewGuid(),AvatarId=actor,Timestamp=now.AddMinutes(-4),
+            SourceType=KarmaSourceType.Game,Description="Walking reward",Amount=10};
+        bool Claim()=>PetProgress.WalkTogether(actor,pet,now,new[]{reward,reward});
+        Assert.False(Claim());
+        reward.Timestamp=now.AddMinutes(-1);
+        reward.AvatarId=Guid.NewGuid();
+        Assert.False(Claim());
+        reward.AvatarId=actor;
+        pet.IsActive=false;
+        Assert.False(Claim());
+        pet.IsActive=true;
+        Assert.True(Claim());
+        Assert.False(Claim());
+        now=now.AddDays(1);
+        Assert.False(Claim());
+        reward.Id=Guid.NewGuid();
+        reward.Timestamp=now;
+        Assert.True(Claim());
+        Assert.Equal(2,pet.Progress.Friendship);
+    }
+
+    [Fact]
     public void ArenaRejectsOrdinaryGameRecordsAndProtectsMatchWrites()
     {
         var record=new STARNETHolon(HolonType.GameSession){Id=Guid.NewGuid(),
