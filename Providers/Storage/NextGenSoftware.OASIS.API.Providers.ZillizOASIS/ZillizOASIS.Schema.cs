@@ -35,7 +35,11 @@ public partial class ZillizOASIS
             data.GetProperty("consistencyLevel").GetString()!="Strong" || data.GetProperty("load").GetString()!="LoadStateLoaded")
             throw new InvalidDataException("Zilliz requires an explicitly provisioned loaded collection with Strong default consistency.");
         var fields=data.GetProperty("fields").EnumerateArray().ToDictionary(f=>f.GetProperty("name").GetString()!);
-        if(fields.Count!=6)throw new InvalidDataException("Unexpected Zilliz storage fields.");
+        // An owned holon collection may carry one extra JSON field, doc_json, which enables native CQL (new collections only).
+        var hasJson = fields.TryGetValue("doc_json", out var jsonField) && jsonField.GetProperty("type").GetString() == "JSON" &&
+            !jsonField.GetProperty("primaryKey").GetBoolean() && !jsonField.GetProperty("partitionKey").GetBoolean();
+        if(fields.Count!=(hasJson?7:6) || (fields.ContainsKey("doc_json") && !hasJson))throw new InvalidDataException("Unexpected Zilliz storage fields.");
+        if(collection==CollHolons)_hasJsonDocument=hasJson;
         void Field(string name,string type,string parameter,string expected,bool primary=false)
         {
             if(!fields.TryGetValue(name,out var field) || field.GetProperty("type").GetString()!=type ||
