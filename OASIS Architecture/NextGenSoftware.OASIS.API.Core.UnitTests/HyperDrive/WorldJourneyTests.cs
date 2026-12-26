@@ -67,6 +67,18 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void TitanMapReceiptRequiresTheSameDayAndRequestedPlace()
+    {
+        var today=new DateTime(2026,12,26,23,59,59,DateTimeKind.Utc);
+        var data=new Dictionary<string,object>{{"ourWorldTitanDay","2026-12-26"},{"ourWorldTitanSite","park"}};
+        Assert.Equal("park",KarmaManager.SavedTitan(data,new[]{"garden","park"},today));
+        Assert.Null(KarmaManager.SavedTitan(data,new[]{"garden","Park"},today));
+        Assert.Null(KarmaManager.SavedTitan(data,new[]{"park"},today.AddSeconds(1)));
+        data.Remove("ourWorldTitanSite");
+        Assert.Null(KarmaManager.SavedTitan(data,new[]{"park"},today));
+    }
+
+    [Fact]
     public void FestivalLooksFollowTeamOrderAcrossAnOrdinarySlot()
     {
         var eggs=new[]{"Easter","Christmas",null}.Select(name=>new Egg {
