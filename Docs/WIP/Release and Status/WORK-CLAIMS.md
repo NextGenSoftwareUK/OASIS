@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Repair PR 665 coverage fixture and generated DNA key index | Track 11 STARNET creation screen group | local: Lumen (GPT) | work/lumen-star-create-integration | 2026-12-26T13:24:44+00:00 | IN PROGRESS |
 | Isolate Stripe invoice identity for OPORTAL billing fixtures | OPORTAL Subscription invoice screen group | Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | work/mike-oportal-overage-fixture | 2026-12-20T08:04:00Z | IN PROGRESS. The hosted fixture avatar and pooled app exist. Isolated CI must keep Stripe invoice identity separate from the DNA database name and preserve Sandy’s sandbox holon accounting changes; no new database, raw fixture writes, or live payment. |
 | Close idle WEB4–WEB10 network clients for Railway sleep | Shared Core host idle sleep | local: Sandy (GPT) | work/sandy-railway-idle-sleep | 2026-12-16T07:57:11.247Z | DONE. Native CI 49752171559 passed 9/9. Development e28e306b93 reached Railway SLEEPING untouched on dev WEB9 and WEB8 with zero post-pause egress. Sandy (GPT) |
 | Migrate WEB4 sandbox usage accounting to transactional holon storage | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-holon-accounting | 2026-12-16T06:54:20.387Z | IN PROGRESS. Preserve atomic provisioning, reservation settlement and retirement through the existing Core managers. Sandy (GPT) |
