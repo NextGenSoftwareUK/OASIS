@@ -120,6 +120,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var mapped = MapHolonRead(result);
                 if (mapped.IsError)
                 {
+                    // A missing and a deleted holon answer alike, in words as well as in code.
+                    if (DeletedRecords.IsNothingToShow(mapped.ErrorCode))
+                        mapped = new OASISResult<Holon> { IsError = true, ErrorCount = 1, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Holon not found." };
                     var failedStatus = DeletedRecords.IsNothingToShow(mapped.ErrorCode)
                         ? System.Net.HttpStatusCode.NotFound : System.Net.HttpStatusCode.BadRequest;
                     var failed = HttpResponseHelper.FormatResponse(mapped, failedStatus, request.ShowDetailedSettings);

@@ -20,7 +20,9 @@ public class DeletedHolonTests
         Id = Guid.NewGuid(), Name = "holon", CreatedByAvatarId = Guid.NewGuid(), DeletedDate = deleted ? DateTime.UtcNow : DateTime.MinValue
     };
 
-    private static HolonManager Create(bool v2, params Holon[] rows)
+    private static HolonManager Create(bool v2, params Holon[] rows) => Create(v2, null, rows);
+
+    private static HolonManager Create(bool v2, IAvatar? avatar, Holon[] rows)
     {
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = v2 ? HyperDriveModes.V2 : HyperDriveModes.Legacy, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
@@ -40,6 +42,10 @@ public class DeletedHolonTests
             .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int f) => Find(id));
         mock.Setup(provider => provider.LoadHolonAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync((string key, bool a, bool b, int c, bool d, bool e, int f) => Find(Guid.Parse(key)));
+        OASISResult<IAvatar> FindAvatar(Guid id) => avatar != null && avatar.Id == id ? new OASISResult<IAvatar>(avatar) { IsLoaded = true }
+            : new OASISResult<IAvatar> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Not found" };
+        mock.Setup(provider => provider.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns((Guid id, int version) => FindAvatar(id));
+        mock.Setup(provider => provider.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync((Guid id, int version) => FindAvatar(id));
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(mock.Object);
         providers.SetAndActivateCurrentStorageProvider(mock.Object).IsError.Should().BeFalse();
@@ -126,6 +132,68 @@ public class DeletedHolonTests
             .With(set => set.SetField(HolonPermissionSet.Public, "metadata.colour", HolonPermission.Read)).Encode().Result;
         var shown = await Create(true).ProjectForAvatarAsync(deleted, reader);
         shown.Should().NotBeNull().And.NotBeSameAs(deleted); shown.IsDeleted.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public async Task ADeletedParentPassesOnNoPermission(bool useAsync)
+    {
+        var reader = Guid.NewGuid(); var grandparent = NewHolon(); var parent = NewHolon(); var child = NewHolon();
+        child.ParentHolonId = parent.Id; parent.ParentHolonId = grandparent.Id;
+        foreach (var ancestor in new[] { grandparent, parent })
+            ancestor.MetaData[HolonPermissions.MetadataKey] = HolonPermissionSet.Empty
+                .With(set => set.SetInherit(reader.ToString(), HolonPermission.Read)).Encode().Result;
+        async Task<bool> CanRead()
+        {
+            IHolon? Find(Guid id) => id == parent.Id ? parent : id == grandparent.Id ? grandparent : null;
+            var access = new HolonAccessResolver(reader);
+            if (useAsync) await access.PrimeAsync(new[] { child }, id => Task.FromResult(Find(id)!), _ => Task.FromResult(Enumerable.Empty<IHolon>()));
+            else access.Prime(new[] { child }, id => Find(id)!, _ => Enumerable.Empty<IHolon>());
+            return access.Resolve(child).CanSee;
+        }
+
+        (await CanRead()).Should().BeTrue();
+        parent.DeletedDate = DateTime.UtcNow;
+        (await CanRead()).Should().BeFalse("nothing is inherited from a deleted parent or through it");
+    }
+
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public async Task ADeletedGroupHasNoMembers(bool useAsync)
+    {
+        var reader = Guid.NewGuid(); var group = NewHolon(); var shared = NewHolon();
+        group.CustomHolonType = HolonGroup.CustomType;
+        HolonGroup.SetMembers(group, new[] { reader }).IsError.Should().BeFalse();
+        shared.MetaData[HolonPermissions.MetadataKey] = HolonPermissionSet.Empty
+            .With(set => set.SetGrant(group.Id.ToString(), HolonPermission.Read)).Encode().Result;
+        IEnumerable<IHolon> GroupsOf(Guid member) => member == reader ? new IHolon[] { group } : Array.Empty<IHolon>();
+        async Task<bool> CanRead()
+        {
+            var access = new HolonAccessResolver(reader);
+            if (useAsync) await access.PrimeAsync(new[] { shared }, _ => Task.FromResult<IHolon>(null!), member => Task.FromResult(GroupsOf(member)));
+            else access.Prime(new[] { shared }, _ => null!, GroupsOf);
+            return access.Resolve(shared).CanSee;
+        }
+
+        (await CanRead()).Should().BeTrue(); HolonAccessResolver.GroupsOf(reader, GroupsOf).Should().Equal(group.Id);
+        group.DeletedDate = DateTime.UtcNow;
+        (await CanRead()).Should().BeFalse(); HolonAccessResolver.GroupsOf(reader, GroupsOf).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public async Task ADeletedWizardIsNoLongerAWizard(bool v2)
+    {
+        var wizard = new Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(AvatarType.Wizard) };
+        var manager = Create(v2, wizard, Array.Empty<Holon>());
+        (await manager.IsAvatarWizardAsync(wizard.Id)).Should().BeTrue(); manager.IsAvatarWizard(wizard.Id).Should().BeTrue();
+        (await manager.LoadStoredAvatarAsync(wizard.Id)).Result.Id.Should().Be(wizard.Id);
+
+        wizard.DeletedDate = DateTime.UtcNow;
+        (await manager.IsAvatarWizardAsync(wizard.Id)).Should().BeFalse(); manager.IsAvatarWizard(wizard.Id).Should().BeFalse();
+        DeletedRecords.Read(() => manager.IsAvatarWizard(wizard.Id)).Should().BeFalse("asking for deleted records gives no rights back");
+        var stored = await manager.LoadStoredAvatarAsync(wizard.Id);
+        stored.IsError.Should().BeTrue(); stored.Result.Should().BeNull();
     }
 
     [Fact]

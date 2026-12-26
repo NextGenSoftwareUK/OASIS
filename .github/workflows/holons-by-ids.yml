@@ -9,6 +9,7 @@ on:
       - '.github/workflows/holons-by-ids.yml'
       - 'OASIS Architecture/**/HolonsByIds*.cs'
       - 'OASIS Architecture/**/DeletedRecords*.cs'
+      - 'ONODE/**/DeletedRecord*.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness/**'
       - 'Providers/Storage/**/*HolonBatchRead*.cs'
   workflow_dispatch:
@@ -23,7 +24,7 @@ concurrency:
 jobs:
   holons-by-ids:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: OASIS
@@ -62,7 +63,7 @@ jobs:
       - name: Unit tests
         run: >-
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -c Release
-          --filter "FullyQualifiedName~HolonsByIdsTests|FullyQualifiedName~DeletedHolonTests|FullyQualifiedName~DeletedAvatarTests|FullyQualifiedName~Avatar|FullyQualifiedName~PasswordReset|FullyQualifiedName~SoftDelete|FullyQualifiedName~SystemRecord" -m:2 -nr:false -p:UseSharedCompilation=false
+          -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Build the harness
         if: ${{ !cancelled() }}
@@ -113,15 +114,28 @@ jobs:
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests" -c Release
           --filter "FullyQualifiedName~Child|FullyQualifiedName~Graph|FullyQualifiedName~Role" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "trx;LogFileName=children.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: WEB4 endpoint tests
+        if: ${{ !cancelled() }}
+        run: >-
+          dotnet test "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests" -c Release
+          --filter "FullyQualifiedName~DeletedRecordAnswerFilterTests|FullyQualifiedName~HostedHolonWriteEndpointTests|FullyQualifiedName~DataController|FullyQualifiedName~ClanMutation|FullyQualifiedName~Jwt" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=api.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: WEB6 key vault tests
+        if: ${{ !cancelled() }}
+        run: >-
+          dotnet test "WEB6/NextGenSoftware.OASIS.Web6.Core.UnitTests" -c Release
+          --filter "FullyQualifiedName~KeyVaultManagerTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=web6.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Every suite ran and nothing was skipped
         if: ${{ !cancelled() }}
         run: |
           python3 - "$RUNNER_TEMP/results" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          expected = {"unit": {"HolonsByIdsTests": 27, "DeletedHolonTests": 9, "DeletedAvatarTests": 9},
+          expected = {"unit": {"HolonsByIdsTests": 27, "DeletedHolonTests": 14, "DeletedAvatarTests": 9},
                       "integration": {"HolonsByIdsRealProviderTests": 8, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 1},
-                      "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1}}
+                      "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
+                      "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
           for name, classes in expected.items():
               run = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx")
               rows = run.findall(".//{*}UnitTestResult")
