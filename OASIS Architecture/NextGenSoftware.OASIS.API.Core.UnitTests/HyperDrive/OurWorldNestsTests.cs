@@ -766,6 +766,9 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.False(invited.IsError,invited.Message);
             Assert.True(invited.Result.OakInvitationReady);
             Assert.False(invited.Result.RiftStoryEnabled);
+            var invitation=invited.Result.OakInvitationId!.Value;
+            Assert.NotEqual(keeper,invitation);
+            Assert.True((await Turn(child,invitation,"ReplyOak")).IsError);
             Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
             var childStore=new HolonManager(null,dna,providers);
             var rescue=await childStore.SaveSettingsConditionallyAsync(child,"CrossTimeStory",_ =>
@@ -773,12 +776,16 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.True(rescue.Result,rescue.Message);
             for(int repeat=0;repeat<2;repeat++)
             {
-                var reply=await Turn(child,Guid.Empty,"ReplyOak");
+                Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
+                Assert.True((await Turn(child,Guid.NewGuid(),"ReplyOak")).IsError);
+                var reply=await Turn(child,invitation,"ReplyOak");
                 Assert.False(reply.IsError,reply.Message);
                 Assert.True(reply.Result.OakReplySent);
                 Assert.Equal(1,(await Turn(keeper,Guid.Empty,"Story")).Result.OakLeaves);
             }
             Environment.SetEnvironmentVariable(links,null);
+            Assert.True((await Turn(child,invitation,"ReplyOak")).IsError);
+            Assert.Null((await Turn(child,Guid.Empty,"Story")).Result.OakInvitationId);
             Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
             Assert.Equal(0,(await Turn(keeper,Guid.Empty,"Story")).Result.OakLeaves);
             Assert.False((await Turn(child,Guid.Empty,"Story")).Result.OakReplySent);
