@@ -803,6 +803,25 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void ArenaRejectsAmbiguousPetsWithoutBlockingOtherCompanions()
+    {
+        var actor=Guid.NewGuid();
+        var a=new Pet {Id=Guid.NewGuid(),Element="Fire"};
+        var b=new Pet {Id=Guid.NewGuid(),Element="Water"};
+        var duplicate=new Pet {Id=a.Id,Element="Earth"};
+        var eggs=new Egg[] {null,
+            new Egg {IsHatched=true,Nest=new PetNest {Festival="Easter"},HatchedPets={duplicate}},
+            new Egg {IsHatched=true,Nest=new PetNest(),HatchedPets={null,a,b}}};
+        Assert.Null(HarmonyArenaManager.SelectTeam(actor,new[]{a.Id},eggs));
+        Assert.Null(HarmonyArenaManager.SelectTeam(actor,new[]{a.Id,b.Id},eggs));
+        duplicate.Element=null;
+        Assert.Null(HarmonyArenaManager.SelectTeam(actor,new[]{a.Id},eggs));
+        var team=HarmonyArenaManager.SelectTeam(actor,new[]{b.Id},eggs);
+        Assert.Equal(new[]{"Water"},team.Elements);
+        Assert.Equal(new[]{""},team.Festivals);
+    }
+
+    [Fact]
     public void BothRolesShareGateDeadlineAndBuriedPlansStayAvailable()
     {
         var now=DateTime.UtcNow;
