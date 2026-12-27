@@ -576,6 +576,30 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         docker.assert_called_once_with('ps', '-aq')
 
     @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_cleanup_requires_baseline_readback_without_repeating_deletes(self, sleep):
+        existing, nft, geo = ('Qm' + c * 44 for c in 'abc')
+        for recovered in (False, True):
+            with self.subTest(recovered=recovered), patch.dict(os.environ, {
+                    'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+                fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                fixture.baseline = {existing}
+                fixture.api = Mock(return_value=202)
+                fixture.contains_marker = Mock(side_effect={nft: 'NFT', geo: 'GeoNFT'}.__getitem__)
+                fixture.pinned = Mock(side_effect=[{existing, nft, geo}, set()] +
+                                      ([{existing}] if recovered else [set()] * 4))
+                if recovered:
+                    fixture.__exit__(None, None, None)
+                    self.assertEqual(fixture.remaining, 0)
+                    self.assertEqual(fixture.pinned.call_count, 3)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'could not verify'):
+                        fixture.__exit__(None, None, None)
+                    self.assertIsNone(fixture.remaining)
+                self.assertEqual(fixture.api.call_count, 2)
+                for cid in (nft, geo):
+                    fixture.api.assert_any_call('/pinning/unpin/' + cid, method='DELETE')
+
+    @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_cleanup_preserves_existing_and_foreign_content(self, sleep):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')

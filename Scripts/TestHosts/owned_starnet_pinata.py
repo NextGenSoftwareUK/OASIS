@@ -326,6 +326,11 @@ class OwnedStarnetPinata:
             classify(pending & snapshot)
             pending.difference_update(checked)
             remove(owned.keys() - previous)
+            # Missing baseline entries can indicate an incomplete inventory.
+            # Retry the read, never the DELETE, before claiming cleanup.
+            if not self.baseline.issubset(snapshot):
+                self.remaining = None
+                continue
             self.remaining = len(owned.keys() & snapshot)
             if not self.remaining and not pending:
                 break
