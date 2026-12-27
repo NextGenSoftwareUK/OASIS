@@ -4843,9 +4843,9 @@ void OQuake_STAR_Console_f(void) {
     if (strcmp(sub, "use") == 0) {
         if (argc < 3) { Con_Printf("Usage: star use <item_name> [context]\n"); return; }
         const char* ctx = argc > 3 ? Cmd_Argv(3) : "console";
-        ogengine_queue_use_item(Cmd_Argv(2), ctx);
-        int r = ogengine_flush_use_item_jobs();
-        int ok = (r == OGENGINE_SUCCESS);
+        // ogengine_queue_use_item(Cmd_Argv(2), ctx);
+        // int r = ogengine_flush_use_item_jobs();
+        int ok = ogengine_use_item(Cmd_Argv(2), ctx);
         Con_Printf("Use '%s' (context %s): %s\n", Cmd_Argv(2), ctx, ok ? "ok" : "failed");
         if (!ok) Con_Printf("  %s\n", ogengine_get_last_error());
         return;

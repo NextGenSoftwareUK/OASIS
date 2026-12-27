@@ -331,10 +331,8 @@ static void* g_send_on_done_user = NULL;
 #define USE_ERROR_SIZE 384
 #ifdef _WIN32
 static CRITICAL_SECTION g_use_lock;
-static HANDLE g_use_thread = NULL;
 #else
 static pthread_mutex_t g_use_lock = PTHREAD_MUTEX_INITIALIZER;
-static pthread_t g_use_thread = 0;
 #endif
 static char g_use_item_name_buf[USE_ITEM_NAME_SIZE];
 static char g_use_context_buf[USE_CONTEXT_SIZE];
@@ -367,8 +365,10 @@ static void* use_item_thread_proc(void* param) {
 #else
     pthread_mutex_unlock(&g_use_lock);
 #endif
-    ogengine_queue_use_item(item_name, context[0] ? context : "unknown");
-    used = (ogengine_flush_use_item_jobs() == OGENGINE_SUCCESS);
+    /* Queue completion cannot confirm this particular spend. */
+    // ogengine_queue_use_item(item_name, context);
+    // used = (ogengine_flush_use_item_jobs() == OGENGINE_SUCCESS);
+    used = ogengine_use_item(item_name, context[0] ? context : "unknown");
     if (!used)
         err = ogengine_get_last_error();
 #ifdef _WIN32
@@ -395,7 +395,7 @@ void ogengine_sync_use_item_start(const char* item_name, const char* context, og
 #else
     pthread_mutex_lock(&g_use_lock);
 #endif
-    if (g_use_in_progress) {
+    if (g_use_in_progress || (g_use_has_result && g_use_on_done)) {
 #ifdef _WIN32
         LeaveCriticalSection(&g_use_lock);
 #else
@@ -410,11 +410,24 @@ void ogengine_sync_use_item_start(const char* item_name, const char* context, og
     str_copy(g_use_context_buf, context ? context : "", sizeof(g_use_context_buf));
     g_use_in_progress = 1;
 #ifdef _WIN32
+    HANDLE worker = CreateThread(NULL, 0, use_item_thread_proc, NULL, 0, NULL);
+    if (worker) CloseHandle(worker);
+    else
+#else
+    pthread_t worker;
+    if (pthread_create(&worker, NULL, use_item_thread_proc, NULL) == 0) pthread_detach(worker);
+    else
+#endif
+    {
+        g_use_in_progress = 0;
+        g_use_has_result = 1;
+        g_use_success = 0;
+        str_copy(g_use_error_msg, "Could not start item check.", sizeof(g_use_error_msg));
+    }
+#ifdef _WIN32
     LeaveCriticalSection(&g_use_lock);
-    g_use_thread = CreateThread(NULL, 0, use_item_thread_proc, NULL, 0, NULL);
 #else
     pthread_mutex_unlock(&g_use_lock);
-    pthread_create(&g_use_thread, NULL, use_item_thread_proc, NULL);
 #endif
 }
 
@@ -449,7 +462,7 @@ int ogengine_sync_use_item_in_progress(void) {
 #else
     pthread_mutex_lock(&g_use_lock);
 #endif
-    int in_progress = g_use_in_progress;
+    int in_progress = g_use_in_progress || (g_use_has_result && g_use_on_done);
 #ifdef _WIN32
     LeaveCriticalSection(&g_use_lock);
 #else

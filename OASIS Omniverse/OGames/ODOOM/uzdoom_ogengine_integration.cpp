@@ -2419,16 +2419,34 @@ static void ODOOM_OnUseItemFromInventoryDone(void* user_data) {
 }
 
 /** Called from main thread by ogengine_sync_pump() when use-item (e.g. door key) completes. */
+struct ODoorRequest {
+    int lock = 0, remote = 0;
+    bool approved = false;
+    const FLevelLocals* level = nullptr;
+    std::string map, avatar, username;
+
+    bool Current() const {
+        return lock && g_star_initialized && level && level == primaryLevel &&
+            map == level->MapName.GetChars() && avatar == g_star_effective_avatar_id &&
+            username == g_star_effective_username;
+    }
+};
+static ODoorRequest sharedDoor;
+
 static void ODOOM_OnUseItemDone(void* user_data) {
-	(void)user_data;
-	int success = 0;
-	char err_buf[384] = {};
-	if (!ogengine_sync_use_item_get_result(&success, err_buf, sizeof(err_buf)))
-		return;
-	if (success)
-		ODOOM_RefreshOverlayFromClient();
-	else if (err_buf[0])
-		StarLogError("ogengine_use_item failed: %s", err_buf);
+    (void)user_data;
+    int success = 0;
+    char error[384] = {};
+    if (!ogengine_sync_use_item_get_result(&success, error, sizeof(error))) return;
+    if (!sharedDoor.Current()) { sharedDoor = {}; return; }
+    if (success) {
+        sharedDoor.approved = true;
+        ODOOM_RefreshOverlayFromClient();
+        ODOOM_SetToastMessage("Key accepted. Use the door again.");
+    } else {
+        sharedDoor = {};
+        ODOOM_SetToastMessage("Door locked. Check your key and connection.");
+    }
 }
 
 static bool ODOOM_AnyStarPopupOpenForHudToggle(void);
@@ -2521,6 +2539,7 @@ void ODOOM_InventoryInputCaptureFrame(void)
 		g_star_restore_pending = false;
 		owKills = 0;
 		g_star_initialized = false;
+		sharedDoor = {};
 		g_star_init_failed_this_session = true;
 		odoom_star_username = "";
 		Printf(PRINT_NONOTIFY, "Beam-in failed: %s\n", ogengine_get_last_error());
@@ -4049,6 +4068,7 @@ void UZDoom_STAR_Cleanup(void) {
 		g_star_client_ready = false;
 		owKills = 0;
 		g_star_initialized = false;
+		sharedDoor = {};
 		StarLogInfo("Cleaned up STAR API client.");
 	}
 }
@@ -4373,42 +4393,33 @@ void UZDoom_STAR_PostTouchSpecial(int keynum) {
 #define ODOOM_BT_USE 2
 
 int UZDoom_STAR_CheckDoorAccess(struct AActor* owner, int keynum, int remote) {
-	(void)remote;
-	if (!owner || keynum <= 0) return 0;
-
-	/* Only open and consume when the player is actually pressing E on the door.
-	 * The engine can call P_CheckKeys(!quiet) from other paths (e.g. sector re-check), so we require use button. */
-	player_t* pl = owner->player;
-	if (!pl) {
-		/* Fallback: owner may be console player's mo; get console player for single-player. */
-		FLevelLocals* level = primaryLevel;
-		if (!level) return 0;
-		pl = level->GetConsolePlayer();
-		if (!pl || pl->mo != owner) return 0;
-	}
-	if (!(pl->cmd.buttons & ODOOM_BT_USE)) return 0;
-
-	if (!StarTryInitializeAndAuthenticate(false)) {
-		StarLogRuntimeAuthFailureOnce(ogengine_get_last_error());
-		return 0;
-	}
-
-	const char* keyname = nullptr;
-	if (!ODOOM_STAR_HasKeycard(keynum, &keyname)) {
-		return 0;
-	}
-
-	/* Consume key matching this door (red door = red keycard only). */
-	bool keyMatchesDoor = (keyname && KeyNameContainsKeycard(keynum, keyname));
-	if (keyname && keyMatchesDoor) {
-		ogengine_sync_use_item_start(keyname, "odoom_door", ODOOM_OnUseItemDone, nullptr);
-		/* Minimal logging: one line to file and console when door is opened with key. */
-		char buf[256];
-		std::snprintf(buf, sizeof(buf), "[ODOOM STAR] door keynum=%d opened with key=\"%s\"", keynum, keyname);
-		ogengine_log_to_file(buf);
-		Printf(PRINT_HIGH, TEXTCOLOR_GREEN "%s\n", buf);
-	}
-	return 1;
+    FLevelLocals* level = primaryLevel;
+    if (!level || !owner || keynum <= 0) return 0;
+    player_t* pl = level->GetConsolePlayer();
+    if (!pl || pl->mo != owner || !(pl->cmd.buttons & ODOOM_BT_USE)) return 0;
+    if (!StarTryInitializeAndAuthenticate(false)) {
+        StarLogRuntimeAuthFailureOnce(ogengine_get_last_error());
+        return 0;
+    }
+    if (g_star_effective_avatar_id.empty() && g_star_effective_username.empty()) return 0;
+    if (sharedDoor.lock && !sharedDoor.Current()) sharedDoor = {};
+    if (sharedDoor.lock) {
+        if (!sharedDoor.approved || sharedDoor.lock != keynum || sharedDoor.remote != remote) return 0;
+        sharedDoor = {};
+        return 1;
+    }
+    if (ogengine_sync_use_item_in_progress()) return 0;
+    const char* keyname = nullptr;
+    if (!ODOOM_STAR_HasKeycard(keynum, &keyname) || !KeyNameContainsKeycard(keynum, keyname)) return 0;
+    sharedDoor.lock = keynum;
+    sharedDoor.remote = remote;
+    sharedDoor.level = level;
+    sharedDoor.map = level->MapName.GetChars();
+    sharedDoor.avatar = g_star_effective_avatar_id;
+    sharedDoor.username = g_star_effective_username;
+    ODOOM_SetToastMessage("Checking key...");
+    ogengine_sync_use_item_start(keyname, "odoom_door", ODOOM_OnUseItemDone, nullptr);
+    return 0;
 }
 
 /** Read-only check for HUD/status bar: returns true if STAR has this key (so key icon can be drawn). Call when quiet==true in P_CheckKeys. */
@@ -4884,9 +4895,9 @@ CCMD(star)
 	if (strcmp(sub, "use") == 0) {
 		if (argv.argc() < 3) { Printf("Usage: star use <item_name> [context]\n"); return; }
 		const char* ctx = argv.argc() > 3 ? argv[3] : "console";
-		ogengine_queue_use_item(argv[2], ctx);
-		int r = ogengine_flush_use_item_jobs();
-		bool ok = (r == OGENGINE_SUCCESS);
+		// ogengine_queue_use_item(argv[2], ctx);
+		// int r = ogengine_flush_use_item_jobs();
+		bool ok = ogengine_use_item(argv[2], ctx);
 		Printf("Use '%s' (context %s): %s\n", argv[2], ctx, ok ? "ok" : "failed");
 		if (!ok) Printf("  %s\n", ogengine_get_last_error());
 		return;
@@ -5035,6 +5046,7 @@ CCMD(star)
 			// Force a fresh authentication attempt for account switching.
 			owKills = 0;
 			g_star_initialized = false;
+			sharedDoor = {};
 		}
 		StarLogInfo("Beaming in...");
 		if (StarTryInitializeAndAuthenticate(true)) {
@@ -5077,6 +5089,7 @@ CCMD(star)
 		g_star_client_ready = false;
 		owKills = 0;
 		g_star_initialized = false;
+		sharedDoor = {};
 		g_star_user_beamed_out = true;  /* Stay logged out until user runs "star beamin" again. */
 		g_star_refresh_xp_called_this_session = false;  /* Next beam-in will call refresh once. */
 		g_star_init_failed_this_session = false;
