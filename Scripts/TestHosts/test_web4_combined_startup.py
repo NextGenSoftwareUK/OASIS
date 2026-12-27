@@ -31,7 +31,7 @@ class StartupProbeTests(unittest.TestCase):
         probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
         for flags, expected in [
                 ({'STARNET_FUNCTIONAL_ONLY': '0'}, [('smoke', 900), ('browser', 5400)]),
-                ({'STARNET_FUNCTIONAL_ONLY': '1'}, [('smoke', 900), ('browser', 3600)]),
+                ({'STARNET_FUNCTIONAL_ONLY': '1'}, [('smoke', 900), ('browser', 4800)]),
                 ({'STARNET_FUNCTIONAL_ONLY': '0', 'OASIS_STARTUP_STARNET_PINATA': 'true'}, [('browser', 600)])]:
             calls = []
 
@@ -56,7 +56,7 @@ class StartupProbeTests(unittest.TestCase):
             return CompletedProcess(command, 0, '', '')
 
         result = probe['run_starnet_checks'](['owned-fixture'], {}, runner=runner)
-        self.assertEqual(calls, [('smoke', 900), ('browser', 3600)])
+        self.assertEqual(calls, [('smoke', 900), ('browser', 4800)])
         self.assertEqual(result['smoke']['status'], 'timed-out')
         self.assertEqual(result['browser']['status'], 'passed')
 
