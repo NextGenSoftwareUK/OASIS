@@ -12,6 +12,7 @@
  * Building UZDoom against an old copy here gives wrong STAR/HUD behaviour (toggles, quests) vs what you edited in OASIS.
  */
 
+#include <chrono>
 #include "uzdoom_ogengine_integration.h"
 #include "ogengine.h"
 #include "ogengine_sync.h"
@@ -129,6 +130,12 @@ static ogengine_edge_status_t g_edge_status = {};
 static bool g_star_restore_pending = false;
 static std::atomic<int> g_star_profile_error_pending{0};
 CVAR(String, odoom_star_edge_status, "", 0)
+CVAR(Bool, odoom_hud_practice, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(String, odoom_practice_status, "", 0)
+CVAR(String, odoom_cup_status, "", 0)
+CVAR(Int, odoom_cup_action, 0, 0)
+static int owKills;
+static std::chrono::steady_clock::time_point owRunEnd;
 static void ODOOM_SetToastMessage(const char* msg);
 /** 0 = merge quest progress into local STAR client cache (no GET). 1 = full GET all quests after each progress. From oasisstar.json quest_progress_refresh. */
 static int g_odoom_quest_progress_cache_refresh = 0;
@@ -2512,6 +2519,7 @@ void ODOOM_InventoryInputCaptureFrame(void)
 	}
 	if (g_star_profile_error_pending.exchange(0)) {
 		g_star_restore_pending = false;
+		owKills = 0;
 		g_star_initialized = false;
 		g_star_init_failed_this_session = true;
 		odoom_star_username = "";
@@ -2670,7 +2678,21 @@ void ODOOM_InventoryInputCaptureFrame(void)
 
 	/* ZScript reads this so it only gives/shows OQuake keys when beamed in. */
 	{
-		FBaseCVar* beamedVar = FindCVar("odoom_star_beamed_in", nullptr);
+		auto now = std::chrono::steady_clock::now();
+        if (!g_star_initialized || !odoom_hud_practice || now >= owRunEnd + std::chrono::seconds(5))
+            owKills = 0;
+        char cup[96] = {};
+        int cupAction = odoom_cup_action;
+        if (cupAction) odoom_cup_action = 0;
+        if (g_star_initialized) ogengine_rescue_cup_hud(cupAction, cup, sizeof(cup));
+        if (strcmp(odoom_cup_status, cup)) odoom_cup_status = cup;
+        char practice[64] = {};
+        if (owKills) {
+            auto left = now < owRunEnd ? std::chrono::ceil<std::chrono::seconds>(owRunEnd - now).count() : 0;
+            snprintf(practice, sizeof(practice), "Practice  %ds  %d kills", (int)left, owKills);
+        }
+        if (strcmp(odoom_practice_status, practice)) odoom_practice_status = practice;
+        FBaseCVar* beamedVar = FindCVar("odoom_star_beamed_in", nullptr);
 		if (beamedVar && beamedVar->GetRealType() == CVAR_Int) {
 			UCVarValue u; u.Int = g_star_initialized ? 1 : 0;
 			beamedVar->SetGenericRep(u, CVAR_Int);
@@ -4021,6 +4043,7 @@ void UZDoom_STAR_Cleanup(void) {
 	if (g_star_client_ready) {
 		ogengine_cleanup();
 		g_star_client_ready = false;
+		owKills = 0;
 		g_star_initialized = false;
 		StarLogInfo("Cleaned up STAR API client.");
 	}
@@ -4471,7 +4494,15 @@ void UZDoom_STAR_OnMonsterKilled(const char* monster_name) {
 	const char* prov = (const char*)odoom_star_nft_provider;
 	if (!prov || !prov[0]) prov = "SolanaOASIS";
 	/* All work (XP, mint, add item) runs on C# background thread; never blocks the game. */
-	ogengine_queue_monster_kill(e->engineName, e->displayName, e->xp, e->isBoss ? 1 : 0, do_mint, prov, ODOOM_GameSource());
+	if (g_star_initialized && odoom_hud_practice) {
+        auto now = std::chrono::steady_clock::now();
+        if (!owKills || now >= owRunEnd) {
+            owRunEnd = now + std::chrono::seconds(60);
+            owKills = 0;
+        }
+        ++owKills;
+    }
+    ogengine_queue_monster_kill(e->engineName, e->displayName, e->xp, e->isBoss ? 1 : 0, do_mint, prov, ODOOM_GameSource());
 	/* Next frame: repush tracker CVars after C# merges kill into quest cache (or after optimistic merge). */
 	g_odoom_quest_tracker_needs_refresh = true;
 }
@@ -4599,7 +4630,8 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star inventory      - List items in STAR inventory\n");
+		Printf("  star cup [join|off] - Show, enter or hide the weekly Rescue Cup\n");
+        Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");
 		Printf("  star add <item> [desc] [type] - Add item (e.g. star add Red Keycard)\n");
@@ -4754,7 +4786,26 @@ CCMD(star)
 		Printf("\n");
 		return;
 	}
-	if (strcmp(sub, "inventory") == 0) {
+	if (strcmp(sub, "cup") == 0) {
+        const char* option = argv.argc() > 2 ? argv[2] : "";
+        int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : 0;
+        if (!action || argv.argc() > 3) {
+            Printf("Use star cup, star cup join or star cup off.\n");
+            return;
+        }
+        if (action != 3 && !StarInitialized()) {
+            Printf("Beam in before checking the Rescue Cup.\n");
+            return;
+        }
+        char cup[96] = {0};
+        int n = ogengine_rescue_cup_hud(action, cup, sizeof(cup));
+        Printf("%s\n", action == 3 ? "Cup hidden" : n > 0 ? cup : "Cup unavailable");
+        if (action == 1)
+            Printf("Weekly Rescue Cup: join before saving the Shadow Titan in Our World.\n"
+                "Celebrate for one point per UTC day. Resets Sunday. See HUD for rank.\n");
+        return;
+    }
+    if (strcmp(sub, "inventory") == 0) {
 		Printf("\n");
 		if (!StarInitialized()) { Printf("STAR API not initialized. %s\n", ogengine_get_last_error()); Printf("\n"); return; }
 		ogengine_sync_pump();
@@ -4962,6 +5013,7 @@ CCMD(star)
 		oasis_star_anorak_face = false;
 		if (hasRuntimeCredentials || usingJwt) {
 			// Force a fresh authentication attempt for account switching.
+			owKills = 0;
 			g_star_initialized = false;
 		}
 		StarLogInfo("Beaming in...");
@@ -5003,6 +5055,7 @@ CCMD(star)
 			ogengine_cleanup();
 		}
 		g_star_client_ready = false;
+		owKills = 0;
 		g_star_initialized = false;
 		g_star_user_beamed_out = true;  /* Stay logged out until user runs "star beamin" again. */
 		g_star_refresh_xp_called_this_session = false;  /* Next beam-in will call refresh once. */

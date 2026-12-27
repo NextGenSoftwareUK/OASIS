@@ -167,6 +167,9 @@ static struct {
 } oq_door;
 /** 1 only after user has run "star beamin" and it succeeded (or async auth callback). Used to gate mint/add so we do not mint shells/shotgun etc. at startup before beamin. */
 static int g_star_beamed_in = 0;
+static cvar_t oq_practice = {"oquake_hud_practice", "0", CVAR_ARCHIVE};
+static double oq_run_end;
+static int oq_kills;
 /** Obsolete: was used to avoid calling ogengine_refresh_avatar_xp() twice; now we only call ogengine_refresh_avatar_profile() on beam-in. */
 static int g_star_refresh_xp_called_this_session = 0;
 /** Set by STAR API callback when profile refresh (XP + active quest/objective) completes. Main thread reads this in OQuake_STAR_PollItems and restores tracker + invalidates quest cache. */
@@ -2829,6 +2832,7 @@ void OQuake_STAR_Init(void) {
     Cvar_RegisterVariable(&oquake_star_use_powerup_on_pickup);
     Cvar_RegisterVariable(&oquake_hud_show_xp);
     Cvar_RegisterVariable(&oquake_hud_show_beamed);
+    Cvar_RegisterVariable(&oq_practice);
     Cvar_RegisterVariable(&oquake_star_cross_game_log);
 
     /* Default all monster mint flags to 1 (load from JSON may override) */
@@ -3424,6 +3428,7 @@ void OQuake_STAR_Init(void) {
             }
         } else if (g_star_config.api_key && g_star_config.avatar_id) {
             g_star_initialized = 1;
+            oq_kills = 0;
             g_star_beamed_in = 0;
             q_strlcpy(g_star_username, "Beaming in...", sizeof(g_star_username));
             if (ogengine_restore_session() != OGENGINE_SUCCESS)
@@ -3560,6 +3565,13 @@ void OQuake_STAR_OnMonsterKilled(const char* monster_name) {
     Con_Printf("OQuake STAR: monster kill queued: %s (%d XP, mint=%d)\n", e->display_name, e->xp, do_mint);
     snprintf(star_log_buf, sizeof(star_log_buf), "OQUAKE: monster kill queued: %s (%d XP, mint=%d)", e->display_name, e->xp, do_mint);
     ogengine_log_to_file(star_log_buf);
+    if (g_star_beamed_in && oq_practice.value) {
+        if (!oq_kills || realtime >= oq_run_end) {
+            oq_run_end = realtime + 60;
+            oq_kills = 0;
+        }
+        ++oq_kills;
+    }
     ogengine_queue_monster_kill(e->engine_name, e->display_name, e->xp, e->is_boss, do_mint, prov, "OQUAKE");
 }
 
@@ -4241,6 +4253,7 @@ void OQuake_STAR_PollItems(void) {
     }
     if (Atomic_LoadUInt32(&g_star_profile_error_pending)) {
         Atomic_StoreUInt32(&g_star_profile_error_pending, 0);
+        oq_kills = 0;
         g_star_beamed_in = 0;
         memset(&oq_door, 0, sizeof(oq_door));
         g_star_username[0] = 0;
@@ -4648,6 +4661,7 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("\n");
         Con_Printf("  star version        - Show integration and API status\n");
         Con_Printf("  star status         - Show init state and last error\n");
+        Con_Printf("  star cup [join|off] - Show, enter or hide the weekly Rescue Cup\n");
         Con_Printf("  star inventory      - List items in STAR inventory\n");
         Con_Printf("  star lastpickup     - Show most recent synced pickup\n");
         Con_Printf("  star has <item>     - Check if you have an item (e.g. silver_key)\n");
@@ -4740,6 +4754,25 @@ void OQuake_STAR_Console_f(void) {
     if (strcmp(sub, "status") == 0) {
         Con_Printf("STAR API initialized: %s\n", star_initialized() ? "yes" : "no");
         Con_Printf("Last error: %s\n", ogengine_get_last_error());
+        return;
+    }
+    if (strcmp(sub, "cup") == 0) {
+        const char* option = argc > 2 ? Cmd_Argv(2) : "";
+        int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : 0;
+        if (!action || argc > 3) {
+            Con_Printf("Use star cup, star cup join or star cup off.\n");
+            return;
+        }
+        if (action != 3 && !g_star_beamed_in) {
+            Con_Printf("Beam in before checking the Rescue Cup.\n");
+            return;
+        }
+        char cup[96] = {0};
+        int n = ogengine_rescue_cup_hud(action, cup, sizeof(cup));
+        Con_Printf("%s\n", action == 3 ? "Cup hidden" : n > 0 ? cup : "Cup unavailable");
+        if (action == 1)
+            Con_Printf("Weekly Rescue Cup: join before saving the Shadow Titan in Our World.\n"
+                "Celebrate for one point per UTC day. Resets Sunday. See HUD for rank.\n");
         return;
     }
     if (strcmp(sub, "inventory") == 0) {
@@ -4898,6 +4931,7 @@ void OQuake_STAR_Console_f(void) {
         ogengine_cleanup();
         memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
+        oq_kills = 0;
         g_star_beamed_in = 0;
         OQ_ResetCrossGameBeamTransferState();
         }
@@ -5016,6 +5050,7 @@ void OQuake_STAR_Console_f(void) {
         }
         if (g_star_config.api_key && g_star_config.avatar_id) {
             g_star_initialized = 1;
+            oq_kills = 0;
             g_star_beamed_in = 0;
             q_strlcpy(g_star_username, "Beaming in...", sizeof(g_star_username));
             if (ogengine_restore_session() != OGENGINE_SUCCESS)
@@ -5030,6 +5065,7 @@ void OQuake_STAR_Console_f(void) {
         ogengine_cleanup();
         memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
+        oq_kills = 0;
         g_star_beamed_in = 0;
         OQ_ResetCrossGameBeamTransferState();
         g_star_refresh_xp_called_this_session = 0;  /* Next beam-in will call refresh once. */
@@ -5407,6 +5443,8 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
     if (g_inventory_open)
         OQ_PollInventoryHotkeys();
 
+    static qboolean rescue_cup_open = false;
+    if (!g_quest_popup_open || !g_star_beamed_in) rescue_cup_open = false;
     if (!g_inventory_open && !g_quest_popup_open)
         return;
 
@@ -5528,6 +5566,26 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
     }
     } /* end if (g_inventory_open) */
 
+    if (g_quest_popup_open && g_star_beamed_in) {
+        qboolean input = key_dest != key_console && key_dest != key_message && key_dest != key_menu;
+        qboolean toggle = input && OQ_KeyPressed('p');
+        if (toggle) rescue_cup_open = !rescue_cup_open;
+        if (rescue_cup_open) {
+            char cup[96] = {0};
+            int action = toggle ? 1 : input && OQ_KeyPressed('k') ? 2 : input && OQ_KeyPressed('n') ? 3 : 0;
+            int width = q_min(glwidth - 12, OQ_TEXT_W_CHARS(46));
+            int x = (glwidth - width) / 2, y = (glheight - OQ_PY(128)) / 2;
+            ogengine_rescue_cup_hud(action, cup, sizeof(cup));
+            Draw_Fill(cbx, x, y, width, OQ_PY(128), 0, 0.90f);
+            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "WEEKLY RESCUE CUP", 255, 212, 80);
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Join, then save the Titan in Our World.");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "Celebrate daily. Resets Sunday UTC.");
+            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "K Join   N Hide HUD   P Quests   Q Close", 255, 212, 80);
+            return;
+        }
+        if (toggle) return;
+    }
     /* Quest popup (Q key): filter (B/N/M), list nav, Enter = focus details (ODOOM), K = Start quest / Set tracker (ODOOM). */
     if (g_quest_popup_open) {
         if (g_quest_popup_suppress_enter_frames > 0)
@@ -6624,7 +6682,7 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
         {
             const char* footer = g_quest_drill_parent_id[0]
                 ? "B/N/M=Filter  Tab=Switch  PgUp/PgDn  Home/End  Enter=Details  K=Start/Set  Esc=Back  Q=Close"
-                : "B/N/M=Filter  Tab=Switch  PgUp/PgDn  Home/End  Enter=Details  K=Start/Set  Q=Close";
+                : "P=Rescue Cup  B/N/M=Filter  Tab=Switch  Enter=Details  K=Start/Set  Q=Close";
             int footer_len = (int)strlen(footer);
             int footer_x = qx + (qw - OQ_TEXT_W_CHARS(footer_len)) / 2;
             if (g_quest_drill_parent_id[0])
@@ -7063,6 +7121,19 @@ void OQuake_STAR_DrawBeamedInStatus(cb_context_t* cbx) {
     if (glheight <= 0)
         return;
 
+    if (!g_star_beamed_in || !oq_practice.value || realtime >= oq_run_end + 5)
+        oq_kills = 0;
+    if (g_star_beamed_in && !g_inventory_open && !g_quest_popup_open && glheight > OQ_PY(140)) {
+        char cup[96] = {0};
+        if (ogengine_rescue_cup_hud(0, cup, sizeof(cup)) > 0)
+            OQ_DrawStrCol(cbx, 8, glheight - OQ_PY(60), cup, 255, 212, 80);
+    }
+    if (oq_kills && glheight > OQ_PY(100)) {
+        char run[64];
+        int left = realtime < oq_run_end ? (int)(oq_run_end - realtime + 0.999999) : 0;
+        snprintf(run, sizeof(run), "Practice  %ds  %d kills", left, oq_kills);
+        OQ_DrawStr(cbx, 8, glheight - OQ_PY(48), run);
+    }
     /* Quest tracker (when set from quest popup) above "Beamed In" */
     OQuake_STAR_DrawQuestTracker(cbx);
 
