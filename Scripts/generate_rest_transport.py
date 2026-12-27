@@ -76,6 +76,14 @@ def operations(api):
         result[surface] = OrderedDict(
             (key, value) for key, value in by_op.items()
             if f"{key[0]}.{key[1]}" in names and key not in uploads)
+    # WEB5 renamed the controller action when it switched to a concrete body.
+    # Preserve the published RestMissionsService/CreateMission method as an alias.
+    if api == "WEB5":
+        rpc = result["grpc"]
+        current = ("Missions", "CreateMissionFromBody")
+        legacy = ("Missions", "CreateMission")
+        if current in rpc and legacy not in rpc and legacy not in by_op:
+            rpc[legacy] = rpc[current]
     return result
 
 
