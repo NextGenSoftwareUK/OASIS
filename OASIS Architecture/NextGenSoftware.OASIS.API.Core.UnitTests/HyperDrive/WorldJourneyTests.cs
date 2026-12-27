@@ -427,6 +427,27 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task ArenaRetriesOnlyFailedRankingsAndReportsPersistentFailures()
+    {
+        var attempts=new List<SeasonType>();
+        int cups=0;
+        Assert.True(await KarmaManager.PublishArenaScoresAsync(false,season=>{
+            attempts.Add(season);
+            return System.Threading.Tasks.Task.FromResult(season!=SeasonType.Monthly || attempts.Count>5);
+        },()=>System.Threading.Tasks.Task.FromResult(++cups==2)));
+        Assert.Equal(6,attempts.Count);
+        Assert.Equal(5,attempts.Distinct().Count());
+        Assert.Equal(SeasonType.Monthly,attempts.Last());
+        Assert.Equal(2,cups);
+        attempts.Clear();
+        Assert.False(await KarmaManager.PublishArenaScoresAsync(true,season=>{
+            attempts.Add(season);
+            return System.Threading.Tasks.Task.FromResult(false);
+        },()=>throw new InvalidOperationException()));
+        Assert.Equal(10,attempts.Count);
+    }
+
+    [Fact]
     public void FriendlyDuelRewardsBothPlayersOnceAcrossRetriesAndRematches()
     {
         var now=new DateTime(2026,12,26,11,0,0,DateTimeKind.Utc);
