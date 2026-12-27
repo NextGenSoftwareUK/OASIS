@@ -390,6 +390,31 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void WispSprintCountsOnlyPostEntryEventsAndKeepsIndividualScores()
+    {
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var a=Guid.NewGuid(); var b=Guid.NewGuid(); var clan=Guid.NewGuid();
+        var cup=new List<TournamentParticipant>();
+        foreach(var player in new[]{a,b})
+            CompetitionManager.ApplyCup(cup,player,start,start.AddSeconds(5),"20261220",null,out _,clan,"Stars");
+        var id=Guid.NewGuid();
+        CompetitionManager.CombatCredit Wisp(Guid owner,int second)=>new(id,Guid.NewGuid(),CombatGame.OurWorld,
+            owner,CombatMetric.Monster,start.AddSeconds(second),"Shadow Wisp");
+        var match=new CompetitionManager.CombatMatch(id,CombatGame.OurWorld,start,start.AddMinutes(1),
+            new(){{a,Guid.Empty},{b,Guid.Empty}},new[]{Wisp(a,1),Wisp(a,5),Wisp(b,10)});
+        var saved=CompetitionManager.ApplySprint(new(),start,a,match,cup);
+        var board=saved.Value.Standings.Single(x=>x.Game=="OurWorld" && x.Clan);
+        Assert.Equal(2,board.Best);
+        Assert.Equal(1,board.Rank);
+        Assert.Equal(2,saved.Value.Standings.Single(x=>x.Game=="Shared" && !x.Clan).Best);
+        Assert.Equal(Guid.Empty,match.Roster[a]);
+        var store=new Dictionary<string,object>{{"entries",saved.Json}};
+        var stranger=CompetitionManager.ApplySprint(store,start,Guid.NewGuid(),null,cup).Value;
+        Assert.Equal(0,stranger.Standings.Single(x=>x.Game=="Shared" && x.Clan).Rank);
+        Assert.Null(CompetitionManager.ApplySprint(store,start,b,match,cup).Json);
+    }
+
+    [Fact]
     public void RescueCupFreezesClanAndCountsSharedMatchOnce()
     {
         var players=new List<TournamentParticipant>();
