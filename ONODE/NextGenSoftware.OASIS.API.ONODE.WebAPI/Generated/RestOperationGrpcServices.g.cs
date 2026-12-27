@@ -1113,14 +1113,22 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     {
         private readonly RestOperationDispatcher _dispatcher;
         public RestPlacesGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> Journal(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/places/journal") }, request, context);
         public override Task<RestResponse> ReadPlanetLight(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/places/planet-light") }, request, context);
+        public override Task<RestResponse> Forecast(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/forecast") }, request, context);
+        public override Task<RestResponse> Learn(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/journal") }, request, context);
         public override Task<RestResponse> Journey(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/journey") }, request, context);
         public override Task<RestResponse> RestoreLight(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-mission") }, request, context);
         public override Task<RestResponse> LightZones(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-zones") }, request, context);
+        public override Task<RestResponse> Species(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/species") }, request, context);
     }
 
     public sealed class RestProviderGrpcService : RestProviderService.RestProviderServiceBase

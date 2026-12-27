@@ -580,10 +580,14 @@ service RestNftService {
 }
 
 service RestPlacesService {
+  rpc Journal (RestRequest) returns (RestResponse);
   rpc ReadPlanetLight (RestRequest) returns (RestResponse);
+  rpc Forecast (RestRequest) returns (RestResponse);
+  rpc Learn (RestRequest) returns (RestResponse);
   rpc Journey (RestRequest) returns (RestResponse);
   rpc RestoreLight (RestRequest) returns (RestResponse);
   rpc LightZones (RestRequest) returns (RestResponse);
+  rpc Species (RestRequest) returns (RestResponse);
 }
 
 service RestProviderService {
