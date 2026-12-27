@@ -35,3 +35,9 @@ Global Release calls build-ogengine-profiles.yml. Each selected profile produces
 For source builds set OGEngineIncludeEdge and OGEngineIncludeOurWorld independently. Both default to true. Unity source consumers can define OGENGINE_NO_OURWORLD to omit the optional wrapper methods.
 
 **Future add-ons** could ship as versioned packages that depend on the shared client and receive its existing authenticated session. Keep transport, retries, cache, batching and account switching in the client. Put game rules and UI in the game. Compile optional adapters into Unity or native builds and test compatibility with the supported base versions. A separate release workflow is only useful if an add-on needs an independent release schedule. There is no runtime plugin loader in these editions.
+
+### Checking native game compatibility
+
+Rebuild ODOOM and OQUAKE with the matching header, import library and runtime. Keep the executable and library together when upgrading. Older libraries can lack the weekly clan entry function and prevent startup.
+
+The profile workflow loads each native library on a matching runner and checks its exports before packaging. To repeat this check on the target architecture, run `python Scripts/check_ogengine_exports.py <library-path> "OASIS Omniverse/OGEngineClient/ogengine.def"` from the OASIS root with the client submodule checked out. Only load trusted builds. This verifies symbol availability. In-game sign-in and weekly Cup entry still need a separate smoke test.

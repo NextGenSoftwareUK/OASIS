@@ -51,6 +51,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Build explicit managed and native profile outputs
         shell: pwsh
         env:
@@ -77,7 +80,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native profile compilation failed.' }
           $extension = if ($env:RID.StartsWith('win')) { 'dll' } elseif ($env:RID.StartsWith('osx')) { 'dylib' } else { 'so' }
           $native = @(Get-ChildItem "$root/Native" -File | Where-Object { $_.Name -match "ogengine.*\.$extension$" })
-          if (-not $native.Count) { throw 'Native shared library missing.' }
+          if ($native.Count -ne 1) { throw 'Expected exactly one OGEngineClient native library.' }
+          python Scripts/check_ogengine_exports.py $native[0].FullName 'OASIS Omniverse/OGEngineClient/ogengine.def'
+          if ($LASTEXITCODE -ne 0) { throw 'Native gameplay exports are incomplete.' }
           Copy-Item 'OASIS Omniverse/OGEngineClient/ogengine.h' "$root/Native/ogengine.h"
           Copy-Item "Docs/WIP/Edge and Games/OGENGINE_DOWNLOADS.md" "$root/README.md"
           "Profile=$env:PROFILE; Gameplay=$env:GAMEPLAY; RID=$env:RID; Source=$env:GITHUB_SHA" | Set-Content "$root/PROFILE.txt"
