@@ -822,6 +822,26 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void SwitchingCompanionsChecksTheOriginalFollowerBeforeReplacingIt()
+    {
+        var walker=new Pet{Id=Guid.NewGuid(),IsActive=true,Progress=new PetProgress{Revision=3}};
+        var other=new Pet{Id=Guid.NewGuid()};
+        var pets=new[]{walker,other};
+        var choice=walker.Id.ToString("N")+":3";
+        Assert.True(PetProgress.MatchesFollower(pets,choice));
+        Assert.True(PetProgress.MatchesFollower(pets,""));
+        Assert.False(PetProgress.MatchesFollower(pets,"none"));
+        walker.Progress.Revision++;
+        Assert.False(PetProgress.MatchesFollower(pets,choice));
+        walker.IsActive=false;
+        Assert.True(PetProgress.MatchesFollower(pets,"none"));
+        other.IsActive=true;
+        Assert.False(PetProgress.MatchesFollower(pets,choice));
+        Assert.False(PetProgress.MatchesFollower(pets,"none"));
+        Assert.True(PetProgress.MatchesFollower(pets,other.Id.ToString("N")+":0"));
+    }
+
+    [Fact]
     public void BusyDayDoesNotHideWalkingHeartBehindOtherRewards()
     {
         var actor=Guid.NewGuid();
