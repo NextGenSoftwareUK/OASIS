@@ -807,7 +807,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             var doorId=Guid.NewGuid();
             var host=await radio.SaveSettingsConditionallyAsync(keeper,"CrossTimeStory",_=>new(){Result=new(){
                 ["rift.CellDefended"]=Guid.NewGuid().ToString("N"),["rift.Powered"]=Guid.NewGuid().ToString("N"),
-                ["rift.Escaped"]=Guid.NewGuid().ToString("N"),["rift.BlueDoor"]=doorId.ToString("N")
+                ["rift.Escaped"]=Guid.NewGuid().ToString("N"),["rift.BlueDoor"]=doorId.ToString("N"),["rift.end"]="1"
             }});
             Assert.False(host.IsError,host.Message);
             Assert.True((await Turn(child,Guid.Empty,"RelayHome")).IsError);
@@ -823,14 +823,33 @@ public sealed partial class HyperDriveProviderExecutionTests
                 var repeat=await Turn(keeper,Guid.Empty,action,step++);
                 Assert.False(repeat.IsError,repeat.Message);
             }
-            var card=Assert.Single(bags[keeper].Inventory.Where(i=>i.Name=="Blue Keycard"));
+            var card=Assert.Single(bags[keeper].Inventory.Where(i=>i.Name=="Blue Access Card"));
             Assert.True(CrossTimeManager.BlueReceipt(bags[keeper].MetaData,doorId,out var awarded));
             Assert.Equal(card.Id,awarded);
-            bags[keeper].Inventory.Remove(card);
+            var now=DateTimeOffset.UtcNow;
+            var open=new CrossTimeManager.RiftEvent(Guid.NewGuid(),keeper,"ODOOM","BlueOpened",now,now);
+            Task<string> Host(CrossTimeManager.RiftEvent e)=>CrossTimeManager.SaveCheckpointWithStoreAsync(e,radio,inventory);
+            Assert.Equal("invalid",await Host(open with { Started=now.AddMinutes(-1) }));
+            Assert.Equal("invalid",await Host(open with { Game="OQUAKE" }));
+            Assert.Equal("pending",await Host(open with { Step="Displaced" }));
+            Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,Guid.NewGuid())).IsError);
+            Assert.True(bags[keeper].Inventory.Remove(card));
             var afterUse=await Turn(keeper,Guid.Empty,"SendRelay",4);
             Assert.False(afterUse.Result.BlueInBag);
             Assert.Equal(5,afterUse.Result.RelayProgress);
-            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Name=="Blue Keycard");
+            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Name=="Blue Access Card");
+            Assert.Equal("pending",await Host(open));
+            bags[keeper].Inventory.Add(card);
+            // Simulate a lost reply between the inventory save and story write.
+            Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,doorId)).Result);
+            Assert.Equal("saved",await Host(open));
+            Assert.Equal("saved",await Host(open));
+            Assert.Equal("duplicate",await Host(open with {Id=Guid.NewGuid()}));
+            Assert.Equal("BlueOpened",(await Turn(keeper,Guid.Empty,"Story")).Result.RiftCheckpoint);
+            Assert.Equal("saved",await Host(open with {Id=Guid.NewGuid(),Step="Displaced"}));
+            Assert.Equal("Displaced",(await Turn(keeper,Guid.Empty,"Story")).Result.RiftCheckpoint);
+            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Id==card.Id);
+            Assert.True((await Turn(keeper,Guid.Empty,"SendRelay",4)).IsError);
         }
         finally
         {

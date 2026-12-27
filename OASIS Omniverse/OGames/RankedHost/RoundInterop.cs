@@ -24,12 +24,18 @@ foreach(var path in files)
 }
 
 var events=Directory.GetFiles(args[0],"*.rift").OrderBy(x=>x,StringComparer.Ordinal).ToArray();
-if(events.Length!=4) throw new Exception("Expected four campaign events");
+if(events.Length!=6) throw new Exception("Expected six campaign events");
 var book=new System.Collections.Generic.Dictionary<string,object>();
 var clock=DateTimeOffset.UtcNow;
 foreach(var file in events)
 {
     var result=await RankedRoundWorker.ImportRift(file,clock,e=>{
+        if(e.Step=="BlueOpened")
+        {
+            if(CrossTimeManager.CheckpointDecision(book,e)!="invalid") throw new Exception("Skipped relay");
+            book["rift.relay"]="5";
+            book["rift.replied"]=e.Started.ToUnixTimeMilliseconds().ToString();
+        }
         if(e.Avatar!=Guid.Parse("3ccf9111-ea21-49d8-9113-e0ebbec84a1c") ||
             CrossTimeManager.CheckpointDecision(book,e)!="write")
             throw new Exception("Unexpected step "+e.Step);
@@ -45,4 +51,4 @@ foreach(var file in events)
     });
     if(result!="saved" || !File.Exists(file+".saved")) throw new Exception(result);
 }
-Console.WriteLine("Defence, power, escape and blue door passed");
+Console.WriteLine("Defence, power, escape, blue door and displacement passed");

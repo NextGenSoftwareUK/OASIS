@@ -19,4 +19,10 @@ Use the same private directory for story events. From an authenticated server se
 
 WEB4 checks the story entitlement and both door receipts. The worker saves each step on the avatar's CrossTimeStory settings using a conditional write. Retry using the original event ID. A missing preceding event stays pending. A repeated completed step with a different ID is archived as .duplicate. Invalid records are archived as .invalid. Inspect long-pending files for missing earlier events. Both APIs return the latest contiguous riftCheckpoint to an eligible avatar on a Story read.
 
-The native check emits four .rift files in addition to the two .round files. The interop runner checks event order, minimum duration and replay handling with an in-memory book. Production server map callbacks must still supply authenticated events.
+The native check emits six .rift files in addition to the two .round files. The interop runner checks event order, minimum duration and replay handling with an in-memory book. Production server map callbacks must still supply authenticated events.
+
+## Delta Labs
+
+At the designated campaign lock in ODOOM, OW_BLUE_DOOR means the player has found the locked door. It does not consume anything. On a later explicit use, submit OW_BLUE_OPENED with a new event ID. Wait for the saved receipt for that event, or an authenticated story read for this avatar showing BlueOpened or Displaced, before letting the player through. Never treat a file being queued, a duplicate archive or an ordinary blue lock as success. Use server time after the relay reply. A missing or transferred card cannot open the door. Reserve the Blue Access Card for this interaction. Do not invoke the normal keycard use path.
+
+After the generator pulls the player through, emit OW_DISPLACED. This is a separate event and the only Chapter 1 ending. Campaign server callbacks must originate from the actual map actions. The fixture only verifies the protocol. It cannot stand in for a map, an authenticated seat or an authoritative game session.

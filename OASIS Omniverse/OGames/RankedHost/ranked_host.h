@@ -132,7 +132,7 @@ static int ow_queue_round(const char *dir, const ow_round *r) {
     return ow_publish(dir,r->match,"round",ow_round_record,r);
 }
 
-typedef enum { OW_CELL_DEFENDED=1, OW_POWERED, OW_ESCAPED, OW_BLUE_DOOR } ow_rift_step;
+typedef enum { OW_CELL_DEFENDED=1, OW_POWERED, OW_ESCAPED, OW_BLUE_DOOR, OW_BLUE_OPENED, OW_DISPLACED } ow_rift_step;
 typedef struct {
     ow_game game;
     const char *id, *avatar;
@@ -143,7 +143,7 @@ typedef struct {
 
 static int ow_rift_record(FILE *f,const void *data) {
     const ow_rift *e=(const ow_rift *)data;
-    static const char *steps[]={"","CellDefended","Powered","Escaped","BlueDoor"};
+    static const char *steps[]={"","CellDefended","Powered","Escaped","BlueDoor","BlueOpened","Displaced"};
     fprintf(f,"{\"Id\":\"%s\",\"Avatar\":\"%s\",\"Game\":\"%s\",\"Step\":\"%s\",\"Started\":",
         e->id,e->avatar,e->game==OW_ODOOM?"ODOOM":"OQUAKE",steps[e->step]);
     if (!ow_stamp(f,e->start)) return 0;
@@ -154,8 +154,8 @@ static int ow_rift_record(FILE *f,const void *data) {
 /* Only call after the host has verified continuous defence or a map interaction. */
 static inline int ow_queue_rift(const char *dir,const ow_rift *e) {
     if (!dir || !*dir || !e || e->replay || !ow_uuid(e->id) || !ow_uuid(e->avatar) ||
-        e->step<OW_CELL_DEFENDED || e->step>OW_BLUE_DOOR ||
-        e->game!=(e->step==OW_BLUE_DOOR?OW_ODOOM:OW_OQUAKE) ||
+        e->step<OW_CELL_DEFENDED || e->step>OW_DISPLACED ||
+        e->game!=(e->step>=OW_BLUE_DOOR?OW_ODOOM:OW_OQUAKE) ||
         e->start<=0 || e->end<e->start || e->end-e->start>3600000 ||
         (e->step==OW_CELL_DEFENDED && e->end-e->start<120000)) return 0;
     return ow_publish(dir,e->id,"rift",ow_rift_record,e);

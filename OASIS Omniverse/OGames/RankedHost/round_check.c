@@ -31,5 +31,9 @@ int main(int argc,char **argv) {
     if (ow_queue_rift(argv[1],&e)) return 10;
     e.game=OW_ODOOM;
     if (!ow_queue_rift(argv[1],&e)) return 11;
+    e.step=OW_BLUE_OPENED; e.id="e11b7729-364a-4331-8b84-cbf45889c486";
+    if (!ow_queue_rift(argv[1],&e)) return 12;
+    e.step=OW_DISPLACED; e.id="f11b7729-364a-4331-8b84-cbf45889c486";
+    if (!ow_queue_rift(argv[1],&e)) return 13;
     return 0;
 }
