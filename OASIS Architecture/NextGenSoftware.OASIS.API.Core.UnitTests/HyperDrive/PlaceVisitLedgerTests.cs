@@ -10,6 +10,14 @@ using NextGenSoftware.OASIS.Common;
 namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
+    [Fact]
+    public void JournalReturnsOnlyDistinctKnownHabitatsInCardOrder()
+    {
+        var visits=new[]{"Shop","stream","PARK","Park","Forest"}.Select(category=>
+            new PlaceVisitRecord{Category=category,Name="Private visit"});
+        Assert.Equal(new[]{"Park","Forest","Lake","Stream"},KarmaManager.JournalUnlocks(visits,new[]{"Lake"}));
+    }
+
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public async Task PlaceVisitAndKarmaPersistTogetherAndReplayDoesNotRewardAgain(bool failSave)
