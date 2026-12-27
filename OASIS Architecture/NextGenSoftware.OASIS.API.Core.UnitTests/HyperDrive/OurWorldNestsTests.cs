@@ -869,6 +869,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.True((await Turn(child,Guid.Empty,"RelayHome")).IsError);
             Assert.True((await Turn(keeper,Guid.Empty,"RelayPark")).IsError);
             Assert.True((await Turn(keeper,Guid.Empty,"SendRelay",4)).IsError);
+            Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",5)).IsError);
             int step=0;
             foreach(var action in new[]{"RelayHome","ClearWrapper","ClearCan","ClearBag","SendRelay"})
             {
@@ -914,10 +915,21 @@ public sealed partial class HyperDriveProviderExecutionTests
                 System.IO.File.Delete(attempt);
                 System.IO.File.Delete(attempt+".invalid");
             }
-            bags[keeper].Inventory.Add(card);
+            Assert.True((await Turn(child,Guid.Empty,"RecoverCard",5)).IsError);
+            Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",4)).IsError);
+            Assert.False(await inventory.RecoverRelayCardAsync(keeper,Guid.NewGuid()));
+            for(int recoveryAttempt=0;recoveryAttempt<2;recoveryAttempt++)
+            {
+                var restored=await Turn(keeper,Guid.Empty,"RecoverCard",5);
+                Assert.False(restored.IsError,restored.Message);
+                Assert.True(restored.Result.BlueInBag);
+                Assert.Equal(card.Id,Assert.Single(bags[keeper].Inventory.Where(CrossTimeManager.IsRelayCard)).Id);
+            }
             open=open with {Id=Guid.NewGuid()};
             // Simulate a lost reply between the inventory save and story write.
             Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,doorId)).Result);
+            Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",5)).IsError);
+            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Id==card.Id);
             Assert.Equal("saved",await Host(open));
             Assert.Equal("saved",await Host(open));
             Assert.Equal("duplicate",await Host(open with {Id=Guid.NewGuid()}));
