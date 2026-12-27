@@ -316,6 +316,7 @@ class OASISInventoryOverlayHandler : EventHandler
                 {
                     if (keyPPressed || keyCPressed) requestCup.SetInt(1);
                     else if (keyBPressed) requestCup.SetInt(4);
+                    else if (keySPressed) requestCup.SetInt(5);
                     else if (keyKPressed) requestCup.SetInt(2);
                     else if (keyNPressed) requestCup.SetInt(3);
                 }
@@ -1794,7 +1795,7 @@ class OASISInventoryOverlayHandler : EventHandler
                 screen.DrawText(f, Font.CR_GOLD, 42, 43, "WEEKLY CHALLENGES", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43);
                 screen.DrawText(f, Font.CR_GREEN, 42, 69, cupLine, DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
                 screen.DrawText(f, Font.CR_WHITE, 42, 94, "Clan entry: star cup clan <name>", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
-                screen.DrawText(f, Font.CR_WHITE, 42, 107, "League: Earn Karma. Resets Sunday UTC.", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
+                screen.DrawText(f, Font.CR_WHITE, 42, 107, "S Shared Sprint (60s) - Sunday reset", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
                 screen.DrawText(f, Font.CR_GOLD, 42, 142, "C Cup  B League  K Solo  N Hide  P Back", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
                 return;
             }

@@ -95,7 +95,8 @@ ogengine_result_t ogengine_init(const ogengine_config_t* config);
 /** Configure the integrated Edge runtime before ogengine_init. Additive/versioned so the original init ABI remains stable. */
 ogengine_result_t ogengine_configure_edge(const ogengine_edge_config_t* config);
 /* Nonblocking Rescue Cup HUD. 0 polls, 1 reads, 2 joins the displayed week,
- * 3 hides. Returns ASCII bytes written, excluding NUL. Capacity at least 96. */
+ * 3 hides, 4 shows the weekly Karma league, 5 shared sprint, 6/7 ODOOM monsters/frags,
+ * 8/9 OQUAKE monsters/frags. Returns ASCII bytes written, excluding NUL. Capacity at least 96. */
 int ogengine_rescue_cup_hud(int action, char* text, size_t capacity);
 /* Read the Cup first. Supply a UTF-8 clan name and a 96-byte HUD buffer. */
 int ogengine_rescue_cup_clan(const char* name, size_t length, char* text, size_t capacity);
