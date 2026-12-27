@@ -2684,7 +2684,11 @@ void ODOOM_InventoryInputCaptureFrame(void)
         char cup[96] = {};
         int cupAction = odoom_cup_action;
         if (cupAction) odoom_cup_action = 0;
+#ifdef ODOOM_LEGACY_CUP_CLIENT
+        if (cupAction && cupAction != 3) ODOOM_SetToastMessage("Update OGEngineClient to open competitions.");
+#else
         if (g_star_initialized) ogengine_rescue_cup_hud(cupAction, cup, sizeof(cup));
+#endif
         if (strcmp(odoom_cup_status, cup)) odoom_cup_status = cup;
         char practice[64] = {};
         if (owKills) {
@@ -4808,6 +4812,9 @@ CCMD(star)
             Printf("Beam in before checking the Rescue Cup.\n");
             return;
         }
+#ifdef ODOOM_LEGACY_CUP_CLIENT
+        Printf("Update OGEngineClient to open competitions and story signals.\n");
+#else
         char cup[96] = {0};
         int n = action == 10 ? ogengine_rescue_cup_clan(clan, strlen(clan), cup, sizeof(cup))
                             : ogengine_rescue_cup_hud(action, cup, sizeof(cup));
@@ -4815,6 +4822,7 @@ CCMD(star)
         if (action == 1)
             Printf("Weekly Rescue Cup: join before saving the Shadow Titan in Our World.\n"
                 "Celebrate for one point per UTC day. Resets Sunday. See HUD for rank.\n");
+#endif
         return;
     }
     if (strcmp(sub, "inventory") == 0) {
