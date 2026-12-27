@@ -4630,7 +4630,7 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|off] - read first. Solo or clan entry lasts all week.\n");
+		Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
         Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");
@@ -4792,8 +4792,10 @@ CCMD(star)
             !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 6 : !strcmp(option, "pvp") ? 7 : 0;
         const char* clan = !strcmp(option, "clan") && argv.argc() == 4 ? argv[3] : NULL;
         if (clan && *clan) action = 10;
-        if (!action || (action != 10 && argv.argc() > 3)) {
-            Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|off]. Quote names with spaces.\n");
+        if (action >= 5 && action <= 9 && argv.argc() == 4 && !strcmp(argv[3], "clan"))
+            action += 6;  /* Read the clan board without changing enrolment. */
+        if (!action || (action < 10 && argv.argc() > 3)) {
+            Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|off] (append clan to a score view). Quote names with spaces.\n");
             return;
         }
         if (action != 3 && !StarInitialized()) {

@@ -4661,7 +4661,7 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("\n");
         Con_Printf("  star version        - Show integration and API status\n");
         Con_Printf("  star status         - Show init state and last error\n");
-        Con_Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|off] - read first. Solo or clan entry lasts all week.\n");
+        Con_Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
         Con_Printf("  star inventory      - List items in STAR inventory\n");
         Con_Printf("  star lastpickup     - Show most recent synced pickup\n");
         Con_Printf("  star has <item>     - Check if you have an item (e.g. silver_key)\n");
@@ -4762,8 +4762,10 @@ void OQuake_STAR_Console_f(void) {
             !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 8 : !strcmp(option, "pvp") ? 9 : 0;
         const char* clan = !strcmp(option, "clan") && argc == 4 ? Cmd_Argv(3) : NULL;
         if (clan && *clan) action = 10;
-        if (!action || (action != 10 && argc > 3)) {
-            Con_Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|off]. Quote names with spaces.\n");
+        if (action >= 5 && action <= 9 && argc == 4 && !strcmp(Cmd_Argv(3), "clan"))
+            action += 6;  /* Read the clan board without changing enrolment. */
+        if (!action || (action < 10 && argc > 3)) {
+            Con_Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|off] (append clan to a score view). Quote names with spaces.\n");
             return;
         }
         if (action != 3 && !g_star_beamed_in) {
