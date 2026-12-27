@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from coverage_summary import drops, main, merge, summarise
 
@@ -63,6 +64,7 @@ class CoverageSummary(unittest.TestCase):
         self.assertTrue(found[1].startswith('OASIS.Gone: no coverage reported'))
         self.assertEqual([], drops(base, base))
 
+    @patch.dict(os.environ, COVERAGE_GATE_ONLY='')
     def test_gate_fails_on_a_drop_and_passes_at_the_baseline(self):
         self.write('one', h1=1, h2=1, c2='100% (2/2)')
         baseline = os.path.join(self.dir.name, 'baseline.json')
@@ -76,6 +78,17 @@ class CoverageSummary(unittest.TestCase):
             json.dump(raised, f)
         self.assertEqual(1, main(['x', self.dir.name, baseline, out]))
         self.assertTrue(os.path.exists(os.path.join(out, 'coverage-summary.md')))
+
+    def test_pull_request_scope_compares_only_the_selected_assemblies(self):
+        self.write('one', h1=1, h2=0, c2='0% (0/2)')
+        baseline = os.path.join(self.dir.name, 'baseline.json')
+        out = os.path.join(self.dir.name, 'out')
+        with open(baseline, 'w', encoding='utf-8') as f:
+            json.dump({'OASIS.Core': {'line_rate': 100, 'branch_rate': 100}}, f)
+        with patch.dict(os.environ, COVERAGE_GATE_ONLY='OASIS.WebAPI'):
+            self.assertEqual(0, main(['x', self.dir.name, baseline, out]))
+        with patch.dict(os.environ, COVERAGE_GATE_ONLY='OASIS.WebAPI\nOASIS.Core'):
+            self.assertEqual(1, main(['x', self.dir.name, baseline, out]))
 
     def test_missing_baseline_fails_and_leaves_one_to_commit(self):
         self.write('one', h1=1, h2=0, c2='0% (0/2)')
