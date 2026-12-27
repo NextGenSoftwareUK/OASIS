@@ -154,6 +154,48 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void ConcurrentCelebrationsKeepBothReceiptsAndNeverReplayAnAward()
+    {
+        var now=new DateTime(2026,12,26,23,59,59,DateTimeKind.Utc);
+        var host=Guid.NewGuid();
+        var guest=Guid.NewGuid();
+        var first=Guid.NewGuid();
+        var second=Guid.NewGuid();
+        var awarded=new HarmonyArenaManager.Match {Mode="Rescue",Finished=true,CompletedUtc=now,Revision=12};
+        awarded.Players.Add(new HarmonyArenaManager.Side{Owner=host,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Fire"}});
+        awarded.Players.Add(new HarmonyArenaManager.Side{Owner=guest,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Air"}});
+        var latest=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(awarded));
+        latest.Celebrated.Add(host);
+        latest.RewardMessages[host]="host XP";
+        latest.Receipts[first]="host action";
+        awarded.Celebrated.Add(guest);
+        awarded.RewardMessages[guest]="guest XP";
+        awarded.Receipts[second]="guest action";
+        var row=new STARNETHolon(HolonType.GameSession){Id=Guid.NewGuid(),MetaData=new Dictionary<string,object>{
+            {OwnedRecordTypes.EntityTypeKey,OwnedRecordTypes.HarmonyArena},
+            {HarmonyArenaManager.Key,Newtonsoft.Json.JsonConvert.SerializeObject(latest)}}};
+        var merged=HarmonyArenaManager.MergeCelebration(row,awarded,guest,second,now);
+        Assert.False(merged.IsError);
+        Assert.Same(row,merged.Result.Save);
+        var match=merged.Result.Value;
+        Assert.Equal(13,match.Revision);
+        Assert.Equal("host XP",match.RewardMessages[host]);
+        Assert.Equal("guest XP",match.RewardMessages[guest]);
+        Assert.Equal(2,match.Receipts.Count);
+        Assert.Empty(HarmonyArenaManager.Choices(match,0,now));
+        Assert.Empty(HarmonyArenaManager.Choices(match,1,now));
+        var replay=HarmonyArenaManager.MergeCelebration(row,awarded,guest,second,now);
+        Assert.Null(replay.Result.Save);
+        Assert.Equal(13,replay.Result.Value.Revision);
+        awarded.Receipts[second]="different action";
+        Assert.True(HarmonyArenaManager.MergeCelebration(row,awarded,guest,second,now).IsError);
+        awarded.Receipts[second]="guest action";
+        awarded.Players[1].Owner=Guid.NewGuid();
+        Assert.True(HarmonyArenaManager.MergeCelebration(row,awarded,guest,second,now).IsError);
+    }
+
+    [Fact]
     public void ArenaClockStopsWithMovesAndDoesNotExtendAResumedMatch()
     {
         var start=new DateTime(2026,12,26,23,50,0,DateTimeKind.Utc);
