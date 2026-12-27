@@ -4666,7 +4666,7 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("\n");
         Con_Printf("  star version        - Show integration and API status\n");
         Con_Printf("  star status         - Show init state and last error\n");
-        Con_Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
+        Con_Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
         Con_Printf("  star inventory      - List items in STAR inventory\n");
         Con_Printf("  star lastpickup     - Show most recent synced pickup\n");
         Con_Printf("  star has <item>     - Check if you have an item (e.g. silver_key)\n");
@@ -4765,13 +4765,18 @@ void OQuake_STAR_Console_f(void) {
         const char* option = !strcmp(sub, "phone") && argc == 2 ? "phone" : argc > 2 ? Cmd_Argv(2) : "";
         if (!strcmp(sub, "phone") && strcmp(option, "phone") && strcmp(option, "off")) return;
         int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : !strcmp(option, "league") ? 4 :
+            !strcmp(option, "weekly") ? 17 :
+            !strcmp(option, "monthly") ? 18 :
+            !strcmp(option, "quarterly") ? 19 :
+            !strcmp(option, "annual") ? 20 :
+            !strcmp(option, "ongoing") ? 21 :
             (!strcmp(option, "phone") || !strcmp(option, "radio")) ? 16 : !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 8 : !strcmp(option, "pvp") ? 9 : 0;
         const char* clan = !strcmp(option, "clan") && argc == 4 ? Cmd_Argv(3) : NULL;
         if (clan && *clan) action = 10;
         if (action >= 5 && action <= 9 && argc == 4 && !strcmp(Cmd_Argv(3), "clan"))
             action += 6;  /* Read the clan board without changing enrolment. */
         if (!action || (action < 10 && argc > 3)) {
-            Con_Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|off] (append clan to a score view). Quote names with spaces.\n");
+            Con_Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view). Quote names with spaces.\n");
             return;
         }
         if (action != 3 && !g_star_beamed_in) {
@@ -5456,6 +5461,7 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
         OQ_PollInventoryHotkeys();
 
     static qboolean rescue_cup_open = false;
+    static int adventure_period = 0;
     if (!g_quest_popup_open || !g_star_beamed_in) rescue_cup_open = false;
     if (!g_inventory_open && !g_quest_popup_open)
         return;
@@ -5589,12 +5595,23 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
                 input && OQ_KeyPressed('m') ? 8 : input && OQ_KeyPressed('o') ? 9 :
                 input && OQ_KeyPressed('t') ? 11 : input && OQ_KeyPressed('a') ? 14 :
                 input && OQ_KeyPressed('d') ? 15 : input && OQ_KeyPressed('k') ? 2 : input && OQ_KeyPressed('n') ? 3 : 0;
+            if (action == 1) adventure_period = 0;
+            if (!action && input && OQ_KeyPressed(K_UPARROW)) action = 16;
+            if (!action && input) {
+                int right = OQ_KeyPressed(K_RIGHTARROW);
+                int left = OQ_KeyPressed(K_LEFTARROW);
+                if (right || left) {
+                    adventure_period = right ? adventure_period % 5 + 1 : (adventure_period <= 1 ? 5 : adventure_period - 1);
+                    action = 16 + adventure_period;
+                }
+            }
             int width = q_min(glwidth - 12, OQ_TEXT_W_CHARS(46));
             int x = (glwidth - width) / 2, y = (glheight - OQ_PY(128)) / 2;
             ogengine_rescue_cup_hud(action, cup, sizeof(cup));
             Draw_Fill(cbx, x, y, width, OQ_PY(128), 0, 0.90f);
             OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "PHASE SHIFT DEVICE | star phone", 255, 212, 80);
             OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(110), "Up: Phone   Left/Right: Adventures");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Clan entry: star cup clan <name>");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "You: S Shared  M Monsters  O PvP");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(82), "Clan: T Shared  A Monsters  D PvP");

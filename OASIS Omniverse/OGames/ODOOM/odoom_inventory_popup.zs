@@ -44,6 +44,7 @@ class OASISInventoryOverlayHandler : EventHandler
 	private bool wasKeyMDown;
 	private bool questPopupOpen;
     private bool rescueCupOpen;
+    private int adventurePeriod;
 	private int questSelectedIndex;
 	private int questScrollOffset;
 	private String questStatusMessage;
@@ -314,7 +315,13 @@ class OASISInventoryOverlayHandler : EventHandler
                 if (keyBackspacePressed) rescueCupOpen = false;
                 if (rescueCupOpen && requestCup != null)
                 {
-                    if (keyPPressed || keyCPressed) requestCup.SetInt(1);
+                    if (keyPPressed || keyCPressed) { adventurePeriod = 0; requestCup.SetInt(1); }
+                    else if (keyUpPressed) requestCup.SetInt(16);
+                    else if (keyLeftPressed || keyRightPressed)
+                    {
+                        adventurePeriod = keyRightPressed ? adventurePeriod % 5 + 1 : (adventurePeriod <= 1 ? 5 : adventurePeriod - 1);
+                        requestCup.SetInt(16 + adventurePeriod);
+                    }
                     else if (keyBPressed) requestCup.SetInt(4);
                     else if (keySPressed) requestCup.SetInt(5);
                     else if (keyMPressed) requestCup.SetInt(6);
@@ -1799,6 +1806,7 @@ class OASISInventoryOverlayHandler : EventHandler
                 if (cupLine.Length() == 0) cupLine = "P to return to Quests";
                 screen.DrawText(f, Font.CR_GOLD, 42, 43, "PHASE SHIFT DEVICE | star phone", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43);
                 screen.DrawText(f, Font.CR_GREEN, 42, 69, cupLine, DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
+                screen.DrawText(f, Font.CR_WHITE, 42, 81, "Up: Phone   Left/Right: Adventures", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
                 screen.DrawText(f, Font.CR_WHITE, 42, 94, "Clan entry: star cup clan <name>", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
                 screen.DrawText(f, Font.CR_WHITE, 42, 107, "You: S Shared  M Monsters  O PvP", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
                 screen.DrawText(f, Font.CR_WHITE, 42, 120, "Clan: T Shared  A Monsters  D PvP", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);

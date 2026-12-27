@@ -4630,7 +4630,7 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
+		Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
         Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");
@@ -4790,13 +4790,18 @@ CCMD(star)
         const char* option = !strcmp(sub, "phone") && argv.argc() == 2 ? "phone" : argv.argc() > 2 ? argv[2] : "";
         if (!strcmp(sub, "phone") && strcmp(option, "phone") && strcmp(option, "off")) return;
         int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : !strcmp(option, "league") ? 4 :
+            !strcmp(option, "weekly") ? 17 :
+            !strcmp(option, "monthly") ? 18 :
+            !strcmp(option, "quarterly") ? 19 :
+            !strcmp(option, "annual") ? 20 :
+            !strcmp(option, "ongoing") ? 21 :
             (!strcmp(option, "phone") || !strcmp(option, "radio")) ? 16 : !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 6 : !strcmp(option, "pvp") ? 7 : 0;
         const char* clan = !strcmp(option, "clan") && argv.argc() == 4 ? argv[3] : NULL;
         if (clan && *clan) action = 10;
         if (action >= 5 && action <= 9 && argv.argc() == 4 && !strcmp(argv[3], "clan"))
             action += 6;  /* Read the clan board without changing enrolment. */
         if (!action || (action < 10 && argv.argc() > 3)) {
-            Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|off] (append clan to a score view). Quote names with spaces.\n");
+            Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view). Quote names with spaces.\n");
             return;
         }
         if (action != 3 && !StarInitialized()) {

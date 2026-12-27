@@ -98,6 +98,7 @@ ogengine_result_t ogengine_configure_edge(const ogengine_edge_config_t* config);
  * 3 hides, 4 shows the weekly Karma league, 5 shared sprint, 6/7 ODOOM monsters/frags,
  * 8/9 OQUAKE monsters/frags. Actions 11-15 read the clan versions of 5-9.
  * Action 10 is reserved. Returns ASCII bytes written, excluding NUL. Capacity at least 96. */
+/* 17-21 read weekly, monthly, quarterly, annual and ongoing adventures. */
 int ogengine_rescue_cup_hud(int action, char* text, size_t capacity);
 /* Read the Cup first. Supply a UTF-8 clan name and a 96-byte HUD buffer. */
 int ogengine_rescue_cup_clan(const char* name, size_t length, char* text, size_t capacity);
