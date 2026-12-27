@@ -752,6 +752,42 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.False(finished.IsError,finished.Message);
         Assert.True(finished.Result.SilverSpent && finished.Result.GoldSpent);
         Assert.False(finished.Result.SilverInBag || finished.Result.GoldInBag);
+        var child=Guid.NewGuid();
+        bags[child]=new AvatarDetail{Id=child};
+        // A family reply is a fixed event, never a client-supplied recipient or message.
+        const string links="OASIS_APPROVED_OAK_LINKS", adults="OASIS_RIFT_STORY_AVATARS";
+        var priorLinks=Environment.GetEnvironmentVariable(links);
+        var priorAdults=Environment.GetEnvironmentVariable(adults);
+        try
+        {
+            Environment.SetEnvironmentVariable(adults,keeper.ToString());
+            Environment.SetEnvironmentVariable(links,$"{child}={keeper}");
+            var invited=await Turn(child,Guid.Empty,"Story");
+            Assert.False(invited.IsError,invited.Message);
+            Assert.True(invited.Result.OakInvitationReady);
+            Assert.False(invited.Result.RiftStoryEnabled);
+            Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
+            var childStore=new HolonManager(null,dna,providers);
+            var rescue=await childStore.SaveSettingsConditionallyAsync(child,"CrossTimeStory",_ =>
+                new OASISResult<Dictionary<string,object>> {Result=new(){{"fern","rescued"}}});
+            Assert.True(rescue.Result,rescue.Message);
+            for(int repeat=0;repeat<2;repeat++)
+            {
+                var reply=await Turn(child,Guid.Empty,"ReplyOak");
+                Assert.False(reply.IsError,reply.Message);
+                Assert.True(reply.Result.OakReplySent);
+                Assert.Equal(1,(await Turn(keeper,Guid.Empty,"Story")).Result.OakLeaves);
+            }
+            Environment.SetEnvironmentVariable(links,null);
+            Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
+            Assert.Equal(0,(await Turn(keeper,Guid.Empty,"Story")).Result.OakLeaves);
+            Assert.False((await Turn(child,Guid.Empty,"Story")).Result.OakReplySent);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(links,priorLinks);
+            Environment.SetEnvironmentVariable(adults,priorAdults);
+        }
         var replay=await Turn(keeper,last.SessionId,"FindKey",bloom.Result.Revision,operation);
         Assert.False(replay.IsError,replay.Message);
         Assert.True(replay.Result.KeyCollected);
