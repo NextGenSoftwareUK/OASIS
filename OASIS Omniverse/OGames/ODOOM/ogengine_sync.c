@@ -305,10 +305,8 @@ static int g_sync_initialized = 0;
 
 #ifdef _WIN32
 static CRITICAL_SECTION g_send_lock;
-static HANDLE g_send_thread = NULL;
 #else
 static pthread_mutex_t g_send_lock = PTHREAD_MUTEX_INITIALIZER;
-static pthread_t g_send_thread = 0;
 #endif
 
 #define SEND_TARGET_SIZE 256
@@ -532,18 +530,43 @@ void ogengine_sync_send_item_start(const char* target, const char* item_name, in
     g_send_has_result = 0;
     g_send_on_done = on_done;
     g_send_on_done_user = user_data;
-    str_copy(g_send_target_buf, target ? target : "", sizeof(g_send_target_buf));
-    str_copy(g_send_item_name_buf, item_name ? item_name : "", sizeof(g_send_item_name_buf));
-    str_copy(g_send_item_id_buf, item_id && item_id[0] ? item_id : "", sizeof(g_send_item_id_buf));
-    g_send_quantity = quantity < 1 ? 1 : quantity;
-    g_send_to_clan = to_clan ? 1 : 0;
-    g_send_in_progress = 1;
+    /* Never silently change the recipient or item identity by truncating UTF-8. */
+    const char* failure = NULL;
+    if (!target || !*target || !item_name || !*item_name || quantity < 1)
+        failure = "Choose a recipient, an item and a positive quantity.";
+    else if (strlen(target) >= sizeof(g_send_target_buf) ||
+             strlen(item_name) >= sizeof(g_send_item_name_buf) ||
+             (item_id && strlen(item_id) >= sizeof(g_send_item_id_buf)))
+        failure = "Recipient, item name or item ID is too long.";
+    if (!failure) {
+        str_copy(g_send_target_buf, target, sizeof(g_send_target_buf));
+        str_copy(g_send_item_name_buf, item_name, sizeof(g_send_item_name_buf));
+        str_copy(g_send_item_id_buf, item_id ? item_id : "", sizeof(g_send_item_id_buf));
+        g_send_quantity = quantity;
+        g_send_to_clan = to_clan ? 1 : 0;
+        g_send_in_progress = 1;
+        /* The worker takes this same lock before reading the request. */
+#ifdef _WIN32
+        HANDLE worker = CreateThread(NULL, 0, send_item_thread_proc, NULL, 0, NULL);
+        int created = worker != NULL;
+        if (created) CloseHandle(worker);
+#else
+        pthread_t worker;
+        int created = pthread_create(&worker, NULL, send_item_thread_proc, NULL) == 0;
+        if (created) pthread_detach(worker);
+#endif
+        if (!created) failure = "Could not start the item transfer.";
+    }
+    if (failure) {
+        g_send_in_progress = 0;
+        g_send_has_result = 1;
+        g_send_success = 0;
+        str_copy(g_send_error_msg, failure, sizeof(g_send_error_msg));
+    }
 #ifdef _WIN32
     LeaveCriticalSection(&g_send_lock);
-    g_send_thread = CreateThread(NULL, 0, send_item_thread_proc, NULL, 0, NULL);
 #else
     pthread_mutex_unlock(&g_send_lock);
-    pthread_create(&g_send_thread, NULL, send_item_thread_proc, NULL);
 #endif
 }
 

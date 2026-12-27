@@ -152,7 +152,7 @@ ogengine_result_t ogengine_sync_single_item(
 /** Optional completion callback: invoked from main thread when ogengine_sync_pump() sees send finished. In the callback, call ogengine_sync_send_item_get_result() to get success/error. */
 typedef void (*ogengine_sync_send_item_on_done_fn)(void* user_data);
 
-/** Start send-item on a background thread. to_clan: 1 = send to clan, 0 = send to avatar. item_id can be NULL. When done, on_done(user_data) is invoked from main thread in ogengine_sync_pump(). Pass NULL to use polling. */
+/** Start send-item on a background thread. to_clan: 1 = send to clan, 0 = send to avatar. item_id can be NULL. Target and item name must be 1-255 bytes, item ID at most 63 bytes, quantity positive. Invalid requests return a failed result without sending. When done, on_done(user_data) is invoked from main thread in ogengine_sync_pump(). Pass NULL to use polling. */
 void ogengine_sync_send_item_start(const char* target, const char* item_name, int quantity, int to_clan, const char* item_id, ogengine_sync_send_item_on_done_fn on_done, void* user_data);
 
 /** Returns: 0 = in progress, 1 = finished (call ogengine_sync_send_item_get_result), -1 = not started / no result. Only needed if not using callbacks. */
