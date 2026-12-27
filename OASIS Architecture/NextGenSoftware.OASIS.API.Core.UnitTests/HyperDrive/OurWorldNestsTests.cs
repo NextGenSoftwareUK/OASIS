@@ -590,6 +590,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         var teammate=Guid.NewGuid();
         var id=Guid.NewGuid();
         var match=new HarmonyArenaManager.Match {Mode="Rescue",Revision=3,Until=DateTime.UtcNow.AddMinutes(10)};
+        var joined=Guid.NewGuid();
+        match.Receipts[joined]=guest+"|Join|3|";
         foreach(var actor in new[]{host,guest,teammate})
             match.Players.Add(new HarmonyArenaManager.Side{Owner=actor,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Water"}});
         var row=new STARNETHolon(HolonType.GameSession){Id=id,CreatedByAvatarId=host,MetaData=new Dictionary<string,object>{
@@ -609,6 +611,28 @@ public sealed partial class HyperDriveProviderExecutionTests
         Task<OASISResult<ArenaView>> Turn(Guid actor,string action,Guid op)=>
             HarmonyArenaManager.PlayWithStoreAsync(actor,new ArenaCommand{
                 SessionId=id,OperationId=op,Action=action,Revision=3},new HolonManager(null,dna,providers));
+        // Lost reply after saving a seat, before the avatar settings write.
+        var bookmarks=new HolonManager(null,dna,providers);
+        var newer=Guid.NewGuid();
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,newer));
+        Assert.True((await Turn(teammate,"Join",joined)).IsError);
+        Assert.False((await Turn(teammate,"Read",joined)).IsError);
+        Assert.Equal(Guid.Empty,await HarmonyArenaManager.LastTeamAsync(bookmarks,teammate));
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var recovered=await Turn(guest,attempt==0?"Read":"Join",joined);
+            Assert.False(recovered.IsError,recovered.Message);
+            Assert.Equal(3,recovered.Result.Heroes);
+            Assert.Equal(3,recovered.Result.Revision);
+            var history=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
+            Assert.Equal(new[]{newer,id},HarmonyArenaManager.RecentTeams(history.Result).ToArray());
+        }
+        var full=Enumerable.Range(0,4).Select(_=>Guid.NewGuid()).ToArray();
+        foreach(var other in full) Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,other));
+        var crowded=await Turn(guest,"Read",joined);
+        Assert.Contains("Keep the code",crowded.Result.Message);
+        var retained=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
+        Assert.Equal(full.Reverse().ToArray(),HarmonyArenaManager.RecentTeams(retained.Result).ToArray());
         Assert.Contains("Withdraw",(await Turn(guest,"Read",Guid.NewGuid())).Result.Choices);
         Assert.True((await Turn(host,"Withdraw",Guid.NewGuid())).IsError);
         Assert.True((await Turn(guest,"Leave",Guid.NewGuid())).IsError);
@@ -623,6 +647,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.Empty(left.Result.Choices);
         }
         Assert.True((await Turn(guest,"Read",Guid.NewGuid())).IsError);
+        Assert.True((await Turn(guest,"Join",joined)).IsError);
         Assert.True((await Turn(teammate,"Withdraw",receipt)).IsError);
         var lobby=(await Turn(host,"Read",Guid.NewGuid())).Result;
         Assert.False(lobby.Finished);
