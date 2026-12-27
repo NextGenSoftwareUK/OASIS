@@ -256,6 +256,9 @@ public class WorldJourneyTests
         Assert.Equal(0,Cup(b,row:win).Score);
         Assert.Equal(2,Cup(b,row:win with {Actor=b}).Rank);
         Assert.Equal(new[]{2,1},Cup(a).LeadingScores);
+        Assert.True(Cup(a).ScoredToday);
+        Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(2),null,null,out _).ScoredToday);
+        Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(7),null,null,out _).ScoredToday);
     }
 
     [Fact]
