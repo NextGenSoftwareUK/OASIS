@@ -27,13 +27,18 @@ def complete_body(response, limit):
     return payload
 
 
-def gateway_denial_hint(error):
+def gateway_header_hint(headers):
     # Treat upstream text as untrusted. Only fixed hints can enter diagnostics.
-    headers = error.headers or {}
     if headers.get('cf-mitigated', '').strip().lower() == 'challenge':
         return 'edge-challenge'
     if headers.get('x-mitmproxy-blocked-reason'):
         return 'proxy-denial'
+
+
+def gateway_denial_hint(error):
+    hint = gateway_header_hint(error.headers or {})
+    if hint:
+        return hint
     try:
         body = error.read(4096)
         # Recognize machine-readable error codes and human messages alike.
@@ -221,6 +226,11 @@ class OwnedStarnetPinata:
                 time.sleep(delay)
             try:
                 with self.opener.open(request, timeout=15) as response:
+                    # An intermediary can return a challenge page with HTTP 200.
+                    hint = gateway_header_hint(response.headers)
+                    if hint:
+                        self.preflight[self.preflight['gateway'] + 'DenialHint'] = hint
+                        return 'invalid response'
                     # A partial gateway response cannot support the later ownership check.
                     if response.status == 200 and response.headers.get('Content-Range') is None and response.read(1):
                         return None

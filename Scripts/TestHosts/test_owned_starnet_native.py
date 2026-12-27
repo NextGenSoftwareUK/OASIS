@@ -351,6 +351,23 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             self.assertFalse(request.has_header('Authorization'))
             fixture.api.assert_called_once_with('/data/testAuthentication')
 
+    def test_pinata_preflight_rejects_success_status_interstitials(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': 'fixture.mypinata.cloud'}):
+            for headers, hint in [({'cf-mitigated': 'Challenge'}, 'edge-challenge'),
+                                  ({'x-mitmproxy-blocked-reason': 'private'}, 'proxy-denial')]:
+                with self.subTest(hint=hint):
+                    fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                    fixture.api = Mock(return_value={'message': 'ok'})
+                    fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
+                    fixture.opener = Mock()
+                    fixture.opener.open.return_value = pinata_reply(b'<html>private</html>', **headers)
+                    with self.assertRaisesRegex(RuntimeError, 'No new pins'):
+                        fixture.__enter__()
+                    self.assertEqual(fixture.preflight['dedicatedDenialHint'], hint)
+                    self.assertNotIn('private', str(fixture.preflight))
+                    fixture.api.assert_called_once_with('/data/testAuthentication')
+
     def test_pinata_preflight_rejects_partial_content_before_any_upload(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
                                      'OASIS_STARNET_PINATA_TEST_GATEWAY': 'fixture.mypinata.cloud'}):
