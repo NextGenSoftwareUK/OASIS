@@ -5578,10 +5578,10 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
             int x = (glwidth - width) / 2, y = (glheight - OQ_PY(128)) / 2;
             ogengine_rescue_cup_hud(action, cup, sizeof(cup));
             Draw_Fill(cbx, x, y, width, OQ_PY(128), 0, 0.90f);
-            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "WEEKLY RESCUE CUP", 255, 212, 80);
+            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "WEEKLY CHALLENGES", 255, 212, 80);
             OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Join, then save the Titan in Our World.");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "Celebrate daily. Resets Sunday UTC.");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Cup: Join, save a Titan, Celebrate.");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "League: Earn Karma. Resets Sunday UTC.");
             OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "C Cup  B League  K Join  N Hide  P Back", 255, 212, 80);
             return;
         }
