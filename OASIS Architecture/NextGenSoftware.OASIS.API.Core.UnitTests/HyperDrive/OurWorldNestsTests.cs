@@ -923,5 +923,28 @@ public sealed partial class HyperDriveProviderExecutionTests
         }
         // An expedition egg never adds points to a nature tournament.
         Assert.Equal(before,await EventScore());
+
+        // A second companion in a shared nest owns its own care receipt. Simulate
+        // losing the response, reopening the collection and retrying from another device.
+        var shared=(await Restart().GetAllEggsAsync(avatarId)).Result;
+        var nest=shared.Single(e=>e.Id==egg.Id);
+        var sibling=nest.Nest.Hatch(Guid.NewGuid(),DateTime.UtcNow);
+        nest.HatchedPets.Add(sibling);
+        await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(shared));
+        var rename=new SanctuaryCommand {PetId=sibling.Id,OperationId=Guid.NewGuid(),Action="Name",Choice="Pip"};
+        var renamed=await Restart().CareAsync(avatarId,rename);
+        Assert.False(renamed.IsError,renamed.Message);
+        var replay=await Restart().CareAsync(avatarId,rename);
+        Assert.False(replay.IsError,replay.Message);
+        Assert.Equal(1,replay.Result.Progress.Revision);
+        var restored=(await Restart().GetAllEggsAsync(avatarId)).Result.Single(e=>e.Id==egg.Id).HatchedPets;
+        Assert.Equal(2,restored.Count);
+        Assert.Equal(home.OperationId,restored.Single(p=>p.Id==pet.Id).Progress.LastOperation);
+        var savedSibling=restored.Single(p=>p.Id==sibling.Id);
+        Assert.Equal("Pip",savedSibling.Name);
+        Assert.Equal(rename.OperationId,savedSibling.Progress.LastOperation);
+        Assert.Equal(1,savedSibling.Progress.Revision);
+        rename.Choice="Luna";
+        Assert.True((await Restart().CareAsync(avatarId,rename)).IsError);
     }
 }
