@@ -5579,7 +5579,10 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
         if (rescue_cup_open) {
             char cup[96] = {0};
             int action = (toggle || (input && OQ_KeyPressed('c'))) ? 1 :
-                input && OQ_KeyPressed('b') ? 4 : input && OQ_KeyPressed('s') ? 5 : input && OQ_KeyPressed('k') ? 2 : input && OQ_KeyPressed('n') ? 3 : 0;
+                input && OQ_KeyPressed('b') ? 4 : input && OQ_KeyPressed('s') ? 5 :
+                input && OQ_KeyPressed('m') ? 8 : input && OQ_KeyPressed('o') ? 9 :
+                input && OQ_KeyPressed('t') ? 11 : input && OQ_KeyPressed('a') ? 14 :
+                input && OQ_KeyPressed('d') ? 15 : input && OQ_KeyPressed('k') ? 2 : input && OQ_KeyPressed('n') ? 3 : 0;
             int width = q_min(glwidth - 12, OQ_TEXT_W_CHARS(46));
             int x = (glwidth - width) / 2, y = (glheight - OQ_PY(128)) / 2;
             ogengine_rescue_cup_hud(action, cup, sizeof(cup));
@@ -5587,7 +5590,8 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
             OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "WEEKLY CHALLENGES", 255, 212, 80);
             OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Clan entry: star cup clan <name>");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "S Shared Sprint (60s) - Sunday reset");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "You: S Shared  M Monsters  O PvP");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(82), "Clan: T Shared  A Monsters  D PvP");
             OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "C Cup  B League  K Solo  N Hide  P Back", 255, 212, 80);
             return;
         }
