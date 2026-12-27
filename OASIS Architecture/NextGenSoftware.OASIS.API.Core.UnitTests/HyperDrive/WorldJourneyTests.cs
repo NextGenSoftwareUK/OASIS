@@ -634,6 +634,30 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task ArenaCupCanScoreAfterDailyKarmaBeforeJoining()
+    {
+        var roster=new List<TournamentParticipant>();
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var player=Guid.NewGuid();
+        var first=new CompetitionManager.CombatCredit(Guid.NewGuid(),Guid.NewGuid(),CombatGame.OurWorld,
+            player,CombatMetric.Rescue,start.AddHours(1));
+        CompetitionManager.ApplyCup(roster,player,start,start.AddHours(2),"20261220",null,out _);
+        var second=first with {Match=Guid.NewGuid(),Event=Guid.NewGuid(),At=start.AddHours(3)};
+        int writes=0;
+        foreach(var credit in new[]{first,second,second,second with {Match=Guid.NewGuid()}})
+        {
+            Assert.True(await KarmaManager.PublishArenaScoresAsync(false,
+                _=>throw new InvalidOperationException("Do not repeat the daily award"),()=>{
+                    var card=CompetitionManager.ApplyCup(roster,player,start,start.AddHours(4),null,credit,out var changed);
+                    if(changed) writes++;
+                    Assert.Equal(credit==first?0:1,card.Score);
+                    return System.Threading.Tasks.Task.FromResult(true);
+                },publishBoards:false));
+        }
+        Assert.Equal(1,writes);
+    }
+
+    [Fact]
     public async System.Threading.Tasks.Task ArenaRetriesOnlyFailedRankingsAndReportsPersistentFailures()
     {
         var attempts=new List<SeasonType>();
