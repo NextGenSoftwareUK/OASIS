@@ -17,6 +17,34 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void TwinDailyChargesSurviveChangingWorldsAndEquipment()
+    {
+        var state=new WorldJourney();
+        Assert.False(state.Apply("pulse",0,Guid.NewGuid()));
+        Assert.False(state.Apply("snack/health",0,Guid.NewGuid()));
+        Assert.True(state.Apply("picnic/Soup",0,Guid.NewGuid()));
+        Assert.False(state.Apply("snack/karma",1,Guid.NewGuid()));
+        var op=Guid.NewGuid();
+        Assert.True(state.Apply("snack/health",1,op));
+        Assert.True(state.Apply("snack/health",1,op));
+        Assert.Equal(2,state.Revision);
+        Assert.True(state.Apply("picnic/Fruit",2,Guid.NewGuid()));
+        Assert.True(state.Apply("wear/Citrine",3,Guid.NewGuid()));
+        Assert.True(state.Apply("pulse",4,Guid.NewGuid()));
+        var loaded=Newtonsoft.Json.JsonConvert.DeserializeObject<WorldJourney>(Newtonsoft.Json.JsonConvert.SerializeObject(state));
+        Assert.True(loaded.Valid());
+        Assert.True(loaded.Apply("wear/None",5,Guid.NewGuid()));
+        Assert.True(loaded.Apply("wear/Amethyst",6,Guid.NewGuid()));
+        Assert.False(loaded.Apply("pulse",7,Guid.NewGuid()));
+        Assert.False(loaded.Apply("snack/stamina",7,Guid.NewGuid()));
+        Assert.False(loaded.Apply("snack/mana",7,Guid.NewGuid()));
+        var tomorrow=DateTime.UtcNow.Date.AddDays(1);
+        Assert.True(loaded.ReadyForGift("pulse",tomorrow));
+        Assert.True(loaded.ReadyForGift("snack/stamina",tomorrow));
+        Assert.False(loaded.ReadyForGift("snack/karma",tomorrow));
+    }
+
+    [Fact]
     public void TwinChoicesPersistAcrossWorldsWithoutGrantingPower()
     {
         var today=Newtonsoft.Json.JsonConvert.DeserializeObject<WorldJourney>("{}");
