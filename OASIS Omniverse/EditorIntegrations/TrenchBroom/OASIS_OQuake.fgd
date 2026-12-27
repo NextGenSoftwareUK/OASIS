@@ -34,3 +34,15 @@
 [
     targetname(target_source) : "Key name"
 ]
+
+@PointClass color(184 212 232) size(-8 -8 -8, 8 8 8) = oasis_silver_gate : "Single-player Silver Key relay. Trigger again after confirmation."
+[
+    targetname(target_source) : "Unique relay name targeted by repeatable button"
+    target(target_destination) : "Named door that stays open"
+]
+
+@PointClass color(255 197 61) size(-8 -8 -8, 8 8 8) = oasis_gold_gate : "Single-player Gold Key relay. Requires the silver echo first."
+[
+    targetname(target_source) : "Unique relay name targeted by repeatable button"
+    target(target_destination) : "Named door that stays open"
+]

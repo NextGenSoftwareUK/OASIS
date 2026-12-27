@@ -162,7 +162,7 @@ static ogengine_edge_status_t g_edge_status;
 static int g_star_initialized = 0;
 /* The sync pump runs on the game thread. Only one door request can own a reply. */
 static struct {
-    int pending, approved, silver;
+    int pending, approved, silver, echo;
     char target[256], map[256], player[64];
 } oq_door;
 /** 1 only after user has run "star beamin" and it succeeded (or async auth callback). Used to gate mint/add so we do not mint shells/shotgun etc. at startup before beamin. */
@@ -4539,6 +4539,11 @@ static void OQ_OnUseItemDone(void* user_data) {
         return;
     if (!oq_door.pending) return;
     oq_door.pending = 0;
+    if (!g_star_initialized || strcmp(oq_door.map, cl.mapname) ||
+        strcmp(oq_door.player, g_star_username)) {
+        oq_door.approved = 0;
+        return;
+    }
     if (success) {
         oq_door.approved = 1;
         OQ_RefreshOverlayFromClient();
@@ -4550,36 +4555,28 @@ static void OQ_OnUseItemDone(void* user_data) {
     }
 }
 
-/** 1 if item name (lowercase) contains substring. */
-static int OQ_ItemNameContains(const char* item_name, const char* sub) {
-    char lower[256];
-    size_t i, len;
-    if (!item_name || !sub || !sub[0]) return 0;
-    len = strlen(item_name);
-    if (len >= sizeof(lower)) len = sizeof(lower) - 1;
-    for (i = 0; i < len; i++)
-        lower[i] = (char)tolower((unsigned char)item_name[i]);
-    lower[len] = '\0';
-    return strstr(lower, sub) ? 1 : 0;
+/* Only explicit campaign key names may request or redeem a spend. */
+static int OQ_DoorKeyKind(const char* name) {
+    if (!name) return 0;
+    if (!q_strcasecmp(name, OQUAKE_ITEM_SILVER_KEY) || !q_strcasecmp(name, "Silver Key")) return 1;
+    if (!q_strcasecmp(name, OQUAKE_ITEM_GOLD_KEY) || !q_strcasecmp(name, "Gold Key")) return 2;
+    return 0;
 }
 
 /** Silver doors: only silver_key. Gold doors: only gold_key. No Doom keycards. */
-static int OQ_FindKeyForDoor(const char* required_key_name, char* out_name, size_t out_size) {
+static int OQ_FindKeyForDoor(int kind, char* out_name, size_t out_size) {
     ogengine_item_list_t* list = NULL;
     size_t i;
-    if (!required_key_name || !out_name || out_size < 2) return 0;
+    if (!kind || !out_name || out_size < 2) return 0;
     out_name[0] = '\0';
     if (ogengine_get_inventory(&list) != OGENGINE_SUCCESS || !list || !list->items)
         return 0;
     for (i = 0; i < list->count; i++) {
         const char* n = list->items[i].name;
         if (!n || !n[0]) continue;
-        if (OQ_ItemNameContains(required_key_name, "silver") && (q_strcasecmp(n, OQUAKE_ITEM_SILVER_KEY) == 0 || q_strcasecmp(n, "Silver Key") == 0)) {
-            q_strlcpy(out_name, n, out_size);
-            ogengine_free_item_list(list);
-            return 1;
-        }
-        if (OQ_ItemNameContains(required_key_name, "gold") && (q_strcasecmp(n, OQUAKE_ITEM_GOLD_KEY) == 0 || q_strcasecmp(n, "Gold Key") == 0)) {
+        /* Legacy Our World inventory uses both spellings. Keep map requests canonical. */
+        if (OQ_DoorKeyKind(n) == kind ||
+            (kind == 2 && (!q_strcasecmp(n, "Golden Key") || !q_strcasecmp(n, "golden_key")))) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
@@ -4596,23 +4593,31 @@ int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* require
     const char *context;
     int silver;
     if (!g_star_initialized || !required_key_name || !g_star_username[0] ||
+        !cl.mapname[0] || strlen(g_star_username) >= sizeof(oq_door.player) ||
         strlen(target) >= sizeof(oq_door.target) || strlen(cl.mapname) >= sizeof(oq_door.map))
         return 0;
-    silver = OQ_ItemNameContains(required_key_name, "silver");
-    if (!silver && !OQ_ItemNameContains(required_key_name, "gold")) return 0;
+    int echo = !strcmp(required_key_name,"oasis_echo_silver") ? 1 :
+               !strcmp(required_key_name,"oasis_echo_gold") ? 2 : 0;
+    int kind = echo ? echo : OQ_DoorKeyKind(required_key_name);
+    if (!kind) return 0;
+    silver = kind == 1;
     if (oq_door.pending) return 0;
     if (oq_door.approved) {
         if (!strcmp(oq_door.map, cl.mapname) && !strcmp(oq_door.player, g_star_username)) {
-            if (silver != oq_door.silver || strcmp(oq_door.target, target)) return 0;
+            if (silver != oq_door.silver || echo != oq_door.echo || strcmp(oq_door.target, target)) return 0;
             oq_door.approved = 0;
             return 1;
         }
         oq_door.approved = 0;
     }
-    if (ogengine_sync_use_item_in_progress() ||
-        !OQ_FindKeyForDoor(required_key_name, actual_name, sizeof(actual_name)))
+    if (ogengine_sync_use_item_in_progress()) return 0;
+    /* Only the two campaign relays may ask the authenticated worker to
+       recover an existing story milestone when the key has been spent. */
+    if (echo) q_strlcpy(actual_name, required_key_name, sizeof(actual_name));
+    else if (!OQ_FindKeyForDoor(kind, actual_name, sizeof(actual_name)))
         return 0;
     oq_door.pending = 1;
+    oq_door.echo = echo;
     oq_door.silver = silver;
     q_strlcpy(oq_door.target, target, sizeof(oq_door.target));
     q_strlcpy(oq_door.map, cl.mapname, sizeof(oq_door.map));
