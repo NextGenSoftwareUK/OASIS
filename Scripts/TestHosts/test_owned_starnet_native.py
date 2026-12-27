@@ -456,6 +456,31 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 self.assertFalse(any(req.has_header('Authorization') for req in requests))
                 self.assertEqual(fixture.preflight['stage'], 'readable')
 
+    def test_pinata_reports_policy_types_without_disclosing_values(self):
+        gateway_id = '271047c3-f45f-467e-bd19-fdba892bc311'
+        for policy, expected in [
+                ({'accessTokens': [{'value': 'private-key'}], 'allowedHosts': [],
+                  'allowedIPAddresses': [{'value': 'private-ip'}]}, ['key', 'ip']),
+                ({'allowedHosts': [{'value': 'private-host'}]}, ['host']),
+                ({'allowedHosts': [], 'accessTokens': [], 'allowedIPAddresses': []}, []),
+                (None, None)]:
+            with self.subTest(expected=expected), patch.dict(os.environ, {
+                    'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                    'OASIS_STARNET_PINATA_TEST_GATEWAY': ''}):
+                fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                row = {'id': gateway_id, 'domain': 'fixture', 'restrict': True}
+                details = {'data': {**row, 'settings': {'restriction_policies': policy}}}
+                fixture.api = Mock(side_effect=[{'message': 'ok'}, {'data': {'rows': [row]}},
+                                                details if policy is not None else OSError('private')])
+                fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
+                fixture.probe_pin = Mock(return_value='HTTP 403')
+                with self.assertRaisesRegex(RuntimeError, 'dedicated, HTTP 403'):
+                    fixture.__enter__()
+                self.assertEqual(fixture.api.call_args.args, ('/v3/gateways/' + gateway_id,))
+                self.assertEqual(fixture.preflight.get('accountGatewayPolicies'), expected)
+                self.assertNotIn('private', str(fixture.preflight))
+                self.assertNotIn(gateway_id, str(fixture.preflight))
+
     def test_pinata_reports_only_fixed_denial_hints_for_each_gateway(self):
         from urllib.error import HTTPError
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',

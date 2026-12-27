@@ -94,6 +94,7 @@ class OwnedStarnetPinata:
                 or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', self.credential)):
             raise RuntimeError('A protected dedicated Pinata test-account JWT is required.')
         self.configured_gateway = os.environ.get('OASIS_STARNET_PINATA_TEST_GATEWAY')
+        self.account_gateway_id = None
         self.gateway = self.configured_gateway or GATEWAY
         # Pinata's dashboard gives the domain without the scheme. Validate the
         # resulting origin before passing it to either WEB4 or the proxy.
@@ -203,6 +204,8 @@ class OwnedStarnetPinata:
             if self.select_account_gateway():
                 self.preflight.update(stage='gateway', gateway='dedicated')
                 return self.check_gateway()
+        if reason == 'HTTP 403' and self.account_gateway_id:
+            self.describe_gateway_policies()
         self.preflight['failure'] = reason
         mode = self.preflight['gateway']
         raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
@@ -249,8 +252,32 @@ class OwnedStarnetPinata:
         gateway_target(origin)
         if isinstance(restriction, bool):
             self.preflight['accountGatewayRestrict'] = restriction
+        gateway_id = rows[0].get('id')
+        if isinstance(gateway_id, str) and re.fullmatch(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}', gateway_id):
+            self.account_gateway_id = gateway_id
         self.gateway = origin
         return True
+
+    def describe_gateway_policies(self):
+        # The details response can contain credentials. Record only policy types,
+        # never the values, and never change the gateway or authenticate to it.
+        try:
+            reply = self.api('/v3/gateways/' + self.account_gateway_id)
+        except (HTTPException, OSError, RuntimeError, ValueError):
+            return  # An optional diagnostic must not mask the original denial.
+        data = reply.get('data') if isinstance(reply, dict) else None
+        if (not isinstance(data, dict) or data.get('id') != self.account_gateway_id or
+                self.gateway != f"https://{data.get('domain')}.mypinata.cloud"):
+            return
+        settings = data.get('settings')
+        policies = settings.get('restriction_policies') if isinstance(settings, dict) else None
+        if not isinstance(policies, dict):
+            return
+        kinds = {'accessTokens': 'key', 'allowedHosts': 'host', 'allowedIPAddresses': 'ip'}
+        active = [label for field, label in kinds.items()
+                  if isinstance(policies.get(field), list) and policies[field]]
+        if active or all(policies.get(field) == [] for field in kinds):
+            self.preflight['accountGatewayPolicies'] = active
 
     def __exit__(self, *_):
         # Diff the account inventory and check the synthetic run marker in the content before unpinning.
