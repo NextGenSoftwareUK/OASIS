@@ -245,6 +245,38 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void WeeklySprintRestoresMaximaAcrossGamesWithoutLeakingRosterOrCountingReplays()
+    {
+        var a=Guid.NewGuid();
+        var b=Guid.NewGuid();
+        var clan=Guid.NewGuid();
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var end=start.AddDays(7);
+        var id=Guid.NewGuid();
+        var roster=new Dictionary<Guid,Guid>{{a,clan},{b,clan}};
+        CompetitionManager.CombatCredit Kill(Guid player,int second)=>new(id,Guid.NewGuid(),CombatGame.ODoom,
+            player,CombatMetric.Monster,end.AddSeconds(second),"imp");
+        var match=new CompetitionManager.CombatMatch(id,CombatGame.ODoom,end.AddMinutes(-1),end.AddMinutes(1),
+            roster,new[]{Kill(a,-4),Kill(a,-2),Kill(b,-1),Kill(b,0)});
+        var first=CompetitionManager.ApplySprint(new(),start,a,match);
+        var store=new Dictionary<string,object>{{"entries",first.Json}};
+        Assert.Null(CompetitionManager.ApplySprint(store,start,b,match).Json);
+        var quake=match with {Game=CombatGame.OQuake,Credits=match.Credits.Select(x=>x with {Game=CombatGame.OQuake}).ToArray()};
+        var second=CompetitionManager.ApplySprint(store,start,a,quake);
+        store["entries"]=second.Json;
+        var card=CompetitionManager.ApplySprint(store,start,b,null).Value;
+        var shared=card.Standings.Single(x=>x.Game=="Shared" && !x.Clan);
+        Assert.Equal(1,shared.Best);
+        Assert.Equal(2,shared.Rank);
+        Assert.Equal(2,shared.LeadingScore);
+        Assert.Equal(2,shared.Competitors);
+        Assert.Equal(3,card.Standings.Single(x=>x.Game=="Shared" && x.Clan).LeadingScore);
+        Assert.DoesNotContain(a.ToString(),Newtonsoft.Json.JsonConvert.SerializeObject(card));
+        var next=CompetitionManager.ApplySprint(new(),end,b,match).Value;
+        Assert.Equal(1,next.Standings.Single(x=>x.Game=="Shared" && !x.Clan).Best);
+    }
+
+    [Fact]
     public void TimedCombatKeepsOneBestRunPerCompetitorAcrossGamesAndMatches()
     {
         var a=Guid.NewGuid();

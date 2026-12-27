@@ -1537,6 +1537,7 @@
    "GET /api/chapters/{}/load",
    "GET /api/chapters/{}/version/{}",
    "GET /api/chapters/{}/versions",
+   "GET /api/competition/combat-sprint",
    "GET /api/competition/leaderboard/{}/{}",
    "GET /api/competition/league/{}/{}/{}",
    "GET /api/competition/leagues/{}/{}",
