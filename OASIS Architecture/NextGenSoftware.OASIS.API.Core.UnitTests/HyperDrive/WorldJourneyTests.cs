@@ -287,11 +287,14 @@ public class WorldJourneyTests
             player,CombatMetric.Monster,end.AddSeconds(second),"imp");
         var match=new CompetitionManager.CombatMatch(id,CombatGame.ODoom,end.AddMinutes(-1),end.AddMinutes(1),
             roster,new[]{Kill(a,-4),Kill(a,-2),Kill(b,-1),Kill(b,0)});
-        var first=CompetitionManager.ApplySprint(new(),start,a,match);
+        var cup=new List<TournamentParticipant>();
+        foreach(var player in roster.Keys)
+            CompetitionManager.ApplyCup(cup,player,start,start,"20261220",null,out _,clan,"Stars");
+        var first=CompetitionManager.ApplySprint(new(),start,a,match,cup);
         var store=new Dictionary<string,object>{{"entries",first.Json}};
-        Assert.Null(CompetitionManager.ApplySprint(store,start,b,match).Json);
+        Assert.Null(CompetitionManager.ApplySprint(store,start,b,match,cup).Json);
         var quake=match with {Game=CombatGame.OQuake,Credits=match.Credits.Select(x=>x with {Game=CombatGame.OQuake}).ToArray()};
-        var second=CompetitionManager.ApplySprint(store,start,a,quake);
+        var second=CompetitionManager.ApplySprint(store,start,a,quake,cup);
         store["entries"]=second.Json;
         var card=CompetitionManager.ApplySprint(store,start,b,null).Value;
         var shared=card.Standings.Single(x=>x.Game=="Shared" && !x.Clan);
@@ -303,6 +306,11 @@ public class WorldJourneyTests
         Assert.DoesNotContain(a.ToString(),Newtonsoft.Json.JsonConvert.SerializeObject(card));
         var next=CompetitionManager.ApplySprint(new(),end,b,match).Value;
         Assert.Equal(1,next.Standings.Single(x=>x.Game=="Shared" && !x.Clan).Best);
+        Assert.Equal(0,next.Standings.Single(x=>x.Game=="Shared" && x.Clan).Competitors);
+        var renewed=new List<TournamentParticipant>();
+        CompetitionManager.ApplyCup(renewed,b,end,end,"20261227",null,out _,clan,"Stars");
+        var fresh=CompetitionManager.ApplySprint(new(),end,b,match,renewed).Value;
+        Assert.Equal(1,fresh.Standings.Single(x=>x.Game=="Shared" && x.Clan).Best);
     }
 
     [Fact]
@@ -387,6 +395,32 @@ public class WorldJourneyTests
         Assert.True(Cup(a).ScoredToday);
         Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(2),null,null,out _).ScoredToday);
         Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(7),null,null,out _).ScoredToday);
+    }
+
+    [Fact]
+    public void ShooterSprintHonoursWeeklyTeamAndEntryTimeWithoutRewritingTheMatch()
+    {
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var actor=Guid.NewGuid(); var rival=Guid.NewGuid(); var id=Guid.NewGuid();
+        var clan=Guid.NewGuid(); var other=Guid.NewGuid();
+        var game=CombatGame.OQuake;
+        CompetitionManager.CombatCredit Frag(int second)=>new(id,Guid.NewGuid(),game,
+            actor,CombatMetric.Frag,start.AddSeconds(second),Opponent:rival);
+        var match=new CompetitionManager.CombatMatch(id,game,start,start.AddMinutes(1),
+            new(){{actor,clan},{rival,other}},new[]{Frag(1),Frag(5),Frag(20)});
+        foreach(var entry in new[]{Guid.Empty,Guid.NewGuid(),clan})
+        {
+            var cup=new List<TournamentParticipant>();
+            CompetitionManager.ApplyCup(cup,actor,start,start.AddSeconds(5),"20261220",null,out _,entry,"Stars");
+            var saved=CompetitionManager.ApplySprint(new(),start,actor,match,cup);
+            var scores=saved.Value.Standings.Where(x=>x.Game=="OQuake" && x.Metric=="Frag").ToArray();
+            Assert.Equal(3,scores.Single(x=>!x.Clan).Best);
+            Assert.Equal(entry==clan?2:0,scores.Single(x=>x.Clan).Best);
+            Assert.Equal(entry==clan?1:0,scores.Single(x=>x.Clan).Competitors);
+            Assert.Equal(clan,match.Roster[actor]);
+            var store=new Dictionary<string,object>{{"entries",saved.Json}};
+            Assert.Null(CompetitionManager.ApplySprint(store,start,actor,match,cup).Json);
+        }
     }
 
     [Fact]
