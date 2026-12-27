@@ -214,6 +214,35 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void SuccessfulTitanSealsFiveWispsOnceAndScoresOnlyWithinTheRun()
+    {
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var game=new HarmonyArenaManager.Match{Mode="Rescue",Until=start.AddMinutes(30)};
+        foreach(string element in new[]{"Fire","Water"})
+            game.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),CastVisit=Guid.NewGuid(),
+                Power=100,Elements=new[]{element},Pets=new[]{Guid.NewGuid()},Evolutions=new[]{"None"}});
+        HarmonyArenaManager.Move(game,0,"Light Boss",start);
+        HarmonyArenaManager.Move(game,0,"Love & Light",start.AddSeconds(1));
+        Assert.Equal(4,game.Wisps.Count);
+        Assert.Equal(1,game.Target);
+        var id=Guid.NewGuid();
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.TitanResult(id,game));
+        game=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(game));
+        game.CompletedUtc=start.AddSeconds(2);
+        HarmonyArenaManager.Move(game,1,"Love & Light",game.CompletedUtc);
+        var actor=game.Players[0].Owner;
+        var match=CompetitionManager.NormalizeMatch(actor,HarmonyArenaManager.TitanResult(id,game),start.AddMinutes(1));
+        Assert.Equal(7,match.Credits.Length);
+        var card=CompetitionManager.ApplySprint(new(),start,actor,match).Value;
+        Assert.Equal(4,card.Standings.Single(x=>x.Game=="OurWorld" && !x.Clan).Best);
+        var sealedResult=CompetitionManager.SealMatch(new(),match);
+        var again=CompetitionManager.NormalizeMatch(actor,HarmonyArenaManager.TitanResult(id,game),start.AddMinutes(1));
+        Assert.Null(CompetitionManager.SealMatch(new(){{"entries",sealedResult.Json}},again).Json);
+        Assert.NotNull(CompetitionManager.RecordedRescue.ForParticipant(match,actor,id,game.CompletedUtc.Value));
+    }
+
+    [Fact]
     public void TitanResultRequiresEveryCastAndUsesOneMatchForAllTeammates()
     {
         var now = DateTime.UtcNow;
