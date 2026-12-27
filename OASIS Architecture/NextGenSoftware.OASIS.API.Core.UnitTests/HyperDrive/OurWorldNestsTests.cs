@@ -655,6 +655,110 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task HomeCapsulesSurviveReopeningWithAnotherManagerAndHideOtherPlayersPlans()
+    {
+        var keeper=Guid.NewGuid();
+        var stranger=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"home-plans");
+        provider.Setup(x=>x.LoadHolonsForParentAsync(It.IsAny<Guid>(),HolonType.Portal,false,false,0,0,true,false,0))
+            .ReturnsAsync((Guid parent,HolonType type,bool children,bool recursive,int depth,int current,bool keepGoing,bool providerChildren,int version)=>
+                new OASISResult<IEnumerable<IHolon>>(stored.Values.Where(p=>p.ParentHolonId==parent && p.HolonType==type).ToList()){IsLoaded=true});
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var bags=new Dictionary<Guid,IAvatarDetail>();
+        provider.Setup(x=>x.LoadAvatarDetailAsync(It.IsAny<Guid>(),0)).ReturnsAsync((Guid player,int version)=>
+            new OASISResult<IAvatarDetail>(bags[player]){IsLoaded=true});
+        provider.Setup(x=>x.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail detail)=>{
+            bags[detail.Id]=detail;
+            return new OASISResult<IAvatarDetail>(detail){IsSaved=true};
+        });
+        foreach(var actor in new[]{keeper,stranger}) bags[actor]=new AvatarDetail{Id=actor};
+        Task<OASISResult<CrossTimeView>> Turn(Guid actor,Guid id,string action,int revision=0,Guid operation=default)=>
+            CrossTimeManager.PlayWithStoreAsync(actor,new CrossTimeCommand{
+                SessionId=id,OperationId=operation==Guid.Empty?Guid.NewGuid():operation,Action=action,Revision=revision},new HolonManager(null,dna,providers),new AvatarManager(null,dna,providers));
+        var ids=new List<Guid>();
+        for(int i=0;i<6;i++)
+        {
+            var actor=i==5?stranger:keeper;
+            var id=Guid.NewGuid();
+            if(actor==keeper) ids.Add(id);
+            int revision=0;
+            foreach(var step in new[]{"Sanctuary","Align","TreeHelp","Power","TreeHelp"})
+            {
+                var moved=await Turn(actor,id,step,revision);
+                Assert.False(moved.IsError,step+" "+moved.Message);
+                revision=moved.Result.Revision;
+            }
+            var lifted=await Turn(actor,id,"Lift",revision);
+            Assert.False(lifted.IsError,"Lift "+lifted.Message);
+            Assert.True(lifted.Result.FernMemory);
+            var forged=await Turn(actor,id,"TreeHelp",lifted.Result.Revision);
+            Assert.False(forged.IsError,"forged"+" "+forged.Message);
+            var buried=await Turn(actor,id,"TreeHelp",forged.Result.Revision);
+            Assert.False(buried.IsError,"buried"+" "+buried.Message);
+            Assert.Equal("Buried",buried.Result.Stage);
+        }
+        Assert.Single(bags[keeper].Inventory.Where(item=>item.Name=="Fern the Stegosaurus"));
+        var search=await Turn(keeper,Guid.Empty,"LocateHome");
+        Assert.False(search.IsError,"search"+" "+search.Message);
+        Assert.Equal("Buried",search.Result.Stage);
+        Assert.Equal(ids.OrderBy(id=>id).ToArray(),search.Result.RecentRescues.Select(row=>row.SessionId).ToArray());
+        var last=search.Result.RecentRescues.Last();
+        var reopened=await Turn(keeper,last.SessionId,"Read");
+        Assert.False(reopened.IsError,"reopened"+" "+reopened.Message);
+        Assert.Equal("Keeper",reopened.Result.Role);
+        Assert.Contains("Unearth",reopened.Result.Actions);
+        Assert.True((await Turn(stranger,last.SessionId,"Read")).IsError);
+        var bloom=await Turn(keeper,last.SessionId,"Unearth",reopened.Result.Revision);
+        Assert.False(bloom.IsError,"Unearth "+bloom.Message);
+        Assert.Equal("Bloom",bloom.Result.Stage);
+        var operation=Guid.NewGuid();
+        var found=await Turn(keeper,last.SessionId,"FindKey",bloom.Result.Revision,operation);
+        Assert.False(found.IsError,"FindKey "+found.Message);
+        Assert.True(found.Result.KeyCollected);
+        var retry=await Turn(keeper,last.SessionId,"FindKey",bloom.Result.Revision,operation);
+        Assert.False(retry.IsError,retry.Message);
+        Assert.True(retry.Result.KeyCollected);
+        Assert.Equal(found.Result.Revision,retry.Result.Revision);
+        Assert.Equal(1,Assert.Single(bags[keeper].Inventory.Where(item=>item.Name=="Gold Key")).Quantity);
+        Assert.Equal(1,Assert.Single(bags[keeper].Inventory.Where(item=>item.Name=="Spiral Workshop Blueprint")).Quantity);
+        var story=await Turn(keeper,Guid.Empty,"Story");
+        Assert.False(story.IsError,story.Message);
+        Assert.True(story.Result.FernMemory);
+        Assert.True(story.Result.GoldInBag);
+        Assert.False(story.Result.GoldSpent);
+        Assert.True(CrossTimeManager.CarriesKey(bags[keeper].Inventory,true));
+        Assert.False(CrossTimeManager.CarriesKey(bags[stranger].Inventory,true));
+        var remaining=await Turn(keeper,Guid.Empty,"LocateHome");
+        Assert.Equal(4,remaining.Result.RecentRescues.Length);
+        var inventory=new AvatarManager(null,dna,providers);
+        var gold=bags[keeper].Inventory.Single(item=>item.Name=="Gold Key").Id;
+        Assert.True((await inventory.ConsumeDoorKeyAsync(keeper,gold,1,"gold")).IsError);
+        Assert.True(CrossTimeManager.CarriesKey(bags[keeper].Inventory,true));
+        var silver=await inventory.AddItemToAvatarInventoryAsync(keeper,new InventoryItem{
+            Name="Silver Key",GameSource="ODOOM",ItemType=InventoryItemType.KeyItem,Quantity=1,Stack=false
+        },operationId:Guid.NewGuid());
+        Assert.False(silver.IsError,silver.Message);
+        Assert.True((await inventory.ConsumeDoorKeyAsync(keeper,silver.Result.Id,1,"silver")).Result);
+        Assert.True((await inventory.ConsumeDoorKeyAsync(keeper,gold,1,"gold")).Result);
+        var finished=await Turn(keeper,Guid.Empty,"Story");
+        Assert.False(finished.IsError,finished.Message);
+        Assert.True(finished.Result.SilverSpent && finished.Result.GoldSpent);
+        Assert.False(finished.Result.SilverInBag || finished.Result.GoldInBag);
+        var replay=await Turn(keeper,last.SessionId,"FindKey",bloom.Result.Revision,operation);
+        Assert.False(replay.IsError,replay.Message);
+        Assert.True(replay.Result.KeyCollected);
+        Assert.False(CrossTimeManager.CarriesKey(bags[keeper].Inventory,true));
+    }
+
+    [Fact]
     public async Task SanctuaryKeepsFirstGuideWhenTwoHostsObserveAnEmptyRole()
     {
         var keeper=Guid.NewGuid();
