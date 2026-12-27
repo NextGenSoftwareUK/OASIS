@@ -1247,9 +1247,25 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void StoryOnlyCountsKeysTheGameCanAddressInInventory()
+    {
+        foreach(bool gold in new[]{false,true})
+        {
+            var source=gold?"Our World":"ODOOM";
+            var name=gold?"Golden_Key":"Silver_Key";
+            var broken=new InventoryItem{Id=Guid.Empty,GameSource=source,Name=name,Quantity=1};
+            var usable=new InventoryItem{Id=Guid.NewGuid(),GameSource=source,Name=name,Quantity=1};
+            Assert.False(CrossTimeManager.CarriesKey(new[]{broken},gold));
+            Assert.True(CrossTimeManager.CarriesKey(new[]{broken,usable},gold));
+            usable.Quantity=0;
+            Assert.False(CrossTimeManager.CarriesKey(new[]{broken,usable},gold));
+        }
+    }
+
+    [Fact]
     public void CarryingAKeyDoesNotMeanTheDoorWasOpened()
     {
-        var key=new InventoryItem {Name="Silver_Key",GameSource="ODOOM",Quantity=1};
+        var key=new InventoryItem {Id=Guid.NewGuid(),Name="Silver_Key",GameSource="ODOOM",Quantity=1};
         var bag=new[]{key};
         Assert.True(CrossTimeManager.CarriesKey(bag,false));
         key.Name="Golden Key";
