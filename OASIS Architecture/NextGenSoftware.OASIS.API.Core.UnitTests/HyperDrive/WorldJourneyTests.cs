@@ -1247,6 +1247,33 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void CapsuleSearchListsEveryOwnedMatchingPlanWithoutLocationsOrDuplicates()
+    {
+        var owner=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var visit=new PlaceVisitRecord {Id=Guid.NewGuid(),PlaceId="hidden grove",Category="Forest",VisitedUtc=now};
+        var portals=new List<STARNETHolon>();
+        for(int i=0;i<10;i++)
+        {
+            var keeper=i==7?Guid.NewGuid():owner;
+            var gate=new CrossTimeManager.Gate {Keeper=keeper,Stage=i==0?"Bloom":"Buried",
+                Sanctuary=i==8,Landmark=i==9?"elsewhere":visit.PlaceId,Revision=8,Until=now.AddDays(-1)};
+            portals.Add(new STARNETHolon(HolonType.Portal){Id=Guid.NewGuid(),ParentHolonId=keeper,
+                CreatedByAvatarId=keeper,MetaData=new Dictionary<string,object>{
+                    ["ourworld.crossTime.v1"]=Newtonsoft.Json.JsonConvert.SerializeObject(gate)}});
+        }
+        portals.Add(portals[2]);
+        var result=CrossTimeManager.LocateCapsule(owner,portals,new[]{visit},false,now);
+        Assert.Equal("Buried",result.Stage);
+        Assert.Equal(7,result.RecentRescues.Length);
+        Assert.Equal(result.SessionId,result.RecentRescues[0].SessionId);
+        Assert.Equal(portals[0].Id,result.RecentRescues.Last().SessionId);
+        Assert.Equal(portals.Take(7).Select(p=>p.Id).OrderBy(id=>id).ToArray(),
+            result.RecentRescues.Select(p=>p.SessionId).OrderBy(id=>id).ToArray());
+        Assert.DoesNotContain(visit.PlaceId,Newtonsoft.Json.JsonConvert.SerializeObject(result));
+    }
+
+    [Fact]
     public void StoryOnlyCountsKeysTheGameCanAddressInInventory()
     {
         foreach(bool gold in new[]{false,true})
