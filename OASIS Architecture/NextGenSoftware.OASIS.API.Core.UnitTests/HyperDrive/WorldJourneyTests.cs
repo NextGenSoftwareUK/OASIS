@@ -250,6 +250,33 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void EarlierRescuesRemainPrivateAndUnclaimedRewardsPrecedeReceipts()
+    {
+        var actor=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var ids=Enumerable.Range(0,15).Select(_=>Guid.NewGuid()).ToArray();
+        var history=new Dictionary<string,object>{{"latestTeam",ids[0]},
+            {"previousTeams",string.Join(",",ids.Skip(1).Take(3))},
+            {"earlierTeams","bad,"+ids[0]+","+string.Join(",",ids.Skip(4))}};
+        var games=ids.ToDictionary(id=>id,id=>new HarmonyArenaManager.Match{Mode="Rescue",Finished=true,CompletedUtc=now});
+        foreach(var game in games.Values) game.Players.Add(new HarmonyArenaManager.Side{Owner=actor});
+        games[ids[0]].Celebrated.Add(actor);
+        games[ids[0]].RewardMessages[actor]="Saved";
+        games[ids[4]].Players.Clear();
+        games[ids[5]].Abandoned=true;
+        games[ids[6]].CompletedUtc=now.AddDays(-1);
+        games[ids[10]].Finished=false;
+        games[ids[10]].Until=now.AddMinutes(3);
+        var reads=new List<Guid>();
+        var options=HarmonyArenaManager.TeamChoicesAsync(history,actor,now,id=>{
+            reads.Add(id);
+            return System.Threading.Tasks.Task.FromResult(games[id]);
+        }).GetAwaiter().GetResult();
+        Assert.Equal(ids.Take(12).ToArray(),reads.ToArray());
+        Assert.Equal(new[]{10,1,2,3,7,8,9,11,0}.Select(i=>ids[i]).ToArray(), options.Select(o=>o.SessionId).ToArray());
+    }
+
+    [Fact]
     public void ResumeTeamRecoversOnlyThePlayersOwnReceiptWithoutReopeningRewards()
     {
         var now = DateTime.UtcNow;

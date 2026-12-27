@@ -627,12 +627,20 @@ public sealed partial class HyperDriveProviderExecutionTests
             var history=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
             Assert.Equal(new[]{newer,id},HarmonyArenaManager.RecentTeams(history.Result).ToArray());
         }
-        var full=Enumerable.Range(0,4).Select(_=>Guid.NewGuid()).ToArray();
-        foreach(var other in full) Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,other));
+        var full=Enumerable.Range(0,HarmonyArenaManager.TeamHistoryLimit).Select(_=>Guid.NewGuid()).ToArray();
+        foreach(var other in full.Take(4)) Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,other));
+        var overflow=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
+        Assert.Equal(full.Take(4).Reverse().ToArray(),HarmonyArenaManager.RecentTeams(overflow.Result).ToArray());
+        Assert.Contains(id,HarmonyArenaManager.SavedTeams(overflow.Result));
+        var resumed=await Turn(guest,"Resume",Guid.NewGuid());
+        Assert.False(resumed.IsError,resumed.Message);
+        Assert.Equal(id,resumed.Result.SessionId);
+        foreach(var other in full.Skip(4)) Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,other));
         var crowded=await Turn(guest,"Read",joined);
         Assert.Contains("Keep the code",crowded.Result.Message);
         var retained=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
-        Assert.Equal(full.Reverse().ToArray(),HarmonyArenaManager.RecentTeams(retained.Result).ToArray());
+        Assert.Equal(full.Reverse().Take(4).ToArray(),HarmonyArenaManager.RecentTeams(retained.Result).ToArray());
+        Assert.Equal(full.Reverse().ToArray(),HarmonyArenaManager.SavedTeams(retained.Result).ToArray());
         Assert.Contains("Withdraw",(await Turn(guest,"Read",Guid.NewGuid())).Result.Choices);
         Assert.True((await Turn(host,"Withdraw",Guid.NewGuid())).IsError);
         Assert.True((await Turn(guest,"Leave",Guid.NewGuid())).IsError);
