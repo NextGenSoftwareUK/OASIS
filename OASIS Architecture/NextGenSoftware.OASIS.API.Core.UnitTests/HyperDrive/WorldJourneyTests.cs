@@ -17,6 +17,55 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void TitanResultRequiresEveryCastAndUsesOneMatchForAllTeammates()
+    {
+        var now = DateTime.UtcNow;
+        var id = Guid.NewGuid();
+        var m = new HarmonyArenaManager.Match { Mode="Restore", Begun=true, Finished=true,
+            Target=0, Energy=12, Until=now.AddMinutes(10), CompletedUtc=now.AddSeconds(-1) };
+        for(int i=0;i<2;i++)
+            m.Players.Add(new HarmonyArenaManager.Side { Owner=Guid.NewGuid(), CastVisit=Guid.NewGuid() });
+        m.LightCasters.Add(m.Players[0].Owner);
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.TitanResult(id,m));
+        m.LightCasters.Add(m.Players[1].Owner);
+        var match = HarmonyArenaManager.TitanResult(id,m);
+        var scores = CompetitionManager.CombatStandings(match.Credits,match.Roster,
+            match.Start,match.End,null,CombatMetric.Rescue,false);
+        foreach(var side in m.Players) Assert.Equal(1,scores[side.Owner]);
+        m.Abandoned=true;
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.TitanResult(id,m));
+    }
+
+    [Fact]
+    public void CombatMatchLocksRosterAndRejectsConflictingReplays()
+    {
+        var end = DateTimeOffset.UtcNow;
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var clan = Guid.NewGuid();
+        var roster = new Dictionary<Guid,Guid>{{a,clan},{b,Guid.NewGuid()}};
+        var frag = new CompetitionManager.CombatCredit(Guid.NewGuid(),Guid.NewGuid(),
+            CombatGame.OQuake,a,CombatMetric.Frag,end.AddSeconds(-1),Opponent:b);
+        var other = frag with { Event=Guid.NewGuid(),Actor=b,Opponent=a };
+        var match = new CompetitionManager.CombatMatch(frag.Match,frag.Game,end.AddMinutes(-1),
+            end,roster,new[]{frag,other,frag});
+        var snapshot = CompetitionManager.NormalizeMatch(a,match,end);
+        Assert.Equal(2,snapshot.Credits.Length);
+        var saved = CompetitionManager.SealMatch(new(),snapshot);
+        var settings = new Dictionary<string,object>{{"entries",saved.Json}};
+        var retry = CompetitionManager.NormalizeMatch(b,match with { Credits=new[]{other,frag} },end);
+        Assert.Null(CompetitionManager.SealMatch(settings,retry).Json);
+        roster[a] = Guid.NewGuid();
+        Assert.Equal(clan,snapshot.Roster[a]);
+        Assert.Throws<InvalidOperationException>(()=>CompetitionManager.SealMatch(settings,
+            CompetitionManager.NormalizeMatch(a,match,end)));
+        foreach(var invalid in new[]{frag with { At=end },frag with { Game=CombatGame.ODoom },
+            frag with { Opponent=Guid.NewGuid() },other with { Event=frag.Event }})
+            Assert.Throws<InvalidOperationException>(()=>CompetitionManager.NormalizeMatch(a,
+                match with { Credits=new[]{frag,invalid} },end));
+    }
+
+    [Fact]
     public void RescueCupUsesSignedInRosterAndOneCreditPerDay()
     {
         var players=new List<TournamentParticipant>();
