@@ -196,7 +196,9 @@ class OwnedStarnetPinata:
                     self.preflight['gateway'] + 'DenialHint' in self.preflight):
                 break
         # Keep the denial signal even if the other baseline CID was stale.
-        if denied and reason in ('HTTP 403', 'HTTP 404') and self.gateway == GATEWAY and not self.configured_gateway:
+        if denied and reason == 'HTTP 404':
+            reason = 'HTTP 403'
+        if reason == 'HTTP 403' and self.gateway == GATEWAY and not self.configured_gateway:
             self.preflight['stage'] = 'gateway-discovery'
             if self.select_account_gateway():
                 self.preflight.update(stage='gateway', gateway='dedicated')

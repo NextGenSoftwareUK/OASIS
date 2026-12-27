@@ -423,6 +423,19 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 self.assertEqual(request.full_url, 'https://fixture.mypinata.cloud/ipfs/Qm' + c * 44)
                 self.assertFalse(request.has_header('Authorization'))
 
+    def test_pinata_dedicated_denial_takes_priority_over_stale_pin(self):
+        with patch.dict(os.environ, {
+                'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                'OASIS_STARNET_PINATA_TEST_GATEWAY': 'test.mypinata.cloud'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+            fixture.api = Mock(return_value={'message': 'ok'})
+            fixture.pinned = Mock(return_value={'Qm' + c * 44 for c in 'ab'})
+            fixture.probe_pin = Mock(side_effect=['HTTP 403', 'HTTP 404'])
+            with self.assertRaisesRegex(RuntimeError, 'dedicated, HTTP 403'):
+                fixture.__enter__()
+            self.assertEqual(fixture.preflight['failure'], 'HTTP 403')
+            fixture.api.assert_called_once_with('/data/testAuthentication')
+
     def test_pinata_stale_pin_cannot_hide_public_denial_before_account_discovery(self):
         from contextlib import nullcontext
         from urllib.error import HTTPError
