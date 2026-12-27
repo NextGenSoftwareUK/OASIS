@@ -672,6 +672,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         var match=new HarmonyArenaManager.Match {Mode="Duel",Begun=true,Revision=3,Until=DateTime.UtcNow.AddMinutes(10)};
         foreach(var owner in new[]{host,friend})
             match.Players.Add(new HarmonyArenaManager.Side {Owner=owner,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Water"}});
+        match.Players[0].Species=new[]{"Dragon"};
+        match.Players[1].Species=new[]{"Fox","Owl"};
+        match.Players[1].Pets=new[]{Guid.NewGuid(),Guid.NewGuid()};
+        match.Players[1].Elements=new[]{"Water","Air"};
+        match.Players[1].Levels=new[]{4,5};
+        match.Players[1].Active=1;
         var row=new STARNETHolon(HolonType.GameSession) {Id=id,CreatedByAvatarId=host,
             MetaData=new Dictionary<string,object>{
                 [OwnedRecordTypes.EntityTypeKey]=OwnedRecordTypes.HarmonyArena,
@@ -691,9 +697,20 @@ public sealed partial class HyperDriveProviderExecutionTests
         Task<OASISResult<ArenaView>> Turn(Guid actor,string action,Guid operation)=>
             HarmonyArenaManager.PlayWithStoreAsync(actor,new ArenaCommand{
                 SessionId=id,OperationId=operation,Action=action,Revision=3},new HolonManager(null,dna,providers));
+        var hostBoard=(await Turn(host,"Read",Guid.NewGuid())).Result;
+        Assert.Equal("Owl",hostBoard.Opponents.Single(p=>p.Active).Species);
+        Assert.Equal(5,hostBoard.Opponents.Single(p=>p.Active).Level);
+        var friendBoard=(await Turn(friend,"Read",Guid.NewGuid())).Result;
+        Assert.Equal("Dragon",Assert.Single(friendBoard.Opponents).Species);
+        Assert.True((await Turn(Guid.NewGuid(),"Read",Guid.NewGuid())).IsError);
+        string payload=Newtonsoft.Json.JsonConvert.SerializeObject(hostBoard);
+        Assert.DoesNotContain(friend.ToString(),payload);
+        foreach(var pet in match.Players[1].Pets) Assert.DoesNotContain(pet.ToString(),payload);
+        Assert.Null(HarmonyArenaManager.OpposingTeam(match,0,match.Until));
         var first=Guid.NewGuid();
         var left=await Turn(friend,"Leave",first);
         Assert.False(left.IsError,left.Message);
+        Assert.Null(left.Result.Opponents);
         bool stale=true;
         provider.Setup(x=>x.LoadHolonAsync(id,It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),
             It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>())).ReturnsAsync(()=>{
