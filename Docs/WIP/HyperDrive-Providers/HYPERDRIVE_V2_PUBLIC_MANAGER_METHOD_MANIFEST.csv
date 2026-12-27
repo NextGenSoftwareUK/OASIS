@@ -1052,3 +1052,4 @@
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/WorldJourney.cs","63","public int Points()","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/WorldJourney.cs","68","public int Power()","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/WorldJourney.cs","65","public static string Key(int branch,int tier)","False","LocalOrchestration"
+"OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/WorldJourney.cs","14","public bool ReadyForGift(string action,DateTime utc)","False","LocalOrchestration"
