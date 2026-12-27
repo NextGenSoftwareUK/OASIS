@@ -583,6 +583,62 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task WaitingGuestsCanWithdrawWithoutCancellingTheHostInvitation()
+    {
+        var host=Guid.NewGuid();
+        var guest=Guid.NewGuid();
+        var teammate=Guid.NewGuid();
+        var id=Guid.NewGuid();
+        var match=new HarmonyArenaManager.Match {Mode="Rescue",Revision=3,Until=DateTime.UtcNow.AddMinutes(10)};
+        foreach(var actor in new[]{host,guest,teammate})
+            match.Players.Add(new HarmonyArenaManager.Side{Owner=actor,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Water"}});
+        var row=new STARNETHolon(HolonType.GameSession){Id=id,CreatedByAvatarId=host,MetaData=new Dictionary<string,object>{
+            [OwnedRecordTypes.EntityTypeKey]=OwnedRecordTypes.HarmonyArena,
+            [HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(match)}};
+        CosmicConcurrency.SetProviderRevisionId(row,ProviderType.IPFSOASIS,Guid.NewGuid());
+        var stored=new Dictionary<Guid,IHolon>{{id,row}};
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"arena-withdraw");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        Task<OASISResult<ArenaView>> Turn(Guid actor,string action,Guid op)=>
+            HarmonyArenaManager.PlayWithStoreAsync(actor,new ArenaCommand{
+                SessionId=id,OperationId=op,Action=action,Revision=3},new HolonManager(null,dna,providers));
+        Assert.Contains("Withdraw",(await Turn(guest,"Read",Guid.NewGuid())).Result.Choices);
+        Assert.True((await Turn(host,"Withdraw",Guid.NewGuid())).IsError);
+        Assert.True((await Turn(guest,"Leave",Guid.NewGuid())).IsError);
+        var receipt=Guid.NewGuid();
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var left=await Turn(guest,"Withdraw",receipt);
+            Assert.False(left.IsError,left.Message);
+            Assert.Equal("Withdrawn",left.Result.Mode);
+            Assert.Equal(4,left.Result.Revision);
+            Assert.Null(left.Result.Species);
+            Assert.Empty(left.Result.Choices);
+        }
+        Assert.True((await Turn(guest,"Read",Guid.NewGuid())).IsError);
+        Assert.True((await Turn(teammate,"Withdraw",receipt)).IsError);
+        var lobby=(await Turn(host,"Read",Guid.NewGuid())).Result;
+        Assert.False(lobby.Finished);
+        Assert.Equal(2,lobby.Heroes);
+        Assert.Contains("Light Boss",lobby.Choices);
+        var current=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(
+            stored[id].MetaData[HarmonyArenaManager.Key].ToString()!)!;
+        current.Players.Add(match.Players[1]);
+        current.Revision++;
+        stored[id].MetaData[HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(current);
+        var again=(await Turn(guest,"Withdraw",receipt)).Result;
+        Assert.Equal(3,again.Heroes);
+        Assert.False(again.Finished);
+    }
+
+    [Fact]
     public async Task SimultaneousArenaExitsKeepOneReceiptAndRefreshBothPlayers()
     {
         var host=Guid.NewGuid();
