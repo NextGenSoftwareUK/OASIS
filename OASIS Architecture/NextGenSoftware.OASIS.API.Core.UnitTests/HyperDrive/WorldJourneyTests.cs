@@ -17,6 +17,26 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void NestSpeedRequiresConsecutiveObservationsDuringIncubation()
+    {
+        var start = DateTime.UtcNow;
+        var due = start.AddHours(1);
+        var nest = new PetNest { StartedUtc=start, ReadyUtc=due, LastNatureUtc=start.AddSeconds(-30) };
+        nest.Warm(start.AddSeconds(-5));
+        Assert.Equal(start.AddSeconds(-30),nest.LastNatureUtc.Value);
+        nest.Warm(start);
+        Assert.Equal(due,nest.ReadyUtc);
+        nest.Warm(start.AddSeconds(30));
+        Assert.Equal(due.AddSeconds(-30),nest.ReadyUtc);
+        nest.Warm(start.AddSeconds(60),true);
+        Assert.Equal(due.AddSeconds(-60),nest.ReadyUtc);
+        nest.Warm(start.AddSeconds(90),true);
+        Assert.Equal(due.AddSeconds(-120),nest.ReadyUtc);
+        nest.Warm(start.AddSeconds(166),true);
+        Assert.Equal(due.AddSeconds(-120),nest.ReadyUtc);
+    }
+
+    [Fact]
     public void ResumeFindsUnfinishedRescuesWithinTheCorrectPlayersRecentGates()
     {
         var now=DateTime.UtcNow;
