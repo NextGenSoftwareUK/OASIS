@@ -16,12 +16,12 @@ public sealed class PlacesController : OASISControllerBase
 
     public PlacesController(PlaceVisitService places) => this.places = places;
 
-    public sealed record SeatRequest(string Code);
+    public sealed record SeatRequest(string Code,string Game=null);
 
     [HttpPost("ranked-seat")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<OASISResult<bool>> PairRankedSeat([FromBody] SeatRequest request)
-        => new() { Result=await RankedRoundWorker.PairSeat(AvatarId,request?.Code) };
+        => new() { Result=await RankedRoundWorker.PairSeat(AvatarId,request?.Code,request?.Game) };
 
     [HttpGet("journal")]
     public Task<OASISResult<KarmaManager.JournalProgress>> Journal()

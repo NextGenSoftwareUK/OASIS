@@ -17,12 +17,70 @@ if(args.Length==2 && args[1]=="--seat")
         Link(player,0,true,"../"+code) || Link(player,0,true,"00000000000000000000") ||
         !Link(player,1) || !Link(player,2) || Link(Guid.NewGuid(),2) ||
         File.ReadAllText(path+".claim")!=player.ToString("D")+(File.ReadAllText(path).StartsWith("OQUAKE2 ")?"3":"")) throw new Exception("Seat ownership mismatch");
+    if(RankedRoundWorker.PairSeatIn(args[0],player,code,time,_=>true,4,"ODOOM"))
+        throw new Exception("Cross-game Quake link");
+    for(int stage=3;stage<=7;stage++)
+    {
+        string labCode=Guid.NewGuid().ToString("N").Substring(0,20);
+        var lab=Path.Combine(args[0],labCode+".seat");
+        File.WriteAllText(lab,"ODOOM1 "+time.ToUnixTimeSeconds());
+        bool Pair(string game)=>RankedRoundWorker.PairSeatIn(args[0],player,labCode,time,_=>true,stage,game);
+        if(Pair(null) || Pair("OQUAKE") || Pair("unknown") || Pair("ODOOM")!=(stage>=4) ||
+           (stage<4 ? File.Exists(lab+".claim") : File.ReadAllText(lab+".claim")!=player.ToString("D")+stage))
+            throw new Exception("Wrong Delta Labs seat or campaign stage");
+        File.Delete(lab+".claim");
+        File.Delete(lab);
+    }
     var orphan=Path.Combine(args[0],Guid.NewGuid().ToString("N").Substring(0,20)+".seat.claim");
     File.WriteAllText(orphan,player.ToString());
     File.SetLastWriteTimeUtc(orphan,DateTime.UtcNow.AddMinutes(-10));
     RankedRoundWorker.ExpireSeatFiles(args[0],DateTimeOffset.UtcNow);
     if(File.Exists(orphan) || !File.Exists(path+".claim")) throw new Exception("Seat cleanup mismatch");
     Console.WriteLine("WEB4 eligibility, age, single claim and retry checks passed");
+    return;
+}
+if(args.Length==2 && args[1]=="--lab")
+{
+    async Task<string> WaitFor(string pattern)
+    {
+        var deadline=DateTime.UtcNow.AddSeconds(10);
+        while(DateTime.UtcNow<deadline)
+        {
+            string file=Directory.EnumerateFiles(args[0],pattern).SingleOrDefault();
+            if(file!=null) return file;
+            await Task.Delay(20);
+        }
+        throw new TimeoutException(pattern);
+    }
+    var code=Path.GetFileNameWithoutExtension(await WaitFor("*.seat"));
+    var id=Guid.NewGuid();
+    if(!RankedRoundWorker.PairSeatIn(args[0],id,code,DateTimeOffset.UtcNow,_=>true,4,"ODOOM"))
+        throw new Exception("Station pairing failed");
+    var history=new System.Collections.Generic.Dictionary<string,object>();
+    foreach(string prior in new[]{"CellDefended","Powered","Escaped"})
+        history.Add("rift."+prior,Guid.NewGuid().ToString("N"));
+    history["rift.end"]=DateTime.UtcNow.AddMinutes(-1).Ticks.ToString();
+    int count=0;
+    foreach(string step in new[]{"BlueDoor","BlueOpened","BlueOpened","Displaced"})
+    {
+        string path=await WaitFor("*.rift");
+        var status=await RankedRoundWorker.ImportRift(path,DateTimeOffset.UtcNow,e=>{
+            if(e.Step!=step || e.Avatar!=id || e.Game!="ODOOM") throw new Exception("Wrong lab event");
+            var decision=CrossTimeManager.CheckpointDecision(history,e);
+            if(count==1 && decision=="invalid")
+            {
+                history["rift.relay"]="5";
+                history["rift.replied"]=(e.Started.ToUnixTimeMilliseconds()+1).ToString();
+                return Task.FromResult("invalid");
+            }
+            if(decision!="write") throw new Exception(decision);
+            history.Add("rift."+step,e.Id.ToString("N"));
+            history["rift.end"]=e.Finished.UtcDateTime.Ticks.ToString();
+            return Task.FromResult("saved");
+        });
+        if(status!=(count==1?"invalid":"saved")) throw new Exception(step+" "+status);
+        count++;
+    }
     return;
 }
 if(args.Length==2 && args[1]=="--relay")
