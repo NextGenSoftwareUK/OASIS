@@ -95,6 +95,18 @@ public class WorldJourneyTests
             id=>System.Threading.Tasks.Task.FromResult(gates[id])).GetAwaiter().GetResult();
         Assert.Equal(older,Resume(false));
         Assert.Equal(Guid.Empty,Resume(true));
+        gates[newest].KeyCollected=false;
+        var choices=new List<RescueChoice>();
+        Assert.Equal(older,CrossTimeManager.ResumeGateAsync(history,actor,false,now,
+            id=>System.Threading.Tasks.Task.FromResult(gates[id]),choices).GetAwaiter().GetResult());
+        Assert.Equal(2,choices.Count);
+        Assert.Equal(older,choices[0].SessionId);
+        Assert.Equal(60,choices[0].RemainingSeconds.Value);
+        Assert.Equal(newest,choices[1].SessionId);
+        Assert.False(choices[1].RemainingSeconds.HasValue);
+        Assert.Equal(older,CrossTimeManager.ResumeGateAsync(history,actor,false,now,
+            id=>System.Threading.Tasks.Task.FromResult(id==older?gates[id]:null)).GetAwaiter().GetResult());
+        gates[newest].KeyCollected=true;
         gates[older].Until=now;
         Assert.Equal(newest,Resume(false));
         gates[older].Stage="Buried";
