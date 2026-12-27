@@ -26,3 +26,9 @@ The native check emits six .rift files in addition to the two .round files. The 
 At the designated campaign lock in ODOOM, OW_BLUE_DOOR means the player has found the locked door. It does not consume anything. On a later explicit use, submit OW_BLUE_OPENED with a new event ID. Wait for the saved receipt for that event, or an authenticated story read for this avatar showing BlueOpened or Displaced, before letting the player through. Never treat a file being queued, a duplicate archive or an ordinary blue lock as success. Use server time after the relay reply. A missing or transferred card cannot open the door. Reserve the Blue Access Card for this interaction. Do not invoke the normal keycard use path.
 
 After the generator pulls the player through, emit OW_DISPLACED. This is a separate event and the only Chapter 1 ending. Campaign server callbacks must originate from the actual map actions. The fixture only verifies the protocol. It cannot stand in for a map, an authenticated seat or an authoritative game session.
+
+## Continuous defence
+
+Start ow_defence_begin on the host when the authenticated player lifts the cell after the gold lock. Each frame call ow_defence_tick with the current authenticated avatar, server UTC milliseconds, monotonic simulation milliseconds, life state, presence in the defence zone and cell integrity. Freeze simulation time while paused. Pass a null seat on disconnect and invalidate the instance on level changes. A gap over one simulated second cancels the attempt. A failed attempt requires a new pickup.
+
+Show the positive remaining milliseconds on the HUD. On the single zero result, copy the completed structure to the host worker and call ow_publish_defence there. Retain the copy until the receipt is confirmed. The native checks include a pause, disconnection, seat change, skipped ticks, death, leaving the zone, a destroyed cell and a full successful run.

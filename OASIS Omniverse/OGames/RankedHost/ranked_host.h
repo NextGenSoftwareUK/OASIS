@@ -160,4 +160,54 @@ static inline int ow_queue_rift(const char *dir,const ow_rift *e) {
         (e->step==OW_CELL_DEFENDED && e->end-e->start<120000)) return 0;
     return ow_publish(dir,e->id,"rift",ow_rift_record,e);
 }
+
+/* One instance per authenticated seat. Begin only on the real cell pickup,
+ * after confirming gold. Simulation time stops during a pause. No file I/O
+ * on the simulation thread. Copy completed state to the publication worker. */
+typedef struct {
+    char avatar[37],event_id[37];
+    int64_t pickup_utc,started_sim,last_sim,finished_utc;
+    int active;
+} ow_defence;
+
+static inline int ow_defence_begin(ow_defence *d,const char *avatar,const char *id,
+    int64_t utc,int64_t sim,int gold_open,int replay) {
+    if (!d) return 0;
+    memset(d,0,sizeof *d);
+    if (!ow_uuid(avatar) || !ow_uuid(id) || !gold_open || replay || utc<=0 || sim<0 ||
+        !strcmp(avatar,"00000000-0000-0000-0000-000000000000") ||
+        !strcmp(id,"00000000-0000-0000-0000-000000000000")) return 0;
+    memcpy(d->avatar,avatar,37);
+    memcpy(d->event_id,id,37);
+    d->pickup_utc=utc;
+    d->started_sim=d->last_sim=sim;
+    d->active=1;
+    return 1;
+}
+
+/* Tick each server frame. -1 means restart from pickup, 0 means ready to
+ * publish exactly once, positive values are remaining simulation ms. */
+static inline int ow_defence_tick(ow_defence *d,const char *seat_avatar,
+    int64_t utc,int64_t sim,int alive,int inside,int cell_intact) {
+    if (!d || !d->active) return -1;
+    if (!alive || !inside || !cell_intact || !seat_avatar || strcmp(seat_avatar,d->avatar) ||
+        sim<d->last_sim || sim-d->last_sim>1000 || utc<d->pickup_utc ||
+        utc-d->pickup_utc>3600000) {
+        d->active=0;
+        return -1;
+    }
+    d->last_sim=sim;
+    int64_t elapsed=sim-d->started_sim;
+    if (elapsed<120000) return (int)(120000-elapsed);
+    if (utc-d->pickup_utc<120000) return (int)(120000-(utc-d->pickup_utc));
+    d->finished_utc=utc;
+    d->active=0;
+    return 0;
+}
+
+static inline int ow_publish_defence(const char *dir,const ow_defence *d) {
+    if (!d || d->active || !d->finished_utc) return 0;
+    ow_rift event={OW_OQUAKE,d->event_id,d->avatar,OW_CELL_DEFENDED,d->pickup_utc,d->finished_utc,0};
+    return ow_queue_rift(dir,&event);
+}
 #endif

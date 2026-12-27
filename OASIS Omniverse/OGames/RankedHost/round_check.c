@@ -21,7 +21,21 @@ int main(int argc,char **argv) {
         OW_CELL_DEFENDED,r.start,r.start+119999,0};
     if (ow_queue_rift(argv[1],&e)) return 6;
     e.end++;
-    if (!ow_queue_rift(argv[1],&e) || ow_queue_rift(argv[1],&e)) return 7;
+    ow_defence d;
+    if (ow_defence_begin(&d,e.avatar,e.id,e.start,0,0,0) ||
+        ow_defence_begin(&d,e.avatar,e.id,e.start,0,1,1)) return 14;
+    for (int i=0;i<6;i++) {
+        if (!ow_defence_begin(&d,e.avatar,e.id,e.start,0,1,0)) return 15;
+        if (ow_defence_tick(&d,i==0?NULL:i==1?seats[1].avatar:e.avatar,e.end,
+            i==2?120000:500,i!=3,i!=4,i!=5)!=-1 || ow_publish_defence(argv[1],&d)) return 16;
+    }
+    if (!ow_defence_begin(&d,e.avatar,e.id,e.start,0,1,0)) return 17;
+    if (ow_defence_tick(&d,e.avatar,e.start+500,0,1,1,1)!=120000) return 18;
+    for(int ms=500;ms<=120000;ms+=500)
+        if(ow_defence_tick(&d,e.avatar,e.start+500+ms,ms,1,1,1)!=120000-ms) return 19;
+    if (ow_defence_tick(&d,e.avatar,e.end+500,120000,1,1,1)!=-1) return 20;
+    if (!ow_publish_defence(argv[1],&d) || ow_publish_defence(argv[1],&d)) return 7;
+    e.end=d.finished_utc;
     e.start=e.end;
     e.step=OW_POWERED; e.id="b11b7729-364a-4331-8b84-cbf45889c486";
     if (!ow_queue_rift(argv[1],&e)) return 8;

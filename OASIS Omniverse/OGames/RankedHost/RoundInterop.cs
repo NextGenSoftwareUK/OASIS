@@ -39,7 +39,8 @@ foreach(var file in events)
         if(e.Avatar!=Guid.Parse("3ccf9111-ea21-49d8-9113-e0ebbec84a1c") ||
             CrossTimeManager.CheckpointDecision(book,e)!="write")
             throw new Exception("Unexpected step "+e.Step);
-        if(e.Step=="CellDefended" && (CrossTimeManager.ValidCheckpoint(e with { Finished=e.Finished.AddMilliseconds(-1) },clock)
+        if(e.Step=="CellDefended" && (e.Finished-e.Started!=TimeSpan.FromMilliseconds(120500) ||
+           CrossTimeManager.ValidCheckpoint(e with { Finished=e.Started.AddMilliseconds(119999) },clock)
            || CrossTimeManager.CheckpointDecision(book,e with {Step="Powered"})!="pending"))
             throw new Exception("Early power");
         book.Add("rift."+e.Step,e.Id.ToString("N"));
