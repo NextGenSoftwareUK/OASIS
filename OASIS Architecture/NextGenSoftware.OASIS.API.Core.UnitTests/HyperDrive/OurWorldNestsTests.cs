@@ -889,6 +889,13 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.Equal("invalid",await Host(open with { Game="OQUAKE" }));
             Assert.Equal("pending",await Host(open with { Step="Displaced" }));
             Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,Guid.NewGuid())).IsError);
+            Assert.True((await inventory.RemoveItemFromAvatarInventoryAsync(keeper,card.Id)).IsError);
+            Assert.False(AvatarManager.PlanAvatarTransfer(bags[keeper].Inventory,card.Name,card.Id,1,out _,out _));
+            Assert.False(AvatarManager.PlanAvatarTransfer(bags[keeper].Inventory,card.Name,null,1,out _,out _));
+            var ordinary=new NextGenSoftware.OASIS.API.Core.Objects.InventoryItem {
+                Id=Guid.NewGuid(),Name="Blue Keycard",Quantity=1,GameSource="ODOOM",ItemType=InventoryItemType.KeyItem
+            };
+            Assert.True(AvatarManager.PlanAvatarTransfer(new IInventoryItem[]{ordinary},ordinary.Name,ordinary.Id,1,out _,out _));
             Assert.True(bags[keeper].Inventory.Remove(card));
             var afterUse=await Turn(keeper,Guid.Empty,"SendRelay",4);
             Assert.False(afterUse.Result.BlueInBag);
