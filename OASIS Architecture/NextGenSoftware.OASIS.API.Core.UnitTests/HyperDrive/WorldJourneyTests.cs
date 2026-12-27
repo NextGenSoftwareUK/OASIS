@@ -17,6 +17,32 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void ResumeTeamRecoversOnlyThePlayersOwnReceiptWithoutReopeningRewards()
+    {
+        var now = DateTime.UtcNow;
+        var host = Guid.NewGuid();
+        var friend = Guid.NewGuid();
+        var match = new HarmonyArenaManager.Match { Mode="Rescue", Finished=true, CompletedUtc=now,
+            Until=now.AddMinutes(-1) };
+        match.Players.Add(new HarmonyArenaManager.Side{Owner=host});
+        match.Players.Add(new HarmonyArenaManager.Side{Owner=friend});
+        match.Celebrated.Add(host);
+        Assert.False(HarmonyArenaManager.CanResumeTeam(match,0,now));
+        match.RewardMessages[host]="Saved";
+        Assert.True(HarmonyArenaManager.CanResumeTeam(match,0,now));
+        Assert.Empty(HarmonyArenaManager.Choices(match,0,now));
+        Assert.Equal(0,HarmonyArenaManager.CelebrationSecondsRemaining(match,0,now));
+        Assert.True(HarmonyArenaManager.CanResumeTeam(match,1,now));
+        Assert.Contains("Celebrate",HarmonyArenaManager.Choices(match,1,now));
+        match.Celebrated.Add(friend);
+        Assert.False(HarmonyArenaManager.CanResumeTeam(match,1,now));
+        Assert.False(HarmonyArenaManager.CanResumeTeam(match,-1,now));
+        Assert.False(HarmonyArenaManager.CanResumeTeam(match,0,now.Date.AddDays(1)));
+        match.Abandoned=true;
+        Assert.False(HarmonyArenaManager.CanResumeTeam(match,0,now));
+    }
+
+    [Fact]
     public void PersonalWeeklyProgressFollowsActiveThresholdsAndKeepsTheCatalogClean()
     {
         var tiers = CompetitionManager.ActiveLeagues(new(),CompetitionType.Karma,SeasonType.Weekly,DateTime.UtcNow);
