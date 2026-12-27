@@ -17,6 +17,35 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void ResumeFindsUnfinishedRescuesWithinTheCorrectPlayersRecentGates()
+    {
+        var now=DateTime.UtcNow;
+        var actor=Guid.NewGuid();
+        var newest=Guid.NewGuid();
+        var older=Guid.NewGuid();
+        var foreign=Guid.NewGuid();
+        var history=new Dictionary<string,object>{{"keeper",newest},{"previousKeepers",$"{foreign},{older}"},
+            {"guide",foreign},{"previousGuides",older.ToString()}};
+        var gates=new Dictionary<Guid,CrossTimeManager.Gate>{
+            [newest]=new(){Keeper=actor,Stage="Bloom",KeyCollected=true},
+            [foreign]=new(){Keeper=Guid.NewGuid(),Guide=Guid.NewGuid(),Until=now.AddHours(1)},
+            [older]=new(){Keeper=actor,Stage="Flood",Until=now.AddMinutes(1)}};
+        Guid Resume(bool guide)=>CrossTimeManager.ResumeGateAsync(history,actor,guide,now,
+            id=>System.Threading.Tasks.Task.FromResult(gates[id])).GetAwaiter().GetResult();
+        Assert.Equal(older,Resume(false));
+        Assert.Equal(Guid.Empty,Resume(true));
+        gates[older].Until=now;
+        Assert.Equal(newest,Resume(false));
+        gates[older].Stage="Buried";
+        Assert.Equal(older,Resume(false));
+        gates[newest].KeyCollected=false;
+        Assert.Equal(newest,Resume(false));
+        gates[older].Keeper=Guid.NewGuid();
+        gates[older].Guide=actor;
+        Assert.Equal(older,Resume(true));
+    }
+
+    [Fact]
     public void ResumeTeamRecoversOnlyThePlayersOwnReceiptWithoutReopeningRewards()
     {
         var now = DateTime.UtcNow;
