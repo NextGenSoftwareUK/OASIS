@@ -4630,7 +4630,7 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star cup [join|league|off] - join solo for the week. For clans, enter in Our World first.\n");
+		Printf("  star cup [join|clan <name>|league|off] - read first. Solo or clan entry lasts all week.\n");
         Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");
@@ -4789,8 +4789,10 @@ CCMD(star)
 	if (strcmp(sub, "cup") == 0) {
         const char* option = argv.argc() > 2 ? argv[2] : "";
         int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : !strcmp(option, "league") ? 4 : 0;
-        if (!action || argv.argc() > 3) {
-            Printf("Use star cup [join|league|off].\n");
+        const char* clan = !strcmp(option, "clan") && argv.argc() == 4 ? argv[3] : NULL;
+        if (clan && *clan) action = 5;
+        if (!action || (action != 5 && argv.argc() > 3)) {
+            Printf("Use star cup [join|clan <name>|league|off]. Quote names with spaces.\n");
             return;
         }
         if (action != 3 && !StarInitialized()) {
@@ -4798,7 +4800,8 @@ CCMD(star)
             return;
         }
         char cup[96] = {0};
-        int n = ogengine_rescue_cup_hud(action, cup, sizeof(cup));
+        int n = action == 5 ? ogengine_rescue_cup_clan(clan, strlen(clan), cup, sizeof(cup))
+                            : ogengine_rescue_cup_hud(action, cup, sizeof(cup));
         Printf("%s\n", action == 3 ? "Cup hidden" : n > 0 ? cup : "Cup unavailable");
         if (action == 1)
             Printf("Weekly Rescue Cup: join before saving the Shadow Titan in Our World.\n"
