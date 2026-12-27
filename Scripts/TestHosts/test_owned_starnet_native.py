@@ -423,6 +423,26 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 self.assertEqual(request.full_url, 'https://fixture.mypinata.cloud/ipfs/Qm' + c * 44)
                 self.assertFalse(request.has_header('Authorization'))
 
+    def test_pinata_stale_pin_cannot_hide_public_denial_before_account_discovery(self):
+        from contextlib import nullcontext
+        from urllib.error import HTTPError
+        for codes in [(403, 404), (404, 403)]:
+            with self.subTest(codes=codes), patch.dict(os.environ, {
+                    'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                    'OASIS_STARNET_PINATA_TEST_GATEWAY': ''}):
+                fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                fixture.api = Mock(side_effect=[{'message': 'ok'}, {'data': {'rows': [{'domain': 'fixture'}]}}])
+                fixture.pinned = Mock(return_value={'Qm' + c * 44 for c in 'ab'})
+                fixture.opener.open = Mock(side_effect=[
+                    HTTPError('private', code, 'private', {}, BytesIO()) for code in codes
+                ] + [nullcontext(SimpleNamespace(headers={}, status=200, read=Mock(return_value=b'{')))])
+                self.assertIs(fixture.__enter__(), fixture)
+                requests = [call.args[0] for call in fixture.opener.open.call_args_list]
+                self.assertEqual([req.host for req in requests],
+                                 ['gateway.pinata.cloud', 'gateway.pinata.cloud', 'fixture.mypinata.cloud'])
+                self.assertFalse(any(req.has_header('Authorization') for req in requests))
+                self.assertEqual(fixture.preflight['stage'], 'readable')
+
     def test_pinata_reports_only_fixed_denial_hints_for_each_gateway(self):
         from urllib.error import HTTPError
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',

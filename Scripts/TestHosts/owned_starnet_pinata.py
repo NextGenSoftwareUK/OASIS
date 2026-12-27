@@ -185,15 +185,18 @@ class OwnedStarnetPinata:
         # Read one byte only. The baseline pin may be unrelated to this run.
         # A stale CID can fail even when another pin on the same account is readable.
         # Limit discovery to two inventory entries and stop on any explicit access denial.
+        denied = False
         for cid in sorted(self.baseline)[:2]:
             reason = self.probe_pin(cid)
+            denied = denied or reason == 'HTTP 403'
             if reason is None:
                 self.preflight['stage'] = 'readable'
                 return self
             if (reason not in ('HTTP 403', 'HTTP 404') or
                     self.preflight['gateway'] + 'DenialHint' in self.preflight):
                 break
-        if reason == 'HTTP 403' and self.gateway == GATEWAY and not self.configured_gateway:
+        # Keep the denial signal even if the other baseline CID was stale.
+        if denied and reason in ('HTTP 403', 'HTTP 404') and self.gateway == GATEWAY and not self.configured_gateway:
             self.preflight['stage'] = 'gateway-discovery'
             if self.select_account_gateway():
                 self.preflight.update(stage='gateway', gateway='dedicated')
