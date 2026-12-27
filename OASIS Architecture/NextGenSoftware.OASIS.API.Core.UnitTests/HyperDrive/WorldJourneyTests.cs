@@ -17,6 +17,24 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void PersonalWeeklyProgressFollowsActiveThresholdsAndKeepsTheCatalogClean()
+    {
+        var tiers = CompetitionManager.ActiveLeagues(new(),CompetitionType.Karma,SeasonType.Weekly,DateTime.UtcNow);
+        var bronze = tiers.First();
+        var near = CompetitionManager.WeeklyProgress(bronze,tiers,990);
+        Assert.Equal(990L,(long)near["weeklyKarma"]);
+        Assert.Equal("Silver",near["nextLeague"]);
+        Assert.Equal(10L,(long)near["karmaNeeded"]);
+        Assert.Empty(bronze.Metadata);
+        tiers[1].IsActive=false;
+        tiers.Reverse();
+        Assert.Equal("Gold",CompetitionManager.WeeklyProgress(bronze,tiers,990)["nextLeague"]);
+        var highest = CompetitionManager.WeeklyProgress(tiers.First(),tiers,7100);
+        Assert.False(highest.ContainsKey("nextLeague"));
+        Assert.False(highest.ContainsKey("karmaNeeded"));
+    }
+
+    [Fact]
     public void WeeklyKarmaLeaguesRespectConfiguredCataloguesAndResetOnSunday()
     {
         var now = new DateTime(2026,12,26,23,59,59,DateTimeKind.Utc);
