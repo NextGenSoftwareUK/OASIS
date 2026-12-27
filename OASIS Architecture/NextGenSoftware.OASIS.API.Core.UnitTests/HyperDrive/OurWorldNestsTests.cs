@@ -894,8 +894,21 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.False(afterUse.Result.BlueInBag);
             Assert.Equal(5,afterUse.Result.RelayProgress);
             Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Name=="Blue Access Card");
-            Assert.Equal("pending",await Host(open));
+            var attempt=System.IO.Path.Combine(System.IO.Path.GetTempPath(),open.Id.ToString("D")+".rift");
+            try
+            {
+                await System.IO.File.WriteAllTextAsync(attempt,System.Text.Json.JsonSerializer.Serialize(open));
+                Assert.Equal("invalid",await RankedRoundWorker.ImportRift(attempt,DateTimeOffset.UtcNow,Host));
+                Assert.False(System.IO.File.Exists(attempt));
+                Assert.True(System.IO.File.Exists(attempt+".invalid"));
+            }
+            finally
+            {
+                System.IO.File.Delete(attempt);
+                System.IO.File.Delete(attempt+".invalid");
+            }
             bags[keeper].Inventory.Add(card);
+            open=open with {Id=Guid.NewGuid()};
             // Simulate a lost reply between the inventory save and story write.
             Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,doorId)).Result);
             Assert.Equal("saved",await Host(open));
