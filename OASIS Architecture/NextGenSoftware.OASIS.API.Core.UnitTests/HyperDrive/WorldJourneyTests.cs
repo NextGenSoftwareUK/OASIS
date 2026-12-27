@@ -167,6 +167,17 @@ public class WorldJourneyTests
         Assert.Empty(HarmonyArenaManager.Choices(match,0,match.Until));
         match.Finished=true;
         Assert.Equal(0,HarmonyArenaManager.SecondsRemaining(match,start.AddMinutes(1)));
+        match.CompletedUtc=start;
+        var midnight=start.Date.AddDays(1);
+        Assert.Equal(600,HarmonyArenaManager.CelebrationSecondsRemaining(match,0,start));
+        Assert.Equal(1,HarmonyArenaManager.CelebrationSecondsRemaining(match,0,midnight.AddTicks(-1)));
+        Assert.Equal(0,HarmonyArenaManager.CelebrationSecondsRemaining(match,0,midnight));
+        match.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid()});
+        match.Celebrated.Add(match.Players[0].Owner);
+        Assert.Equal(0,HarmonyArenaManager.CelebrationSecondsRemaining(match,0,start));
+        Assert.Equal(600,HarmonyArenaManager.CelebrationSecondsRemaining(match,1,start));
+        match.Abandoned=true;
+        Assert.Equal(0,HarmonyArenaManager.CelebrationSecondsRemaining(match,1,start));
     }
 
     [Fact]
