@@ -655,6 +655,19 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void RelayParkRequiresARecentVisitToAReviewedPark()
+    {
+        var now=DateTime.UtcNow;
+        var park=new PlaceVisitRecord {Id=Guid.NewGuid(),PlaceId="fern",Category="Park",VisitedUtc=now};
+        Assert.True(CrossTimeManager.RelaySite(park,"oak; fern",now));
+        Assert.False(CrossTimeManager.RelaySite(park,"fern-valley",now));
+        Assert.False(CrossTimeManager.RelaySite(park,null,now));
+        Assert.False(CrossTimeManager.RelaySite(park,"fern",now.AddSeconds(91)));
+        park.Category="Shop";
+        Assert.False(CrossTimeManager.RelaySite(park,"fern",now));
+    }
+
+    [Fact]
     public async Task HomeCapsulesSurviveReopeningWithAnotherManagerAndHideOtherPlayersPlans()
     {
         var keeper=Guid.NewGuid();
@@ -789,6 +802,35 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
             Assert.Equal(0,(await Turn(keeper,Guid.Empty,"Story")).Result.OakLeaves);
             Assert.False((await Turn(child,Guid.Empty,"Story")).Result.OakReplySent);
+            Assert.True((await Turn(keeper,Guid.Empty,"RelayHome")).IsError);
+            var radio=new HolonManager(null,dna,providers);
+            var doorId=Guid.NewGuid();
+            var host=await radio.SaveSettingsConditionallyAsync(keeper,"CrossTimeStory",_=>new(){Result=new(){
+                ["rift.CellDefended"]=Guid.NewGuid().ToString("N"),["rift.Powered"]=Guid.NewGuid().ToString("N"),
+                ["rift.Escaped"]=Guid.NewGuid().ToString("N"),["rift.BlueDoor"]=doorId.ToString("N")
+            }});
+            Assert.False(host.IsError,host.Message);
+            Assert.True((await Turn(child,Guid.Empty,"RelayHome")).IsError);
+            Assert.True((await Turn(keeper,Guid.Empty,"RelayPark")).IsError);
+            Assert.True((await Turn(keeper,Guid.Empty,"SendRelay",4)).IsError);
+            int step=0;
+            foreach(var action in new[]{"RelayHome","ClearWrapper","ClearCan","ClearBag","SendRelay"})
+            {
+                var next=await Turn(keeper,Guid.Empty,action,step);
+                Assert.False(next.IsError,next.Message);
+                Assert.Equal(step+1,next.Result.RelayProgress);
+                Assert.Equal(step==4,next.Result.BlueInBag);
+                var repeat=await Turn(keeper,Guid.Empty,action,step++);
+                Assert.False(repeat.IsError,repeat.Message);
+            }
+            var card=Assert.Single(bags[keeper].Inventory.Where(i=>i.Name=="Blue Keycard"));
+            Assert.True(CrossTimeManager.BlueReceipt(bags[keeper].MetaData,doorId,out var awarded));
+            Assert.Equal(card.Id,awarded);
+            bags[keeper].Inventory.Remove(card);
+            var afterUse=await Turn(keeper,Guid.Empty,"SendRelay",4);
+            Assert.False(afterUse.Result.BlueInBag);
+            Assert.Equal(5,afterUse.Result.RelayProgress);
+            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Name=="Blue Keycard");
         }
         finally
         {
