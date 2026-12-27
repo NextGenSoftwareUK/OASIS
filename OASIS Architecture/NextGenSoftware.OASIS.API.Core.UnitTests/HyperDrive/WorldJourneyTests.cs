@@ -245,6 +245,34 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void TimedCombatKeepsOneBestRunPerCompetitorAcrossGamesAndMatches()
+    {
+        var a=Guid.NewGuid();
+        var b=Guid.NewGuid();
+        var clan=Guid.NewGuid();
+        var roster=new Dictionary<Guid,Guid>{{a,clan},{b,clan}};
+        var start=DateTimeOffset.Parse("2026-12-20T00:00:00Z");
+        var end=start.AddMinutes(5);
+        var minute=TimeSpan.FromMinutes(1);
+        var kill=new CompetitionManager.CombatCredit(Guid.NewGuid(),Guid.NewGuid(),CombatGame.ODoom,
+            a,CombatMetric.Monster,start,"imp");
+        CompetitionManager.CombatCredit At(int second)=>kill with {Event=Guid.NewGuid(),At=start.AddSeconds(second)};
+        var rows=new[]{At(60),At(61),At(59),kill,kill,At(10) with {Actor=b},
+            At(30) with {Match=Guid.NewGuid()},At(31) with {Game=CombatGame.OQuake,Species="ogre"},
+            At(300),At(-1)};
+        var solo=CompetitionManager.CombatStandings(rows,roster,start,end,null,CombatMetric.Monster,false,runLength:minute);
+        Assert.Equal(2,solo[a]);
+        Assert.Equal(1,solo[b]);
+        Assert.Equal(3,CompetitionManager.CombatStandings(rows.Reverse(),roster,start,end,CombatGame.ODoom,
+            CombatMetric.Monster,true,"imp",minute)[clan]);
+        Assert.Equal(6,CompetitionManager.CombatStandings(rows,roster,start,end,null,CombatMetric.Monster,false)[a]);
+        Assert.Throws<ArgumentException>(()=>CompetitionManager.CombatStandings(rows,roster,start,end,null,
+            CombatMetric.Rescue,false,runLength:minute));
+        Assert.Throws<ArgumentException>(()=>CompetitionManager.CombatStandings(rows,roster,start,end,null,
+            CombatMetric.Monster,false,runLength:TimeSpan.Zero));
+    }
+
+    [Fact]
     public void CombatMatchLocksRosterAndRejectsConflictingReplays()
     {
         var end = DateTimeOffset.UtcNow;
