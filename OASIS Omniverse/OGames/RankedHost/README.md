@@ -103,3 +103,5 @@ For isolated integration testing compile test_delta.c with bcrypt on Windows. St
 Use the private Delta host build and spool on a locked operator station with cheats, mods, console access and save loading unavailable to players. Set OASIS_RANKED_ODOOM_MAP to one exact solo map name other than OWDELTA. Leave it unset for practice. Start a fresh level per player. The operator must keep the player at the start until linked.
 
 Open Sprints → Link Game → ODOOM on an eligible phone and enter the station code within two minutes. The station starts a minute on confirmation. Only direct player monster kills count, once per spawn, up to 4,096. Stay on the map until submission. Leaving early cancels the run. The worker records the result separately from the story. This requires supervision and is unsuitable for public client distribution.
+
+Run both station tests with `python check_station.py path/to/NextGenSoftware.OASIS.API.Core.UnitTests.dll --cc zig cc` using the RoundInterop build described above. Each test has a disposable spool. The sprint test checks wrong-game denial, duplicate spawns, invalid species and the one-minute cutoff.
