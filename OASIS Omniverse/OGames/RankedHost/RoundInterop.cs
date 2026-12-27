@@ -12,17 +12,38 @@ if(args.Length==2 && args[1]=="--seat")
     var player=Guid.Parse("7e01a97d-77b4-40d4-b7ee-ec4319107ad7");
     var time=DateTimeOffset.FromUnixTimeSeconds(long.Parse(File.ReadAllText(path).Split(' ')[1]));
     bool Link(Guid id,int elapsed,bool allowed=true,string input=null)=>
-        RankedRoundWorker.PairSeatIn(args[0],id,input??code,time.AddSeconds(elapsed),_=>allowed);
+        RankedRoundWorker.PairSeatIn(args[0],id,input??code,time.AddSeconds(elapsed),_=>allowed,3);
     if(Link(player,0,false) || Link(Guid.Empty,0) || Link(player,-1) || Link(player,120) ||
         Link(player,0,true,"../"+code) || Link(player,0,true,"00000000000000000000") ||
         !Link(player,1) || !Link(player,2) || Link(Guid.NewGuid(),2) ||
-        File.ReadAllText(path+".claim")!=player.ToString("D")) throw new Exception("Seat ownership mismatch");
+        File.ReadAllText(path+".claim")!=player.ToString("D")+(File.ReadAllText(path).StartsWith("OQUAKE2 ")?"3":"")) throw new Exception("Seat ownership mismatch");
     var orphan=Path.Combine(args[0],Guid.NewGuid().ToString("N").Substring(0,20)+".seat.claim");
     File.WriteAllText(orphan,player.ToString());
     File.SetLastWriteTimeUtc(orphan,DateTime.UtcNow.AddMinutes(-10));
     RankedRoundWorker.ExpireSeatFiles(args[0],DateTimeOffset.UtcNow);
     if(File.Exists(orphan) || !File.Exists(path+".claim")) throw new Exception("Seat cleanup mismatch");
     Console.WriteLine("WEB4 eligibility, age, single claim and retry checks passed");
+    return;
+}
+if(args.Length==2 && args[1]=="--relay")
+{
+    var history=new System.Collections.Generic.Dictionary<string,object>();
+    foreach(var step in new[]{"CellDefended","Powered","Escaped"})
+    {
+        var until=DateTime.UtcNow.AddSeconds(15);
+        while(!Directory.EnumerateFiles(args[0],"*.rift").Any() && DateTime.UtcNow<until)
+            await Task.Delay(20);
+        string file=Directory.EnumerateFiles(args[0],"*.rift").Single();
+        var outcome=await RankedRoundWorker.ImportRift(file,DateTimeOffset.UtcNow,e=>{
+            if(e.Step!=step || e.Avatar!=Guid.Parse("3ccf9111-ea21-49d8-9113-e0ebbec84a1c") ||
+                CrossTimeManager.CheckpointDecision(history,e)!="write") throw new Exception("Wrong relay event");
+            history.Add("rift."+e.Step,e.Id.ToString("N"));
+            history["rift.end"]=e.Finished.UtcDateTime.Ticks.ToString();
+            return Task.FromResult("saved");
+        });
+        if(outcome!="saved") throw new Exception(outcome);
+        Console.WriteLine(step+" saved.");
+    }
     return;
 }
 var files=Directory.GetFiles(args[0],"*.round");
