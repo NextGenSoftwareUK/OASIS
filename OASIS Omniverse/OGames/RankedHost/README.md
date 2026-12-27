@@ -66,6 +66,14 @@ The dedicated OQUAKE server and WEB4 must share the same private, local OASIS_RA
 
 The phone sends only a code to WEB4 POST /api/places/ranked-seat through OGEngineWorldClient. The API uses its authenticated avatar, checks the server challenge, and atomically publishes a single claim. A retry for the same avatar succeeds while pending. Other claims fail. The host removes both files on acceptance or disconnect. WEB4 clears abandoned files after five minutes.
 
-Only the host may read client_t.oasis_seat.avatar. An empty value means unpaired. Do not copy this field into network messages or logs. Freeze linked seats when the round begins and reject duplicate avatars. Pairing alone grants no points, clan membership or campaign progress. The round and story event hooks still require game-specific integration.
+Only the host may read client_t.oasis_seat.avatar. An empty value means unpaired. Do not copy this field into network messages or logs. Freeze linked seats when the round begins and reject duplicate avatars. Pairing alone grants no points, clan membership or campaign progress. The OQUAKE round hook below is separate from story events and ODOOM scoring.
 
 For an isolated test, build OQUAKE test_ranked_seat.c with bcrypt on Windows. Run it with an empty temporary directory, wait for the first output line, then run RoundInterop with the same directory and --seat. Pass a lowercase y to the native process after the .NET checks succeed. Confirm both processes return zero and no seat files remain. Never use a live host folder for testing.
+
+## OQUAKE ranked scoring
+
+Set OASIS_RANKED_OQUAKE=1 on a trusted dedicated instance with OASIS_RANKED_ROUNDS configured. Use an operator-reviewed server game module whose Killed function receives victim and attacker entities and whose player spawn uses PutClientInServer. A different module needs a compatible authoritative hook. The client cannot submit scores. Pair each player before starting.
+
+The host captures confirmed player and monster deaths, rejects repeated callbacks for the same life, and seals the participating roster. A level transition, linked disconnect, roster change, team change or shutdown closes the scoreboard. Results reach WEB4 after closure. A failed publication stays in memory for another attempt while the server is running. An abrupt process exit can lose an unfinished round. Our World reads the projected weekly scores from WEB5. Only players who joined the Cup with a verified clan before their credit can earn clan scores. Both sides of a clan frag need a known clan at that time.
+
+The OQUAKE fork includes the same ranked_host.h as this folder. Keep both copies aligned. To exercise the server handler with simulated entity state and the real adjudicator, run python test_ranked_events.py <RoundInterop.dll> cc from the fork. Windows can use zig cc instead of cc. A live acceptance run still needs a paired dedicated match, persistent worker storage and the deployed sprint board.

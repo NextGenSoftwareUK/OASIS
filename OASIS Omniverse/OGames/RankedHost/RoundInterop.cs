@@ -27,6 +27,28 @@ if(args.Length==2 && args[1]=="--seat")
 }
 var files=Directory.GetFiles(args[0],"*.round");
 if(files.Length!=2) throw new Exception("Expected two native fixtures");
+if(args.Length==2 && args[1]=="--quake")
+{
+    int quakeEvents=0;
+    foreach(var path in files)
+    {
+        var now=DateTimeOffset.UtcNow;
+        var status=await RankedRoundWorker.Import(path,now,r=>{
+            var match=AdjudicateShooter(r,now);
+            var owner=Guid.Parse(match.Roster.Count==2?"77a2154a-9bf2-4cf4-a758-15312018a44e":"67a2154a-9bf2-4cf4-a758-15312018a44e");
+            if(match.Game!=CombatGame.OQuake || match.Credits.Any(c=>c.Actor!=owner) ||
+                match.Credits.Count(c=>c.Metric==CombatMetric.Monster && c.Species=="monster_test")!=match.Roster.Count ||
+                match.Credits.Count(c=>c.Metric==CombatMetric.Frag)!=match.Roster.Count-1)
+                throw new Exception("Unexpected server score");
+            quakeEvents+=match.Credits.Length;
+            return Task.FromResult(true);
+        });
+        if(status!="saved") throw new Exception(status);
+    }
+    if(quakeEvents!=4) throw new Exception("Missing ranked events");
+    Console.WriteLine("OQUAKE server scoring passed: one frag, three monster credits, two rosters.");
+    return;
+}
 foreach(var path in files)
 {
     var now=DateTimeOffset.UtcNow;

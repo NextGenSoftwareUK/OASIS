@@ -465,6 +465,31 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void PairedShooterSeatsUseOnlyVerifiedClansAtTheTimeOfTheEvent()
+    {
+        var a=Guid.NewGuid(); var b=Guid.NewGuid(); var clan=Guid.NewGuid(); var id=Guid.NewGuid();
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var cup=new List<TournamentParticipant>();
+        CompetitionManager.ApplyCup(cup,a,start,start.AddSeconds(5),"20261220",null,out _,clan,"Stars");
+        CompetitionManager.ApplyCup(cup,b,start,start.AddSeconds(10),"20261220",null,out _,Guid.NewGuid(),"Moon");
+        CompetitionManager.CombatCredit Kill(int second,bool frag)=>new(id,Guid.NewGuid(),CombatGame.OQuake,
+            a,frag?CombatMetric.Frag:CombatMetric.Monster,start.AddSeconds(second),frag?null:"monster_test",Opponent:frag?b:Guid.Empty);
+        var match=new CompetitionManager.CombatMatch(id,CombatGame.OQuake,start,start.AddMinutes(1),
+            new Dictionary<Guid,Guid>{{a,Guid.Empty},{b,Guid.Empty}},
+            new[]{Kill(2,false),Kill(6,false),Kill(7,true),Kill(11,true)});
+        var board=CompetitionManager.ApplySprint(new(),start,a,match,cup).Value;
+        foreach(var metric in new[]{"Monster","Frag"})
+        {
+            Assert.Equal(1,board.Standings.Single(x=>x.Game=="OQuake" && x.Clan && x.Metric==metric).Best);
+            Assert.Equal(2,board.Standings.Single(x=>x.Game=="OQuake" && !x.Clan && x.Metric==metric).Best);
+        }
+        Assert.Equal(Guid.Empty,match.Roster[a]);
+        var mismatch=match with {Roster=new Dictionary<Guid,Guid>{{a,Guid.NewGuid()},{b,Guid.Empty}}};
+        var blocked=CompetitionManager.ApplySprint(new(),start,a,mismatch,cup).Value;
+        Assert.All(blocked.Standings.Where(x=>x.Clan),x=>Assert.Equal(0,x.Best));
+    }
+
+    [Fact]
     public void WeeklySprintRestoresMaximaAcrossGamesWithoutLeakingRosterOrCountingReplays()
     {
         var a=Guid.NewGuid();
