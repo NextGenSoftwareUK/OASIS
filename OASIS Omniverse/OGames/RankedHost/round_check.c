@@ -17,5 +17,19 @@ int main(int argc,char **argv) {
     r.game=OW_OQUAKE;
     r.match="905617e2-a4bb-46ff-b242-389e3ebc25ab";
     if (!ow_queue_round(argv[1],&r)) return 5;
+    ow_rift e={OW_OQUAKE,"a11b7729-364a-4331-8b84-cbf45889c486",seats[0].avatar,
+        OW_CELL_DEFENDED,r.start,r.start+119999,0};
+    if (ow_queue_rift(argv[1],&e)) return 6;
+    e.end++;
+    if (!ow_queue_rift(argv[1],&e) || ow_queue_rift(argv[1],&e)) return 7;
+    e.start=e.end;
+    e.step=OW_POWERED; e.id="b11b7729-364a-4331-8b84-cbf45889c486";
+    if (!ow_queue_rift(argv[1],&e)) return 8;
+    e.step=OW_ESCAPED; e.id="c11b7729-364a-4331-8b84-cbf45889c486";
+    if (!ow_queue_rift(argv[1],&e)) return 9;
+    e.step=OW_BLUE_DOOR; e.id="d11b7729-364a-4331-8b84-cbf45889c486";
+    if (ow_queue_rift(argv[1],&e)) return 10;
+    e.game=OW_ODOOM;
+    if (!ow_queue_rift(argv[1],&e)) return 11;
     return 0;
 }

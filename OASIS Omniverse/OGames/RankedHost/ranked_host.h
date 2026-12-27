@@ -95,19 +95,15 @@ static int ow_write_events(FILE *f, const ow_round *r) {
     return !ferror(f) && bytes>0 && bytes<=4194304;
 }
 
-/* Success means queued, not scored. One publisher per match. Private directory only. */
-static int ow_queue_round(const char *dir, const ow_round *r) {
+static int ow_publish(const char *dir,const char *id,const char *suffix,
+    int (*write_record)(FILE *,const void *),const void *data) {
     char tmp[4096],path[4096];
-    if (!dir || !*dir || !r || r->ranked!=1 || r->replay ||
-        (r->game!=OW_ODOOM && r->game!=OW_OQUAKE) || !ow_uuid(r->match) ||
-        !r->seats || !r->players || r->players>65536 || (r->deaths && !r->events) ||
-        r->end<=r->start) return 0;
-    int n=snprintf(path,sizeof path,"%s/%s.round",dir,r->match);
+    int n=snprintf(path,sizeof path,"%s/%s.%s",dir,id,suffix);
     if (n<0 || (size_t)n+5>sizeof tmp) return 0;
     snprintf(tmp,sizeof tmp,"%s.tmp",path);
     FILE *f=fopen(tmp,"wbx");
     if (!f) return 0;
-    int ok=ow_write_events(f,r) && fflush(f)==0;
+    int ok=write_record(f,data) && fflush(f)==0;
 #ifdef _WIN32
     if (ok) ok=_commit(_fileno(f))==0;
 #else
@@ -123,5 +119,45 @@ static int ow_queue_round(const char *dir, const ow_round *r) {
     remove(tmp);
     return ok;
 #endif
+}
+static int ow_round_record(FILE *f,const void *data) {
+    return ow_write_events(f,(const ow_round *)data);
+}
+/* Success means queued, not scored. One publisher per match. Private directory only. */
+static int ow_queue_round(const char *dir, const ow_round *r) {
+    if (!dir || !*dir || !r || r->ranked!=1 || r->replay ||
+        (r->game!=OW_ODOOM && r->game!=OW_OQUAKE) || !ow_uuid(r->match) ||
+        !r->seats || !r->players || r->players>65536 || (r->deaths && !r->events) ||
+        r->end<=r->start) return 0;
+    return ow_publish(dir,r->match,"round",ow_round_record,r);
+}
+
+typedef enum { OW_CELL_DEFENDED=1, OW_POWERED, OW_ESCAPED, OW_BLUE_DOOR } ow_rift_step;
+typedef struct {
+    ow_game game;
+    const char *id, *avatar;
+    ow_rift_step step;
+    int64_t start, end;
+    int replay;
+} ow_rift;
+
+static int ow_rift_record(FILE *f,const void *data) {
+    const ow_rift *e=(const ow_rift *)data;
+    static const char *steps[]={"","CellDefended","Powered","Escaped","BlueDoor"};
+    fprintf(f,"{\"Id\":\"%s\",\"Avatar\":\"%s\",\"Game\":\"%s\",\"Step\":\"%s\",\"Started\":",
+        e->id,e->avatar,e->game==OW_ODOOM?"ODOOM":"OQUAKE",steps[e->step]);
+    if (!ow_stamp(f,e->start)) return 0;
+    fputs(",\"Finished\":",f);
+    return ow_stamp(f,e->end) && fputc('}',f)!=EOF && !ferror(f);
+}
+
+/* Only call after the host has verified continuous defence or a map interaction. */
+static inline int ow_queue_rift(const char *dir,const ow_rift *e) {
+    if (!dir || !*dir || !e || e->replay || !ow_uuid(e->id) || !ow_uuid(e->avatar) ||
+        e->step<OW_CELL_DEFENDED || e->step>OW_BLUE_DOOR ||
+        e->game!=(e->step==OW_BLUE_DOOR?OW_ODOOM:OW_OQUAKE) ||
+        e->start<=0 || e->end<e->start || e->end-e->start>3600000 ||
+        (e->step==OW_CELL_DEFENDED && e->end-e->start<120000)) return 0;
+    return ow_publish(dir,e->id,"rift",ow_rift_record,e);
 }
 #endif

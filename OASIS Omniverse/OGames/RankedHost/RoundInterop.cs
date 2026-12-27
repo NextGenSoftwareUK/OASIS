@@ -22,3 +22,27 @@ foreach(var path in files)
     });
     if(result!="saved") throw new Exception(result);
 }
+
+var events=Directory.GetFiles(args[0],"*.rift").OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+if(events.Length!=4) throw new Exception("Expected four campaign events");
+var book=new System.Collections.Generic.Dictionary<string,object>();
+var clock=DateTimeOffset.UtcNow;
+foreach(var file in events)
+{
+    var result=await RankedRoundWorker.ImportRift(file,clock,e=>{
+        if(e.Avatar!=Guid.Parse("3ccf9111-ea21-49d8-9113-e0ebbec84a1c") ||
+            CrossTimeManager.CheckpointDecision(book,e)!="write")
+            throw new Exception("Unexpected step "+e.Step);
+        if(e.Step=="CellDefended" && (CrossTimeManager.ValidCheckpoint(e with { Finished=e.Finished.AddMilliseconds(-1) },clock)
+           || CrossTimeManager.CheckpointDecision(book,e with {Step="Powered"})!="pending"))
+            throw new Exception("Early power");
+        book.Add("rift."+e.Step,e.Id.ToString("N"));
+        book["rift.end"]=e.Finished.UtcDateTime.Ticks.ToString();
+        if(CrossTimeManager.CheckpointDecision(book,e)!="saved" ||
+           CrossTimeManager.CheckpointDecision(book,e with {Id=Guid.NewGuid()})!="duplicate" ||
+           CrossTimeManager.LatestCheckpoint(book)!=e.Step) throw new Exception("Retry mismatch");
+        return Task.FromResult("saved");
+    });
+    if(result!="saved" || !File.Exists(file+".saved")) throw new Exception(result);
+}
+Console.WriteLine("Defence, power, escape and blue door passed");

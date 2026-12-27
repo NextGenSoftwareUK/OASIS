@@ -12,3 +12,11 @@ The WEB4 worker reads the same private folder via OASIS_RANKED_ROUNDS. Use a fil
 ## Interoperability check
 
 Compile round_check.c as C11 and as C++17. Run each with its own empty temporary directory. The executable checks replay rejection, invalid seats and overwrite protection. Each run emits two fixtures. Run RoundInterop.cs as a console entry point in a test assembly named NextGenSoftware.OASIS.API.Core.UnitTests with a reference to the matching .NET 10 Core build and the directory as its argument. It consumes both fixtures with the WEB4 worker and checks exact scoring and millisecond timestamps. Its storage callback is a stub. Never put fixtures in a live worker folder.
+
+## Rift campaign receipts
+
+Use the same private directory for story events. From an authenticated server seat call ow_queue_rift with a new event GUID, the verified avatar and UTC millisecond times. Emit OW_CELL_DEFENDED only after 120 uninterrupted seconds of successful defence in OQUAKE. Restart the timer if the player loses the encounter. Emit OW_POWERED when the cell is installed, OW_ESCAPED after crossing the gate, and OW_BLUE_DOOR upon reaching the locked door in ODOOM. For instantaneous events use the same start and end. Keep server clocks synchronized. Never infer these actions from the gold door, the phone HUD or a client timer.
+
+WEB4 checks the story entitlement and both door receipts. The worker saves each step on the avatar's CrossTimeStory settings using a conditional write. Retry using the original event ID. A missing preceding event stays pending. A repeated completed step with a different ID is archived as .duplicate. Invalid records are archived as .invalid. Inspect long-pending files for missing earlier events. Both APIs return the latest contiguous riftCheckpoint to an eligible avatar on a Story read.
+
+The native check emits four .rift files in addition to the two .round files. The interop runner checks event order, minimum duration and replay handling with an in-memory book. Production server map callbacks must still supply authenticated events.
