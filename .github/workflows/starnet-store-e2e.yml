@@ -80,7 +80,8 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 105
+    # Allow setup, smoke and fixture cleanup around the full visual review.
+    timeout-minutes: ${{ inputs.full_matrix && matrix.native_profile == 'main' && 135 || 105 }}
     strategy:
       fail-fast: false
       max-parallel: ${{ inputs.pinata_mint && 1 || 3 }}

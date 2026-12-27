@@ -7454,7 +7454,10 @@ def run_starnet_checks(command, environment, runner=run_owned_browser):
             raise RuntimeError('The dedicated Plans job cannot be combined with other provider jobs.')
         phases = (('browser', 1200),)
     else:
-        phases = (('browser', 600),) if dedicated else (('smoke', 900), ('browser', 3600))
+        # Full runs also perform per-screen axe audits and image comparisons.
+        # Keep action, smoke and dedicated provider deadlines independent.
+        browser_budget = 5400 if environment.get('STARNET_FUNCTIONAL_ONLY') == '0' else 3600
+        phases = (('browser', 600),) if dedicated else (('smoke', 900), ('browser', browser_budget))
     for phase, timeout in phases:
         print(f'STARNET {phase}: starting against owned shipping services.', flush=True)
         started = time.monotonic()

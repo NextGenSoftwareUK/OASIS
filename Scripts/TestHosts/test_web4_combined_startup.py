@@ -26,6 +26,22 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(defaults['RequestsPerWindow'], 100)
         self.assertEqual(json.loads(env['OASIS_DNA_JSON'])['OASIS']['Security']['RateLimiting'], web4_rate)
 
+    def test_starnet_reserves_extra_browser_time_only_for_full_visual_reviews(self):
+        import runpy
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        for flags, expected in [
+                ({'STARNET_FUNCTIONAL_ONLY': '0'}, [('smoke', 900), ('browser', 5400)]),
+                ({'STARNET_FUNCTIONAL_ONLY': '1'}, [('smoke', 900), ('browser', 3600)]),
+                ({'STARNET_FUNCTIONAL_ONLY': '0', 'OASIS_STARTUP_STARNET_PINATA': 'true'}, [('browser', 600)])]:
+            calls = []
+
+            def runner(command, environment, timeout):
+                calls.append((command[-1], timeout))
+                return subprocess.CompletedProcess(command, 0, '', '')
+
+            probe['run_starnet_checks'](['owned-fixture'], flags, runner=runner)
+            self.assertEqual(calls, expected)
+
     def test_starnet_qualifies_both_phases_when_smoke_times_out(self):
         import runpy
         from subprocess import CompletedProcess
