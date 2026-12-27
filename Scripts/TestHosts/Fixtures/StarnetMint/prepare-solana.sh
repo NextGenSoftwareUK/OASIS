@@ -11,7 +11,7 @@ curl --fail --silent --show-error --location --max-time 150   https://github.com
 printf '%s  %s\n' 65614325423316a48f57f1ceeaa91ca78f4516e165e305b38c01873cf8c6b8b4 agave.tar.bz2 | sha256sum --check
 tar -xjf agave.tar.bz2
 rm agave.tar.bz2
-./solana-release/bin/solana-test-validator --version | grep -F 'solana-test-validator 4.3.0 (src:825efd18;'
+./solana-release/bin/solana-test-validator --version | grep -F 'solana-test-validator 3.0.14 (src:f516a892;'
 # Read the deployed test program only, before the fresh validator is started on an internal network.
 # https://solana.com/developers/docs/tools/litesvm/testing-your-program/deploy
 ./solana-release/bin/solana program dump --url https://api.devnet.solana.com   metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s mpl_token_metadata.so

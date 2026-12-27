@@ -878,6 +878,8 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
     def test_solana_uses_container_compatible_validator_and_cli(self):
         setup = (Path(__file__).parent / 'Fixtures/StarnetMint/prepare-solana.sh').read_text()
         self.assertIn('/v3.0.14/solana-release-x86_64-unknown-linux-gnu.tar.bz2', setup)
+        version = setup.split('/releases/download/v', 1)[1].split('/', 1)[0]
+        self.assertIn(f"--version | grep -F 'solana-test-validator {version} (src:f516a892;'", setup)
         self.assertIn('65614325423316a48f57f1ceeaa91ca78f4516e165e305b38c01873cf8c6b8b4', setup)
         self.assertIn('sha256sum --check', setup)
         import inspect
