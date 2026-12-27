@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test the published DLL without rebuilding the client under test. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>OGEngine.Client.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ClientSource Condition="'$(ClientSource)' == ''">../../OASIS Omniverse/OGEngineClient</ClientSource>
+    <DefineConstants Condition="'$(Gameplay)' == 'Full'">$(DefineConstants);EXPECT_OUR_WORLD</DefineConstants>
+  </PropertyGroup>
+  <Target Name="CheckProfile" BeforeTargets="CoreCompile">
+    <Error Condition="'$(Gameplay)' != 'Full' And '$(Gameplay)' != 'Shared'" Text="Expected Full or Shared gameplay." />
+    <Error Condition="!Exists('$(ManagedDir)/ogengine.dll')" Text="Publish the managed client first." />
+  </Target>
+  <ItemGroup>
+    <Reference Include="ogengine" HintPath="$(ManagedDir)/ogengine.dll" />
+    <Compile Include="$(ClientSource)/TestProjects/OGEngine.Client.Tests/PhoneSignalTests.cs" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

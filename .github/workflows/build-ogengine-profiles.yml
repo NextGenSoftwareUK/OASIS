@@ -74,6 +74,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Managed profile compilation failed.' }
           $edgeDll = Test-Path "$root/Managed/NextGenSoftware.OGEngine.Client.Edge.dll"
           if ($edgeDll -ne ($edge -eq 'true')) { throw 'Managed profile dependency boundary violated.' }
+          $managed = (Resolve-Path "$root/Managed").Path
+          dotnet test Scripts/OGEngineProfileTests/OGEngineProfileTests.csproj -c Release "-p:ManagedDir=$managed" "-p:Gameplay=$env:GAMEPLAY"
+          if ($LASTEXITCODE -ne 0) { throw 'Managed gameplay or phone checks failed.' }
           # The owning project enables AOT itself. Do not make PublishAot a global
           # command-line property: that incorrectly forces netstandard dependencies through AOT.
           dotnet publish $project -m:1 -c Release -r $env:RID --self-contained true -p:OGEngineIncludeEdge=$edge -p:OGEngineIncludeOurWorld=$world -p:Version=$env:VERSION -o "$root/Native"
