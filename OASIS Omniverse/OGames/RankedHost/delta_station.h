@@ -1,5 +1,5 @@
 /* Trusted, single-seat host. Do not link this into distributed clients.
- * Only local host storage. Check for a receipt on the next deliberate use. */
+ * Only local host storage. Poll for receipts without generating actions. */
 #pragma once
 #include "lab_seat.h"
 #include "ranked_host.h"
@@ -25,7 +25,7 @@ typedef struct {
     lab_seat seat;
     ow_delta_use pending;
     ow_rift_step step;
-    int64_t expires;
+    int64_t expires,nextCheck;
     char root[960];
 } lab_station;
 
@@ -43,52 +43,77 @@ static int lab_start(lab_station *s,const char *root)
     return 1;
 }
 
-/* A new level or connection always creates a blank station. No callbacks
- * survive a reset. Interaction identities are never supplied by the player. */
+/* Polling may consume a reply. It must never create a challenge, spend a
+ * card, issue a new story event, or execute a line special. */
+static int lab_poll(lab_station *s,int64_t ms,char message[160])
+{
+    message[0]=0;
+    if(!s->root[0]) return 0;
+    if(ms<=0 || (s->expires && ms>=s->expires)) {
+        lab_close(s);
+        strcpy(message,"Session ended. Restart Delta Labs.");
+        return 1;
+    }
+    if(ms<s->nextCheck) return 0;
+    s->nextCheck=ms+500;
+    lab_seat *seat=&s->seat;
+    if(seat->code[0]) {
+        int poll=lab_seat_poll(s->root,seat,ms/1000);
+        if(!poll) return 0;
+        if(poll<0) strcpy(message,"Code expired. Use the door for a new one.");
+        else {
+            s->expires=ms+1800000;
+            strcpy(message,seat->progress==5?"Linked. Check Second Signal on your phone.":
+                seat->progress>=6?"Linked. Open the blue door and find the generator.":
+                "Linked. Use the blue door to send a signal.");
+        }
+        return 1;
+    }
+    if(!s->pending.utc) return 0;
+    ow_delta_use copy=s->pending;
+    ow_delta_result result=ow_interaction_check(s->root,&copy,OW_ODOOM,s->step,0);
+    if(result==OW_DELTA_WAIT) {
+        if(ms-copy.utc<=90000) return 0;
+        lab_close(s);
+        strcpy(message,"Receipt delayed. Restart and link again.");
+        return 1;
+    }
+    if(!ow_delta_finish(&s->pending,&copy,result,seat->avatar,1,1)) {
+        strcpy(message,s->step==OW_BLUE_OPENED ?
+            "Check Second Signal and your card. Use the door to retry." :
+            "Signal not saved. Check your connection and try again.");
+        return 1;
+    }
+    seat->progress++;
+    strcpy(message,s->step==OW_BLUE_DOOR ?
+        "Open Second Signal on your phone.\nReturn with the Blue Access Card." :
+        s->step==OW_BLUE_OPENED ? "Card accepted! Use the blue door to enter." :
+        "Signal restored! Use the generator to leave.");
+    return 1;
+}
+
 static int lab_use(lab_station *s,int generator,int64_t ms,char message[160])
 {
     const char *root=s->root;
     long long now=ms/1000;
-    if(!*root || now<=0 || (s->expires && ms>=s->expires)) {
-        lab_close(s);
-        strcpy(message,"Session ended. Restart Delta Labs.");
+    if(!*root || now<=0) {
+        strcpy(message,"Station offline. Ask the operator.");
         return 0;
     }
+    if(lab_poll(s,ms,message)) return 0;
     lab_seat *seat=&s->seat;
     if(!seat->avatar[0]) {
-        int poll=lab_seat_poll(root,seat,now);
-        if(poll!=1) {
-            if(!seat->code[0] && !lab_seat_issue(root,seat,now)) {
-                strcpy(message,"Station offline. Ask the operator.");
-                return 0;
-            }
-            snprintf(message,160,"Our World > Next Steps > Link Game\n%.5s-%.5s-%.5s-%.5s\nKeep this private. Use again after linking.",
-                seat->code,seat->code+5,seat->code+10,seat->code+15);
+        if(!seat->code[0] && !lab_seat_issue(root,seat,now)) {
+            strcpy(message,"Station offline. Ask the operator.");
             return 0;
         }
-        s->expires=ms+1800000;
-        strcpy(message,"Linked. Use the blue door to continue.");
+        snprintf(message,160,"Our World > Next Steps > Link Game\n%.5s-%.5s-%.5s-%.5s\nKeep this private. Expires in %lld seconds.",
+            seat->code,seat->code+5,seat->code+10,seat->code+15,120-(now-seat->issued));
         return 0;
     }
     if(s->pending.utc) {
-        ow_delta_use copy=s->pending;
-        ow_delta_result result=ow_interaction_check(root,&copy,OW_ODOOM,s->step,0);
-        if(result==OW_DELTA_WAIT) {
-            if(ms-copy.utc>90000) {
-                lab_close(s);
-                strcpy(message,"Receipt delayed. Restart and link again.");
-            } else strcpy(message,"Waiting for confirmation. Use again shortly.");
-            return 0;
-        }
-        if(!ow_delta_finish(&s->pending,&copy,result,seat->avatar,1,1)) {
-            strcpy(message,"Check Second Signal and your card. Use again to retry.");
-            return 0;
-        }
-        seat->progress++;
-        if(s->step==OW_BLUE_DOOR) {
-            strcpy(message,"Open Second Signal on your phone. Return with the Blue Access Card.");
-            return 0;
-        }
+        strcpy(message,"Waiting for confirmation...");
+        return 0;
     }
     if((!generator && seat->progress>=6) || (generator && seat->progress==7)) {
         strcpy(message,generator?"Signal restored! Check The Story.":"Access granted. Find the generator.");
@@ -110,6 +135,6 @@ static int lab_use(lab_station *s,int generator,int64_t ms,char message[160])
         strcpy(message,"Could not save. Use again to retry.");
         return 0;
     }
-    strcpy(message,"Sending signal. Use again in a moment.");
+    strcpy(message,"Sending signal...");
     return 0;
 }

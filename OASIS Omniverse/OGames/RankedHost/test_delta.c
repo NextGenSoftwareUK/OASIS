@@ -13,28 +13,50 @@ int main(int argc,char **argv)
     char msg[160];
     assert(argc==2 && lab_start(&s,argv[1]));
     int64_t ms=(int64_t)(time(NULL)-20)*1000;
+    assert(!lab_poll(&s,ms,msg) && !s.seat.code[0]);
     assert(!lab_use(&s,0,ms,msg) && s.seat.code[0]);
     for(int i=0;i<500 && !s.seat.avatar[0];i++) {
         rest();
         ms+=1000;
-        assert(!lab_use(&s,0,ms,msg));
+        lab_poll(&s,ms,msg);
     }
     assert(s.seat.progress==4);
     assert(!lab_use(&s,1,ms,msg) && !s.pending.utc);
     for(int i=0;i<4;i++) {
-        int generator=i==3,allow=0;
+        int generator=i==3;
         assert(!lab_use(&s,generator,++ms,msg) && s.pending.utc);
         for(int n=0;n<500 && s.pending.utc;n++) {
             rest();
-            allow=lab_use(&s,generator,++ms,msg);
+            ms+=25;
+            lab_poll(&s,ms,msg);
         }
-        assert(!s.pending.utc && allow==(i>=2));
+        assert(!s.pending.utc && msg[0]);
+        assert(!lab_poll(&s,ms,msg) && !s.pending.utc);
+        if(i>=2) assert(lab_use(&s,generator,ms,msg));
         assert(s.seat.progress==(i<2?5:i+4));
         if(i==1) ms+=2000;
     }
     assert(lab_use(&s,0,ms,msg));
     assert(!lab_use(&s,1,s.expires,msg) && !s.seat.avatar[0]);
     lab_close(&s);
+    // An expired prompt must not silently mint a fresh code or spend a card.
+    assert(lab_start(&s,argv[1]));
+    assert(!lab_use(&s,0,ms,msg) && s.seat.code[0]);
+    assert(lab_poll(&s,ms+121000,msg) && strstr(msg,"expired"));
+    assert(!s.seat.code[0] && !s.seat.avatar[0]);
+    assert(!lab_poll(&s,ms+122000,msg) && !s.seat.code[0]);
+    // Simulate an unresolved write. Timeout closes the seat without retrying.
+    strcpy(s.seat.avatar,"221ac186-0f93-47ca-86b3-cb8e05c2c92a");
+    s.seat.progress=5;
+    s.step=OW_BLUE_OPENED;
+    char event[37];
+    assert(lab_id(event));
+    assert(ow_delta_begin(&s.pending,s.seat.avatar,event,1,1,ms+123000,1,0));
+    assert(!lab_poll(&s,ms+124000,msg));
+    assert(!lab_use(&s,0,ms+124001,msg) && !strcmp(s.pending.id,event));
+    assert(lab_poll(&s,ms+214000,msg) && strstr(msg,"delayed"));
+    assert(!s.root[0] && !s.pending.utc && !s.seat.avatar[0]);
+    assert(!lab_poll(&s,ms+215000,msg));
     puts("Delta lock, denial, retry, generator and expiry passed.");
     return 0;
 }
