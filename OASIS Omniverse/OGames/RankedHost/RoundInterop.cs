@@ -39,7 +39,7 @@ if(args.Length==2 && args[1]=="--seat")
     Console.WriteLine("WEB4 eligibility, age, single claim and retry checks passed");
     return;
 }
-if(args.Length==2 && args[1]=="--lab")
+if(args.Length==2 && (args[1]=="--lab" || args[1]=="--doom-sprint"))
 {
     async Task<string> WaitFor(string pattern)
     {
@@ -54,6 +54,23 @@ if(args.Length==2 && args[1]=="--lab")
     }
     var code=Path.GetFileNameWithoutExtension(await WaitFor("*.seat"));
     var id=Guid.NewGuid();
+    if(args[1]=="--doom-sprint")
+    {
+        var when=DateTimeOffset.UtcNow;
+        if(RankedRoundWorker.PairSeatIn(args[0],id,code,when,_=>true,0,"OQUAKE") ||
+           !RankedRoundWorker.PairSeatIn(args[0],id,code,when,_=>true,0,"ODOOM"))
+            throw new Exception("Sprint pairing failed");
+        var receipt=await RankedRoundWorker.Import(await WaitFor("*.round"),when,r=>{
+            var match=AdjudicateShooter(r,when);
+            if(match.Game!=CombatGame.ODoom || match.Credits.Length!=2 ||
+               match.Credits.Any(c=>c.Actor!=id || c.Metric!=CombatMetric.Monster || c.Species!="Imp"))
+                throw new Exception("Unexpected sprint score");
+            return Task.FromResult(true);
+        });
+        if(receipt!="saved") throw new Exception(receipt);
+        Console.WriteLine("ODOOM solo sprint passed");
+        return;
+    }
     if(!RankedRoundWorker.PairSeatIn(args[0],id,code,DateTimeOffset.UtcNow,_=>true,4,"ODOOM"))
         throw new Exception("Station pairing failed");
     var history=new System.Collections.Generic.Dictionary<string,object>();

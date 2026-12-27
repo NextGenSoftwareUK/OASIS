@@ -47,7 +47,7 @@ static void lab_seat_clear(const char *root,lab_seat *seat)
     memset(seat,0,sizeof(*seat));
 }
 
-static int lab_seat_issue(const char *root,lab_seat *seat,long long now)
+static int lab_seat_issue_mode(const char *root,lab_seat *seat,long long now,int sprint)
 {
     unsigned char bytes[10];
     char request[1024],claim[1024],code[21];
@@ -56,15 +56,20 @@ static int lab_seat_issue(const char *root,lab_seat *seat,long long now)
     if(!lab_seat_paths(root,code,request,claim)) return 0;
     FILE *f=fopen(request,"wbx");
     if(!f) return 0;
-    int written=fprintf(f,"ODOOM1 %lld",now);
+    int written=fprintf(f,"%s %lld",sprint?"ODSCORE":"ODOOM1",now);
     if(fclose(f)!=0 || written<1) { remove(request); return 0; }
     memcpy(seat->code,code,sizeof(code));
     seat->issued=now;
     return 1;
 }
 
+static int lab_seat_issue(const char *root,lab_seat *seat,long long now)
+{
+    return lab_seat_issue_mode(root,seat,now,0);
+}
+
 /* Return 1 only once, after the authenticated WEB4 write. */
-static int lab_seat_poll(const char *root,lab_seat *seat,long long now)
+static int lab_seat_poll_mode(const char *root,lab_seat *seat,long long now,int sprint)
 {
     char request[1024],claim[1024],avatar[38];
     if(!seat->code[0] || now==seat->checked) return 0;
@@ -75,7 +80,7 @@ static int lab_seat_poll(const char *root,lab_seat *seat,long long now)
     if(!f) return 0;
     size_t n=fread(avatar,1,sizeof(avatar),f);
     fclose(f);
-    if(n!=37 || avatar[36]<'4' || avatar[36]>'7') return 0;
+    if(n!=37 || (sprint ? avatar[36]!='0' : (avatar[36]<'4' || avatar[36]>'7'))) return 0;
     int progress=avatar[36]-'0';
     avatar[36]=0;
     if(!strcmp(avatar,"00000000-0000-0000-0000-000000000000")) return 0;
@@ -86,5 +91,9 @@ static int lab_seat_poll(const char *root,lab_seat *seat,long long now)
     memcpy(seat->avatar,avatar,sizeof(seat->avatar));
     seat->progress=progress;
     return 1;
+}
+static int lab_seat_poll(const char *root,lab_seat *seat,long long now)
+{
+    return lab_seat_poll_mode(root,seat,now,0);
 }
 #endif

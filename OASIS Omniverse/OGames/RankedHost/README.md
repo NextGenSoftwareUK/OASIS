@@ -97,3 +97,9 @@ ODOOM has no equivalent dedicated simulation in the current integration. The opt
 An ODOOM1 challenge requires an explicit ODOOM game field on POST /places/ranked-seat and a confirmed escape. The reply appends 4 for escape, 5 for blue door reached, 6 for blue door open and 7 for displacement. The legacy Quake protocol still caps progress at 4. Use the door to send the signal. The station automatically checks for the exact saved result twice per second while the game is running. Polling cannot initiate another action. The station accepts only one pending event at a time. The phone never supplies a stage or event.
 
 For isolated integration testing compile test_delta.c with bcrypt on Windows. Start it with a fresh temporary directory as its only argument and immediately run RoundInterop with the same folder and --lab. Both must exit successfully. The test uses a simulated reply and in-memory campaign history. It covers an early denial, retry after reply, generator confirmation and expiry. It does not verify a persistent inventory spend or a live playthrough.
+
+## Supervised ODOOM sprint
+
+Use the private Delta host build and spool on a locked operator station with cheats, mods, console access and save loading unavailable to players. Set OASIS_RANKED_ODOOM_MAP to one exact solo map name other than OWDELTA. Leave it unset for practice. Start a fresh level per player. The operator must keep the player at the start until linked.
+
+Open Sprints → Link Game → ODOOM on an eligible phone and enter the station code within two minutes. The station starts a minute on confirmation. Only direct player monster kills count, once per spawn, up to 4,096. Stay on the map until submission. Leaving early cancels the run. The worker records the result separately from the story. This requires supervision and is unsuitable for public client distribution.
