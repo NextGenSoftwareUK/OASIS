@@ -933,6 +933,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.True((await Turn(child,Guid.Empty,"RelayHome")).IsError);
             Assert.True((await Turn(keeper,Guid.Empty,"RelayPark")).IsError);
             Assert.True((await Turn(keeper,Guid.Empty,"SendRelay",4)).IsError);
+            Assert.False((await Turn(keeper,Guid.Empty,"Story")).Result.BlueDoorPending);
             Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",5)).IsError);
             int step=0;
             foreach(var action in new[]{"RelayHome","ClearWrapper","ClearCan","ClearBag","SendRelay"})
@@ -964,6 +965,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.True(bags[keeper].Inventory.Remove(card));
             var afterUse=await Turn(keeper,Guid.Empty,"SendRelay",4);
             Assert.False(afterUse.Result.BlueInBag);
+            Assert.False(afterUse.Result.BlueDoorPending);
             Assert.Equal(5,afterUse.Result.RelayProgress);
             Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Name=="Blue Access Card");
             var attempt=System.IO.Path.Combine(System.IO.Path.GetTempPath(),open.Id.ToString("D")+".rift");
@@ -992,12 +994,18 @@ public sealed partial class HyperDriveProviderExecutionTests
             open=open with {Id=Guid.NewGuid()};
             // Simulate a lost reply between the inventory save and story write.
             Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,doorId)).Result);
+            var confirming=(await Turn(keeper,Guid.Empty,"Story")).Result;
+            Assert.True(confirming.BlueDoorPending);
+            Assert.False(confirming.BlueInBag);
+            Assert.Equal("BlueDoor",confirming.RiftCheckpoint);
             Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",5)).IsError);
             Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Id==card.Id);
             Assert.Equal("saved",await Host(open));
             Assert.Equal("saved",await Host(open));
             Assert.Equal("duplicate",await Host(open with {Id=Guid.NewGuid()}));
-            Assert.Equal("BlueOpened",(await Turn(keeper,Guid.Empty,"Story")).Result.RiftCheckpoint);
+            var opened=(await Turn(keeper,Guid.Empty,"Story")).Result;
+            Assert.Equal("BlueOpened",opened.RiftCheckpoint);
+            Assert.False(opened.BlueDoorPending);
             Assert.Equal("saved",await Host(open with {Id=Guid.NewGuid(),Step="Displaced"}));
             Assert.Equal("Displaced",(await Turn(keeper,Guid.Empty,"Story")).Result.RiftCheckpoint);
             Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Id==card.Id);
