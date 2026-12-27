@@ -35,18 +35,22 @@ def gateway_denial_hint(error):
     if headers.get('x-mitmproxy-blocked-reason'):
         return 'proxy-denial'
     try:
-        body = error.read(4096).lower()
+        body = error.read(4096)
+        # Recognize machine-readable error codes and human messages alike.
+        # Do not persist provider text, URLs, headers or account identifiers.
+        body = re.sub(rb'([a-z])([A-Z])', rb'\1 \2', body).lower()
+        body = re.sub(rb'[_\s-]+', b' ', body)
     except (HTTPException, OSError, ValueError):
         return None
     for category, phrases in (
-        ('gateway-key', (b'gateway key', b'gateway token', b'x-pinata-gateway-token', b'gateway access token')),
+        ('gateway-key', (b'gateway key', b'gateway token', b'x pinata gateway token', b'gateway access token')),
         ('quota', (b'bandwidth limit', b'rate limit', b'quota exceeded', b'usage limit', b'bandwidth exceeded', b'exceeded your bandwidth')),
-        ('content-policy', (b'blocked cid', b'content has been blocked', b'cid is blocked')),
+        ('content-policy', (b'blocked cid', b'content has been blocked', b'cid is blocked', b'cid blocked', b'content blocked')),
         ('origin-policy', (b'origin not allowed', b'ip address not allowed', b'invalid origin', b'referer not allowed', b'referrer not allowed', b'domain not allowed')),
-        ('gateway-disabled', (b'gateway is disabled', b'gateway is paused')),
-        ('edge-challenge', (b'cf-chl-', b'challenge-platform')),
+        ('gateway-disabled', (b'gateway is disabled', b'gateway is paused', b'gateway disabled', b'gateway paused')),
+        ('edge-challenge', (b'cf chl ', b'challenge platform')),
         ('edge-response', (b'error 1020', b'cloudflare ray id')),
-        ('gateway-restricted', (b'gateway is restricted', b'restricted gateway', b'not pinned to your account')),
+        ('gateway-restricted', (b'gateway is restricted', b'restricted gateway', b'not pinned to your account', b'gateway restricted', b'not pinned to this gateway')),
         ('account-disabled', (b'account has been suspended', b'account is disabled')),
     ):
         if any(phrase in body for phrase in phrases):

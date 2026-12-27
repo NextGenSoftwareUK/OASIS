@@ -394,6 +394,12 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             ({}, b'Private account has been suspended', 'account-disabled'),
             ({}, b'Cloudflare Ray ID: private', 'edge-response'),
             ({}, b'Referrer not allowed: private', 'origin-policy'),
+            ({}, b'{"code":"GATEWAY_RESTRICTED","message":"private"}', 'gateway-restricted'),
+            ({}, b'{"error":"bandwidthLimitExceeded","account":"private"}', 'quota'),
+            ({}, b'{"reason":"GATEWAY-DISABLED"}', 'gateway-disabled'),
+            ({}, b'{"error":"CID_BLOCKED"}', 'content-policy'),
+            ({}, b'cf-chl-private', 'edge-challenge'),
+            ({}, b'X-Pinata-Gateway-Token required: private', 'gateway-key'),
             ({'Authorization': 'private'}, b'private', None),
         ]:
             denial = HTTPError('private', 403, 'private', headers, BytesIO(body))
