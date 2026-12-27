@@ -487,6 +487,60 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task ShooterHostCreditsConfirmedDeathsOnceAcrossReloads()
+    {
+        var actor=Guid.NewGuid();
+        var friend=Guid.NewGuid();
+        var enemy=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"shooter-round");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var settings=new HolonManager(null,dna,providers);
+        var end=new DateTimeOffset(2026,12,20,0,0,0,TimeSpan.Zero);
+        var at=end.AddTicks(-1);
+        var seats=new Dictionary<int,CompetitionManager.ShooterSeat>{
+            [0]=new(actor,Guid.Empty,1),[1]=new(friend,Guid.Empty,1),[2]=new(enemy,Guid.Empty,2)};
+        var kill=new CompetitionManager.ShooterDeath(Guid.NewGuid(),0,null,"guardian",at);
+        var frag=new CompetitionManager.ShooterDeath(Guid.NewGuid(),0,2,null,at);
+        var deaths=new[]{kill,frag,kill,frag,frag with {Life=Guid.NewGuid(),Victim=0},
+            frag with {Life=Guid.NewGuid(),Victim=1},kill with {Life=Guid.NewGuid(),Killer=null}};
+        foreach(var game in new[]{CompetitionManager.CombatGame.ODoom,CompetitionManager.CombatGame.OQuake})
+        {
+            var round=new CompetitionManager.ShooterRound(Guid.NewGuid(),game,end.AddMinutes(-1),end,seats,deaths,true,false);
+            void Reject(CompetitionManager.ShooterRound bad)=>Assert.Throws<InvalidOperationException>(()=>
+                CompetitionManager.AdjudicateShooter(bad,end));
+            Reject(round with {Replay=true});
+            Reject(round with {Ranked=false});
+            Reject(round with {Game=CompetitionManager.CombatGame.OurWorld});
+            Reject(round with {Deaths=new[]{kill,kill with {Killer=2}}});
+            Reject(round with {Deaths=new[]{frag with {Victim=99}}});
+            Reject(round with {Deaths=new[]{frag with {At=end}}});
+            Reject(round with {Deaths=new[]{frag with {Monster="guardian"}}});
+            var result=await CompetitionManager.ForData(settings).RecordShooterRoundAsync(round);
+            Assert.False(result.IsError,result.Message);
+            Assert.Equal(2,result.Result.Credits.Length);
+            var retry=await CompetitionManager.ForData(settings).RecordShooterRoundAsync(
+                round with {Deaths=deaths.Reverse().ToArray()});
+            Assert.False(retry.IsError,retry.Message);
+        }
+        var read=await CompetitionManager.ForData(new HolonManager(null,dna,providers)).CombatWeekAsync(actor,at.UtcDateTime);
+        Assert.False(read.IsError,read.Message);
+        foreach(var row in read.Result.Standings)
+            Assert.Equal(row.Clan || row.Game=="OurWorld" ? 0 : 1,row.Best);
+        var reset=await CompetitionManager.ForData(settings).CombatWeekAsync(actor,end.UtcDateTime);
+        Assert.All(reset.Result.Standings,row=>Assert.Equal(0,row.Competitors));
+        var teammate=await CompetitionManager.ForData(settings).CombatWeekAsync(friend,at.UtcDateTime);
+        Assert.All(teammate.Result.Standings,row=>Assert.Equal(0,row.Best));
+    }
+
+    [Fact]
     public async Task EggRegistrationRetriesAgainstTheWinningProviderRevision()
     {
         var actor=Guid.NewGuid();
