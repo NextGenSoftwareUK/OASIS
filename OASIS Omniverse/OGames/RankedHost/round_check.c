@@ -1,13 +1,30 @@
 #include "ranked_host.h"
 #define EMPTY "00000000-0000-0000-0000-000000000000"
 int main(int argc,char **argv) {
-    if (argc!=2) return 1;
+    int check=argc==3 && !strcmp(argv[2],"--receipts");
+    if (argc!=2 && !check) return 1;
     ow_seat seats[]={{"3ccf9111-ea21-49d8-9113-e0ebbec84a1c",EMPTY,0},
                      {"6ccf9111-ea21-49d8-9113-e0ebbec84a1c",EMPTY,0}};
     ow_death events[]={{"b7793995-def2-4d50-83d9-b584ce2843bd",0,-1,"Sentinel",1700000000123LL},
                        {"e7793995-def2-4d50-83d9-b584ce2843bd",1,0,NULL,1700000001234LL}};
     ow_round r={OW_ODOOM,"e8ab7729-364a-4331-8b84-cbf45889c486",1,1,
         1700000000000LL,1700000020000LL,seats,2,events,2};
+    if (check) {
+        ow_rift lock={OW_ODOOM,"e11b7729-364a-4331-8b84-cbf45889c486",seats[0].avatar,
+            OW_BLUE_OPENED,r.start+120500,r.start+120500,0};
+        if (!ow_rift_saved(argv[1],&lock,seats[0].avatar) ||
+            ow_rift_saved(argv[1],&lock,NULL) || ow_rift_saved(argv[1],&lock,seats[1].avatar)) return 22;
+        lock.avatar=seats[1].avatar;
+        if (ow_rift_saved(argv[1],&lock,lock.avatar)) return 23;
+        lock.avatar=seats[0].avatar;
+        lock.step=OW_BLUE_DOOR;
+        if (ow_rift_saved(argv[1],&lock,lock.avatar)) return 24;
+        lock.step=OW_BLUE_OPENED;
+        lock.end++;
+        if (ow_rift_saved(argv[1],&lock,lock.avatar)) return 25;
+        puts("Saved Delta Labs lock receipt and seat isolation passed");
+        return 0;
+    }
     if (ow_queue_round(argv[1],&r)) return 2;
     r.replay=0;
     events[1].killer=2;
@@ -47,6 +64,7 @@ int main(int argc,char **argv) {
     if (!ow_queue_rift(argv[1],&e)) return 11;
     e.step=OW_BLUE_OPENED; e.id="e11b7729-364a-4331-8b84-cbf45889c486";
     if (!ow_queue_rift(argv[1],&e)) return 12;
+    if (ow_rift_saved(argv[1],&e,e.avatar)) return 21;
     e.step=OW_DISPLACED; e.id="f11b7729-364a-4331-8b84-cbf45889c486";
     if (!ow_queue_rift(argv[1],&e)) return 13;
     return 0;

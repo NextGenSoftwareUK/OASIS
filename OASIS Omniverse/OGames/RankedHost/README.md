@@ -23,6 +23,10 @@ The native check emits six .rift files in addition to the two .round files. The 
 
 ## Delta Labs
 
+Retain the original event, including copies of both UUID strings and the exact timestamps, on the dedicated host. Poll `ow_rift_saved(private_directory, &event, authenticated_avatar)` on the worker. It compares the entire worker archive to the original event. A missing file, another avatar, a different action or a time mismatch keeps the lock closed. Recheck the current seat and map instance on the game thread before applying a successful response. Discard the pending interaction on disconnect or map change. The directory must be private to the trusted worker and host.
+
+For each native build, run `round_check <empty-directory>`, then run RoundInterop against that directory, then run `round_check <same-directory> --receipts`. The last step reads the actual worker archive and checks both the successful unlock and rejection cases.
+
 At the designated campaign lock in ODOOM, OW_BLUE_DOOR means the player has found the locked door. It does not consume anything. On a later explicit use, submit OW_BLUE_OPENED with a new event ID. Wait for the saved receipt for that event, or an authenticated story read for this avatar showing BlueOpened or Displaced, before letting the player through. Never treat a file being queued, a duplicate archive or an ordinary blue lock as success. Use server time after the relay reply. A missing or transferred card cannot open the door. Reserve the Blue Access Card for this interaction. Do not invoke the normal keycard use path.
 
 After the generator pulls the player through, emit OW_DISPLACED. This is a separate event and the only Chapter 1 ending. Campaign server callbacks must originate from the actual map actions. The fixture only verifies the protocol. It cannot stand in for a map, an authenticated seat or an authoritative game session.

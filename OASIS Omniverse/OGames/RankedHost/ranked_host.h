@@ -43,7 +43,7 @@ static int ow_uuid(const char *s) {
     return 1;
 }
 
-static int ow_stamp(FILE *f, int64_t ms) {
+static int ow_format_stamp(char stamp[27], int64_t ms) {
     time_t seconds=(time_t)(ms/1000);
     struct tm utc;
     if (ms<=0 || (int64_t)seconds!=ms/1000) return 0;
@@ -52,8 +52,13 @@ static int ow_stamp(FILE *f, int64_t ms) {
 #else
     if (!gmtime_r(&seconds,&utc)) return 0;
 #endif
-    return fprintf(f,"\"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ\"",utc.tm_year+1900,
-        utc.tm_mon+1,utc.tm_mday,utc.tm_hour,utc.tm_min,utc.tm_sec,(int)(ms%1000))>0;
+    return snprintf(stamp,27,"\"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ\"",utc.tm_year+1900,
+        utc.tm_mon+1,utc.tm_mday,utc.tm_hour,utc.tm_min,utc.tm_sec,(int)(ms%1000))==26;
+}
+
+static int ow_stamp(FILE *f, int64_t ms) {
+    char stamp[27];
+    return ow_format_stamp(stamp,ms) && fputs(stamp,f)!=EOF;
 }
 
 static int ow_write_events(FILE *f, const ow_round *r) {
@@ -141,24 +146,47 @@ typedef struct {
     int replay;
 } ow_rift;
 
-static int ow_rift_record(FILE *f,const void *data) {
-    const ow_rift *e=(const ow_rift *)data;
+static int ow_rift_bytes(char record[320],const ow_rift *e) {
     static const char *steps[]={"","CellDefended","Powered","Escaped","BlueDoor","BlueOpened","Displaced"};
-    fprintf(f,"{\"Id\":\"%s\",\"Avatar\":\"%s\",\"Game\":\"%s\",\"Step\":\"%s\",\"Started\":",
-        e->id,e->avatar,e->game==OW_ODOOM?"ODOOM":"OQUAKE",steps[e->step]);
-    if (!ow_stamp(f,e->start)) return 0;
-    fputs(",\"Finished\":",f);
-    return ow_stamp(f,e->end) && fputc('}',f)!=EOF && !ferror(f);
+    char start[27],end[27];
+    if (!ow_format_stamp(start,e->start) || !ow_format_stamp(end,e->end)) return 0;
+    int n=snprintf(record,320,"{\"Id\":\"%s\",\"Avatar\":\"%s\",\"Game\":\"%s\",\"Step\":\"%s\",\"Started\":%s,\"Finished\":%s}",
+        e->id,e->avatar,e->game==OW_ODOOM?"ODOOM":"OQUAKE",steps[e->step],start,end);
+    return n>0 && n<320 ? n : 0;
+}
+
+static int ow_rift_record(FILE *f,const void *data) {
+    char record[320];
+    return ow_rift_bytes(record,(const ow_rift *)data)>0 && fputs(record,f)!=EOF && !ferror(f);
 }
 
 /* Only call after the host has verified continuous defence or a map interaction. */
-static inline int ow_queue_rift(const char *dir,const ow_rift *e) {
+static int ow_valid_rift(const char *dir,const ow_rift *e) {
     if (!dir || !*dir || !e || e->replay || !ow_uuid(e->id) || !ow_uuid(e->avatar) ||
         e->step<OW_CELL_DEFENDED || e->step>OW_DISPLACED ||
         e->game!=(e->step>=OW_BLUE_DOOR?OW_ODOOM:OW_OQUAKE) ||
         e->start<=0 || e->end<e->start || e->end-e->start>3600000 ||
         (e->step==OW_CELL_DEFENDED && e->end-e->start<120000)) return 0;
-    return ow_publish(dir,e->id,"rift",ow_rift_record,e);
+    return 1;
+}
+
+static inline int ow_queue_rift(const char *dir,const ow_rift *e) {
+    return ow_valid_rift(dir,e) && ow_publish(dir,e->id,"rift",ow_rift_record,e);
+}
+
+/* Host worker only. A queued file or another seat's receipt never opens a lock. */
+static inline int ow_rift_saved(const char *dir,const ow_rift *e,const char *current_avatar) {
+    if (!ow_valid_rift(dir,e) || !current_avatar || strcmp(current_avatar,e->avatar)) return 0;
+    char path[4096],expected[320],actual[320];
+    int n=snprintf(path,sizeof path,"%s/%s.rift.saved",dir,e->id);
+    if (n<0 || (size_t)n>=sizeof path) return 0;
+    int size=ow_rift_bytes(expected,e);
+    if (!size) return 0;
+    FILE *f=fopen(path,"rb");
+    if (!f) return 0;
+    size_t count=fread(actual,1,sizeof actual,f);
+    int ok=feof(f) && !ferror(f) && count==(size_t)size && !memcmp(actual,expected,count);
+    return fclose(f)==0 && ok;
 }
 
 /* One instance per authenticated seat. Begin only on the real cell pickup,
