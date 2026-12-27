@@ -17,6 +17,53 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void ExactInventoryGiftConservesStacksAndRetainsItemProperties()
+    {
+        var shell=new InventoryItem{Id=Guid.NewGuid(),Name="Shell",Quantity=5,Stack=true,
+            Rarity="Rare",GameSource="Our World",PublishedSTARNETHolon=new byte[]{1,2},Properties=new(){{"colour","blue"}}};
+        var other=new InventoryItem{Id=Guid.NewGuid(),Name="Shell",Quantity=8};
+        var bag=new List<IInventoryItem>{other,shell};
+        Assert.True(AvatarManager.PlanAvatarTransfer(bag,"Shell",shell.Id,2,out var left,out var sent));
+        Assert.Same(other,left[0]);
+        Assert.Equal(3,left[1].Quantity);
+        Assert.Equal(shell.Id,left[1].Id);
+        var gift=Assert.Single(sent);
+        Assert.Equal(2,gift.Quantity);
+        Assert.NotEqual(shell.Id,gift.Id);
+        Assert.Equal("Rare",gift.Rarity);
+        Assert.Equal("Our World",gift.GameSource);
+        Assert.Equal(shell.PublishedSTARNETHolon,gift.PublishedSTARNETHolon);
+        gift.PublishedSTARNETHolon[0]=3;
+        Assert.Equal((byte)1,left[1].PublishedSTARNETHolon[0]);
+        gift.Properties["colour"]="red";
+        Assert.Equal("blue",left[1].Properties["colour"]);
+        Assert.Equal(5,shell.Quantity);
+        Assert.False(AvatarManager.PlanAvatarTransfer(bag,"Shell",shell.Id,6,out left,out sent));
+        Assert.Null(left);
+        Assert.Null(sent);
+        Assert.False(AvatarManager.PlanAvatarTransfer(bag,"Shell",Guid.NewGuid(),1,out _,out _));
+        Assert.False(AvatarManager.PlanAvatarTransfer(bag,"Shell",null,14,out _,out _));
+        Assert.Equal(13,bag.Sum(x=>x.Quantity));
+    }
+
+    [Fact]
+    public void LegacyNameGiftPreservesDifferentItemsAndNeverSplitsCollectibles()
+    {
+        var a=new InventoryItem{Id=Guid.NewGuid(),Name="Shell",Quantity=0,Rarity="Rare"};
+        var b=new InventoryItem{Id=Guid.NewGuid(),Name="Shell",Quantity=3,Rarity="Common"};
+        var bag=new List<IInventoryItem>{a,b};
+        Assert.True(AvatarManager.PlanAvatarTransfer(bag,"shell",null,3,out var left,out var sent));
+        Assert.Equal(1,Assert.Single(left).Quantity);
+        Assert.Equal(new[]{"Rare","Common"},sent.Select(x=>x.Rarity).ToArray());
+        Assert.Equal(new[]{1,2},sent.Select(x=>x.Quantity).ToArray());
+        b.GeoNFTId=Guid.NewGuid();
+        Assert.False(AvatarManager.PlanAvatarTransfer(bag,"Shell",b.Id,1,out _,out _));
+        Assert.True(AvatarManager.PlanAvatarTransfer(bag,"Shell",b.Id,3,out left,out sent));
+        Assert.Equal(b.GeoNFTId,Assert.Single(sent).GeoNFTId);
+        Assert.Same(a,Assert.Single(left));
+    }
+
+    [Fact]
     public void TwinDailyChargesSurviveChangingWorldsAndEquipment()
     {
         var state=new WorldJourney();
