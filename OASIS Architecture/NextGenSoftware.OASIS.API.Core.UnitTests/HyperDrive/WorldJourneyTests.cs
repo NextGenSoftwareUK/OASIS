@@ -395,6 +395,43 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void MonsterBoardsRetainFasterRunsAndRespectMembershipAndFamilyAccess()
+    {
+        var a=Guid.NewGuid();
+        var b=Guid.NewGuid();
+        var clan=Guid.NewGuid();
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var id=Guid.NewGuid();
+        var roster=new Dictionary<Guid,Guid>{{a,clan},{b,clan}};
+        CompetitionManager.CombatCredit Kill(Guid player,int second,string name)=>new(id,Guid.NewGuid(),CombatGame.ODoom,
+            player,CombatMetric.Monster,start.AddSeconds(second),name);
+        var match=new CompetitionManager.CombatMatch(id,CombatGame.ODoom,start,start.AddMinutes(3),roster,
+            new[]{Kill(a,0,"Imp"),Kill(a,1,"imp"),Kill(a,2,"Imp"),Kill(b,5,"Imp"),Kill(a,60,"Imp")});
+        var cup=new List<TournamentParticipant>();
+        CompetitionManager.ApplyCup(cup,a,start,start,"20261220",null,out _,clan,"Stars");
+        var first=CompetitionManager.ApplySprint(new(),start,a,match,cup);
+        var store=new Dictionary<string,object>{{"entries",first.Json}};
+        var solo=first.Value.Species.Single(x=>!x.Clan);
+        Assert.Equal("imp",solo.Species);
+        Assert.Equal(3,solo.Best);
+        Assert.Equal(2,solo.Competitors);
+        Assert.Equal(3,first.Value.Species.Single(x=>x.Clan).Best);
+        id=Guid.NewGuid();
+        var next=match with {Match=id,Credits=new[]{Kill(a,0,"robot"),Kill(a,59,"robot")}};
+        var saved=CompetitionManager.ApplySprint(store,start,a,next,cup);
+        Assert.NotNull(saved.Json);
+        store["entries"]=saved.Json;
+        var replay=CompetitionManager.ApplySprint(store,start,b,next,cup);
+        Assert.Null(replay.Json);
+        var visible=CompetitionManager.VisibleSprint(replay.Value,true);
+        Assert.Equal(2,visible.Species.Single(x=>!x.Clan && x.Species=="imp").Rank);
+        Assert.Equal(2,visible.Species.Single(x=>!x.Clan && x.Species=="robot").LeadingScore);
+        Assert.All(visible.Species.Where(x=>x.Clan),x=>Assert.Equal(0,x.Best));
+        Assert.Empty(CompetitionManager.VisibleSprint(visible,false).Species);
+        Assert.DoesNotContain(a.ToString(),Newtonsoft.Json.JsonConvert.SerializeObject(visible));
+    }
+
+    [Fact]
     public void WeeklySprintRestoresMaximaAcrossGamesWithoutLeakingRosterOrCountingReplays()
     {
         var a=Guid.NewGuid();
