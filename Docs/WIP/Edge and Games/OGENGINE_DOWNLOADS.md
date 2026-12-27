@@ -36,6 +36,16 @@ For source builds set OGEngineIncludeEdge and OGEngineIncludeOurWorld independen
 
 **Future add-ons** could ship as versioned packages that depend on the shared client and receive its existing authenticated session. Keep transport, retries, cache, batching and account switching in the client. Put game rules and UI in the game. Compile optional adapters into Unity or native builds and test compatibility with the supported base versions. A separate release workflow is only useful if an add-on needs an independent release schedule. There is no runtime plugin loader in these editions.
 
+### Adding the first optional package
+
+For now, a developer who wants eggs installs Full. A future developer could add an Eggs package to Shared and rebuild. Players would receive the game with the selected features already included.
+
+1. Pick one feature, such as egg incubation. Keep ownership, hatch timing and rewards authoritative in WEB4 and WEB5. Keep the egg screen, animation and sound in the game.
+2. Have the package take the game's existing client session. Sign in once. On an avatar change, discard pending responses for the previous avatar and refresh the new avatar's collection.
+3. Declare the supported client versions and required API operations in the package. If the service lacks an operation, disable that action with an explanation. Never interpret a missing endpoint as an empty collection.
+4. Keep Full working during migration. Test Shared alone, Shared with Eggs and Full against the same account. Verify a hatch appears once across devices, retries never award a second pet and a second avatar cannot see the first collection. Check native exports separately from managed methods.
+5. Extend the existing build matrix when shipping an additional artifact. Run Global Release with publication disabled, inspect the archives and test a clean install before enabling publication. Preserve existing filenames for games that update automatically.
+
 ### Checking native game compatibility
 
 Rebuild ODOOM and OQUAKE with the matching header, import library and runtime. Keep the executable and library together when upgrading. Older libraries can lack the weekly clan entry function and prevent startup.
