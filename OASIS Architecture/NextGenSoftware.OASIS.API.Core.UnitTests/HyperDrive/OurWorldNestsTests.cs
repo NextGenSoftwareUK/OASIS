@@ -262,6 +262,31 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Equal(6,PetNest.Shelf(1));
     }
 
+    [Fact]
+    public void ComboPreviewBelongsToTheCurrentTurnAndDoesNotSpendTheLastCharge()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(1),PreviousElement="Fire"};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Water","Air"},Pets=new Guid[2]});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Earth","Fire","Ether"},Pets=new Guid[3]});
+        Assert.Equal("Steam",HarmonyArenaManager.PulsePreview(m,0,now));
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,1,now));
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,0,m.Until));
+        m.Mode="Duel";
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,0,now));
+        m.Mode="Rescue";
+        m.Charged.UnionWith(new[]{"Air","Fire","Earth","Ether"});
+        Assert.Equal("Cosmic",HarmonyArenaManager.PulsePreview(m,0,now));
+        Assert.Equal(4,m.Charged.Count);
+        Assert.False(m.CosmicUsed);
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        Assert.True(m.CosmicUsed);
+        Assert.Contains("Cosmic",m.Message);
+        Assert.Equal("Nature",HarmonyArenaManager.PulsePreview(m,1,now));
+        m.Finished=true;
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,1,now));
+    }
+
     [Theory]
     [InlineData("Air","Water","Storm")]
     [InlineData("Shadow","Light","Eclipse")]
