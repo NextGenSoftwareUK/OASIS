@@ -9,11 +9,36 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OGEngine.Shared;
 using Xunit;
+using CombatGame=NextGenSoftware.OASIS.API.Core.Managers.CompetitionManager.CombatGame;
+using CombatMetric=NextGenSoftware.OASIS.API.Core.Managers.CompetitionManager.CombatMetric;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class WorldJourneyTests
 {
+    [Fact]
+    public void CombatScoresRespectWindowRosterGameAndReplay()
+    {
+        var a=Guid.NewGuid(); var b=Guid.NewGuid(); var c=Guid.NewGuid();
+        var clan=Guid.NewGuid(); var match=Guid.NewGuid(); var now=DateTimeOffset.UtcNow;
+        var roster=new Dictionary<Guid,Guid>{{a,clan},{b,clan},{c,Guid.NewGuid()}};
+        var kill=new CompetitionManager.CombatCredit(match,Guid.NewGuid(),CombatGame.ODoom,
+            a,CombatMetric.Monster,now,"imp");
+        var rows=new[]{kill,kill,kill with {Game=CombatGame.OQuake,Species="ogre"},
+            kill with {At=now.AddMinutes(1),Event=Guid.NewGuid()},
+            kill with {Actor=Guid.NewGuid(),Event=Guid.NewGuid()}};
+        var end=now.AddMinutes(1);
+        Assert.Equal(2,CompetitionManager.CombatStandings(rows,roster,now,end,null,CombatMetric.Monster,false)[a]);
+        Assert.Equal(1,CompetitionManager.CombatStandings(rows,roster,now,end,CombatGame.ODoom,CombatMetric.Monster,false,"imp")[a]);
+        var frag=kill with {Metric=CombatMetric.Frag,Opponent=c};
+        Assert.Equal(1,CompetitionManager.CombatStandings(new[]{frag,frag with {Opponent=b,Event=Guid.NewGuid()},
+            frag with {Friendly=true,Event=Guid.NewGuid()}},roster,now,end,CombatGame.ODoom,CombatMetric.Frag,true)[clan]);
+        Assert.Throws<ArgumentException>(()=>CompetitionManager.CombatStandings(rows,roster,now,end,null,CombatMetric.Frag,false));
+        var win=kill with {Metric=CombatMetric.Rescue};
+        Assert.Equal(2,CompetitionManager.CombatStandings(new[]{win,win with {Actor=b,Event=Guid.NewGuid()},
+            win with {Game=CombatGame.OurWorld}},roster,now,end,null,CombatMetric.Rescue,true)[clan]);
+    }
+
     [Fact]
     public void GameRepliesDistinguishEmptyBagsAndExpiredClocksFromMissingFields()
     {
