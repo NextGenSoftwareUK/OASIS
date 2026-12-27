@@ -17,6 +17,35 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void TwinChoicesPersistAcrossWorldsWithoutGrantingPower()
+    {
+        var today=Newtonsoft.Json.JsonConvert.DeserializeObject<WorldJourney>("{}");
+        Assert.True(today.Valid());
+        int points=today.Points();
+        var operation=Guid.NewGuid();
+        Assert.True(today.Apply("wear/Rose Quartz",0,operation));
+        Assert.True(today.Apply("wear/Rose Quartz",0,operation));
+        Assert.False(today.Apply("wear/Amethyst",0,operation));
+        Assert.Equal(1,today.Revision);
+        Assert.True(today.Apply("picnic/Herbal Tea",1,Guid.NewGuid()));
+        var dream=Newtonsoft.Json.JsonConvert.DeserializeObject<WorldJourney>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(today));
+        Assert.True(dream.Valid());
+        Assert.Equal("Rose Quartz",dream.Pendant);
+        Assert.Equal("Herbal Tea",dream.Picnic);
+        foreach(var action in new[]{"wear/","wear/unknown","picnic/","picnic/+999 mana","wear/Rose Quartz"})
+            Assert.False(dream.Apply(action,2,Guid.NewGuid()));
+        Assert.False(dream.Apply("wear/None",1,Guid.NewGuid()));
+        Assert.True(dream.Apply("wear/None",2,Guid.NewGuid()));
+        Assert.Equal("",dream.Pendant);
+        Assert.Equal("Herbal Tea",dream.Picnic);
+        Assert.Equal(points,dream.Points());
+        Assert.Equal(0,dream.Progress);
+        dream.Picnic="unsupported";
+        Assert.False(dream.Valid());
+    }
+
+    [Fact]
     public void ArenaEvolutionTipsMatchPlayedMoves()
     {
         HarmonyArenaManager.Match Play(string path,string move,bool duel=true)
