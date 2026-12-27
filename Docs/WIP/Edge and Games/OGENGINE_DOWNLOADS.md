@@ -46,6 +46,18 @@ For now, a developer who wants eggs installs Full. A future developer could add 
 4. Keep Full working during migration. Test Shared alone, Shared with Eggs and Full against the same account. Verify a hatch appears once across devices, retries never award a second pet and a second avatar cannot see the first collection. Check native exports separately from managed methods.
 5. Extend the existing build matrix when shipping an additional artifact. Run Global Release with publication disabled, inspect the archives and test a clean install before enabling publication. Preserve existing filenames for games that update automatically.
 
+### Checking a managed download
+
+Shared and Full support both campaign phone actions. Use PairRankedSeat for OQUAKE and PairLabSeat for supervised Delta Labs in ODOOM. Each game requires its own code. Keep codes out of logs.
+
+To check an extracted archive, use the OASIS checkout and client submodule matching PROFILE.txt. From the OASIS root, pass the absolute path to its Managed directory and the gameplay edition recorded in the archive.
+
+```sh
+dotnet test Scripts/OGEngineProfileTests/OGEngineProfileTests.csproj -c Release -p:ManagedDir="/absolute/path/to/Managed" -p:Gameplay=Shared
+```
+
+Use `-p:Gameplay=Full` for the larger edition. The tests load the supplied DLL, check shared and optional methods, and exercise phone messages and request bodies offline. Live account access needs a separate check.
+
 ### Checking native game compatibility
 
 Rebuild ODOOM and OQUAKE with the matching header, import library and runtime. Keep the executable and library together when upgrading. Older libraries can lack the weekly clan entry function and prevent startup.
