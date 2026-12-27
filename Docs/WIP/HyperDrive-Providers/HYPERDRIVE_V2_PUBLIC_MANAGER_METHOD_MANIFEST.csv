@@ -848,6 +848,7 @@
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/OASIS HyperDrive/Synchronization/SyncContracts.cs","86","public static string DeriveNodeId(byte[] subjectPublicKeyInfo)","True","HostedTransactionalBoundary"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/OASIS HyperDrive/Synchronization/SyncContracts.cs","89","public static bool Verify(Guid avatarId, Guid deviceId, string nodeId, byte[] subjectPublicKeyInfo, byte[] signature)","True","HostedTransactionalBoundary"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/OASIS HyperDrive/Synchronization/SyncContracts.cs","391","public static bool TryParseTriggerType(string value, out int triggerType)","True","HostedTransactionalBoundary"
+"OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/RankedRoundWorker.cs","24","public static async Task<bool> PairSeat(Guid avatar,string code,string game=null)","True","CoveredManagerDelegation"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxAvatarCleanup.cs","73","public bool IsDemoAvatar(IAvatar avatar)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxAvatarCleanup.cs","80","public async Task<Report> SweepAsync(CancellationToken cancellationToken = default)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxAvatarCleanup.cs","101","public async Task<Report> RemoveNowAsync(Guid avatarId, CancellationToken cancellationToken = default)","False","LocalOrchestration"

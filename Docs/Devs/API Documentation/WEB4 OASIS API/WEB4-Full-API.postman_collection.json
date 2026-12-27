@@ -16090,6 +16090,36 @@
           }
         },
         {
+          "name": "PairRankedSeat  [POST /api/places/ranked-seat]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/ranked-seat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{seatCode}}\",\n  \"game\": \"{{seatGame}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Learn  [POST /api/places/journal]",
           "request": {
             "method": "POST",

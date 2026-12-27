@@ -587,6 +587,7 @@ service RestPlacesService {
   rpc Journey (RestRequest) returns (RestResponse);
   rpc RestoreLight (RestRequest) returns (RestResponse);
   rpc LightZones (RestRequest) returns (RestResponse);
+  rpc PairRankedSeat (RestRequest) returns (RestResponse);
   rpc Species (RestRequest) returns (RestResponse);
 }
 

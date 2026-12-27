@@ -1127,6 +1127,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-mission") }, request, context);
         public override Task<RestResponse> LightZones(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-zones") }, request, context);
+        public override Task<RestResponse> PairRankedSeat(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/ranked-seat") }, request, context);
         public override Task<RestResponse> Species(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/species") }, request, context);
     }

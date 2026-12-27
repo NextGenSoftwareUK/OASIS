@@ -1286,6 +1286,7 @@
    "POST /api/places/cross-time",
    "POST /api/places/forecast",
    "POST /api/places/journal",
+   "POST /api/places/ranked-seat",
    "POST /api/places/journey",
    "POST /api/places/light-mission",
    "POST /api/places/light-zones",
