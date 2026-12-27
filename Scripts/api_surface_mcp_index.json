@@ -1501,6 +1501,7 @@
    "GET /api/celestialbodies",
    "GET /api/celestialbodies/by-type/{}",
    "GET /api/celestialbodies/in-space/{}",
+   "GET /api/quests/adventures",
    "GET /api/celestialbodies/load-all-for-avatar",
    "GET /api/celestialbodies/load-from-path",
    "GET /api/celestialbodies/load-from-published",
