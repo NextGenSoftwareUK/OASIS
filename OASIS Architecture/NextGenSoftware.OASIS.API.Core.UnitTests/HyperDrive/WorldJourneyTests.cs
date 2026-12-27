@@ -378,6 +378,23 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void FamilySprintOmitsShooterAndCombinedScoresWithoutChangingTheLedger()
+    {
+        var card=new CompetitionManager.SprintCard(DateTime.UtcNow,new CompetitionManager.SprintPlace[]{
+            new("OurWorld","Monster",false,1,2,4,8),new("OurWorld","Monster",true,2,1,3,2),
+            new("Shared","Monster",false,12,1,4,12),new("OQuake","Frag",false,7,1,7,7),
+            new("ODoom","Monster",true,3,2,4,4),new("OurWorld","Frag",true,1,1,1,1)
+        },"Clan"){RiftStoryEnabled=true};
+        var family=CompetitionManager.VisibleSprint(card,false);
+        Assert.False(family.RiftStoryEnabled);
+        Assert.Equal(card.Standings.Take(2).ToArray(),family.Standings);
+        Assert.Equal("Clan",family.WeeklyEntry);
+        var full=CompetitionManager.VisibleSprint(card,true);
+        Assert.True(full.RiftStoryEnabled);
+        Assert.Equal(6,full.Standings.Length);
+    }
+
+    [Fact]
     public void WeeklySprintRestoresMaximaAcrossGamesWithoutLeakingRosterOrCountingReplays()
     {
         var a=Guid.NewGuid();
