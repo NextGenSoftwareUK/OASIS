@@ -175,10 +175,10 @@ static inline int ow_queue_rift(const char *dir,const ow_rift *e) {
 }
 
 /* Host worker only. A queued file or another seat's receipt never opens a lock. */
-static inline int ow_rift_saved(const char *dir,const ow_rift *e,const char *current_avatar) {
+static int ow_rift_archive_matches(const char *dir,const ow_rift *e,const char *current_avatar,const char *suffix) {
     if (!ow_valid_rift(dir,e) || !current_avatar || strcmp(current_avatar,e->avatar)) return 0;
     char path[4096],expected[320],actual[320];
-    int n=snprintf(path,sizeof path,"%s/%s.rift.saved",dir,e->id);
+    int n=snprintf(path,sizeof path,"%s/%s.rift.%s",dir,e->id,suffix);
     if (n<0 || (size_t)n>=sizeof path) return 0;
     int size=ow_rift_bytes(expected,e);
     if (!size) return 0;
@@ -187,6 +187,59 @@ static inline int ow_rift_saved(const char *dir,const ow_rift *e,const char *cur
     size_t count=fread(actual,1,sizeof actual,f);
     int ok=feof(f) && !ferror(f) && count==(size_t)size && !memcmp(actual,expected,count);
     return fclose(f)==0 && ok;
+}
+
+static inline int ow_rift_saved(const char *dir,const ow_rift *e,const char *current_avatar) {
+    return ow_rift_archive_matches(dir,e,current_avatar,"saved");
+}
+
+/* Delta Labs only. Keep one pending request per seat. Hand the worker a copy,
+ * never a pointer to the game thread's live pending request. */
+typedef struct {
+    char avatar[37],id[37];
+    uint64_t instance,connection;
+    int64_t utc;
+} ow_delta_use;
+
+static inline int ow_delta_begin(ow_delta_use *use,const char *avatar,const char *id,
+    uint64_t instance,uint64_t connection,int64_t utc,int explicit_use,int replay) {
+    const char *empty="00000000-0000-0000-0000-000000000000";
+    if (!use || use->utc || !instance || !connection || utc<=0 || !explicit_use || replay ||
+        !ow_uuid(avatar) || !ow_uuid(id) || !strcmp(avatar,empty) || !strcmp(id,empty)) return 0;
+    memcpy(use->avatar,avatar,37);
+    memcpy(use->id,id,37);
+    use->instance=instance;
+    use->connection=connection;
+    use->utc=utc;
+    return 1;
+}
+
+typedef enum { OW_DELTA_DENIED=-1, OW_DELTA_WAIT=0, OW_DELTA_SAVED=1 } ow_delta_result;
+
+/* Worker only. Submit once, then poll without resending. */
+static inline ow_delta_result ow_delta_check(const char *dir,const ow_delta_use *use,int submit) {
+    if (!use || !use->utc || !use->instance || !use->connection) return OW_DELTA_DENIED;
+    ow_rift e={OW_ODOOM,use->id,use->avatar,OW_BLUE_OPENED,use->utc,use->utc,0};
+    if (!ow_valid_rift(dir,&e)) return OW_DELTA_DENIED;
+    if (ow_rift_saved(dir,&e,use->avatar)) return OW_DELTA_SAVED;
+    if (ow_rift_archive_matches(dir,&e,use->avatar,"invalid") ||
+        ow_rift_archive_matches(dir,&e,use->avatar,"duplicate")) return OW_DELTA_DENIED;
+    if (submit) ow_queue_rift(dir,&e);
+    return OW_DELTA_WAIT;
+}
+
+/* Simulation thread only. Ignore old worker replies. A current, terminal
+ * result consumes its pending request even if the seat is now empty. */
+static inline int ow_delta_finish(ow_delta_use *pending,const ow_delta_use *reply,
+    ow_delta_result result,const char *avatar,uint64_t instance,uint64_t connection) {
+    if (!pending || !reply || !pending->utc || pending->utc!=reply->utc ||
+        pending->instance!=reply->instance || pending->connection!=reply->connection ||
+        strcmp(pending->id,reply->id) || strcmp(pending->avatar,reply->avatar)) return 0;
+    int current=avatar && !strcmp(avatar,pending->avatar) &&
+        pending->instance==instance && pending->connection==connection;
+    if (current && result==OW_DELTA_WAIT) return 0;
+    memset(pending,0,sizeof *pending);
+    return current && result==OW_DELTA_SAVED;
 }
 
 /* One instance per authenticated seat. Begin only on the real cell pickup,

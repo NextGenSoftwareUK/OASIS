@@ -23,6 +23,10 @@ The native check emits six .rift files in addition to the two .round files. The 
 
 ## Delta Labs
 
+Zero-initialize one `ow_delta_use` per seat. Call `ow_delta_begin` only at the authored campaign switch on a live player's explicit use. Give every map load and every connection a fresh nonzero generation number, including reconnects by the same player. Supply a new event UUID for each attempt. A second press while pending is ignored.
+
+Send a copy to the worker. Call `ow_delta_check` with submit set to 1 once, then 0 on subsequent polls. Return the unchanged copy and result to the simulation thread. Only a return of 1 from `ow_delta_finish` with the current authenticated avatar and current generations allows the door to move. Clear pending state when unloading or disconnecting. A wait is inconclusive, including during storage failures. On timeout, reconcile with authenticated story state before another attempt. A denied response clears the request. If the card was missing, restore it to the bag and use the door again.
+
 Retain the original event, including copies of both UUID strings and the exact timestamps, on the dedicated host. Poll `ow_rift_saved(private_directory, &event, authenticated_avatar)` on the worker. It compares the entire worker archive to the original event. A missing file, another avatar, a different action or a time mismatch keeps the lock closed. Recheck the current seat and map instance on the game thread before applying a successful response. Discard the pending interaction on disconnect or map change. The directory must be private to the trusted worker and host.
 
 For each native build, run `round_check <empty-directory>`, then run RoundInterop against that directory, then run `round_check <same-directory> --receipts`. The last step reads the actual worker archive and checks both the successful unlock and rejection cases.

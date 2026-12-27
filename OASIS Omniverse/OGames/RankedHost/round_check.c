@@ -12,6 +12,24 @@ int main(int argc,char **argv) {
     if (check) {
         ow_rift lock={OW_ODOOM,"e11b7729-364a-4331-8b84-cbf45889c486",seats[0].avatar,
             OW_BLUE_OPENED,r.start+120500,r.start+120500,0};
+        ow_delta_use use;
+        memset(&use,0,sizeof use);
+        if (!ow_delta_begin(&use,lock.avatar,lock.id,3,5,lock.start,1,0)) return 26;
+        ow_delta_use reply=use;
+        ow_delta_result result=ow_delta_check(argv[1],&reply,0);
+        if (result!=OW_DELTA_SAVED) return 27;
+        for (int i=0;i<4;i++) {
+            use=reply;
+            if (ow_delta_finish(&use,&reply,result,i==0?NULL:i==1?seats[1].avatar:lock.avatar,
+                i==2?4:3,i==3?6:5) || use.utc) return 28;
+        }
+        use=reply;
+        use.connection++;
+        if (ow_delta_finish(&use,&reply,result,lock.avatar,3,6) || !use.utc) return 29;
+        use=reply;
+        if (ow_delta_finish(&use,&reply,OW_DELTA_WAIT,lock.avatar,3,5) ||
+            !ow_delta_finish(&use,&reply,result,lock.avatar,3,5) ||
+            ow_delta_finish(&use,&reply,result,lock.avatar,3,5)) return 30;
         if (!ow_rift_saved(argv[1],&lock,seats[0].avatar) ||
             ow_rift_saved(argv[1],&lock,NULL) || ow_rift_saved(argv[1],&lock,seats[1].avatar)) return 22;
         lock.avatar=seats[1].avatar;
@@ -63,7 +81,13 @@ int main(int argc,char **argv) {
     e.game=OW_ODOOM;
     if (!ow_queue_rift(argv[1],&e)) return 11;
     e.step=OW_BLUE_OPENED; e.id="e11b7729-364a-4331-8b84-cbf45889c486";
-    if (!ow_queue_rift(argv[1],&e)) return 12;
+    ow_delta_use request;
+    memset(&request,0,sizeof request);
+    if (ow_delta_begin(&request,e.avatar,e.id,3,5,e.start,0,0) ||
+        ow_delta_begin(&request,e.avatar,e.id,3,5,e.start,1,1) ||
+        !ow_delta_begin(&request,e.avatar,e.id,3,5,e.start,1,0) ||
+        ow_delta_begin(&request,e.avatar,e.id,3,5,e.start,1,0) ||
+        ow_delta_check(argv[1],&request,1)!=OW_DELTA_WAIT) return 12;
     if (ow_rift_saved(argv[1],&e,e.avatar)) return 21;
     e.step=OW_DISPLACED; e.id="f11b7729-364a-4331-8b84-cbf45889c486";
     if (!ow_queue_rift(argv[1],&e)) return 13;
