@@ -32,6 +32,17 @@ public class WorldJourneyTests
         var scores = CompetitionManager.CombatStandings(match.Credits,match.Roster,
             match.Start,match.End,null,CombatMetric.Rescue,false);
         foreach(var side in m.Players) Assert.Equal(1,scores[side.Owner]);
+        var actor = m.Players[0].Owner;
+        var completed = m.CompletedUtc.Value;
+        var saved = CompetitionManager.SealMatch(new(),CompetitionManager.NormalizeMatch(actor,match,now));
+        var replay = CompetitionManager.SealMatch(new(){{"entries",saved.Json}},saved.Value);
+        var receipt = CompetitionManager.RecordedRescue.ForParticipant(replay.Value,actor,id,completed);
+        Assert.Equal(actor,receipt.Credit.Actor);
+        Assert.Null(CompetitionManager.RecordedRescue.ForParticipant(replay.Value,Guid.NewGuid(),id,completed));
+        Assert.Null(CompetitionManager.RecordedRescue.ForParticipant(replay.Value,actor,Guid.NewGuid(),completed));
+        Assert.Null(CompetitionManager.RecordedRescue.ForParticipant(replay.Value,actor,id,completed.AddTicks(1)));
+        Assert.Null(CompetitionManager.RecordedRescue.ForParticipant(
+            replay.Value with { Credits=Array.Empty<CompetitionManager.CombatCredit>() },actor,id,completed));
         m.Abandoned=true;
         Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.TitanResult(id,m));
     }

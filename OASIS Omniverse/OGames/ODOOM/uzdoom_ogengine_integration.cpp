@@ -4630,7 +4630,7 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star cup [join|off] - Show, enter or hide the weekly Rescue Cup\n");
+		Printf("  star cup [join|league|off] - Weekly Rescue Cup or Karma league\n");
         Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");
@@ -4788,9 +4788,9 @@ CCMD(star)
 	}
 	if (strcmp(sub, "cup") == 0) {
         const char* option = argv.argc() > 2 ? argv[2] : "";
-        int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : 0;
+        int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : !strcmp(option, "league") ? 4 : 0;
         if (!action || argv.argc() > 3) {
-            Printf("Use star cup, star cup join or star cup off.\n");
+            Printf("Use star cup [join|league|off].\n");
             return;
         }
         if (action != 3 && !StarInitialized()) {

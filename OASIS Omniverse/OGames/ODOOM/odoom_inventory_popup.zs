@@ -314,7 +314,8 @@ class OASISInventoryOverlayHandler : EventHandler
                 if (keyBackspacePressed) rescueCupOpen = false;
                 if (rescueCupOpen && requestCup != null)
                 {
-                    if (keyPPressed) requestCup.SetInt(1);
+                    if (keyPPressed || keyCPressed) requestCup.SetInt(1);
+                    else if (keyBPressed) requestCup.SetInt(4);
                     else if (keyKPressed) requestCup.SetInt(2);
                     else if (keyNPressed) requestCup.SetInt(3);
                 }
@@ -1794,7 +1795,7 @@ class OASISInventoryOverlayHandler : EventHandler
                 screen.DrawText(f, Font.CR_GREEN, 42, 69, cupLine, DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
                 screen.DrawText(f, Font.CR_WHITE, 42, 94, "Join before saving the Shadow Titan in Our World.", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
                 screen.DrawText(f, Font.CR_WHITE, 42, 107, "Celebrate once a day. Resets Sunday UTC.", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
-                screen.DrawText(f, Font.CR_GOLD, 42, 142, "K Join   N Hide HUD   P Quests   Q Close", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
+                screen.DrawText(f, Font.CR_GOLD, 42, 142, "C Cup  B League  K Join  N Hide  P Back", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
                 return;
             }
             CVar listCv = CVar.FindCVar("odoom_quest_list");
