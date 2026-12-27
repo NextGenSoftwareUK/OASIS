@@ -91,13 +91,13 @@ jobs:
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
-      STARNET_REVISION: ${{ inputs.starnet_revision || '77663c761a67e3141ba7c22d2f68ca9621e7b625' }}
-      # Build WEB4 image run 51961762935 published this exact source and digest.
-      OASIS_SOURCE: fc6846f297d576c5e2b69c76f21f820ef0b5744c
-      WEB4_DIGEST: sha256:ee62ad7ec06d34560301faabc01eb860528e34e0d6d57a7f2ea4e1d1c311fa4b
-      WEB5_OASIS_SOURCE: fc6846f297d576c5e2b69c76f21f820ef0b5744c
-      STAR_SOURCE: f6f421cda403f0f4e44867ef201babe04b310c40
-      ONODE_CORE_SOURCE: 8ef18539f6c2d2af1f012851d554291c6c955f42
+      STARNET_REVISION: ${{ inputs.starnet_revision || '5cee42f565758d7eb690b2105b8dd64db066daea' }}
+      # Build WEB4 image run 52040093072 published this exact source and digest.
+      OASIS_SOURCE: e71be1d4d255a3dfe78980c71560e468e764f07e
+      WEB4_DIGEST: sha256:479d925002181ffd54b7f83896aff5b7e65ea93b80f3f8dcaa50a3a8908c2cfa
+      WEB5_OASIS_SOURCE: e71be1d4d255a3dfe78980c71560e468e764f07e
+      STAR_SOURCE: a9b9b88fafee1ad2e15c8ca8b00b3aef50c64891
+      ONODE_CORE_SOURCE: 40cde80eda521d048b20070ae1219383df8a34cf
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - name: Require the dedicated protected Pinata account before starting its fixture
@@ -347,7 +347,9 @@ jobs:
           python3 -B control/Scripts/TestHosts/test_owned_overpass_proxy.py
           node --test control/Scripts/TestHosts/Fixtures/StarnetMint/mint-loopback.test.cjs
           python3 -B control/Scripts/TestHosts/test_owned_starnet_native.py
-          python3 -B control/Scripts/TestHosts/test_web4_combined_startup.py StartupProbeTests.test_starnet_plans_isolated_from_mint_and_signup
+          python3 -B control/Scripts/TestHosts/test_web4_combined_startup.py \
+            StartupProbeTests.test_starnet_plans_isolated_from_mint_and_signup \
+            StartupProbeTests.test_starnet_reserves_extra_browser_time_only_for_full_visual_reviews
           OASIS_TEST_DNA_ROOT="$GITHUB_WORKSPACE/OASIS" python3 -B control/Scripts/TestHosts/test_owned_starnet_stripe.py
       - uses: actions/setup-dotnet@v4
         with:
