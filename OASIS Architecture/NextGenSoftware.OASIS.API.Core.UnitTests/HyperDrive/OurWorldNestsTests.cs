@@ -788,6 +788,11 @@ public sealed partial class HyperDriveProviderExecutionTests
         var teamId=Guid.NewGuid();
         Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
         Assert.Equal(teamId,await HarmonyArenaManager.LastTeamAsync(settings,avatarId));
+        var secondTeam=Guid.NewGuid();
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,secondTeam));
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
+        var savedTeams=await settings.ReadAllSettingsFromWriteAuthorityAsync(avatarId,"HarmonyArena");
+        Assert.Equal(new[]{teamId,secondTeam},HarmonyArenaManager.RecentTeams(savedTeams.Result).ToArray());
         Assert.Equal(Guid.Empty,await HarmonyArenaManager.LastTeamAsync(settings,Guid.NewGuid()));
         EggsManager Restart() => new EggsManager(null,dna,providerManager);
         Task<OASISResult<Egg>> Collect(Guid visit) => Restart().DiscoverEggAsync(avatarId,

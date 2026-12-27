@@ -119,6 +119,33 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void TeamHistorySkipsExpiredAndForeignGamesAndKeepsLiveTeamsAheadOfReceipts()
+    {
+        var actor=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var ids=Enumerable.Range(0,5).Select(_=>Guid.NewGuid()).ToArray();
+        var history=new Dictionary<string,object>{{"latestTeam",ids[0]},
+            {"previousTeams","bad,"+ids[0]+","+string.Join(",",ids.Skip(1))}};
+        var matches=ids.ToDictionary(id=>id,id=>new HarmonyArenaManager.Match { Mode="Duel",Until=now.AddMinutes(2) });
+        foreach(var game in matches.Values) game.Players.Add(new HarmonyArenaManager.Side {Owner=actor});
+        matches[ids[0]].Finished=true;
+        matches[ids[0]].CompletedUtc=now;
+        matches[ids[0]].Celebrated.Add(actor);
+        matches[ids[0]].RewardMessages[actor]="Saved";
+        matches[ids[1]].Players.Clear();
+        matches[ids[2]].Until=now;
+        var options=HarmonyArenaManager.TeamChoicesAsync(history,actor,now,
+            id=>System.Threading.Tasks.Task.FromResult(matches[id])).GetAwaiter().GetResult();
+        Assert.Equal(2,options.Length);
+        Assert.Equal(ids[3],options[0].SessionId);
+        Assert.Equal(120,options[0].SecondsRemaining);
+        Assert.Equal(ids[0],options[1].SessionId);
+        Assert.True(options[1].Celebrated);
+        Assert.Empty(HarmonyArenaManager.TeamChoicesAsync(history,Guid.NewGuid(),now,
+            id=>System.Threading.Tasks.Task.FromResult(matches[id])).GetAwaiter().GetResult());
+    }
+
+    [Fact]
     public void ResumeTeamRecoversOnlyThePlayersOwnReceiptWithoutReopeningRewards()
     {
         var now = DateTime.UtcNow;
