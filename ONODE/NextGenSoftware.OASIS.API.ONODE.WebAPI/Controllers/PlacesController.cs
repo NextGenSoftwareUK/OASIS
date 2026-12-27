@@ -16,6 +16,25 @@ public sealed class PlacesController : OASISControllerBase
 
     public PlacesController(PlaceVisitService places) => this.places = places;
 
+    [HttpGet("journal")]
+    public Task<OASISResult<KarmaManager.JournalProgress>> Journal()
+        => KarmaManager.Instance.JournalAsync(AvatarId);
+
+    [HttpPost("journal")]
+    public Task<OASISResult<KarmaManager.JournalProgress>> Learn([FromBody] KarmaManager.JournalCard card)
+        => KarmaManager.Instance.JournalAsync(AvatarId,card);
+
+    [HttpPost("species")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<OASISResult<LocalSpecies[]>> Species([FromBody] ForecastArea area, CancellationToken token)
+    {
+        if (area?.Latitude is not (>= -90 and <= 90) || area.Longitude is not (>= -180 and <= 180))
+            return new OASISResult<LocalSpecies[]> { IsError = true, Message = "Invalid search area." };
+        var rows=await LocalSpecies.Load(area.Latitude.Value,area.Longitude.Value,token);
+        return rows==null ? new OASISResult<LocalSpecies[]> { IsError=true, Message="Species lookup unavailable." }
+            : new OASISResult<LocalSpecies[]> { Result=rows };
+    }
+
     [HttpPost("forecast")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<OASISResult<string>> Forecast([FromBody] ForecastArea area, CancellationToken token)

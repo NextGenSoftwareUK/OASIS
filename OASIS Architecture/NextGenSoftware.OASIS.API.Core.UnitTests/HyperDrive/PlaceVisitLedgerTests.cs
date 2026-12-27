@@ -63,5 +63,25 @@ public sealed partial class HyperDriveProviderExecutionTests
         var history=(await restarted.GetPlaceVisitsAsync(avatar)).Result;Assert.Equal(2,history.Count);
         Assert.All(history,v=>{Assert.Equal("Our World",v.OApp);Assert.Equal(place.PlaceId,v.PlaceId);Assert.Equal(DateTimeKind.Utc,v.VisitedUtc.Kind);});
         var karma=(await restarted.GetKarmaHistoryAsync(avatar)).Result;Assert.Equal(2,karma.Count);Assert.All(karma,t=>Assert.Contains("Owned Yoga Venue",t.Description));
+
+        var card=new KarmaManager.JournalCard("Park","Hedgehog");
+        Assert.True((await restarted.JournalAsync(avatar,card)).IsError);
+        var park=new PlaceVisitRecord{PlaceId="osm:node:124",Name="Test Park",Category="Park",Latitude=21,Longitude=-86};
+        var visit=await restarted.ObservePlaceVisitAsync(avatar,park,true,Guid.NewGuid());
+        Assert.False(visit.IsError,visit.Message);
+        Assert.True((await restarted.JournalAsync(avatar,new("Park","Owl"))).IsError);
+        long before=profile.Karma;
+        var learned=await restarted.JournalAsync(avatar,card);
+        Assert.False(learned.IsError,learned.Message);
+        Assert.Equal(before+10,learned.Result.TotalKarma);
+        Assert.Equal("Nature Friend",Assert.Single(learned.Result.Badges));
+        var journalReplay=await manager.JournalAsync(avatar,card);
+        Assert.False(journalReplay.IsError,journalReplay.Message);
+        Assert.Equal("Park",Assert.Single(journalReplay.Result.Learned));
+        Assert.Equal(before+10,journalReplay.Result.TotalKarma);
+        Assert.Equal(before+10,profile.Karma);
+        Assert.Single(profile.KarmaAkashicRecords.Where(x=>x.KarmaSourceDesc.Contains("[journal:")));
+        Assert.Equal(2,KarmaManager.JournalBadges(3).Length);
+        Assert.Equal(3,KarmaManager.JournalBadges(7).Length);
     }
 }
