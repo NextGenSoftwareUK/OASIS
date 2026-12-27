@@ -16,6 +16,15 @@ public sealed class PlacesController : OASISControllerBase
 
     public PlacesController(PlaceVisitService places) => this.places = places;
 
+    [HttpPost("forecast")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<OASISResult<string>> Forecast([FromBody] ForecastArea area, CancellationToken token)
+    {
+        if (area?.Latitude is not (>= -90 and <= 90) || area.Longitude is not (>= -180 and <= 180))
+            return new OASISResult<string> { IsError = true, Message = "Invalid forecast area." };
+        return new OASISResult<string> { Result = await BreakForecast.Load(area.Latitude.Value, area.Longitude.Value, token) };
+    }
+
     [HttpGet("nearby")]
     public Task<OASISResult<WorldscapePlace[]>> Nearby([FromQuery] string category, [FromQuery] double latitude, [FromQuery] double longitude, CancellationToken token)
         => places.Nearby(category, latitude, longitude, token);
