@@ -4630,7 +4630,7 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star cup [join|league|off] - Weekly Rescue Cup or Karma league\n");
+		Printf("  star cup [join|league|off] - join solo for the week. For clans, enter in Our World first.\n");
         Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");

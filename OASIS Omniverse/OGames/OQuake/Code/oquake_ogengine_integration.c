@@ -4661,7 +4661,7 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("\n");
         Con_Printf("  star version        - Show integration and API status\n");
         Con_Printf("  star status         - Show init state and last error\n");
-        Con_Printf("  star cup [join|league|off] - Weekly Rescue Cup or Karma league\n");
+        Con_Printf("  star cup [join|league|off] - join solo for the week. For clans, enter in Our World first.\n");
         Con_Printf("  star inventory      - List items in STAR inventory\n");
         Con_Printf("  star lastpickup     - Show most recent synced pickup\n");
         Con_Printf("  star has <item>     - Check if you have an item (e.g. silver_key)\n");
@@ -5580,9 +5580,9 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
             Draw_Fill(cbx, x, y, width, OQ_PY(128), 0, 0.90f);
             OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "WEEKLY CHALLENGES", 255, 212, 80);
             OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Cup: Join, save a Titan, Celebrate.");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Clan? Join in Our World before solo.");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "League: Earn Karma. Resets Sunday UTC.");
-            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "C Cup  B League  K Join  N Hide  P Back", 255, 212, 80);
+            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "C Cup  B League  K Solo  N Hide  P Back", 255, 212, 80);
             return;
         }
         if (toggle) return;

@@ -1793,9 +1793,9 @@ class OASISInventoryOverlayHandler : EventHandler
                 if (cupLine.Length() == 0) cupLine = "P to return to Quests";
                 screen.DrawText(f, Font.CR_GOLD, 42, 43, "WEEKLY CHALLENGES", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43);
                 screen.DrawText(f, Font.CR_GREEN, 42, 69, cupLine, DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
-                screen.DrawText(f, Font.CR_WHITE, 42, 94, "Cup: Join, save a Titan, Celebrate.", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
+                screen.DrawText(f, Font.CR_WHITE, 42, 94, "Clan? Join in Our World before solo.", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
                 screen.DrawText(f, Font.CR_WHITE, 42, 107, "League: Earn Karma. Resets Sunday UTC.", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
-                screen.DrawText(f, Font.CR_GOLD, 42, 142, "C Cup  B League  K Join  N Hide  P Back", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
+                screen.DrawText(f, Font.CR_GOLD, 42, 142, "C Cup  B League  K Solo  N Hide  P Back", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
                 return;
             }
             CVar listCv = CVar.FindCVar("odoom_quest_list");

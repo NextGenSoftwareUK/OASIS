@@ -262,6 +262,32 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void RescueCupFreezesClanAndCountsSharedMatchOnce()
+    {
+        var players=new List<TournamentParticipant>();
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var a=Guid.NewGuid(); var b=Guid.NewGuid(); var clan=Guid.NewGuid();
+        CompetitionManager.RescueCupCard Join(Guid id,Guid team) =>
+            CompetitionManager.ApplyCup(players,id,start,start,"20261220",null,out _,team,"Stars");
+        Join(a,clan); Join(b,clan);
+        Assert.Throws<InvalidOperationException>(()=>Join(a,Guid.NewGuid()));
+        Assert.Throws<InvalidOperationException>(()=>Join(b,Guid.Empty));
+        var win=new CompetitionManager.CombatCredit(Guid.NewGuid(),Guid.NewGuid(),CompetitionManager.CombatGame.OurWorld,
+            a,CombatMetric.Rescue,start.AddHours(2));
+        CompetitionManager.RescueCupCard Award(CompetitionManager.CombatCredit row) =>
+            CompetitionManager.ApplyCup(players,row.Actor,start,start.AddDays(2),null,row,out _);
+        Assert.Equal(1,Award(win).ClanScore);
+        var same=Award(win with {Actor=b});
+        Assert.Equal(1,same.ClanScore);
+        Assert.Equal(1,same.Score);
+        Assert.Equal("Stars",same.ClanName);
+        var next=Award(win with {Match=Guid.NewGuid(),At=start.AddDays(1)});
+        Assert.Equal(2,next.ClanScore);
+        Assert.Equal(1,next.ClanRank);
+        Assert.Equal(1,next.Clans);
+    }
+
+    [Fact]
     public void CombatScoresRespectWindowRosterGameAndReplay()
     {
         var a=Guid.NewGuid(); var b=Guid.NewGuid(); var c=Guid.NewGuid();

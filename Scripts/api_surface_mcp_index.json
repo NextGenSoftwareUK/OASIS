@@ -1801,6 +1801,7 @@
    "POST /api/chapters/{}/republish",
    "POST /api/chapters/{}/unpublish",
    "POST /api/competition/my-egg-events",
+   "POST /api/competition/rescue-cup/{}/clan",
    "POST /api/competition/rescue-cup/{}/join",
    "POST /api/competition/tournaments/{}/join",
    "POST /api/cosmic/galaxy-cluster/{}/galaxy",
