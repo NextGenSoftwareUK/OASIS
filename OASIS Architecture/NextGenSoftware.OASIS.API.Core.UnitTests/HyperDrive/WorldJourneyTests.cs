@@ -17,6 +17,29 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void ArenaEvolutionTipsMatchPlayedMoves()
+    {
+        HarmonyArenaManager.Match Play(string path,string move,bool duel=true)
+        {
+            var game=new HarmonyArenaManager.Match{Mode=duel?"Duel":"Practice",Begun=true,
+                Energy=50,PreviousElement="Earth"};
+            foreach(var element in new[]{"Fire","Fire"})
+                game.Players.Add(new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Elements=new[]{element},
+                    Pets=new[]{Guid.NewGuid()},Evolutions=new[]{path}});
+            HarmonyArenaManager.Move(game,0,move);
+            return game;
+        }
+        Assert.Equal(70,Play("Solar","Heal").Energy);
+        Assert.Equal(23,Play("Magma","Guard").Shield);
+        Assert.Equal(78,Play("Inferno","Pulse").Target);
+        Assert.Equal(81,Play("Prismatic","Pulse").Target);
+        Assert.Equal(6,Play("","Pulse",false).Target-Play("Prismatic","Pulse",false).Target);
+        Assert.Contains("off",CompanionGuide.EvolutionTip("Prismatic",true));
+        Assert.Contains("Love & Light +3",CompanionGuide.EvolutionTip("Inferno",false,true));
+        Assert.Equal("",CompanionGuide.EvolutionTip(null));
+    }
+
+    [Fact]
     public void SanctuaryGoalsMatchActualGrowthAndCappedAwards()
     {
         foreach(var (threshold,stage) in new[]{(10,"Juvenile"),(25,"Adult"),(50,"Elder"),(75,"Ancient"),(100,"Ascended")})
