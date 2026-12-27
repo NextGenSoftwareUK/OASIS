@@ -17,6 +17,24 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void SanctuaryGoalsMatchActualGrowthAndCappedAwards()
+    {
+        foreach(var (threshold,stage) in new[]{(10,"Juvenile"),(25,"Adult"),(50,"Elder"),(75,"Ancient"),(100,"Ascended")})
+        {
+            var pet=new Pet{Level=threshold-1,Experience=(threshold-1)*100-10};
+            Assert.Equal($"10 XP to {stage} at level {threshold}",CompanionGuide.GrowthGoal(pet.Level,pet.Experience));
+            int before=CompanionGuide.EarnedXp(pet.Level,pet.Experience);
+            PetProgress.Award(pet,25);
+            Assert.Equal(threshold,pet.Level);
+            Assert.Equal(stage,PetProgress.Stage(pet.Level));
+            Assert.Equal(threshold==100?10:25,CompanionGuide.EarnedXp(pet.Level,pet.Experience)-before);
+        }
+        Assert.Equal(500,CompanionGuide.EarnedXp(6,0));
+        Assert.Contains("100 XP to level 7",CompanionGuide.GrowthGoal(6,0));
+        Assert.DoesNotContain("XP",CompanionGuide.GrowthGoal(100,9900));
+    }
+
+    [Fact]
     public void NestSpeedRequiresConsecutiveObservationsDuringIncubation()
     {
         var start = DateTime.UtcNow;
