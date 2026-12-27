@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>OGEngine.Client.Tests</AssemblyName>
     <IsPackable>false</IsPackable>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     <Nullable>enable</Nullable>
     <ClientSource Condition="'$(ClientSource)' == ''">../../OASIS Omniverse/OGEngineClient</ClientSource>
     <DefineConstants Condition="'$(Gameplay)' == 'Full'">$(DefineConstants);EXPECT_OUR_WORLD</DefineConstants>
