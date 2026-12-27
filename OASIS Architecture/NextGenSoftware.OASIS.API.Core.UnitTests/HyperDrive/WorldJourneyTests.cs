@@ -17,6 +17,30 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void RescueCupUsesSignedInRosterAndOneCreditPerDay()
+    {
+        var players=new List<TournamentParticipant>();
+        var start=new DateTime(2026,12,20,0,0,0,DateTimeKind.Utc);
+        var a=Guid.NewGuid(); var b=Guid.NewGuid();
+        var win=new CompetitionManager.CombatCredit(Guid.NewGuid(),Guid.NewGuid(),CombatGame.OurWorld,
+            a,CombatMetric.Rescue,start.AddHours(2));
+        CompetitionManager.RescueCupCard Cup(Guid actor,string week=null,CompetitionManager.CombatCredit row=null)
+            => CompetitionManager.ApplyCup(players,actor,start,row==null?start.AddHours(1):start.AddDays(3),week,row,out _);
+        Assert.False(Cup(a,row:win).Joined);
+        Assert.True(Cup(a,"20261220").Joined);
+        Assert.Equal(1,Cup(a,"20261220").Players);
+        Assert.Throws<InvalidOperationException>(()=>Cup(b,"20261213"));
+        Assert.Equal(0,Cup(a,row:win with {At=start}).Score);
+        Assert.Equal(1,Cup(a,row:win).Score);
+        Assert.Equal(1,Cup(a,row:win with {Match=Guid.NewGuid()}).Score);
+        Assert.Equal(2,Cup(a,row:win with {Match=Guid.NewGuid(),At=start.AddDays(1)}).Score);
+        Cup(b,"20261220");
+        Assert.Equal(0,Cup(b,row:win).Score);
+        Assert.Equal(2,Cup(b,row:win with {Actor=b}).Rank);
+        Assert.Equal(new[]{2,1},Cup(a).LeadingScores);
+    }
+
+    [Fact]
     public void CombatScoresRespectWindowRosterGameAndReplay()
     {
         var a=Guid.NewGuid(); var b=Guid.NewGuid(); var c=Guid.NewGuid();
