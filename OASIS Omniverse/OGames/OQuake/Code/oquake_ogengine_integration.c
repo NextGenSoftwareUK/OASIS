@@ -5613,8 +5613,8 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
             OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(110), "Up: Phone   Left/Right: Adventures");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Clan entry: star cup clan <name>");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "You: S Shared  M Monsters  O PvP");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(82), "Clan: T Shared  A Monsters  D PvP");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "You: S Shared  M Cycle monsters  O PvP");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(82), "Clan: T Shared  A Cycle monsters  D PvP");
             OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "C Cup  B League  K Solo  N Hide  P Back", 255, 212, 80);
             return;
         }
