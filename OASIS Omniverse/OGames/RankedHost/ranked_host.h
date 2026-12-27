@@ -217,15 +217,19 @@ static inline int ow_delta_begin(ow_delta_use *use,const char *avatar,const char
 typedef enum { OW_DELTA_DENIED=-1, OW_DELTA_WAIT=0, OW_DELTA_SAVED=1 } ow_delta_result;
 
 /* Worker only. Submit once, then poll without resending. */
-static inline ow_delta_result ow_delta_check(const char *dir,const ow_delta_use *use,int submit) {
+static inline ow_delta_result ow_interaction_check(const char *dir,const ow_delta_use *use,ow_game game,ow_rift_step step,int submit) {
     if (!use || !use->utc || !use->instance || !use->connection) return OW_DELTA_DENIED;
-    ow_rift e={OW_ODOOM,use->id,use->avatar,OW_BLUE_OPENED,use->utc,use->utc,0};
+    ow_rift e={game,use->id,use->avatar,step,use->utc,use->utc,0};
     if (!ow_valid_rift(dir,&e)) return OW_DELTA_DENIED;
     if (ow_rift_saved(dir,&e,use->avatar)) return OW_DELTA_SAVED;
     if (ow_rift_archive_matches(dir,&e,use->avatar,"invalid") ||
         ow_rift_archive_matches(dir,&e,use->avatar,"duplicate")) return OW_DELTA_DENIED;
     if (submit) ow_queue_rift(dir,&e);
     return OW_DELTA_WAIT;
+}
+
+static inline ow_delta_result ow_delta_check(const char *dir,const ow_delta_use *use,int submit) {
+    return ow_interaction_check(dir,use,OW_ODOOM,OW_BLUE_OPENED,submit);
 }
 
 /* Simulation thread only. Ignore old worker replies. A current, terminal
@@ -240,6 +244,54 @@ static inline int ow_delta_finish(ow_delta_use *pending,const ow_delta_use *repl
     if (current && result==OW_DELTA_WAIT) return 0;
     memset(pending,0,sizeof *pending);
     return current && result==OW_DELTA_SAVED;
+}
+
+/* Bind these to server-owned entities only. No console command or packet
+ * supplies the interaction or checkpoint. The campaign switch that consumes
+ * a card and the timed defence have their own handlers above and below. */
+typedef enum { OW_FIT_CELL=1, OW_CROSS_PORTAL, OW_REACH_LAB, OW_START_GENERATOR } ow_trigger;
+typedef struct {
+    ow_delta_use seat;
+    ow_game game;
+    ow_rift_step step;
+} ow_trigger_use;
+
+static inline int ow_trigger_begin(ow_trigger_use *pending,ow_game game,ow_trigger trigger,
+    ow_rift_step confirmed,const char *avatar,const char *id,uint64_t instance,
+    uint64_t connection,int64_t utc,int alive,int activated,int replay) {
+    if (!pending || !alive || !activated || replay) return 0;
+    ow_rift_step next;
+    switch (trigger) {
+    case OW_FIT_CELL:
+        if (game!=OW_OQUAKE || confirmed!=OW_CELL_DEFENDED) return 0;
+        next=OW_POWERED; break;
+    case OW_CROSS_PORTAL:
+        if (game!=OW_OQUAKE || confirmed!=OW_POWERED) return 0;
+        next=OW_ESCAPED; break;
+    case OW_REACH_LAB:
+        if (game!=OW_ODOOM || confirmed!=OW_ESCAPED) return 0;
+        next=OW_BLUE_DOOR; break;
+    case OW_START_GENERATOR:
+        if (game!=OW_ODOOM || confirmed!=OW_BLUE_OPENED) return 0;
+        next=OW_DISPLACED; break;
+    default: return 0;
+    }
+    if (!ow_delta_begin(&pending->seat,avatar,id,instance,connection,utc,activated,replay)) return 0;
+    pending->game=game;
+    pending->step=next;
+    return 1;
+}
+
+static inline ow_delta_result ow_trigger_check(const char *dir,const ow_trigger_use *use,int submit) {
+    if (!use || (use->step!=OW_POWERED && use->step!=OW_ESCAPED &&
+        use->step!=OW_BLUE_DOOR && use->step!=OW_DISPLACED)) return OW_DELTA_DENIED;
+    return ow_interaction_check(dir,&use->seat,use->game,use->step,submit);
+}
+
+static inline int ow_trigger_finish(ow_trigger_use *pending,const ow_trigger_use *reply,
+    ow_delta_result result,const char *avatar,uint64_t instance,uint64_t connection) {
+    if (!pending || !reply || pending->game!=reply->game || pending->step!=reply->step) return 0;
+    return ow_delta_finish(&pending->seat,&reply->seat,result,avatar,instance,connection);
 }
 
 /* One instance per authenticated seat. Begin only on the real cell pickup,

@@ -21,6 +21,21 @@ WEB4 checks the story entitlement and both door receipts. The worker saves each 
 
 The native check emits six .rift files in addition to the two .round files. The interop runner checks event order, minimum duration and replay handling with an in-memory book. Production server map callbacks must still supply authenticated events.
 
+## Campaign interactions
+
+Each authenticated seat owns a zero-initialized `ow_trigger_use`. Bind the following interactions only to their authored server entities. Use a confirmed story read or a saved worker receipt for the previous step. A player entering the map with an existing receipt can resume from that step.
+
+| Server event | Trigger | Requires | After successful finish |
+| --- | --- | --- | --- |
+| OQUAKE player fits the cell | OW_FIT_CELL | CellDefended | Power the portal |
+| OQUAKE player crosses the active portal | OW_CROSS_PORTAL | Powered | Offer the ODOOM handoff |
+| ODOOM player reaches the lab lock | OW_REACH_LAB | Escaped | Show Second Signal on the phone |
+| ODOOM player activates the generator | OW_START_GENERATOR | BlueOpened | Play the chapter ending |
+
+Call `ow_trigger_begin` on the simulation thread with a new event UUID, UTC milliseconds, a living player and a confirmed interaction. Reject replays. Copy the accepted request to the worker. Call `ow_trigger_check` with submit 1 once, then 0 when polling. Pass the original copy and result to `ow_trigger_finish` on the simulation thread. Apply the effect only on a return of 1. Use fresh nonzero map and connection generations. Clear the seat on disconnect and map unload. On timeout check authoritative story state before retrying. The separate blue switch and defence handlers remain required.
+
+The interoperability fixture exercises all four interactions against the worker and reads the resulting archives. The fixture does not install entities or authenticate real game sessions.
+
 ## Delta Labs
 
 Zero-initialize one `ow_delta_use` per seat. Call `ow_delta_begin` only at the authored campaign switch on a live player's explicit use. Give every map load and every connection a fresh nonzero generation number, including reconnects by the same player. Supply a new event UUID for each attempt. A second press while pending is ignored.
