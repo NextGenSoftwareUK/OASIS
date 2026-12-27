@@ -17,6 +17,30 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void WeeklyKarmaLeaguesRespectConfiguredCataloguesAndResetOnSunday()
+    {
+        var now = new DateTime(2026,12,26,23,59,59,DateTimeKind.Utc);
+        List<League> Read(Dictionary<string,object> data) =>
+            CompetitionManager.ActiveLeagues(data,CompetitionType.Karma,SeasonType.Weekly,now);
+        var tiers = Read(new());
+        Assert.Equal(5,tiers.Select(t=>t.Id).Distinct().Count());
+        Assert.Equal(tiers.Select(t=>t.Id),Read(new()).Select(t=>t.Id));
+        Assert.Equal(1L,tiers.First().MinScore);
+        Assert.Equal(long.MaxValue,tiers.Last().MaxScore);
+        for(int i=1;i<tiers.Count;i++) Assert.Equal(tiers[i-1].MaxScore+1,tiers[i].MinScore);
+        Assert.Equal(LeagueType.Silver,tiers.Single(t=>t.MinScore<=1000 && t.MaxScore>=1000).LeagueType);
+        var sunday = now.AddSeconds(1);
+        Assert.Equal(sunday.AddTicks(-1),tiers.First().SeasonEnd.Value);
+        var next = CompetitionManager.ActiveLeagues(new(),CompetitionType.Karma,SeasonType.Weekly,sunday);
+        Assert.Equal(sunday,next.First().SeasonStart.Value);
+        Assert.Empty(Read(new(){{"entries","[]"}}));
+        Assert.Empty(Read(new(){{"entries","[{}]"}}));
+        Assert.Equal("Custom",Read(new(){{"entries","[{'Name':'Custom','IsActive':true}]"}}).Single().Name);
+        Assert.Empty(CompetitionManager.ActiveLeagues(new(),CompetitionType.Karma,SeasonType.Daily,now));
+        Assert.Empty(CompetitionManager.ActiveLeagues(new(),CompetitionType.EggCollection,SeasonType.Weekly,now));
+    }
+
+    [Fact]
     public void TitanResultRequiresEveryCastAndUsesOneMatchForAllTeammates()
     {
         var now = DateTime.UtcNow;
