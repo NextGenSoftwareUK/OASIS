@@ -55,3 +55,17 @@ After the generator pulls the player through, emit OW_DISPLACED. This is a separ
 Start ow_defence_begin on the host when the authenticated player lifts the cell after the gold lock. Each frame call ow_defence_tick with the current authenticated avatar, server UTC milliseconds, monotonic simulation milliseconds, life state, presence in the defence zone and cell integrity. Freeze simulation time while paused. Pass a null seat on disconnect and invalidate the instance on level changes. A gap over one simulated second cancels the attempt. A failed attempt requires a new pickup.
 
 Show the positive remaining milliseconds on the HUD. On the single zero result, copy the completed structure to the host worker and call ow_publish_defence there. Retain the copy until the receipt is confirmed. The native checks include a pause, disconnection, seat change, skipped ticks, death, leaving the zone, a destroyed cell and a full successful run.
+
+## Link an OQUAKE player to a ranked host
+
+The dedicated OQUAKE server and WEB4 must share the same private, local OASIS_RANKED_ROUNDS directory. Grant access only to those services. Use a trusted private network or encrypted session transport. The original game console protocol does not protect seat codes from interception. Keep codes off streams, screenshots, chat and public logs. Without this directory the feature stays off.
+
+1. Connect to the dedicated host. Type **cmd owlink** in the game console after spawning. Only that connection receives the code. It expires two minutes after issue.
+2. In Our World open **My Pets → Arena → Rescue Cup → Sprints → Link Game**. Enter the code from your own screen. The link is available only to avatars eligible for the Rift story.
+3. Wait for confirmation in the OQUAKE console. A phone acknowledgement alone means the claim was submitted. If it expires, request a fresh code. Disconnect to unlink.
+
+The phone sends only a code to WEB4 POST /api/places/ranked-seat through OGEngineWorldClient. The API uses its authenticated avatar, checks the server challenge, and atomically publishes a single claim. A retry for the same avatar succeeds while pending. Other claims fail. The host removes both files on acceptance or disconnect. WEB4 clears abandoned files after five minutes.
+
+Only the host may read client_t.oasis_seat.avatar. An empty value means unpaired. Do not copy this field into network messages or logs. Freeze linked seats when the round begins and reject duplicate avatars. Pairing alone grants no points, clan membership or campaign progress. The round and story event hooks still require game-specific integration.
+
+For an isolated test, build OQUAKE test_ranked_seat.c with bcrypt on Windows. Run it with an empty temporary directory, wait for the first output line, then run RoundInterop with the same directory and --seat. Pass a lowercase y to the native process after the .NET checks succeed. Confirm both processes return zero and no seat files remain. Never use a live host folder for testing.

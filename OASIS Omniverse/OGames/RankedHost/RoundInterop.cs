@@ -5,6 +5,26 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using static NextGenSoftware.OASIS.API.Core.Managers.CompetitionManager;
 
+if(args.Length==2 && args[1]=="--seat")
+{
+    var path=Directory.GetFiles(args[0],"*.seat").Single();
+    var code=Path.GetFileNameWithoutExtension(path);
+    var player=Guid.Parse("7e01a97d-77b4-40d4-b7ee-ec4319107ad7");
+    var time=DateTimeOffset.FromUnixTimeSeconds(long.Parse(File.ReadAllText(path).Split(' ')[1]));
+    bool Link(Guid id,int elapsed,bool allowed=true,string input=null)=>
+        RankedRoundWorker.PairSeatIn(args[0],id,input??code,time.AddSeconds(elapsed),_=>allowed);
+    if(Link(player,0,false) || Link(Guid.Empty,0) || Link(player,-1) || Link(player,120) ||
+        Link(player,0,true,"../"+code) || Link(player,0,true,"00000000000000000000") ||
+        !Link(player,1) || !Link(player,2) || Link(Guid.NewGuid(),2) ||
+        File.ReadAllText(path+".claim")!=player.ToString("D")) throw new Exception("Seat ownership mismatch");
+    var orphan=Path.Combine(args[0],Guid.NewGuid().ToString("N").Substring(0,20)+".seat.claim");
+    File.WriteAllText(orphan,player.ToString());
+    File.SetLastWriteTimeUtc(orphan,DateTime.UtcNow.AddMinutes(-10));
+    RankedRoundWorker.ExpireSeatFiles(args[0],DateTimeOffset.UtcNow);
+    if(File.Exists(orphan) || !File.Exists(path+".claim")) throw new Exception("Seat cleanup mismatch");
+    Console.WriteLine("WEB4 eligibility, age, single claim and retry checks passed");
+    return;
+}
 var files=Directory.GetFiles(args[0],"*.round");
 if(files.Length!=2) throw new Exception("Expected two native fixtures");
 foreach(var path in files)
