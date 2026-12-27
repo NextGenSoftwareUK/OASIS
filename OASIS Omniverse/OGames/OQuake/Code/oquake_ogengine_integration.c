@@ -4661,7 +4661,7 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("\n");
         Con_Printf("  star version        - Show integration and API status\n");
         Con_Printf("  star status         - Show init state and last error\n");
-        Con_Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
+        Con_Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
         Con_Printf("  star inventory      - List items in STAR inventory\n");
         Con_Printf("  star lastpickup     - Show most recent synced pickup\n");
         Con_Printf("  star has <item>     - Check if you have an item (e.g. silver_key)\n");
@@ -4756,16 +4756,17 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("Last error: %s\n", ogengine_get_last_error());
         return;
     }
-    if (strcmp(sub, "cup") == 0) {
-        const char* option = argc > 2 ? Cmd_Argv(2) : "";
+    if (strcmp(sub, "cup") == 0 || strcmp(sub, "phone") == 0) {
+        const char* option = !strcmp(sub, "phone") && argc == 2 ? "phone" : argc > 2 ? Cmd_Argv(2) : "";
+        if (!strcmp(sub, "phone") && strcmp(option, "phone") && strcmp(option, "off")) return;
         int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : !strcmp(option, "league") ? 4 :
-            !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 8 : !strcmp(option, "pvp") ? 9 : 0;
+            (!strcmp(option, "phone") || !strcmp(option, "radio")) ? 16 : !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 8 : !strcmp(option, "pvp") ? 9 : 0;
         const char* clan = !strcmp(option, "clan") && argc == 4 ? Cmd_Argv(3) : NULL;
         if (clan && *clan) action = 10;
         if (action >= 5 && action <= 9 && argc == 4 && !strcmp(Cmd_Argv(3), "clan"))
             action += 6;  /* Read the clan board without changing enrolment. */
         if (!action || (action < 10 && argc > 3)) {
-            Con_Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|off] (append clan to a score view). Quote names with spaces.\n");
+            Con_Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|off] (append clan to a score view). Quote names with spaces.\n");
             return;
         }
         if (action != 3 && !g_star_beamed_in) {
@@ -5587,7 +5588,7 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
             int x = (glwidth - width) / 2, y = (glheight - OQ_PY(128)) / 2;
             ogengine_rescue_cup_hud(action, cup, sizeof(cup));
             Draw_Fill(cbx, x, y, width, OQ_PY(128), 0, 0.90f);
-            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "WEEKLY CHALLENGES", 255, 212, 80);
+            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "PHASE SHIFT DEVICE | star phone", 255, 212, 80);
             OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Clan entry: star cup clan <name>");
             OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "You: S Shared  M Monsters  O PvP");
