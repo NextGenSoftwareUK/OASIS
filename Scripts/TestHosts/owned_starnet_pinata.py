@@ -17,6 +17,9 @@ CID = re.compile(r'[A-Za-z0-9]{40,128}')
 
 
 def complete_body(response, limit):
+    # A proxy response is not a Pinata inventory or an ownership receipt.
+    if gateway_header_hint(response.headers):
+        raise RuntimeError('Pinata readback was blocked by an intermediary.')
     # A byte range can itself parse as JSON. It cannot establish ownership or absence.
     if response.status != 200 or response.headers.get('Content-Range') is not None:
         raise RuntimeError('Pinata returned a partial response.')

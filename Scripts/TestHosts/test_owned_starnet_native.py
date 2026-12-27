@@ -293,6 +293,20 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                     fixture.pinned()
                 self.assertEqual(fixture.opener.open.call_args.args[0].get_method(), 'GET')
 
+    def test_pinata_challenge_cannot_confirm_inventory_or_ownership(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        metadata = json.dumps({'title': 'Track 11 private NFT ' + fixture.title_ids['NFT'],
+                               'description': 'Owned STARNET mint verification ' + fixture.marker}).encode()
+        for headers in [{'cf-mitigated': 'Challenge'}, {'x-mitmproxy-blocked-reason': 'private'}]:
+            fixture.opener.open = Mock(side_effect=[pinata_reply(b'{"rows":[]}', **headers),
+                                                    pinata_reply(metadata, **headers)])
+            with self.assertRaisesRegex(RuntimeError, 'intermediary'):
+                fixture.pinned()
+            with self.assertRaisesRegex(RuntimeError, 'intermediary'):
+                fixture.contains_marker('Qm' + 'a' * 44)
+            self.assertEqual([call.args[0].get_method() for call in fixture.opener.open.call_args_list], ['GET', 'GET'])
+
     def test_partial_pinata_json_cannot_confirm_inventory_or_ownership(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
