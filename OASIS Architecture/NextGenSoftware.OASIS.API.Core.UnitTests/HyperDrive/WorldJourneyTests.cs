@@ -306,6 +306,7 @@ public class WorldJourneyTests
         Assert.DoesNotContain(a.ToString(),Newtonsoft.Json.JsonConvert.SerializeObject(card));
         var next=CompetitionManager.ApplySprint(new(),end,b,match).Value;
         Assert.Equal(1,next.Standings.Single(x=>x.Game=="Shared" && !x.Clan).Best);
+        Assert.Equal("Open",next.WeeklyEntry);
         Assert.Equal(0,next.Standings.Single(x=>x.Game=="Shared" && x.Clan).Competitors);
         var renewed=new List<TournamentParticipant>();
         CompetitionManager.ApplyCup(renewed,b,end,end,"20261227",null,out _,clan,"Stars");
@@ -413,6 +414,7 @@ public class WorldJourneyTests
             var cup=new List<TournamentParticipant>();
             CompetitionManager.ApplyCup(cup,actor,start,start.AddSeconds(5),"20261220",null,out _,entry,"Stars");
             var saved=CompetitionManager.ApplySprint(new(),start,actor,match,cup);
+            Assert.Equal(entry==Guid.Empty?"Solo":"Clan",saved.Value.WeeklyEntry);
             var scores=saved.Value.Standings.Where(x=>x.Game=="OQuake" && x.Metric=="Frag").ToArray();
             Assert.Equal(3,scores.Single(x=>!x.Clan).Best);
             Assert.Equal(entry==clan?2:0,scores.Single(x=>x.Clan).Best);
