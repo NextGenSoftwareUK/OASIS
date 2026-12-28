@@ -329,3 +329,7 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - Correction to any note here that says live lists do not name HoloOASIS. The V2 lists and the four AutoFailOverProvidersFor lists do not; the older StorageProviders failover, load-balance, local failover and replication lists (replication off) do, on dev, staging and live for WEB4, WEB5 and WEB6 (Tech Lead read).
 - 7dd58f1f waits for #842 and for Warp to trace whether anything still reads the older lists with V2 on.
 - Warp: on live a plain save copies inline today, so it would wait for a HoloOASIS copy. The V2 outbox is not yet traced.
+
+## 28 December 2026 - sandbox qualification passes again
+
+- Run 51813504585 (b223a019) failed on 25 December; the next two runs on Development passed: 51850145445 (1efe85c2) and 52198284762 (e1cc370c). Not reproduced since, cause never found. If it recurs, merge fix/sandbox-qualification-logs (7f0994dd) first so the run says why.
