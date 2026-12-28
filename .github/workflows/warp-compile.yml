@@ -13,9 +13,9 @@ jobs:
       matrix:
         include:
           - { ref: work/warp-copy-safety, projects: 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.(Unit|Integration)Tests/|API.Core.(Unit|Integration)Tests|OASISBootLoader.IntegrationTests|KeyValueStorage.UnitTests|(Neo4j|Mongo|SQLLiteDB|LocalFile)OASIS\.[A-Za-z]*Tests' }
-          - { ref: work/warp-copy-safety-web4, projects: '/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj' }
-          - { ref: work/warp-copy-safety-web5, projects: '/NextGenSoftware.OASIS.STAR.WebAPI.csproj' }
-          - { ref: work/warp-copy-safety-web6, projects: '/NextGenSoftware.OASIS.Web6.WebAPI.csproj' }
+          - { ref: work/warp-patch-a-web4, projects: '/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj|/NextGenSoftware.OASIS.API.Core.UnitTests.csproj' }
+          - { ref: work/warp-patch-a-web5, projects: '/NextGenSoftware.OASIS.STAR.WebAPI.csproj' }
+          - { ref: work/warp-patch-a-web6, projects: '/NextGenSoftware.OASIS.Web6.WebAPI.csproj' }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,6 +73,17 @@ jobs:
           done
           exit $failed
 
+      - name: Patch A tests
+        if: matrix.ref == 'work/warp-patch-a-web4'
+        working-directory: OASIS
+        run: |
+          set -uo pipefail
+          failed=0
+          for project in "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.UnitTests; do
+            dotnet test "$project" -c Release -m:2 -nr:false --blame-hang-timeout 8m || failed=1
+          done
+          exit $failed
+
   # Which SQLite integration failures happen without the branch's own changes.
   sqlite-baseline:
     runs-on: ubuntu-latest
@@ -80,7 +91,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [216fa7f1d276cfbe7b4da311ffdf81655203e854, work/warp-copy-safety]
+        ref: [216fa7f1d276cfbe7b4da311ffdf81655203e854, work/warp-patch-a-web4]
     steps:
       - uses: actions/checkout@v7
         with:
