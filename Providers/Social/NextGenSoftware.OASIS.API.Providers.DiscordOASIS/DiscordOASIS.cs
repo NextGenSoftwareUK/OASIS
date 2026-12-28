@@ -156,7 +156,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
                 var all = await LoadAllAvatarsAsync(version);
                 if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, all.Message); return result; }
                 var match = all.Result.FirstOrDefault(a => a.Username == avatarUsername);
-                if (match == null) { OASISErrorHandling.HandleError(ref result, $"DiscordOASIS: No member with username '{avatarUsername}'."); return result; }
+                if (match == null) { OASISErrorHandling.HandleError(ref result, $"DiscordOASIS: No member with username '{avatarUsername}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = match;
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }

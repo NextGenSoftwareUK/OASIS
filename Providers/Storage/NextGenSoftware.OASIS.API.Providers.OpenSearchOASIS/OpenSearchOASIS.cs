@@ -311,10 +311,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
             {
                 var hits = await SearchByTermAsync<Avatar>(IdxAvatars, "username", username);
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No avatar for username '{username}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "OpenSearchOASIS: Avatar loaded.";
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
             return result;
         }
 
@@ -327,10 +327,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
             {
                 var hits = await SearchByTermAsync<Avatar>(IdxAvatars, "email", avatarEmail);
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No avatar for email '{avatarEmail}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "OpenSearchOASIS: Avatar loaded.";
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
             return result;
         }
 

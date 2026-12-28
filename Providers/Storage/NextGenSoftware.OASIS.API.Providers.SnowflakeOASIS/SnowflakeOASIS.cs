@@ -120,13 +120,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Username", username);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: Avatar with username '{username}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: Avatar with username '{username}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                     result.Result = doc;
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             return result;
         }
@@ -141,13 +141,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Email", email);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: Avatar with email '{email}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: Avatar with email '{email}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                     result.Result = doc;
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             return result;
         }

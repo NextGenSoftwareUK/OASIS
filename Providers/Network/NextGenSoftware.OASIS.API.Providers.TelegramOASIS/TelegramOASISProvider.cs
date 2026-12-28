@@ -549,7 +549,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
             try
             {
                 var doc = await _oasisAvatars.Find(Builders<BsonDocument>.Filter.Eq("Username", username)).FirstOrDefaultAsync();
-                if (doc == null) OASISErrorHandling.HandleError(ref result, $"Avatar with username '{username}' not found.");
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"Avatar with username '{username}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else { result.Result = BsonToAvatar(doc); result.IsError = false; }
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error loading avatar by username: {ex.Message}", ex); }
@@ -565,7 +565,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
             try
             {
                 var doc = await _oasisAvatars.Find(Builders<BsonDocument>.Filter.Eq("Email", email)).FirstOrDefaultAsync();
-                if (doc == null) OASISErrorHandling.HandleError(ref result, $"Avatar with email '{email}' not found.");
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"Avatar with email '{email}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else { result.Result = BsonToAvatar(doc); result.IsError = false; }
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error loading avatar by email: {ex.Message}", ex); }

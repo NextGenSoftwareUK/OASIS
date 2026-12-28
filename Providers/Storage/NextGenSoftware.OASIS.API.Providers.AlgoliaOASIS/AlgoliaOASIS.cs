@@ -212,10 +212,10 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             {
                 var hits = await SearchByFilterAsync<Avatar>(IdxAvatars, $"username:\"{username}\"");
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for username '{username}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.Message = "AlgoliaOASIS: Avatar loaded.";
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
             return result;
         }
 
@@ -228,10 +228,10 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             {
                 var hits = await SearchByFilterAsync<Avatar>(IdxAvatars, $"email:\"{avatarEmail}\"");
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for email '{avatarEmail}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.Message = "AlgoliaOASIS: Avatar loaded.";
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
             return result;
         }
 

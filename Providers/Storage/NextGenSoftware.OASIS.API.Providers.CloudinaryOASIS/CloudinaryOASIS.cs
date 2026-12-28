@@ -116,15 +116,13 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
 
         private async Task<string?> DownloadRawAsync(string publicId)
         {
-            try
-            {
-                // Cloudinary delivers raw assets via the delivery URL
-                var url = $"https://res.cloudinary.com/{_cloudName}/raw/upload/{publicId}";
-                var resp = await _http.GetAsync(url);
-                if (!resp.IsSuccessStatusCode) return null;
-                return await resp.Content.ReadAsStringAsync();
-            }
-            catch { return null; }
+            // Cloudinary delivers raw assets via the delivery URL
+            var url = $"https://res.cloudinary.com/{_cloudName}/raw/upload/{publicId}";
+            var resp = await _http.GetAsync(url);
+            // Only "no such file" means absent; any other failure has not answered the question.
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+            resp.EnsureSuccessStatusCode();
+            return await resp.Content.ReadAsStringAsync();
         }
 
         private async Task DeleteRawAsync(string publicId)
@@ -218,7 +216,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
             try
             {
                 var json = await DownloadRawAsync($"oasis/indexes/avatar-by-username/{username}");
-                if (json == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for username '{username}'."); return result; }
+                if (json == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 using var doc = JsonDocument.Parse(json);
                 if (!doc.RootElement.TryGetProperty("id", out var idEl) || !Guid.TryParse(idEl.GetString(), out Guid id)) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for username '{username}'."); return result; }
                 return await LoadAvatarAsync(id, version);
@@ -235,7 +233,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
             try
             {
                 var json = await DownloadRawAsync($"oasis/indexes/avatar-by-email/{avatarEmail}");
-                if (json == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for email '{avatarEmail}'."); return result; }
+                if (json == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 using var doc = JsonDocument.Parse(json);
                 if (!doc.RootElement.TryGetProperty("id", out var idEl) || !Guid.TryParse(idEl.GetString(), out Guid id)) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for email '{avatarEmail}'."); return result; }
                 return await LoadAvatarAsync(id, version);

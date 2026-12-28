@@ -146,7 +146,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Username", username);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Avatar with username '{username}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Avatar with username '{username}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 {
                     result.Result = doc;
@@ -156,7 +156,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             return result;
         }
@@ -171,7 +171,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Email", email);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Avatar with email '{email}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Avatar with email '{email}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 {
                     result.Result = doc;
@@ -181,7 +181,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             return result;
         }

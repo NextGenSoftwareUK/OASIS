@@ -131,13 +131,13 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Username", username);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar with username '{username}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar with username '{username}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                     result.Result = doc;
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             return result;
         }
@@ -152,13 +152,13 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Email", email);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar with email '{email}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar with email '{email}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                     result.Result = doc;
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             return result;
         }
@@ -1008,6 +1008,10 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             using var doc = JsonDocument.Parse(json);
             var list = new List<T>();
 
+            // A statement still running or failed answers 200 with no rows, which is not "no rows".
+            if (!doc.RootElement.TryGetProperty("status", out var status) || !status.TryGetProperty("state", out var state)
+                || state.GetString() != "SUCCEEDED")
+                throw new InvalidOperationException("Databricks did not complete the statement.");
             if (!doc.RootElement.TryGetProperty("result", out var res)) return list;
             if (!res.TryGetProperty("data_array", out var rows) || rows.ValueKind != JsonValueKind.Array) return list;
 

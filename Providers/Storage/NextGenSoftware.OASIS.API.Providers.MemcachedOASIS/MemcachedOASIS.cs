@@ -204,10 +204,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS
             try
             {
                 var idStr = await GetAsync<string>($"avatar-by-username:{username.ToLowerInvariant()}");
-                if (idStr == null || !Guid.TryParse(idStr, out Guid id)) { OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: No avatar for username '{username}'."); return result; }
+                if (idStr == null || !Guid.TryParse(idStr, out Guid id)) { OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: No avatar for username '{username}'."); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; return result; }
                 return await LoadAvatarAsync(id, version);
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; }
             return result;
         }
 
@@ -219,10 +219,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS
             try
             {
                 var idStr = await GetAsync<string>($"avatar-by-email:{avatarEmail.ToLowerInvariant()}");
-                if (idStr == null || !Guid.TryParse(idStr, out Guid id)) { OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: No avatar for email '{avatarEmail}'."); return result; }
+                if (idStr == null || !Guid.TryParse(idStr, out Guid id)) { OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; return result; }
                 return await LoadAvatarAsync(id, version);
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; }
             return result;
         }
 

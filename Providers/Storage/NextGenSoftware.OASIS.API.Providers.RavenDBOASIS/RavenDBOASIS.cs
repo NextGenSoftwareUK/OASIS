@@ -218,11 +218,11 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
             {
                 using var session = GetStore().OpenAsyncSession();
                 var doc = await session.Query<AvatarDoc>().Customize(query => query.WaitForNonStaleResults()).FirstOrDefaultAsync(d => !d.IsDeleted && d.Username == username);
-                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No avatar for username '{username}'."); return result; }
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var avatar = Des<Avatar>(doc.DataJson); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "RavenDBOASIS: Deserialise failed."); return result; }
                 result.Result = avatar; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "RavenDBOASIS: Avatar loaded.";
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
             return result;
         }
 
@@ -235,11 +235,11 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
             {
                 using var session = GetStore().OpenAsyncSession();
                 var doc = await session.Query<AvatarDoc>().Customize(query => query.WaitForNonStaleResults()).FirstOrDefaultAsync(d => !d.IsDeleted && d.Email == email);
-                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No avatar for email '{email}'."); return result; }
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No avatar for email '{email}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var avatar = Des<Avatar>(doc.DataJson); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "RavenDBOASIS: Deserialise failed."); return result; }
                 result.Result = avatar; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "RavenDBOASIS: Avatar loaded.";
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: {ex.Message}"); }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
             return result;
         }
 
