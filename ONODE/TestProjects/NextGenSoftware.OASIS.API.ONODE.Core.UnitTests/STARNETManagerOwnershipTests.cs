@@ -1074,13 +1074,19 @@ public sealed class STARNETManagerOwnershipTests
         var published = world.SeedStarHolon(AvatarA, "Their published template", published: true);
         var before = world.Snapshot(published.Id);
         var body = new Quest { Name = "mine" };
-        body.Quests.Add(new Quest { Id = published.Id, Name = "replaced" });
+        var sent = new Quest { Id = published.Id, Name = "replaced", Description = "replaced" };
+        sent.Quests.Add(new Quest { Name = "smuggled" });
+        body.Quests.Add(sent);
 
         var result = await world.QuestsFor(AvatarB).CreateAsync(AvatarB, "mine", "", QuestType.MainQuest, string.Empty,
             new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<Quest, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false });
 
         result.IsError.Should().BeFalse(result.Message);
-        body.Quests.Should().ContainSingle().Which.CreatedByAvatarId.Should().Be(AvatarA);
+        var link = body.Quests.Should().ContainSingle().Which;
+        link.CreatedByAvatarId.Should().Be(AvatarA);
+        link.Name.Should().Be("Their published template");
+        link.Description.Should().NotBe("replaced");
+        ((Quest)link).Quests.Should().BeEmpty();
         world.Snapshot(published.Id).Should().Be(before);
     }
 
