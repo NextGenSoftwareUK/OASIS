@@ -68,7 +68,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | - | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
-| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3116 | - | yes |
+| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3133 | - | yes |
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 23 | 23 | yes |
 | NextGenSoftware.OASIS.API.Managers | `OASIS Architecture/NextGenSoftware.OASIS.API.Managers` | 14 | 14 | yes |
 | NextGenSoftware.OASIS.Common | `OASIS Architecture/NextGenSoftware.OASIS.Common` | 6 | 10 | yes |
@@ -90,7 +90,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | DemoInventorySeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoInventorySeed` | - | - | - |
 | DemoQuestSeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoQuestSeed` | - | - | - |
 | NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 534 | 50 | yes |
-| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 1421 | 74 | yes |
+| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 1424 | 74 | yes |
 | NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | - | - | - |
 | NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | - | - |
 | NextGenSoftware.OASIS.ONODE.Service | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service` | - | - | - |
