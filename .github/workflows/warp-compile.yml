@@ -16,6 +16,7 @@ jobs:
           - { ref: work/warp-patch-a-web4, projects: '/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj|/NextGenSoftware.OASIS.API.Core.UnitTests.csproj' }
           - { ref: work/warp-patch-a-web5, projects: '/NextGenSoftware.OASIS.STAR.WebAPI.csproj' }
           - { ref: work/warp-patch-a-web6, projects: '/NextGenSoftware.OASIS.Web6.WebAPI.csproj' }
+          - { ref: work/warp-patch-b, projects: '/NextGenSoftware.OASIS.API.Core.UnitTests.csproj' }
     steps:
       - uses: actions/checkout@v7
         with:
