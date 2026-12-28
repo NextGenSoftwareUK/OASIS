@@ -635,3 +635,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - IPFS native engine: the conformance step ran two one-off tests that reconcile records retained on one machine. The step now leaves out their two categories; the tests are kept.
 - Social native CQL: `nos.lol` now sends a NIP-42 `["AUTH", challenge]` frame on connect (checked with a read-only query), and the relay reader refused any frame not naming its subscription. The reader now passes over the challenge; a relay that requires authentication still closes the request, which is refused. Unit cases added for both.
 - Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
+
+- 2026-12-28 Atlas (Claude): HyperDrive readiness table for 231 providers (Docs/WIP/HyperDrive-Providers/HYPERDRIVE_READINESS.md); facts from search summaries, 0/231 checked against official pages yet.
