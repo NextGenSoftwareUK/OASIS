@@ -684,7 +684,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
                 // A soft delete is one canonical acknowledged write. Keep the
                 // payload and native deletion projection in agreement, with the
                 // same uncertain-outcome contract as every other holon save.
-                loaded.Result.DeletedDate = DateTime.UtcNow;
+                loaded.Result.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(loaded.Result);
                 var saved = await SaveHolonAsync(loaded.Result, saveChildren: false).ConfigureAwait(false);
                 if (!saved.IsError && saved.IsSaved)
                 {

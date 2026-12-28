@@ -437,7 +437,7 @@ from(bucket: ""{EscapeFlux(bucket)}"")
             try
             {
                 var loaded = await LoadHolonAsync(id, loadChildren: false); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: Holon '{id}' not found."); result.ErrorCode = loaded.ErrorCode; return result; }
-                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 var point = PointData.Measurement("oasis_holons").Tag("id", id.ToString()).Tag("parent_holon_id", holon.ParentHolonId.ToString()).Tag("holon_type", ((int)holon.HolonType).ToString()).Field("is_deleted", true).Field("data_json", Ser(holon)).Timestamp(DateTime.UtcNow, WritePrecision.Ns);
                 await WritePointAsync(point);
                 result.Result = holon; result.IsError = false; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"InfluxDBOASIS: Holon '{id}' soft-deleted.";

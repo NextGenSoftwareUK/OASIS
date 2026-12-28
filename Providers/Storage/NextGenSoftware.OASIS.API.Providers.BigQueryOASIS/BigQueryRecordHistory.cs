@@ -98,6 +98,7 @@ public partial class BigQueryOASIS
         var observed=await ObserveRecordAsync<T>(table,id);
         if(observed.Record==null)throw new System.Collections.Generic.KeyNotFoundException("BigQuery record to delete was not found.");
         observed.Record.DeletedDate=DateTime.UtcNow;
+        NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(observed.Record as IHolon);
         var written=await SaveAcknowledgedRecordAsync(observed.Record,table,observationProvided:true,observedRaw:observed.Raw);
         if(written.IsError||!written.IsSaved)throw written.Exception??new InvalidDataException("BigQuery soft delete did not receive a complete save acknowledgement.");
     }
