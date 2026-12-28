@@ -32,6 +32,37 @@ public static class CommittedHolonReplicaPayload
         }, EnvelopeSettings);
     }
 
+    /// <summary>
+    /// Rewrites a queued payload without one holon's record, for a purge. Returns the original string when the holon is
+    /// not carried, and null when nothing else is left to deliver. The holon's selected children take its place (under its
+    /// parent, or as roots) so the other records are still delivered. Throws when the result is not a valid payload.
+    /// </summary>
+    public static string WithoutHolon(string json, Guid holonId)
+    {
+        Read(json);
+        var document = JObject.Parse(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+        var nodes = (JArray)document["Nodes"];
+        var removed = nodes.Cast<JObject>().SingleOrDefault(node =>
+            StoredRecordJson.Deserialize<IHolon>((string)node["RecordJson"]).Id == holonId);
+        if (removed == null) return json;
+        removed.Remove();
+        if (nodes.Count == 0) return null;
+        var promoted = removed["Children"].Select(child => (string)child).ToArray();
+        var id = holonId.ToString("D");
+        void Splice(JArray list)
+        {
+            var values = list.Select(item => (string)item)
+                .SelectMany(item => string.Equals(item, id, StringComparison.OrdinalIgnoreCase) ? promoted : new[] { item })
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            list.ReplaceAll(values.Cast<object>().ToArray());
+        }
+        Splice((JArray)document["Roots"]);
+        foreach (var node in nodes) Splice((JArray)node["Children"]);
+        var rewritten = document.ToString(Formatting.None);
+        Read(rewritten);
+        return rewritten;
+    }
+
     /// <summary>Validates target membership without rewriting the original payload.</summary>
     public static CommittedHolonReplicaRequest ReadForTarget(string json,string targetId)
     {

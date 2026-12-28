@@ -46,6 +46,12 @@ public partial class SQLLiteDBOASIS
                 {"PersistentValueJson","TEXT NOT NULL DEFAULT '{}'"}}).ConfigureAwait(false);
         await EnsureColumnsAsync(connection,transaction.GetDbTransaction(),"Holon",new Dictionary<string,string>{
             {"HasCreatedProviderType","INTEGER NOT NULL DEFAULT 1"},{"HasCreatedOASISType","INTEGER NOT NULL DEFAULT 1"}}).ConfigureAwait(false);
+        using(var purgeSchema=connection.CreateCommand())
+        {
+            purgeSchema.Transaction=transaction.GetDbTransaction();
+            purgeSchema.CommandText=CosmicSqliteSchema.CreatePurgedHolon;
+            await purgeSchema.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
         await EnsureColumnsAsync(connection,transaction.GetDbTransaction(),"AvatarDetail",
             new Dictionary<string,string> {{"ActiveQuestId","TEXT NULL"},{"ActiveObjectiveId","TEXT NULL"},
                 {"ProviderLinksJson","TEXT NOT NULL DEFAULT '{}'"},
