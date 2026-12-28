@@ -33,9 +33,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
         private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public FarcasterOASIS(string neynarApiKey = null, string snapchainEndpoint = null)
+            : this(neynarApiKey, snapchainEndpoint, new HttpClientHandler()) { }
+
+        public FarcasterOASIS(string neynarApiKey, string snapchainEndpoint, HttpMessageHandler handler)
         {
             _snapchain = CreateSnapchainClient(snapchainEndpoint ?? Environment.GetEnvironmentVariable("SNAPCHAIN_ENDPOINT"));
-            _httpClient = new HttpClient();
+            _httpClient = new HttpClient(handler);
             var key = neynarApiKey
                       ?? Environment.GetEnvironmentVariable("NEYNAR_API_KEY")
                       ?? string.Empty;
@@ -482,14 +485,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
 
         // ─── MetaData queries ─────────────────────────────────────────────────────
 
+        /// <summary>Filters the casts LoadAllHolonsAsync returns (the current trending page); Neynar has no metadata index.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue,
             HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0,
             int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: LoadHolonsByMetaData is not supported.");
-            return await Task.FromResult(result);
-        }
+            => await LoadHolonsByMetaDataAsync(new Dictionary<string, string> { [metaKey] = metaValue }, MetaKeyValuePairMatchMode.All,
+                type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string metaKey, string metaValue,
             HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0,
@@ -502,8 +503,30 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
             bool loadChildrenFromProvider = false, int version = 0)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: LoadHolonsByMetaData is not supported.");
-            return await Task.FromResult(result);
+            if (metaKeyValuePairs == null || metaKeyValuePairs.Count == 0)
+            {
+                OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: At least one metadata key/value pair is required.");
+                return result;
+            }
+            var all = await LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
+            if (all.IsError || all.Result == null)
+            {
+                OASISErrorHandling.HandleError(ref result, all.Message);
+                return result;
+            }
+            bool Has(IHolon h, KeyValuePair<string, string> pair)
+                => h.MetaData != null && h.MetaData.TryGetValue(pair.Key, out var value) && value?.ToString() == pair.Value;
+            var matches = new List<IHolon>();
+            foreach (var holon in all.Result)
+            {
+                int hits = 0;
+                foreach (var pair in metaKeyValuePairs)
+                    if (Has(holon, pair)) hits++;
+                if (metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All ? hits == metaKeyValuePairs.Count : hits > 0)
+                    matches.Add(holon);
+            }
+            result.Result = matches;
+            return result;
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs,
