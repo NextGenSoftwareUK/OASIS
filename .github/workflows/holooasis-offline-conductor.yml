@@ -1,0 +1,88 @@
+name: HoloOASIS offline hosted conductor
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/holooasis-offline-conductor.yml'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasis*.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlHoloOasisOfflineConductorTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holooasis-offline-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Resolve dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Prepare the disposable Linux conductor state root
+        run: sudo install -d -o "$(id -u)" -g "$(id -g)" /data/COSMIC/HoloOasisCql
+      - name: Fetch the conductor and relay, and run with the normal network
+        working-directory: OASIS
+        env: &env
+          OASIS_CQL_HOLOOASIS_LINUX: '1'
+          HOLONET_CONDUCTOR_FOLDER: ${{ runner.temp }}/oasis-holonet-tools
+        run: |
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~CqlHoloOasisOfflineConductorTests' --logger 'console;verbosity=normal'
+      - name: Run again with no way off the machine, recording every attempt
+        working-directory: OASIS
+        env: *env
+        run: |
+          set -euo pipefail
+          sudo ip netns add off
+          sudo ip -n off link set lo up
+          sudo ip -n off link add out type dummy
+          sudo ip -n off addr add 10.99.0.1/24 dev out
+          sudo ip -n off link set out up
+          sudo ip -n off route add default via 10.99.0.2
+          # A neighbour entry, so an outgoing packet is really sent (and recorded) instead of waiting for an address lookup.
+          sudo ip -n off neigh add 10.99.0.2 lladdr 02:00:00:00:00:02 dev out
+          sudo mkdir -p /etc/netns/off && echo 'nameserver 10.99.0.2' | sudo tee /etc/netns/off/resolv.conf
+          sudo ip netns exec off tcpdump -i out -U -w "$RUNNER_TEMP/out.pcap" 'ip and not multicast' & capture=$!
+          sleep 2
+          sudo ip netns exec off sudo -u "$(id -un)" env "PATH=$PATH" "HOME=$HOME" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+            OASIS_CQL_HOLOOASIS_LINUX=1 "HOLONET_CONDUCTOR_FOLDER=$HOLONET_CONDUCTOR_FOLDER" \
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --filter 'FullyQualifiedName~CqlHoloOasisOfflineConductorTests' \
+            --logger 'trx;LogFileName=offline.trx' --results-directory "$RUNNER_TEMP/offline"
+          grep -o '<Counters [^>]*>' "$RUNNER_TEMP/offline/offline.trx" | grep 'total="7" executed="7" passed="7"'
+          sleep 2
+          attempts=$(sudo tcpdump -nr "$RUNNER_TEMP/out.pcap" | tee /dev/stderr | wc -l)
+          # Positive control: the capture does see a packet that tries to leave.
+          sudo ip netns exec off curl -s -m 3 http://203.0.113.1 || true
+          sleep 2
+          control=$(sudo tcpdump -nr "$RUNNER_TEMP/out.pcap" | wc -l)
+          sudo kill "$capture" || true
+          echo "attempts=$attempts after control=$control"
+          [ "$attempts" -eq 0 ] && [ "$control" -gt 0 ]

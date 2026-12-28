@@ -129,6 +129,34 @@ public class AvatarAccountFlowTests
     }
 
     [Fact]
+    public async Task AnUnknownAccountAndAWrongPasswordAreAnsweredTheSameWay()
+    {
+        var manager = CreateManager();
+        await manager.RegisterAsync("Mx", "Flow", "Tester", "flow@example.invalid", "fixture-password-1", "flowtester", AvatarType.User, OASISType.OASISAPIREST, callerIsWizard: true);
+
+        // The account is not verified yet: a wrong password must not say so, or it reveals that the account exists.
+        var wrong = await manager.AuthenticateAsync("flowtester", "wrong-password-1", "127.0.0.1");
+        var stored = _stored;
+        _stored = null;
+        var unknown = await manager.AuthenticateAsync("nobody", "wrong-password-1", "127.0.0.1");
+        var unknownSync = manager.Authenticate("nobody", "wrong-password-1", "127.0.0.1");
+        _stored = stored;
+
+        foreach (var reply in new[] { wrong, unknown, unknownSync })
+        {
+            Assert.True(reply.IsError);
+            Assert.Null(reply.Result);
+            Assert.Equal("Email or password is incorrect", reply.Message);
+            Assert.Equal(wrong.ErrorCode, reply.ErrorCode);
+            Assert.Equal(wrong.ErrorCount, reply.ErrorCount);
+        }
+
+        // Whoever knows the password is told why the account cannot sign in.
+        var unverified = await manager.AuthenticateAsync("flowtester", "fixture-password-1", "127.0.0.1");
+        Assert.Contains("not been verified", unverified.Message);
+    }
+
+    [Fact]
     public async Task AnOrdinaryCallerRegistrationWithTheEmailSentHidesTheToken()
     {
         var manager = CreateManager();
