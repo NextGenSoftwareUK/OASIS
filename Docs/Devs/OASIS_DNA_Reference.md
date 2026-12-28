@@ -271,6 +271,10 @@ Also set the four `StorageProviders.AutoFailOverProvidersFor...` sign-in and acc
 
 ---
 
+**Upgrading a file that has no `HyperDriveMode`** (or an empty one): it runs V2, and each of `OASISHyperDriveConfig.AutoFailoverProviders`, `LoadBalancingProviders` and `AutoReplicationProviders` that the file does not set takes the matching `StorageProviders` list and its on/off switch. The install therefore keeps the same main store and data. The load logs the main store. A file that names `Legacy` or `OASISHyperDrive2` is not changed.
+
+**Stores in the shipped files:** a file with more than one store lists `MongoDBOASIS`, `LocalFileOASIS`, `SQLLiteDBOASIS` (LocalFile first of the two local stores, because older installs without MongoDB saved their data there) and replicates to MongoDB and SQLite. The C# typed default is one SQLite store with replication off, as there is nothing to replicate to.
+
 ## ReplicationRules
 
 Controls when and how data is replicated across providers. Active when `AutoReplicationEnabled: true` in StorageProviders (currently false) or when HyperDrive mode is enabled.
