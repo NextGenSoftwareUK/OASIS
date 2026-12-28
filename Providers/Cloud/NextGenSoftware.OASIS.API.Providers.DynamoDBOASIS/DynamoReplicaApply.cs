@@ -100,7 +100,9 @@ public partial class DynamoDBOASIS : IBoundCommittedHolonReplicaStorageProvider
                         || head.VersionId != record.PreviousVersionId || head.Version != record.Version - 1)
                         return GraphFailure("COSMIC_REPLICA_LINEAGE_CONFLICT", "DynamoDB replica predecessor differs from the committed source.");
                 }
-                else if (current != null || record.Version != 1)
+                // A record older than replication arrives whole. One this store wrote or removed itself still conflicts.
+                else if (current != null || record.Version != 1
+                    && (deleting || await WrittenHereAsync(record.Id, token).ConfigureAwait(false)))
                     return GraphFailure("COSMIC_REPLICA_LINEAGE_CONFLICT", "DynamoDB replica requires an initial revision.");
 
                 record.ProviderUniqueStorageKey ??= new();
@@ -189,6 +191,25 @@ public partial class DynamoDBOASIS : IBoundCommittedHolonReplicaStorageProvider
     }
 
     private static string ReplicaHeadKey(Guid id) => $"replica-head:{id:D}";
+
+    private async Task<bool> WrittenHereAsync(Guid id, CancellationToken token)
+    {
+        var request = new ScanRequest
+        {
+            TableName = ConditionalReceiptTable, ConsistentRead = true, ProjectionExpression = "id",
+            FilterExpression = "contains(result_json, :marker)",
+            ExpressionAttributeValues = new() { [":marker"] = new() { S = ConditionalHolonReceipt.RecordMarker(id) } }
+        };
+        // Bounded: a table this cannot search completely is refused, never assumed clean.
+        for (var page = 0; page < 100; page++)
+        {
+            var response = await _client.ScanAsync(request, token).ConfigureAwait(false);
+            if (response.Items?.Count > 0) return true;
+            if (response.LastEvaluatedKey == null || response.LastEvaluatedKey.Count == 0) return false;
+            request.ExclusiveStartKey = response.LastEvaluatedKey;
+        }
+        throw new InvalidOperationException("DynamoDB holds too many write receipts to prove this record was never written here.");
+    }
 
     private static TransactWriteItem ReplicaReceiptPut(Dictionary<string, AttributeValue> item, string? previousRevision)
         => new() { Put = new Put { TableName = ConditionalReceiptTable, Item = item,

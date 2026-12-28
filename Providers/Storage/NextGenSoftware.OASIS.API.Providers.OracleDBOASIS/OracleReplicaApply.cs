@@ -104,9 +104,11 @@ public partial class OracleDBOASIS : IBoundCommittedHolonReplicaStorageProvider
                             || evidence.VersionId != record.PreviousVersionId || evidence.Version != record.Version - 1)
                             return OracleReplicaLineageConflict();
                     }
-                    else if (current != null || record.Version != 1)
-                        return OracleReplicaLineageConflict();
                 }
+                // A record older than replication arrives whole. One this store wrote or removed itself still conflicts.
+                if (!hasHead && (current != null || record.Version != 1 && (plan.Operation == ConditionalHolonOperation.HardDelete
+                    || await WrittenHereAsync(record.Id, connection, transaction, token).ConfigureAwait(false))))
+                    return OracleReplicaLineageConflict();
 
                 record.ProviderUniqueStorageKey ??= new();
                 record.ProviderUniqueStorageKey[ReplicaAuthority] = record.Id.ToString("D");
@@ -180,6 +182,16 @@ public partial class OracleDBOASIS : IBoundCommittedHolonReplicaStorageProvider
             return ConditionalFailure(commitEntered ? "COSMIC_CONDITIONAL_RECONCILIATION_REQUIRED" : "COSMIC_REPLICA_WRITE_FAILED",
                 "Oracle replica apply failed.", commitEntered ? new OracleConditionalReconciliationException(request.OperationId, cause) : cause);
         }
+    }
+
+    private static async Task<bool> WrittenHereAsync(Guid id, OracleConnection connection, OracleTransaction transaction,
+        CancellationToken token)
+    {
+        await using var written = CreateCommand(
+            "SELECT 1 FROM OASIS_WRITE_RECEIPTS WHERE INSTR(RESULT_JSON,:Marker)>0 AND ROWNUM=1", connection);
+        written.Transaction = transaction;
+        written.Parameters.Add("Marker", OracleDbType.Varchar2).Value = ConditionalHolonReceipt.RecordMarker(id);
+        return await written.ExecuteScalarAsync(token).ConfigureAwait(false) != null;
     }
 
     private static OASISResult<IEnumerable<IHolon>> OracleReplicaLineageConflict()
