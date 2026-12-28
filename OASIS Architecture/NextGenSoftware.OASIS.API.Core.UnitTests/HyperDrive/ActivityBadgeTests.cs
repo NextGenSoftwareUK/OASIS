@@ -9,6 +9,32 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void PetAwardsCountHatchesButGiftEggsAreNotOutdoorDiscoveries()
+    {
+        var eggs=Enumerable.Range(0,10).Select(i=>new Egg{Id=Guid.NewGuid(),Nest=new PetNest(),
+            DiscoveryMethod=i<5?NextGenSoftware.OASIS.API.Core.Enums.EggDiscoveryMethod.OurWorldNest:
+                NextGenSoftware.OASIS.API.Core.Enums.EggDiscoveryMethod.AdventureReward,
+            DiscoveredAt=DateTime.UtcNow,IsHatched=true,HatchedPets=new List<Pet>{new Pet()}}).ToList();
+        var codes=KarmaManager.PetBadges(eggs.Concat(eggs)).Select(b=>b.Code).ToArray();
+        Assert.Equal(new[]{"eggs.5","pets.5","pets.10"},codes);
+    }
+
+    [Fact]
+    public void TeamBadgesCountDistinctDaysAndNeverAssumeAPlayerHasRelatives()
+    {
+        var day=new DateTime(2026,2,1,0,0,0,DateTimeKind.Utc);
+        KarmaTransaction Win(int i,string tag)=>new(){Id=Guid.NewGuid(),Timestamp=day.AddDays(i),
+            PositiveActivity=tag,Amount=1000,SourceType=NextGenSoftware.OASIS.API.Core.Enums.KarmaSourceType.Game};
+        Assert.Empty(KarmaManager.TeamBadges(new[]{Win(0,null)}));
+        Assert.Single(KarmaManager.TeamBadges(new[]{Win(0,"TitanPair"),Win(0,"TitanPair")}));
+        var history=Enumerable.Range(0,30).Select(i=>Win(i,i==2?"TitanSquad":"TitanPair")).ToList();
+        var badges=KarmaManager.TeamBadges(history).ToList();
+        Assert.Equal(6,badges.Count);
+        Assert.Equal(day.AddDays(21),badges.Single(b=>b.Code=="together.family").EarnedUtc);
+        Assert.Equal(day.AddDays(2),badges.Single(b=>b.Code=="together.squad").EarnedUtc);
+    }
+
+    [Fact]
     public void RecoverPastBadgesOnceAcrossWeeksAndMonths()
     {
         var saturday=new DateTime(2026,1,31,12,0,0,DateTimeKind.Utc);
