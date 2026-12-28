@@ -453,4 +453,188 @@ public sealed class OutageReplicationTests
             try { await new MongoClient(uri).DropDatabaseAsync(database); } catch (MongoException) { }
         }
     }
+
+    [Fact]
+    [Trait("Category", "Outage")]
+    public async Task AnExistingDatabaseIsRefilledIntoAnEmptyFileAndSurvivesAnOutage()
+    {
+        var uri = Environment.GetEnvironmentVariable("OASIS_OUTAGE_MONGO")
+            ?? throw new InvalidOperationException("OASIS_OUTAGE_MONGO must name a disposable MongoDB replica set.");
+        var container = Environment.GetEnvironmentVariable("OASIS_OUTAGE_MONGO_CONTAINER")
+            ?? throw new InvalidOperationException("OASIS_OUTAGE_MONGO_CONTAINER must name the container this test stops.");
+        var database = "refill_" + Guid.NewGuid().ToString("N");
+        var folder = Directory.CreateTempSubdirectory("refill-");
+        var mongo = new MongoDBOASIS(uri, database);
+        var seedFile = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "seed.db")};Pooling=False");
+        var copy = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "copy.db")};Pooling=False");
+        var steps = new List<(string Name, string Failure)>();
+
+        void Docker(string command)
+        {
+            using var process = Process.Start("docker", command + " " + container);
+            process.WaitForExit();
+            if (process.ExitCode != 0) throw new InvalidOperationException("docker " + command + " failed.");
+        }
+
+        try
+        {
+            Assert.False((await mongo.ActivateProviderAsync()).IsError);
+            Assert.False((await seedFile.ActivateProviderAsync()).IsError);
+            Assert.False((await copy.ActivateProviderAsync()).IsError);
+            var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+                { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
+                  OASISHyperDriveConfig = new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
+                      { ServeFromReplicaInOutage = true, ReplicaCaughtUpWindowSeconds = 3600 } } };
+            ProviderManager Host(SQLLiteDBOASIS file)
+            {
+                var host = new ProviderManager(null, dna);
+                host.RegisterProvider(mongo);
+                host.RegisterProvider(file);
+                var both = new[] { mongo.ProviderType, file.ProviderType };
+                host.IsAutoFailOverEnabled = true;
+                host.IsAutoReplicationEnabled = true;
+                host.IsAutoLoadBalanceEnabled = false;
+                Assert.False(host.SetAndReplaceAutoFailOverListForProviders(both.ToList()).IsError);
+                Assert.False(host.SetAndReplaceAutoReplicationListForProviders(both.ToList()).IsError);
+                return host;
+            }
+            var seedHost = Host(seedFile);
+            var copyHost = Host(copy);
+            var seedHolons = new HolonManager(mongo, dna, seedHost);
+            var holons = new HolonManager(mongo, dna, copyHost);
+            var actor = Guid.NewGuid();
+            NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actor;
+
+            // Each call is a new worker, as after a restart. One record a second gives batches of ten.
+            async Task Pass(ProviderManager host)
+            {
+                using var worker = new HolonReplicationDeliveryHostedService(
+                    NullLogger<HolonReplicationDeliveryHostedService>.Instance, () => host, () => true, () => 1);
+                worker.RefillSettings = () => new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
+                    { ReplicaRefillEnabled = true, ReplicaRefillRecordsPerSecond = 1, ReplicaRefillRetrySeconds = 1 };
+                await worker.DeliverAsync(CancellationToken.None);
+            }
+            async Task<bool> IsComplete()
+                => (await copy.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result?.Unfinished.IsComplete == true;
+            async Task FillUntilComplete()
+            {
+                for (var pass = 0; pass < 20 && !await IsComplete(); pass++) await Pass(copyHost);
+                Assert.True(await IsComplete(), "The copy did not become complete.");
+            }
+            async Task Step(string name, Func<Task> check)
+            {
+                try
+                {
+                    await check().WaitAsync(TimeSpan.FromMinutes(4));
+                    steps.Add((name, null));
+                }
+                catch (Exception error) { steps.Add((name, error.Message.Split('\n')[0])); }
+            }
+            async Task<Holon> Save(HolonManager manager, string name)
+            {
+                var holon = new Holon { Name = name };
+                var saved = await manager.SaveHolonAsync(holon, actor);
+                Assert.False(saved.IsError, saved.Message);
+                return holon;
+            }
+            async Task<string> Name(NextGenSoftware.OASIS.API.Core.Interfaces.IOASISStorageProvider store, Guid id)
+                => (await store.LoadHolonAsync(id, loadChildren: false)).Result?.Name;
+
+            var records = new List<Holon>();
+            Holon added = null, offline = null;
+            await Step("MongoDB holds records before the file exists", async () =>
+            {
+                for (var index = 0; index < 14; index++) records.Add(await Save(seedHolons, "existing " + index));
+                await Pass(seedHost);
+            });
+            await Step("after one batch the file is not complete", async () =>
+            {
+                await Pass(copyHost);
+                Assert.False(await IsComplete());
+            });
+            await Step("records are saved, changed and deleted during the refill", async () =>
+            {
+                added = await Save(holons, "added during the refill");
+                records[0].Name = "changed during the refill";
+                Assert.False((await holons.SaveHolonAsync(records[0], actor)).IsError);
+                records[13].Name = "also changed during the refill";
+                Assert.False((await holons.SaveHolonAsync(records[13], actor)).IsError);
+                Assert.False((await holons.DeleteHolonAsync(records[1].Id, actor, softDelete: false)).IsError);
+            });
+            await Step("the refill resumes in new workers and completes", FillUntilComplete);
+            await Step("the waiting changes are delivered and the stores match", async () =>
+            {
+                await Pass(copyHost);
+                await Pass(copyHost);
+                foreach (var record in records.Append(added))
+                    Assert.Equal(await Name(mongo, record.Id), await Name(copy, record.Id));
+                var mark = (await copy.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result;
+                Assert.Empty(mark.Unfinished.Records);
+            });
+
+            Docker("stop");
+            await Step("the refilled copy serves and takes changes while MongoDB is down", async () =>
+            {
+                Assert.Equal(records[2].Name, (await holons.LoadHolonAsync(records[2].Id, loadChildren: false)).Result?.Name);
+                records[2].Name = "changed in the outage";
+                Assert.False((await holons.SaveHolonAsync(records[2], actor)).IsError);
+                offline = await Save(holons, "saved in the outage");
+            });
+            Docker("start");
+            await Step("MongoDB returns and the stores match", async () =>
+            {
+                var client = new MongoClient(uri);
+                for (var attempt = 0; ; attempt++)
+                {
+                    try { await client.GetDatabase(database).ListCollectionNamesAsync(); break; }
+                    catch when (attempt < 30) { await Task.Delay(2000); }
+                }
+                await Pass(copyHost);
+                await Pass(copyHost);
+                foreach (var record in records.Append(added).Append(offline))
+                    Assert.Equal(await Name(mongo, record.Id), await Name(copy, record.Id));
+            });
+            await Step("a record only on the copy is listed, not served and not dropped", async () =>
+            {
+                // The main store loses one record with its history, and the file is filled again.
+                var raw = new MongoClient(uri).GetDatabase(database);
+                await mongo.Database.Holon.DeleteOneAsync(row => row.HolonId == records[3].Id);
+                await raw.GetCollection<MongoDB.Bson.BsonDocument>("CosmicWriteReceipt")
+                    .DeleteManyAsync(new MongoDB.Bson.BsonDocument("HolonIds", records[3].Id.ToString("D")));
+                await raw.GetCollection<MongoDB.Bson.BsonDocument>("CosmicDestinationBinding")
+                    .UpdateManyAsync(new MongoDB.Bson.BsonDocument(),
+                        new MongoDB.Bson.BsonDocument("$set", new MongoDB.Bson.BsonDocument("Filled", false)));
+                await Pass(copyHost);
+                await FillUntilComplete();
+                var mark = (await copy.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result;
+                Assert.Contains(records[3].Id, mark.Unfinished.Records);
+                Assert.Equal(records[3].Name, await Name(copy, records[3].Id));
+                Assert.Null(await Name(mongo, records[3].Id));
+            });
+            await Step("the confirmed copy back returns it to MongoDB", async () =>
+            {
+                var listed = await NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonReplicaRefill.CopyBackAsync(
+                    copy, mongo, actor, false, 1000, 50, Guid.Empty, null);
+                Assert.Contains(records[3].Id, listed.MissingIds);
+                Assert.Null(await Name(mongo, records[3].Id));
+                var applied = await NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonReplicaRefill.CopyBackAsync(
+                    copy, mongo, actor, true, 1000, 50, Guid.Empty, new[] { records[3].Id });
+                Assert.Empty(applied.Failed);
+                Assert.Equal(records[3].Name, await Name(mongo, records[3].Id));
+            });
+
+            var passed = steps.Count(step => step.Failure == null);
+            foreach (var step in steps)
+                Console.WriteLine($"REFILL|{(step.Failure == null ? "PASS" : "FAIL")}|{step.Name}|{step.Failure}");
+            Assert.True(passed == steps.Count, $"{passed}/{steps.Count} refill steps pass: "
+                + string.Join("; ", steps.Where(step => step.Failure != null).Select(step => step.Name)));
+        }
+        finally
+        {
+            await seedFile.DeActivateProviderAsync();
+            await copy.DeActivateProviderAsync();
+            folder.Delete(true);
+            try { await new MongoClient(uri).DropDatabaseAsync(database); } catch (MongoException) { }
+        }
+    }
 }

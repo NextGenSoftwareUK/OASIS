@@ -64,9 +64,19 @@ def save_once(state, owner, token):
 def verify_replicas(intent, ack, token, providers=gate.PROVIDERS):
     observations = []
     for provider in sorted(providers):
-        response = flow.call("data/load-holon", token, {"id": ack["expected"]["id"], "providerType": provider,
-            "autoFailOverMode": "OFF", "autoLoadBalanceMode": "OFF", "loadChildren": False})
-        row = response.get("result") or {}
+        identity = ack["expected"]["id"]
+        if provider == gate.MAIN:
+            response = flow.call("data/load-holon", token, {"id": identity, "providerType": provider,
+                "autoFailOverMode": "OFF", "autoLoadBalanceMode": "OFF", "loadChildren": False})
+            row = response.get("result") or {}
+        else:
+            # A copy never answers a named load; it proves what it holds through its own query.
+            gate.expect_refused_copy(token, identity, provider)
+            response = flow.call("data/query-cql", token, {"provider": provider, "orderBy": "Id", "take": 2,
+                "includeMetadata": True,
+                "filters": [{"field": "Id", "scalar": "Guid", "operator": "In", "value": [identity]}]})
+            rows = (response.get("result") or {}).get("rows") or []
+            row = rows[0] if len(rows) == 1 else {}
         if (response.get("isError") or response.get("isWarning")
                 or type(row.get("version")) is not int
                 or any(row.get(key) != value for key, value in ack["expected"].items())

@@ -37,8 +37,20 @@ public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDesti
             return new OASISResult<IReadOnlyList<HolonReplicationDestinationBinding>> { Result = known.Bindings };
         }, cancellationToken);
 
-    public Task<OASISResult<int>> ApproveDestinationsAsync(HolonReplicationEnrollment enrollment,
+    public async Task<OASISResult<int>> ApproveDestinationsAsync(HolonReplicationEnrollment enrollment,
         CancellationToken cancellationToken = default)
+    {
+        var approved = await RecordApprovalsAsync(enrollment, cancellationToken).ConfigureAwait(false);
+        if (approved.IsError) return approved;
+        foreach (var route in enrollment.NativeRoutes.Where(route =>
+                     HolonReplicationRoutes.IsPerHostStore(route.TargetStorage.Authority)))
+            await MongoDestinationBindings.FillIfEmptyAsync(_database,
+                MongoDestinationBindings.FileId(route.SourceStorage, route.TargetStorage), cancellationToken).ConfigureAwait(false);
+        return approved;
+    }
+
+    private Task<OASISResult<int>> RecordApprovalsAsync(HolonReplicationEnrollment enrollment,
+        CancellationToken cancellationToken)
         => Mutate(async session => {
             var added = await MongoDestinationBindings.ApproveAsync(_database, session, enrollment,
                 Guid.NewGuid(), cancellationToken).ConfigureAwait(false);

@@ -1,5 +1,6 @@
 """Paced owned-fixture native-set acceptance after an exact Development rollout.
-One conditional private record per provider; exact acknowledged-revision cleanup.
+One conditional private record per provider, written and deleted on the main store and queried
+natively on the named provider; exact acknowledged-revision cleanup.
 """
 from pathlib import Path
 import argparse
@@ -16,6 +17,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "https://dev.api.web4.oasisomniverse.one/api/"
 SITE = ROOT.parent / "Web4Site"
+MAIN = "MongoDBOASIS"  # The only store written by name; copies are filled by replication.
 
 
 def selected_composition_cases(provider, identity, staged_sets=False, record_distinct=False):
@@ -263,9 +265,13 @@ def main():
         write()
     token = None
     cookie = None
+    # A copy is never written by name. Each copy case may also spend up to eight
+    # bounded reads waiting for the write and the delete to reach that copy.
+    call_cap = ((18 if args.staged_set_composition or args.record_distinct_composition else 24 if args.selected_composition else 18)
+        + 8 * sum(name != MAIN for name in args.providers))
 
     def call(path, body, method="POST"):
-        if journal["pending"] is not None or len(journal["calls"]) >= (18 if args.staged_set_composition or args.record_distinct_composition else 24 if args.selected_composition else 18):
+        if journal["pending"] is not None or len(journal["calls"]) >= call_cap:
             raise RuntimeError("Pending outcome or request cap; no retry.")
         if journal["calls"]:
             time.sleep(1)
@@ -344,6 +350,15 @@ def main():
         write()
         if any(row["available"] is not True or row["errorCode"] is not None for row in readiness):
             raise RuntimeError("Requested CQL source startup is incomplete; no fixture save sent.")
+    def await_copy(lookup, identity, present):
+        # Reads only, while asynchronous replication runs. Never a second write.
+        for attempt in range(4):
+            found,_=call("data/query-cql",lookup)
+            if [str(row["id"]).lower() for row in found["result"].get("rows")] == ([identity] if present else []):
+                return
+            if attempt < 3:
+                time.sleep(15)
+        raise RuntimeError("The copy did not catch up with the main store; preserve fixture.")
     for provider in args.providers:
         resuming=bool(args.resume_before_first_save and provider=="MongoDBOASIS")
         if resuming:
@@ -361,7 +376,8 @@ def main():
         save_operation=journal["owned"][provider].get("saveOperationId") or str(uuid.uuid4())
         journal["owned"][provider]["saveOperationId"]=save_operation
         write()
-        saved,_=call("data/save-holon",{"providerType":provider,"operationId":save_operation,
+        # The node's own replication set carries the main store's write to each copy.
+        saved,_=call("data/save-holon",{"providerType":MAIN,"operationId":save_operation,
             "expectedRevisions":{identity:None},"saveChildren":False,"recursive":False,
             "holon":{"id":identity,"name":"COSMIC owned set acceptance "+identity,
                 "isNewHolon":True,"isPublic":False,"isActive":True,
@@ -375,7 +391,7 @@ def main():
                 or str(holon.get("createdByAvatarId","")).lower()!=bundle["ownerId"].lower()
                 or holon.get("isPublic") is not False):
             raise RuntimeError("Save acknowledgement or ownership incomplete; preserve original fixture.")
-        revisions=(holon.get("providerMetaData") or {}).get(provider) or {}
+        revisions=(holon.get("providerMetaData") or {}).get(MAIN) or {}
         revision=next((v for k,v in revisions.items() if k.lower()=="cosmic.providerrevisionid"),None)
         if not revision:
             raise RuntimeError("Acknowledged native revision missing; preserve original fixture.")
@@ -383,6 +399,8 @@ def main():
         journal["owned"][provider].update(saveAcknowledged=True,revision=revision)
         journal["holonWrites"]+=1
         write()
+        if provider != MAIN:
+            await_copy(lookup,identity,True)
         if args.selected_composition:
             accepted_cases=[]
             for label,sql,parameters,path,aliases,expected in selected_composition_cases(provider,identity,args.staged_set_composition,args.record_distinct_composition):
@@ -478,14 +496,16 @@ def main():
         delete_operation=str(uuid.uuid4())
         journal["owned"][provider]["deleteOperationId"]=delete_operation
         write()
-        call("data/delete-holon",{"id":identity,"providerType":provider,"softDelete":False,
+        call("data/delete-holon",{"id":identity,"providerType":MAIN,"softDelete":False,
             "operationId":delete_operation,"expectedRevisions":{identity:revision},
             "recursive":False,"loadChildren":False},method="DELETE")
         journal["owned"][provider]["deleteAcknowledged"]=True
         write()
-        absent,_=call("data/query-cql",lookup)
+        absent,_=call("data/query-cql",{**lookup,"provider":MAIN})
         if absent["result"].get("rows")!=[]:
             raise RuntimeError("Exact owned identity absence not verified.")
+        if provider != MAIN:
+            await_copy(lookup,identity,False)
         journal["owned"][provider]["absenceVerified"]=True
         summary={"provider":provider,"accepted":True,"exactCleanupVerified":True}
         if args.selected_composition:

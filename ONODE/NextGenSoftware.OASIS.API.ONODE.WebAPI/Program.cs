@@ -137,6 +137,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 Environment.ExitCode = await Services.HyperDrive.HeldHeadRearmCommand.RunAsync(args);
                 return;
             }
+            if (args.Length > 0 && args[0] == "--cosmic-refill-copy-back")
+            {
+                Environment.ExitCode = await Services.HyperDrive.ReplicaRefillCopyBackCommand.RunAsync(args);
+                return;
+            }
             var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
             var conductor = Services.Cql.HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
             try
