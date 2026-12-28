@@ -200,7 +200,7 @@ public class NFTMintPermissionTests
         {
             error.Should().BeTrue();
             code.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
-            message.Should().Be($"Minting on {chain} isn't available on your plan yet. Please choose Solana.");
+            message.Should().Be($"Paid plans mint on Solana, not {chain}. Please choose Solana.");
         }
         world.Writes.Should().Be(writes);
     }
