@@ -10,9 +10,8 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests
     /// Exercises the real CRUD surface against a live backend.
     ///
     /// Connection details come from NEO4JOASIS_&lt;PARAM&gt; environment variables. When the
-    /// backend is not reachable the provider fails to activate and every test is
-    /// inconclusive rather than failed - so an unconfigured machine reports "skipped"
-    /// instead of red.
+    /// backend is not reachable the provider fails to activate and every test
+    /// fails: a missing engine is never reported as a pass or a skip.
     /// </summary>
     [TestClass]
     public class Neo4jOASISIntegrationTests
@@ -111,7 +110,8 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests
         public async Task LoadAllAvatars_ReturnsAResult()
         {
             var all = await _provider.LoadAllAvatarsAsync();
-            Assert.IsNotNull(all);
+            Assert.IsFalse(all.IsError, all.Message);
+            Assert.IsNotNull(all.Result);
         }
 
         [TestCleanup]

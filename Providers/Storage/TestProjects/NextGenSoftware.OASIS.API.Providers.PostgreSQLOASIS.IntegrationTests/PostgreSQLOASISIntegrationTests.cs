@@ -10,9 +10,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests
     /// Exercises the real CRUD surface against a live backend.
     ///
     /// Connection details come from POSTGRESQLOASIS_&lt;PARAM&gt; environment variables. When the
-    /// backend is not reachable the provider fails to activate and every test is
-    /// inconclusive rather than failed - so an unconfigured machine reports "skipped"
-    /// instead of red.
+    /// backend is not reachable the provider fails to activate and every test
+    /// fails: a missing engine is never reported as a pass or a skip.
     /// </summary>
     [TestClass]
     public class PostgreSQLOASISIntegrationTests
@@ -31,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests
         private void RequireLive()
         {
             if (!_live)
-                Assert.Inconclusive(
+                Assert.Fail(
                     "No live PostgreSQLOASIS backend configured - set the POSTGRESQLOASIS_* environment variables to run this.");
         }
 
@@ -123,7 +122,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests
         {
             RequireLive();
             var all = await _provider.LoadAllAvatarsAsync();
-            Assert.IsNotNull(all);
+            Assert.IsFalse(all.IsError, all.Message);
+            Assert.IsNotNull(all.Result);
         }
 
         [TestCleanup]

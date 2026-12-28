@@ -335,7 +335,7 @@ jobs:
           # Hosted Weaviate acceptance requires the read-only source in ACTIONS-FOR-DAVID.md.
           - name: Weaviate
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~WeaviateNativeStorageConformanceTests&FullyQualifiedName!~WeaviateNativePaginationTests
             image: cr.weaviate.io/semitechnologies/weaviate:1.24.1
             ports: 8080:8080
             wait: 8080

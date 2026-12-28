@@ -42,9 +42,9 @@ public sealed class CloudflareD1NativeCoreStorageConformanceTests
             var cleaned=sync?provider.DeleteHolon(id,softDelete:false):await provider.DeleteHolonAsync(id,softDelete:false);
             return new NextGenSoftware.OASIS.Common.OASISResult<bool>(!cleaned.IsError&&cleaned.IsDeleted){IsError=cleaned.IsError,IsDeleted=cleaned.IsDeleted,Message=cleaned.Message};
         },expectedDefaultDeletion:"soft");
-        Console.WriteLine("D1_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
+        Console.WriteLine("D1_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=CoreStorageConformance.ChecksPerMode,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
-        Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
+        Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
         await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="CloudflareD1OASIS",providerKeyRoundTrip=identityVerified,transport="official-local-explorer-raw",hostedApiAccepted=false}));
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native",
             // Default deletes are soft; purge the tombstone so the independent D1 observation sees empty tables.
