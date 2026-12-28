@@ -206,3 +206,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - Store workflows: 15/18 passed, counting that rerun. IPFS is running again with its fix. PlanetScale and ScyllaDB wait for the "not found" lookup fix (Atlas), then rerun.
 - The unit and account deletion suites are running again on the same commit.
 - The pull request text now says what has been tested.
+
+### 28 December 2026, account deletion reruns (Olly (Claude))
+- Account deletion ([OASIS#884](https://github.com/NextGenSoftwareUK/OASIS/pull/884)): all three reruns pass on `9fe3fbe41b`: the unit and account deletion suites (`52327426048`: Core unit 6578 passed and 5 skipped, account deletion 15/15), IPFS (`52327426077`) and the Polygon and Arbitrum failover (`52327426071`).
+- Store workflows: 16/18 pass. PlanetScale and ScyllaDB wait for the "not found" lookup fix (Atlas), then rerun.
