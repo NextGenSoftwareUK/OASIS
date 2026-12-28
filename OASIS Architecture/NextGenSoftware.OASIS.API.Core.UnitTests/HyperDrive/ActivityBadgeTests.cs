@@ -183,6 +183,26 @@ public sealed class ActivityBadgeTests
     }
 
     [Fact]
+    public void MissingFieldBookDoesNotEraseIndependentAwardsOrReportZeroForUnknownProgress()
+    {
+        var progress=new Dictionary<string,int>();
+        KarmaTransaction Credit(string verb)=>new(){Id=Guid.NewGuid(),RelatedEntityId=Guid.NewGuid(),
+            Description="Our World | Gardening | "+verb+" Oak",SourceType=KarmaSourceType.Game,Amount=50};
+        var badges=KarmaManager.FieldBadges(new[]{Credit("Planted"),Credit("Watered")},null,5,progress,true)
+            .Select(b=>b.Code).ToArray();
+        Assert.Equal(new[]{"field.plant.1","field.water.1","field.dino.1","field.geo.1","field.geo.5"},badges);
+        Assert.DoesNotContain("field.spot.1",progress.Keys);
+        Assert.DoesNotContain("field.dino.5",progress.Keys);
+        Assert.Equal(1,progress["field.dino.1"]);
+        progress.Clear();
+        Assert.Empty(KarmaManager.FieldBadges(Array.Empty<KarmaTransaction>(),null,0,progress));
+        Assert.DoesNotContain("field.dino.1",progress.Keys);
+        Assert.Empty(KarmaManager.FieldBadges(Array.Empty<KarmaTransaction>(),Array.Empty<string>(),0,progress));
+        Assert.Equal(0,progress["field.spot.1"]);
+        Assert.Equal(0,progress["field.dino.1"]);
+    }
+
+    [Fact]
     public void FieldFindsCountDistinctPlantsGatesAndSpotsWithoutCountingLoveOrReplays()
     {
         var plant=Guid.NewGuid();
