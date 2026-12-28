@@ -277,3 +277,9 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - PR 799 (96437a9ffc): merged with Development then, checks paused; may need Development again.
 - WEB6 `cosmo/entity-type-key` (ab5bffb2be): one-line tidy, no PR.
 - Note for any session here: the Core submodule's fetch refspec is `main` only; fetch `+refs/heads/Development:refs/remotes/origin/Development` before branching.
+
+## 27 December 2026: PR 852 and 799 CI results (Cosmo (Claude))
+
+- PR 852: 69 checks passed including Core tests. Solution Integrity stays red until Core#96 merges; Qdrant failed starting a container (rerun); the coverage gate self-test is fixed on Development, now merged in (e28fb4145b).
+- PR 799: the moved sandbox subscription tests needed their own replica set (port 27039) and the Swagger scan a running WEB4. CI now starts the former and leaves the latter to its script; Development merged (813ddd3282). CI pending.
+- Open on Development: coverage fails because the public Blockscout explorer answers 403 to GitHub runners (`BlockscoutOASIS.UnitTests` live test); needs the public-chain owner.
