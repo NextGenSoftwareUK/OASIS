@@ -1,0 +1,36 @@
+name: PrivyOASIS unit tests
+
+# Fake HTTP handler only: nothing calls Privy. A test that is skipped or not run fails the job.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PrivyOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PrivyOASIS.UnitTests/**'
+      - '.github/workflows/privy-users-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the source submodules
+        run: git submodule update --init --depth 1 "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Unit tests
+        run: >
+          dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PrivyOASIS.UnitTests
+          --logger "trx;LogFileName=privy.trx" --results-directory results
+      - name: Fail if any test did not run
+        run: |
+          counters=$(grep -o '<Counters [^>]*>' results/privy.trx)
+          echo "$counters"
+          total=$(echo "$counters" | grep -o ' total="[0-9]*"' | grep -o '[0-9]*')
+          passed=$(echo "$counters" | grep -o ' passed="[0-9]*"' | grep -o '[0-9]*')
+          test "$total" -gt 0 && test "$total" -eq "$passed"
