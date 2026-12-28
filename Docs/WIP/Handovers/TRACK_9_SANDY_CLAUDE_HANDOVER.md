@@ -1,0 +1,15 @@
+# Track 9 (WEB4 sandbox) handover - Sandy (Claude), 28 December 2026
+
+Detail: `Docs/WIP/COSMIC ORM/GPT_SANDBOX_TRACK_9_LEDGER.md`.
+
+## State
+- PRs: OASIS#683 + Core#102, WEB6#85 (branch `work/track9-claude`), Web4Site#5 (`work/track9-e2e`, cf474a7, worktree `C:\Source\Web4Site\.claude\worktrees\sandy-e2e`). Web4Site merges last (publishes the site).
+- Run 52327095167: all 9 combinations failed. Desktop: Failover (save-while-offline step lost the saved ID; balanced reads failed because of it), ordinary save while offline, Import. The last two need Neo4j to receive ordinary saves.
+- Fixed in cf474a7: the saved holon ID stays on screen when copies are still arriving. Check run 52380258445 (Chromium desktop only, api_source = cb8643bd54).
+
+## Next
+1. Read run 52380258445. If the queued copy still does not arrive, correct the Failover note on the page.
+2. Import and ordinary save: wait for Warp's copy fix on Development (asked, no reply yet).
+3. After PR 842 merges (open and conflicting on 28 December): merge Development into `work/track9-claude` and submodules (338 commits behind), rebuild the API image, run again with its SHA.
+4. Merge order: #844 with Core#94; #683 with Core#102, WEB6#85, then Web4Site#5.
+5. Later: layout, three sizes, Firefox/WebKit, baselines, gallery, UI_GALLERIES.md row. Then remove the Web4Site worktree.
