@@ -90,77 +90,6 @@ public sealed class MongoUsageReconciler
                 expected[bucket] = expected.GetValueOrDefault(bucket) + delta;
         }
 
-<<<<<<< ../m4/x.ours
-            var start = DateTime.SpecifyKind(DateTime.ParseExact(month, "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture), DateTimeKind.Utc);
-            result.AwaitingPeriodClose = result.CheckedAtUtc < start.AddMonths(1);
-            var eventFilter = new BsonDocument { { "UserId", userId }, { "AuthorizedAtUtc", new BsonDocument { { "$gte", start }, { "$lt", start.AddMonths(1) } } } };
-            var events = _database.GetCollection<BsonDocument>("subscription_usage_events");
-            bool providerComplete = true;
-            using (var cursor = await events.FindAsync(tx, eventFilter, cancellationToken: token))
-                while (await cursor.MoveNextAsync(token))
-                    foreach (var operation in cursor.Current)
-                    {
-                        string operationId = operation["OperationId"].AsString;
-                        if (operation["Status"].AsString == "expired") continue; // No execution was claimed; exposure was released by WEB4.
-                        if (operation["Status"].AsString is not ("settled" or "platform-settled"))
-                        {
-                            providerComplete = false;
-                            result.UnsettledOperations++;
-                            if (!operation.TryGetValue("ExpiresAtUtc", out var expiry) || expiry.BsonType != BsonType.DateTime)
-                                Add(result, "INVALID_OPERATION_EXPIRY", operationId, "An unsettled operation has no valid persisted lease expiry.");
-                            else if (expiry.ToUniversalTime() <= result.CheckedAtUtc)
-                                Add(result, "UNSETTLED_OPERATION", operationId, "The execution lease expired without a definitive provider outcome.");
-                            continue;
-                        }
-                        var evidence = await _receipts.Find(tx, x => x.Source == "provider" && x.OperationId == operationId).ToListAsync(token);
-                        using var persistedReceipts = JsonDocument.Parse(operation["ProviderReceiptsJson"].AsString);
-                        if (persistedReceipts.RootElement.GetArrayLength() == 0)
-                        {
-                            providerComplete = false;
-                            string fingerprint = operation.GetValue("SettlementFingerprint", "").AsString;
-                            bool historical = fingerprint.StartsWith("legacy:", StringComparison.Ordinal);
-                            Add(result, historical ? "HISTORICAL_PROVIDER_EVIDENCE_REQUIRED" : "MISSING_PROVIDER_MEASUREMENT",
-                                historical ? operationId + ":" + fingerprint : operationId,
-                                historical ? "Opening balances preserve accounting totals but do not establish per-provider measurements; reconcile the retained legacy source evidence."
-                                    : "A settled operation has no immutable provider or service measurement.");
-                        }
-                        var expectedReceipts = persistedReceipts.RootElement.EnumerateArray().Where(x =>
-                            !UsageReconciliationMath.IsInternalReceipt(x, operation["ConsumingService"].AsString,
-                                operationId, operation.GetValue("Outcome", "").AsString)).ToList();
-                        foreach (var measurement in expectedReceipts)
-                        {
-                            string provider = measurement.GetProperty("Provider").GetString();
-                            string requestId = measurement.GetProperty("ProviderRequestId").GetString();
-                            decimal expectedCost = checked(measurement.GetProperty("ActualCostUsd").GetDecimal() +
-                                providerCorrections.GetValueOrDefault((operationId, provider, requestId)));
-                            var matched = evidence.Where(x => x.Provider == provider && x.ProviderRequestId == requestId).ToList();
-                            if (matched.Count == 0)
-                            {
-                                providerComplete = false;
-                                if(result.AwaitingPeriodClose)result.AwaitingProviderEvidence=true;
-                                else Add(result, "MISSING_PROVIDER_RECEIPT", operationId + ":" + requestId, "Provider cost remains independently unverified.");
-                            }
-                            else if (matched.Count != 1 || matched[0].UserId != userId || matched[0].Month != month ||
-                                matched[0].ConsumingService != operation["ConsumingService"].AsString ||
-                                matched[0].AmountUsd != expectedCost)
-                                Add(result, "PROVIDER_RECEIPT_DRIFT", operationId + ":" + requestId, "Provider receipt identity, count or cost differs from settlement.");
-                        }
-                        if (evidence.Any(x => !expectedReceipts.Any(r => r.GetProperty("Provider").GetString() == x.Provider && r.GetProperty("ProviderRequestId").GetString() == x.ProviderRequestId)))
-                            Add(result, "UNEXPECTED_PROVIDER_RECEIPT", operationId, "External evidence contains a provider call absent from settlement.");
-                    }
-            // Detect evidence with no ledger operation, not only ledger entries missing evidence.
-            var providerReceipts = _receipts.Find(tx, x => x.UserId == userId && x.Month == month && x.Source == "provider");
-            using (var cursor = await providerReceipts.ToCursorAsync(token))
-                while (await cursor.MoveNextAsync(token))
-                    foreach (var receipt in cursor.Current)
-                    {
-                        var owned = await events.Find(tx, new BsonDocument { { "OperationId", receipt.OperationId }, { "UserId", userId } }).FirstOrDefaultAsync(token);
-                        if (owned == null)
-                            Add(result, "ORPHAN_PROVIDER_RECEIPT", receipt.Id, "Provider evidence has no owned ledger operation.");
-                        else if (owned["Status"].AsString == "expired")
-                            Add(result, "PROVIDER_WORK_AFTER_UNUSED_EXPIRY", receipt.Id, "Provider evidence exists for an authorization that never acknowledged execution.");
-                    }
-=======
         // The month bucket holds that month's day counters; its logical month and day buckets are what the audit deltas must sum to.
         var buckets = new List<SubscriptionUsageBucket>();
         await foreach (var bucket in session.StreamAsync(LedgerKinds.UsageBuckets,
@@ -175,7 +104,6 @@ public sealed class MongoUsageReconciler
                 Add(result, "LEDGER_PROJECTION_DRIFT", bucket.Id, "Bucket differs from immutable audit deltas.");
         }
         foreach (string missing in expected.Keys) Add(result, "MISSING_BUCKET", missing, "Audit exists without its projection.");
->>>>>>> ../m4/x.theirs
 
         var start = DateTime.SpecifyKind(DateTime.ParseExact(month, "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture), DateTimeKind.Utc);
         result.AwaitingPeriodClose = result.CheckedAtUtc < start.AddMonths(1);
@@ -188,7 +116,7 @@ public sealed class MongoUsageReconciler
         {
             string operationId = operation.OperationId;
             if (operation.Status == "expired") continue; // No execution was claimed; exposure was released by WEB4.
-            if (operation.Status != "settled")
+            if (operation.Status is not ("settled" or "platform-settled"))
             {
                 providerComplete = false;
                 result.UnsettledOperations++;
