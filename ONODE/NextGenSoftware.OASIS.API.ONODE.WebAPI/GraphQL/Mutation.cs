@@ -814,7 +814,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             string refusal = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.NftMintPermission
                 .RefuseSolanaMintAsync((accessor.HttpContext?.Items["Avatar"] as IAvatar)?.Id ?? Guid.Empty, req.CollectionPublicKey);
             if (refusal != null) throw new GraphQLException(refusal);
-            var r = await solanaService.MintNftAsync(req);
+            var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager((accessor.HttpContext?.Items["Avatar"] as IAvatar)?.Id ?? Guid.Empty)
+                .CountDirectMintAsync(() => solanaService.MintNftAsync(req));
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 

@@ -35,5 +35,6 @@ creates the instance) with a free daily GitHub Actions keep-awake ping; Mongo â†
 ## Context
 - Sandbox (Legacy V1) live and verified: failover, replication, native import (5 created, re-import 5 updated, holon
   read from Mongo/SQLite/Neo4j). Guide: `Docs/Devs/NATIVE_DATA_IMPORT.md`.
+  - Correction (2026-12-28, Sandy (Claude)): the sandbox failover check simulates an outage (the provider is refused for one avatar; the database stays running) and uses Data API saves, whose copies are queued and retried. It does not prove failover with a database switched off, or copies for ordinary manager saves.
 - Dockerfile.web4 back to `-m:2` on the fix branch only; Actions run 40564304242 tests it.
 - Fix branch is ahead of Development; batch dev pushes (each push rebuilds every Railway service).

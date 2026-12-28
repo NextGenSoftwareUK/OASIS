@@ -248,6 +248,26 @@ public partial class SolanaOASIS
     public OASISResult<IWeb3NFTTransactionResponse> SendNFT(ISendWeb3NFTRequest transaction)
         => SendNFTAsync(transaction).Result;
 
+    public async Task<OASISResult<bool>> WalletHoldsNFTAsync(string walletAddress, string nftTokenAddress)
+    {
+        OASISResult<bool> result = new();
+        try
+        {
+            if(!IsProviderActivated)
+            {
+                var activation=await ActivateProviderAsync();
+                if(activation.IsError) throw new InvalidOperationException(activation.Message,activation.Exception);
+            }
+            result.Result = await new Infrastructure.Services.Solana.SolanaLegacyTokenClient(_rpcClient)
+                .HoldsNftAsync(new PublicKey(walletAddress), new PublicKey(nftTokenAddress));
+        }
+        catch (Exception e)
+        {
+            OASISErrorHandling.HandleError(ref result, e.Message, e);
+        }
+        return result;
+    }
+
 
     public async Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest transaction)
     {
@@ -268,6 +288,12 @@ public partial class SolanaOASIS
                 var activation=await ActivateProviderAsync();
                 if(activation.IsError) throw new InvalidOperationException(activation.Message,activation.Exception);
             }
+            string assetId = string.IsNullOrWhiteSpace(snapshot.TokenAddress) && snapshot.FromWalletAddress == _oasisSolanaAccount?.PublicKey.Key
+                ? snapshot.FromNFTTokenAddress
+                : snapshot.TokenAddress;
+            if (await IsCompressedNftAsync(assetId))
+                return await TransferCompressedNFTAsync(snapshot, assetId);
+
             OASISResult<SendTransactionResult> solanaNftTransactionResult =
                 await _solanaService.SendNftAsync(snapshot);
 

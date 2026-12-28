@@ -55,6 +55,29 @@ public sealed class NFTDeliverySubmissionTests
         provider.VerifyNoOtherCalls();
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public async Task OnlyTheChainsOwnYesCountsAsDelivered(bool holds, bool failed, bool delivered)
+    {
+        var provider = new Mock<IOASISNFTProvider>(MockBehavior.Strict);
+        provider.As<IOASISNFTDeliveryCheck>().Setup(x => x.WalletHoldsNFTAsync("wallet", "mint"))
+            .ReturnsAsync(new OASISResult<bool> { IsError = failed, Result = holds });
+
+        Assert.Equal(delivered, await Holds(provider.Object));
+    }
+
+    [Fact]
+    public async Task AProviderThatCannotSayLeavesDeliveryUnconfirmed()
+        => Assert.False(await Holds(new Mock<IOASISNFTProvider>(MockBehavior.Strict).Object));
+
+    private static Task<bool> Holds(IOASISNFTProvider provider)
+    {
+        var method = typeof(NFTManager).GetMethod("RecipientHoldsNFTAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+        return (Task<bool>)method.Invoke(null, new object[] { provider, "wallet", "mint" })!;
+    }
+
     private static Task<OASISResult<IWeb3NFTTransactionResponse>> Submit(IOASISNFTProvider provider, ISendWeb3NFTRequest request)
     {
         var method = typeof(NFTManager).GetMethod("SendMintedNFTOnceAsync", BindingFlags.Static | BindingFlags.NonPublic)!;

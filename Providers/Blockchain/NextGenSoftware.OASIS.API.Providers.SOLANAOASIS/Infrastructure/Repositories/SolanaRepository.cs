@@ -189,6 +189,9 @@ public partial class SolanaRepository : ISolanaRepository
         try
         {
             var submitted = await rpcClient.SendTransactionAsync(signedTransaction);
+            if (submitted.WasHttpRequestSuccessful && !submitted.WasRequestSuccessfullyHandled
+                && Infrastructure.Compression.SolanaPreflight.IsRejection(true, submitted.ServerErrorCode, submitted.Reason))
+                throw new SolanaPreflightRejectedException(submitted.Reason);
             if (!submitted.WasSuccessful || submitted.HttpStatusCode != HttpStatusCode.OK || submitted.Result != signature)
                 throw new InvalidOperationException("Solana submission did not acknowledge the signed transaction: " + submitted.RawRpcResponse);
             // Bounded status reads only; never rebroadcast. A missing/pending status

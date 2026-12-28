@@ -31,7 +31,7 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 |---|---|---|---|
 | `IsProduction` | `false` | ✅ | Switches between dev and production behaviour throughout the API. Set `true` on Railway live. |
 | `Terms` | Lorem ipsum | ⚠️ | Terms of service text served to clients. Currently placeholder — replace with real terms before launch. |
-| `OASISSystemAccountId` | empty | ❌ | GUID of the OASIS system/admin avatar. Boot finds that account by its email and sets this value every boot, discarding any configured value, so leave it empty. |
+| `OASISSystemAccountId` | empty | ❌ | GUID of the OASIS system/admin avatar. Boot finds that account by its email and sets this value every boot, discarding any configured value, so leave it empty. A host booted for prepared storage admission deliberately skips this; code that needs the id looks it up and keeps it itself. |
 | `OASISAPIURL` | `https://dev.api...` | ✅ | The base URL of this API instance. Used in email verification links, redirect URLs, and ONET registration. **Must be the live URL in production.** |
 | `NetworkId` | `onet-network` | ✅ | Identifier for the ONET peer-to-peer network this node belongs to. |
 | `SettingsLookupHolonId` | `00000000-...` | 🔧 | Future: load DNA settings from a Holon stored on the network instead of from the file. All zeros = disabled, use file. |
@@ -119,9 +119,6 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 | `SendVerificationEmail` | `true` | ✅ | Whether to send email address verification on registration. |
 | `OASISWebSiteURL` | `https://oportal.oasisomniverse.one` | ✅ | Base URL embedded in email links (verify, reset password etc.). **Must be live URL in production.** When forgot-password names no `returnUrl`, the reset link is this site's scheme and host plus `/reset-password.html`; the site must then be plain https with no port or user info, or no reset email is sent (the server logs the configuration error). Missing or blank means the live portal, `https://oportal.oasisomniverse.one`. |
 | `PasswordResetReturnHosts` | `["https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"]` (`OASIS_DNA.Development.json` also lists `https://dev.oportal.oasisomniverse.one/reset-password.html`) | ✅ | The reset pages a caller may name as the `returnUrl` of forgot-password. Each entry is an exact https URL: a return address is accepted only when its host (case-insensitive) and path (exact, case-sensitive) equal an entry's, and it has no user info, port, query (`?`) or fragment (`#`); a percent-encoded, empty or non-ASCII host is refused, and so is a path that is not written in its plain form (`.` or `..` segments, percent-escapes, empty segments). A missing list (or a missing Email section) allows only the default page. The emailed link is that page plus `?token=<token>` and nothing else. An entry without a scheme is host-only and accepts any path on that host: PIPER stays host-only until its reset page path is known. Entries that are not https, or carry a port, query or fragment, never match. There is no other allowance (the host of `OASISWebSiteURL` is not added); without a `returnUrl` the link goes to `OASISWebSiteURL/reset-password.html`. A configured list replaces the default; to allow a new partner page, add its exact URL here. |
-| `OASISWebSiteURL` | `https://dev.oportal...` | ✅ | Base URL embedded in email links (verify, reset password etc.). **Must be live URL in production.** |
-| `PasswordResetReturnHosts` | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` | ✅ | Hosts a password-reset link may point at when the caller passes its own reset page, besides the host of `OASISWebSiteURL`. Lists the OASIS portals and partner apps that keep their own reset page (PIPER). The address must also be https on the default port with no query. A configured list replaces the default; to allow a new partner domain, add it here. |
-| `PasswordResetReturnHosts` | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` | ✅ | Hosts a password-reset link may point at when the caller passes its own reset page, besides the host of `OASISWebSiteURL`. Lists the OASIS portals and partner apps that keep their own reset page (PIPER). The address must also be https on the default port with no query. A configured list replaces the default; to allow a new partner domain, add it here. |
 
 ---
 
@@ -323,6 +320,7 @@ Controls billing tiers, quotas, and payment integration for OPORTAL subscribers.
 
 | Setting | Current Value | Status | Description |
 |---|---|---|---|
+| *(monthly mint count)* | | ✅ | Kept on the first store of the failover list in force (`OASISHyperDriveConfig.AutoFailoverProviders` on V2, else `StorageProviders.AutoFailOverProviders`); mints are refused while it cannot be reached. **Do not change that first store mid-month** (the count would restart) until provider takeover carries the count over. |
 | `EnforceLocalQuota` | `false` | ✅ | Explicit opt-in for the legacy node-local HyperDrive counter. Leave false for hosted APIs, which must use authenticated subscription authority; the local counter has no avatar/subscription identity and must not be used as a shared hosted quota. |
 | `PlanType` | `null` | ✅ | The active plan for this node/instance. Null = Free. Set dynamically per avatar by the SubscriptionService. |
 | `MaxReplicationsPerMonth` | `100` | ✅ | How many cross-provider replications the free plan allows per month. |
@@ -423,7 +421,6 @@ Cross-cutting AI/ML optimisation layer that learns from usage patterns to improv
 
 | Key | Default | Meaning |
 |---|---|---|
-| `PaidPlanMintingEnabled` | `false` | Whether avatars on a paid plan may mint. While `false` only Wizards can. |
 | `MaximumNumberToMint` | `1024` | The most NFTs one request may create for a Wizard or the node's own work. The default matches the largest OLAND order. |
 | `PaidPlanMaximumNumberToMint` | `10` | The most NFTs one request may create for anyone else. |
 | `PaidPlanMintChains` | `["SolanaOASIS"]` | The chains a paid plan may mint on. |
@@ -762,19 +759,21 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 
 | Key | Meaning |
 |---|---|
+| `PaidPlanMaximumNumberToMint` | Most NFTs one request may create for a paid plan (default 10). |
+| `PaidPlanMintChains` | The chains a paid plan may mint on (default `["SolanaOASIS"]`). |
+| `PaidPlanMintStorageProviders` | Where a paid plan may have NFT data saved. |
 | `MaximumNumberToMint` | Most NFTs one mint or remint request may create, counting every Web3 entry and its `NumberToMint` (default 1024, the same as `OLand.MaximumParcelsPerOrder`, so a full OLAND order fits). A request for fewer than one or more than this is refused with `NFT_MINT_QUANTITY_OUT_OF_RANGE` (HTTP 400) and nothing is minted. A value below 1 means the default. |
 
 ## Full key index
 
 <!-- dna-key-index:begin (generated by Scripts/check_dna_key_sync.py --write-doc; do not edit by hand) -->
 
-1194 keys. Type `section` is an object holding the keys below it.
+1236 keys. Type `section` is an object holding the keys below it.
 
 | Key | Type | Default |
 |---|---|---|
 | `OASIS` | section |  |
 | `OASIS.NFT` | section |  |
-| `OASIS.NFT.PaidPlanMintingEnabled` | bool | `false` |
 | `OASIS.NFT.MaximumNumberToMint` | number | `1024` |
 | `OASIS.NFT.PaidPlanMaximumNumberToMint` | number | `10` |
 | `OASIS.NFT.PaidPlanMintChains` | list | `["SolanaOASIS"]` |
@@ -942,8 +941,6 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.Email.SendVerificationEmail` | bool | `true` |
 | `OASIS.Email.OASISWebSiteURL` | string | `"https://oportal.oasisomniverse.one"` |
 | `OASIS.Email.PasswordResetReturnHosts` | list | `["https://oportal.oasisomniverse.one/reset-password.html"...` |
-| `OASIS.Email.PasswordResetReturnHosts` | string[] | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` |
-| `OASIS.Email.PasswordResetReturnHosts` | list | `["oportal.oasisomniverse.one", "dev.oportal.oasisomnivers...` |
 | `OASIS.Email.ResendKey` | string | `""` |
 | `OASIS.ONODE` | section |  |
 | `OASIS.ONODE.HostProfile` | section |  |
@@ -1096,6 +1093,11 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.StorageProviders.SolanaOASIS.PublicKey` | string | `""` |
 | `OASIS.StorageProviders.SolanaOASIS.ConnectionString` | string | (secret: set per environment) |
 | `OASIS.StorageProviders.SolanaOASIS.NativeImportPrograms` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.DasRpcUrl` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.MerkleTree` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.NextMerkleTree` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.CoreCollection` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.PriorityFeeMicroLamports` | number | `10000` |
 | `OASIS.StorageProviders.CargoOASIS` | section |  |
 | `OASIS.StorageProviders.CargoOASIS.ConnectionMode` | string | `"External"` |
 | `OASIS.StorageProviders.CargoOASIS.LocalAddress` | string | `""` |
@@ -1511,6 +1513,40 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.FailoverRules.IntelligentSelection.OptimizationGoals` | list | `[]` |
 | `OASIS.FailoverRules.EscalationRules` | list | `[]` |
 | `OASIS.SubscriptionConfig` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Free` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Free.Normal` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Free.Compressed` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Bronze` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Bronze.Normal` | number | `2` |
+| `OASIS.SubscriptionConfig.MintLimits.Bronze.Compressed` | number | `50` |
+| `OASIS.SubscriptionConfig.MintLimits.Silver` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Silver.Normal` | number | `7` |
+| `OASIS.SubscriptionConfig.MintLimits.Silver.Compressed` | number | `250` |
+| `OASIS.SubscriptionConfig.MintLimits.Gold` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Gold.Normal` | number | `22` |
+| `OASIS.SubscriptionConfig.MintLimits.Gold.Compressed` | number | `1000` |
+| `OASIS.SubscriptionConfig.MintLimits.Enterprise` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Enterprise.Normal` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Enterprise.Compressed` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Enabled` | bool | `false` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.ShopKey` | string | `""` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.ExtraNormal` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.ExtraCompressed` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.FreePlan` | string | `"gold"` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.FreePlanNormal` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.FreePlanCompressed` | number | `750` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.FreePlanRequests` | number | `3000000` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.FreePlanAiBudgetUsd` | number | `1` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.Genesis.FreePlanStorageGB` | number | `10` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.CoreBuilder` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.CoreBuilder.ExtraNormal` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.CoreBuilder.ExtraCompressed` | number | `250` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.EarlySupporter` | section |  |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.EarlySupporter.ExtraNormal` | number | `0` |
+| `OASIS.SubscriptionConfig.MintLimits.Founders.EarlySupporter.ExtraCompressed` | number | `50` |
 | `OASIS.SubscriptionConfig.AllowedReturnOrigins` | list | `["https://oasisomniverse.one", "https://www.oasisomnivers...` |
 | `OASIS.SubscriptionConfig.PlanType` | string | `"Free"` |
 | `OASIS.SubscriptionConfig.MaxReplicationsPerMonth` | number | `100` |
@@ -1972,7 +2008,10 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OLand.CoinGeckoDemoApiKey` | string | `""` |
 | `OASIS.OLand.Chains` | section |  |
 | `OASIS.NFT` | section |  |
+| `OASIS.NFT.PaidPlanMaximumNumberToMint` | number | `10` |
 | `OASIS.NFT.MaximumNumberToMint` | number | `1024` |
+| `OASIS.NFT.PaidPlanMintChains` | list | `["SolanaOASIS"]` |
+| `OASIS.NFT.PaidPlanMintStorageProviders` | list | `["Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQ...` |
 | `OASIS.IsProduction` | bool | `false` |
 
 <!-- dna-key-index:end -->

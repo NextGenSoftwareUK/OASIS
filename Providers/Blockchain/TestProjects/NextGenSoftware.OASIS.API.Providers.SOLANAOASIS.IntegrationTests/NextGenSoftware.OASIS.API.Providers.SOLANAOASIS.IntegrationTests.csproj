@@ -49,4 +49,7 @@
     <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness/CompressedNftRoundTrip.cs" Link="TestSupport/CompressedNftRoundTrip.cs" />
+  </ItemGroup>
 </Project>

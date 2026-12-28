@@ -523,6 +523,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 Price = request.Price,
                 Symbol = request.Symbol,
                 Discount = request.Discount,
+                RoyaltyPercentage = request.RoyaltyPercentage,
+                IsForSale = request.IsForSale,
+                SaleStartDate = request.SaleStartDate,
+                SaleEndDate = request.SaleEndDate,
+                Tags = request.Tags ?? new List<string>(),
+                JSONMetaData = request.JSONMetaData,
                 MemoText = request.MemoText,
                 NumberToMint = request.NumberToMint,
                 MetaData = request.MetaData?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value?.ToString() ?? string.Empty) ?? new Dictionary<string, string>(),
@@ -547,7 +553,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 AttemptToSendEveryXSeconds = request.AttemptToSendEveryXSeconds,
                 // DISABLED: see SolanaService.cs — RevokeTokenAuthorities is a no-op on Metaplex NFTs.
                 // RevokeTokenAuthorities = request.RevokeTokenAuthorities,
-                FreezeMetadata = request.FreezeMetadata
+                FreezeMetadata = request.FreezeMetadata,
+                Compressed = request.Compressed,
+                IdempotencyKey = request.IdempotencyKey
             };
 
             return WithMintStatus(await NFTManager.MintNftAsync(mintRequest, false, Core.Enums.ResponseFormatType.SimpleText));
@@ -570,12 +578,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 switch (result.ErrorCode)
                 {
-                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintPlanRequiredErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintRequiresWizardErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectForbiddenErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.ImportForbiddenErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectionOwnerRequiredErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectionCreatorRequiredErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.ChainNotOnPlanErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.StorageNotOnPlanErrorCode:
                         Response.StatusCode = StatusCodes.Status403Forbidden;
+                        break;
+                    case NextGenSoftware.OASIS.API.Core.Objects.NFT.MintAllowanceMonth.LimitReachedCode:
+                        Response.StatusCode = StatusCodes.Status403Forbidden;
+                        break;
+                    case NextGenSoftware.OASIS.API.Core.Objects.NFT.MintAllowanceMonth.InProgressCode:
+                    case NextGenSoftware.OASIS.API.Core.Objects.NFT.MintAllowanceMonth.KeyReusedCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintAlreadyCompletedErrorCode:
+                        Response.StatusCode = StatusCodes.Status409Conflict;
+                        break;
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintPlanUnavailableErrorCode:
+                        Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
                         break;
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintQuantityOutOfRangeErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectQuantityOutOfRangeErrorCode:
@@ -693,6 +714,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (NamesAnotherMinter(request.MintedByAvatarId))
                 return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintAsAnotherAvatarMessage };
 
+            // A Wizard may mint and place for another avatar, as on mint-nft.
+            Guid mintedByAvatarId;
+            try { mintedByAvatarId = ResolveMintActorAvatarId(AvatarId, Avatar?.AvatarType?.Value == AvatarType.Wizard, request.MintedByAvatarId); }
+            catch (Exception ex) when (ex is ArgumentException || ex is UnauthorizedAccessException)
+            { return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = ex.Message }; }
+
             ProviderType onChainProvider = ProviderType.None;
             ProviderType offChainProvider = ProviderType.None;
             ProviderType geoNFTMetaDataProvider = ProviderType.None;
@@ -740,7 +767,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest mintRequest = new API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest()
             {
-                MintedByAvatarId = AvatarId,
+                MintedByAvatarId = mintedByAvatarId,
+                CollectionPublicKey = request.CollectionPublicKey,
+                FreezeMetadata = request.FreezeMetadata,
                 Title = request.Title,
                 Description = request.Description,
                 Image = request.Image,
@@ -750,6 +779,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 Price = request.Price,
                 Symbol = request.Symbol,
                 Discount = request.Discount,
+                RoyaltyPercentage = request.RoyaltyPercentage,
+                IsForSale = request.IsForSale,
+                SaleStartDate = request.SaleStartDate,
+                SaleEndDate = request.SaleEndDate,
+                Tags = request.Tags ?? new List<string>(),
+                JSONMetaData = request.JSONMetaData,
                 MemoText = request.MemoText,
                 NumberToMint = request.NumberToMint,
                 MetaData = request.MetaData?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value?.ToString() ?? string.Empty) ?? new Dictionary<string, string>(),
@@ -769,8 +804,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 WaitTillNFTSent = request.WaitTillNFTSent,
                 WaitForNFTToSendInSeconds = request.WaitForNFTToSendInSeconds,
                 AttemptToSendEveryXSeconds = request.AttemptToSendEveryXSeconds,
-                Lat = (long)request.Lat,
-                Long = (long)request.Long,
+                Lat = request.Lat,
+                Long = request.Long,
                 AllowOtherPlayersToAlsoCollect = request.AllowOtherPlayersToAlsoCollect,
                 PermSpawn = request.PermSpawn,
                 GlobalSpawnQuantity = request.GlobalSpawnQuantity,
@@ -780,7 +815,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 Nft2DSpriteURI = request.Nft2DSpriteURI,
                 Nft3DObject = request.Nft3DObject,
                 Nft3DObjectURI = request.Nft3DObjectURI,
-                PlacedByAvatarId = AvatarId,
+                PlacedByAvatarId = mintedByAvatarId,
+                // A retry must reach the same journal, and the monthly allowance the same operation.
+                IdempotencyKey = request.IdempotencyKey,
+                Compressed = request.Compressed,
                 GeoNFTMetaDataProvider = new EnumValue<ProviderType>(geoNFTMetaDataProvider)
             };
 

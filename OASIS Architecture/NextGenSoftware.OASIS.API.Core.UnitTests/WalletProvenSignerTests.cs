@@ -150,6 +150,25 @@ public sealed class WalletProvenSignerTests
         Assert.Equal(0, f.Sends);
     }
 
+    [Theory]
+    [InlineData(AvatarType.User, true)]
+    [InlineData(AvatarType.Wizard, false)]
+    public async Task OnlyAWizardCanSendBetweenTwoChains(AvatarType callerType, bool refused)
+    {
+        var avatarId = Guid.NewGuid();
+        var f = Build(avatarId, ProviderType.SuiOASIS, Proven(avatarId, ProviderType.SuiOASIS, "own"));
+        IAvatar caller = new Avatar { Id = avatarId, Username = "caller", AvatarType = new EnumValue<AvatarType>(callerType) };
+        f.Storage.Setup(p => p.LoadAvatarAsync(avatarId, It.IsAny<int>())).ReturnsAsync(() => new OASISResult<IAvatar>(caller));
+        var request = Send("own", null);
+        request.ToProvider = new EnumValue<ProviderType>(ProviderType.EthereumOASIS);
+
+        var result = await f.Manager.SendTokenAsync(avatarId, request);
+
+        Assert.Equal(refused, result.ErrorCode == WalletManager.CrossChainSendRefusedCode);
+        Assert.Equal(refused, result.Message?.Contains(WalletManager.CrossChainSendRequiresWizardMessage) == true);
+        Assert.Equal(0, f.Sends);
+    }
+
     private static BurnWeb4TokenRequest BurnRequest(Guid avatarId, string? ownerKey = null) => new()
     {
         ProviderType = new EnumValue<ProviderType>(ProviderType.EOSIOOASIS), BurntByAvatarId = avatarId,

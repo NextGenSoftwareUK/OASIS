@@ -836,6 +836,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private object CheckoutRecoveryLinks() => _checkoutJournal == null ? null : new {
             Protocol = "checkout-journal-v1", PendingUrl = Url.Action(nameof(GetPendingCheckouts)) };
 
+        /// <summary>How many NFTs the signed-in avatar may still mint this month.</summary>
+        [Authorize]
+        [HttpGet("mint-allowance")]
+        public async Task<ActionResult> GetMyMintAllowance()
+        {
+            var report = await OASISSub.MintAllowanceReport.ForAsync(HttpContext?.Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar);
+            var body = new { report.Result, report.IsError, report.Message };
+            return report.IsError ? StatusCode(503, body) : Ok(body);
+        }
+
         // ── Orders ───────────────────────────────────────────────────────────
 
         [Authorize]

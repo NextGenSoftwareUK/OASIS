@@ -5,13 +5,6 @@
     "PublicKey": "8pBKg1JCoa2cFAB9Bu5nLStaHzRADJujLVyjKEfDgbKT"
   },
   "OASIS": {
-    "NFT": {
-      "PaidPlanMintingEnabled": false,
-      "MaximumNumberToMint": 1024,
-      "PaidPlanMaximumNumberToMint": 10,
-      "PaidPlanMintChains": [ "SolanaOASIS" ],
-      "PaidPlanMintStorageProviders": [ "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" ]
-    },
     "VersionPurge": {"Enabled": false, "ApplyToAll": false, "PurgeAfterDays": 30, "BatchSize": 25, "CycleSeconds": 300, "BackupRetentionDays": 0}, "OChain": {"Enabled": false, "CoverAllHolons": false, "CoveredAvatarIds": [], "CoveredAppIds": [], "CoveredHolonTypes": [], "VerifyReplicasOnRead": true, "RepairBrokenReplicas": true, "MaxSubtreeHolons": 10000, "Anchoring": {"Enabled": false, "Providers": [], "AllowMainnet": false, "MaxLeavesPerAnchor": 65536, "LookBackHours": 48, "MaxAttemptsPerAnchor": 5, "MaxTransactionsPerDay": 48, "MainnetMaxFeePerTransaction": 0, "MainnetMaxFeePerDay": 0, "IntervalMinutes": 60}}, "HolonSeal": {
       "Enabled": false,
       "Key": "",
@@ -329,7 +322,12 @@
         "PrivateKey": "",
         "PublicKey": "",
         "ConnectionString": "https://api.devnet.solana.com",
-        "NativeImportPrograms": ""
+        "NativeImportPrograms": "",
+        "DasRpcUrl": "",
+        "MerkleTree": "",
+        "NextMerkleTree": "",
+        "CoreCollection": "",
+        "PriorityFeeMicroLamports": 10000
       },
       "CargoOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",
@@ -758,6 +756,7 @@
       "EscalationRules": []
     },
     "SubscriptionConfig": {
+      "MintLimits": { "Free": { "Normal": 0, "Compressed": 0 }, "Bronze": { "Normal": 2, "Compressed": 50 }, "Silver": { "Normal": 7, "Compressed": 250 }, "Gold": { "Normal": 22, "Compressed": 1000 }, "Enterprise": { "Normal": 0, "Compressed": 0 }, "Founders": { "Enabled": false, "ShopKey": "", "Genesis": { "ExtraNormal": 0, "ExtraCompressed": 0, "FreePlan": "gold", "FreePlanNormal": 0, "FreePlanCompressed": 750, "FreePlanRequests": 3000000, "FreePlanAiBudgetUsd": 1, "FreePlanStorageGB": 10 }, "CoreBuilder": { "ExtraNormal": 0, "ExtraCompressed": 250 }, "EarlySupporter": { "ExtraNormal": 0, "ExtraCompressed": 50 } } },
       "AllowedReturnOrigins": [
         "https://oasisomniverse.one",
         "https://www.oasisomniverse.one",
@@ -1266,6 +1265,12 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
+    },
+    "NFT": {
+      "PaidPlanMaximumNumberToMint": 10,
+      "MaximumNumberToMint": 1024,
+      "PaidPlanMintChains": [ "SolanaOASIS" ],
+      "PaidPlanMintStorageProviders": [ "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" ]
     },
     "Competition": {
       "MaxScoreGainPerDay": 500

@@ -9,6 +9,7 @@ using NextGenSoftware.Holochain.HoloNET.ORM.Interfaces;
 using NextGenSoftware.Holochain.HoloNET.Client.Interfaces;
 using System.Reflection;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 {
@@ -184,6 +185,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 if (holon.Id == Guid.Empty)
                     holon.Id = Guid.NewGuid();
 
+                CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
+
                 //If it is configured to not use Reflection then we would do it like this passing in our own params object.
                 if (!UseReflection)
                 {
@@ -263,6 +266,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 if (holon.Id == Guid.Empty)
                     holon.Id = Guid.NewGuid();
 
+                CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
+
                 //If it is configured to not use Reflection then we would do it like this passing in our own params object.
                 if (!UseReflection)
                 {
@@ -321,6 +326,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
             try
             {
+                CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);
                 IHoloNETAuditEntryBase hcObject = null;
 
                 switch (hcObjectType)
@@ -359,6 +365,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
             try
             {
+                CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);
                 IHoloNETAuditEntryBase hcObject = null;
 
                 switch (hcObjectType)

@@ -1,5 +1,5 @@
-using System.Linq;
 using Moq;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Responses;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT;
 using FluentAssertions;
@@ -8,7 +8,6 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Managers;
-using NextGenSoftware.OASIS.API.Core.Objects.NFT;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Request;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
@@ -112,6 +111,42 @@ public class NFTMintPermissionTests
     }
 
     [Fact]
+    public async Task ImportingSomeoneElsesCollectionGivesNoRightOverIt()
+    {
+        using var world = new NFTTestWorld();
+        var importer = Guid.NewGuid();
+        world.SignIn(importer);
+        var imported = await world.NFTs(importer).ImportWeb3NFTAsync(new NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests.ImportWeb3NFTRequest
+        {
+            Title = "not mine", NFTTokenAddress = Collection,
+            OnChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SolanaOASIS),
+            OffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS),
+            NFTStandardType = new NextGenSoftware.Utilities.EnumValue<NFTStandardType>(NFTStandardType.ERC721)
+        });
+        imported.IsError.Should().BeFalse(imported.Message);
+
+        (await world.NFTs(importer).RefuseCollectionUseAsync(Collection, importer)).Should().Contain("Only the avatar that minted collection");
+        (await world.NFTs(importer).MintNftAsync(Request(importer, Collection))).Message.Should().Contain("Only the avatar that minted collection");
+    }
+
+    [Fact]
+    public async Task AnOrdinaryCallerSaveCannotWriteAnOnChainNftRecord()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+        var forged = new Holon(HolonType.Web3NFT)
+        {
+            MetaData = new Dictionary<string, object> { [NFTManager.Web3TokenAddressKey] = Collection }
+        };
+
+        var saved = await new HolonManager(world.Provider, world.Dna).SaveHolonForCallerAsync(forged, user, callerIsWizard: false);
+
+        saved.IsError.Should().BeTrue();
+        world.Writes.Should().Be(0);
+    }
+
+    [Fact]
     public async Task RemintingWithSomeoneElsesCollectionIsRefused()
     {
         using var world = new NFTTestWorld();
@@ -165,7 +200,7 @@ public class NFTMintPermissionTests
         {
             error.Should().BeTrue();
             code.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
-            message.Should().Be($"Minting on {chain} isn't available on your plan yet. Please choose Solana.");
+            message.Should().Be($"Paid plans mint on Solana, not {chain}. Please choose Solana.");
         }
         world.Writes.Should().Be(writes);
     }
@@ -205,58 +240,6 @@ public class NFTMintPermissionTests
         (await world.NFTs(wizard).RefuseMintStorageAsync(true, new[] { ProviderType.EthereumOASIS })).Should().BeNull();
     }
 
-    /// <summary>Every route that saves to a store the caller names, called with that store.</summary>
-    private static IEnumerable<(string Route, Func<Task<(string? Code, bool Error)>> Call)> NamedStoreRoutes(
-        NFTManager nfts, Guid user, ProviderType store)
-    {
-        static (string?, bool) Outcome<T>(NextGenSoftware.OASIS.Common.OASISResult<T> result) => (result.ErrorCode, result.IsError);
-        NextGenSoftware.Utilities.EnumValue<ProviderType> Named() => new(store);
-        ImportWeb3NFTRequest Import() => new() { ImportedByAvatarId = user, OffChainProvider = Named() };
-        PlaceWeb4GeoSpatialNFTRequest Place() => new()
-        {
-            PlacedByAvatarId = user, OriginalWeb4OASISNFTId = Guid.NewGuid(), GeoNFTMetaDataProvider = Named(),
-            OriginalWeb4OASISNFTOffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS)
-        };
-
-        yield return ("import-web3-nft", async () => Outcome(await nfts.ImportWeb3NFTAsync(Import())));
-        yield return ("import-web3-nft, sync", async () => Outcome(await nfts.ImportWeb3NFT(Import())));
-        yield return ("import-web4-nft", async () => Outcome(await nfts.ImportWeb4NFTAsync(user, new Web4NFT(), store)));
-        yield return ("import geo nft", async () => Outcome(await nfts.ImportWeb4GeoNFTAsync(user, new Web4OASISGeoSpatialNFT(), store)));
-        yield return ("place-geo-nft", async () => Outcome(await nfts.PlaceWeb4GeoNFTAsync(Place())));
-        yield return ("place-geo-nft, sync", () => Task.FromResult(Outcome(nfts.PlaceWeb4GeoNFT(Place()))));
-        yield return ("update-web4-nft", async () => Outcome(await nfts.UpdateWeb4NFTAsync(
-            new UpdateWeb4NFTRequest { Id = Guid.NewGuid(), ModifiedByAvatarId = user }, store)));
-        yield return ("update-web4-geo-nft", async () => Outcome(await nfts.UpdateWeb4GeoNFTAsync(
-            new UpdateWeb4GeoNFTRequest { Id = Guid.NewGuid(), ModifiedByAvatarId = user }, store)));
-    }
-
-    [Fact]
-    public async Task APlanUserCannotNameAChainAsTheStoreOfAnImportPlacementOrUpdate()
-    {
-        using var world = new NFTTestWorld();
-        var user = Guid.NewGuid();
-        world.SignIn(user);
-
-        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(user), user, ProviderType.SolanaOASIS))
-            (await call()).Code.Should().Be(NFTManager.StorageNotOnPlanErrorCode, route);
-        world.Writes.Should().Be(0);
-    }
-
-    [Theory]
-    [InlineData(ProviderType.Default, false)]
-    [InlineData(ProviderType.None, false)]
-    [InlineData(ProviderType.MongoDBOASIS, false)]
-    [InlineData(ProviderType.SolanaOASIS, true)]
-    public async Task OrdinaryStoresStayOpenToEveryoneAndAWizardMayNameAChain(ProviderType store, bool wizardOnly)
-    {
-        using var world = new NFTTestWorld();
-        var caller = wizardOnly ? world.NewWizard() : Guid.NewGuid();
-        world.SignIn(caller);
-
-        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(caller), caller, store))
-            (await call()).Code.Should().NotBe(NFTManager.StorageNotOnPlanErrorCode, route);
-    }
-
     [Fact]
     public async Task TheAllowedChainsComeFromTheSettingAndWizardsMayUseAny()
     {
@@ -269,65 +252,166 @@ public class NFTMintPermissionTests
         world.Dna.OASIS.NFT.PaidPlanMintChains = new[] { "SolanaOASIS", "PolygonOASIS" };
         (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.PolygonOASIS })).Should().BeNull();
         (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.EthereumOASIS }))
-            .Should().Be("Minting on Ethereum isn't available on your plan yet. Please choose Solana or Polygon.");
+            .Should().Be("Paid plans mint on Solana or Polygon, not Ethereum. Please choose Solana or Polygon.");
 
         world.SignIn(wizard);
         (await world.NFTs(wizard).RefuseMintChainAsync(new[] { ProviderType.EthereumOASIS })).Should().BeNull();
     }
 
     [Fact]
-    public async Task WhilePaidPlanMintingIsOffOnlyWizardsMint()
-    {
-        using var world = new NFTTestWorld();
-        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
-        var user = Guid.NewGuid();
-        world.SignIn(user);
-
-        var result = await world.NFTs(user).MintNftAsync(Request(user));
-
-        result.ErrorCode.Should().Be(NFTManager.PaidMintingNotAvailableErrorCode);
-        result.Message.Should().Be(NFTManager.PaidMintingNotAvailableMessage);
-        world.Writes.Should().Be(0);
-
-        var wizard = world.NewWizard();
-        world.SignIn(wizard);
-        (await world.NFTs(wizard).MintNftAsync(Request(wizard))).ErrorCode.Should().NotBe(NFTManager.PaidMintingNotAvailableErrorCode);
-    }
-
-    [Fact]
-    public void PaidPlanMintingIsOffUntilTheSettingTurnsItOn() =>
-        new NextGenSoftware.OASIS.API.DNA.NFTSettings().PaidPlanMintingEnabled.Should().BeFalse();
-
-    [Fact]
-    public async Task OneRequestCreatesAtMostTheMaximumForTheCaller()
+    public async Task APaidPlanMintsOnlyUpToItsPerRequestMaximum()
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        var wizard = world.NewWizard();
         world.SignIn(user);
         var nfts = world.NFTs(user);
 
         var tooMany = Request(user);
         tooMany.NumberToMint = 11;
-        var result = await nfts.MintNftAsync(tooMany);
-        result.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
-        result.Message.Should().Contain("between 1 and 10");
-
-        var perEntry = Request(user);
-        perEntry.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 6 }, new MintWeb3NFTRequest { NumberToMint = 5 } };
-        (await nfts.MintNftAsync(perEntry)).ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
-        world.Writes.Should().Be(0);
-
-        var atTheLimit = Request(user);
-        atTheLimit.NumberToMint = 10;
-        (await nfts.MintNftAsync(atTheLimit)).ErrorCode.Should().NotBe(NFTManager.MintQuantityOutOfRangeErrorCode);
-
-        world.SignIn(wizard);
-        var overTheServerLimit = Request(wizard);
-        overTheServerLimit.NumberToMint = 1025;
-        var refused = await world.NFTs(wizard).MintNftAsync(overTheServerLimit);
+        var refused = await nfts.MintNftAsync(tooMany);
         refused.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
-        refused.Message.Should().Contain("1024");
+        refused.Message.Should().Contain("at most 10");
+        world.Writes.Should().Be(0);
+    }
+
+    // An order already paid for must be delivered, whoever bought it, on whichever chain, however many parcels.
+    [Theory]
+    [InlineData(1, ProviderType.SolanaOASIS, true)]
+    [InlineData(25, ProviderType.SolanaOASIS, true)]
+    [InlineData(1, ProviderType.EthereumOASIS, true)]
+    [InlineData(1024, ProviderType.EthereumOASIS, true)]
+    // The background worker delivers with no request in progress.
+    [InlineData(1, ProviderType.SolanaOASIS, false)]
+    [InlineData(25, ProviderType.EthereumOASIS, false)]
+    public async Task APaidOrderReachesTheChainForABuyerWhoMayNotMintThemselves(int parcels, ProviderType chain, bool duringARequest)
+    {
+        using var world = new NFTTestWorld();
+        var buyer = Guid.NewGuid();
+        if (duringARequest)
+        {
+            world.SignIn(buyer);
+            // A buyer without a paid plan: one who may not mint for themselves.
+            OASISRequestContext.PaidPlanCheck = () => Task.FromResult<bool?>(false);
+        }
+        var minted = 0;
+        var provider = ChainThatIsDown(chain, () => minted++);
+        ProviderManager.Instance.RegisterProvider(provider.Object);
+        try
+        {
+            MintWeb4NFTRequest Order() => OrderFor(buyer, parcels, chain);
+
+            // The same request sent as an ordinary mint is refused: nothing in a request makes it a paid order.
+            var asked = await world.NFTs(buyer).MintNftAsync(Order());
+            asked.ErrorCode.Should().NotBeNullOrEmpty();
+            minted.Should().Be(0);
+
+            var delivered = await world.NFTs(buyer).MintPaidOrderNftAsync(Order());
+            delivered.Message.Should().Contain("chain unavailable", "{0}", delivered.DetailedMessage);
+            minted.Should().BeGreaterThan(0);
+
+            // And the exemption ends with the delivery.
+            (await world.NFTs(buyer).MintNftAsync(Order())).ErrorCode.Should().NotBeNullOrEmpty();
+        }
+        finally
+        {
+            ProviderManager.Instance.UnRegisterProvider(chain);
+        }
+    }
+
+    private static Moq.Mock<IOASISNFTProvider> ChainThatIsDown(ProviderType chain, Action reached)
+    {
+        var provider = new Moq.Mock<IOASISNFTProvider>();
+        // A real chain provider is also a blockchain storage provider, which the ERC standard check looks for.
+        provider.As<IOASISBlockchainStorageProvider>();
+        provider.SetupAllProperties();
+        provider.Object.ProviderType = new NextGenSoftware.Utilities.EnumValue<ProviderType>(chain);
+        provider.Object.ProviderCategory = new NextGenSoftware.Utilities.EnumValue<ProviderCategory>(
+            chain == ProviderType.EthereumOASIS ? ProviderCategory.EVMBlockchain : ProviderCategory.Blockchain);
+        provider.Setup(x => x.IsProviderActivated).Returns(true);
+        provider.Setup(x => x.MintNFTAsync(Moq.It.IsAny<IMintWeb3NFTRequest>())).ReturnsAsync(() =>
+        {
+            reached();
+            return new NextGenSoftware.OASIS.Common.OASISResult<IWeb3NFTTransactionResponse> { IsError = true, Message = "chain unavailable" };
+        });
+        return provider;
+    }
+
+    private static MintWeb4NFTRequest OrderFor(Guid avatar, int parcels, ProviderType chain) => new()
+    {
+        MintedByAvatarId = avatar, NumberToMint = parcels, SendToAddressAfterMinting = "buyer-wallet", Title = "OLAND order", Description = "parcels", Symbol = "OLAND", MetaData = new Dictionary<string, string>(),
+        Tags = new List<string>(), JSONMetaDataURL = "https://example.invalid/metadata.json",
+        OnChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(chain),
+        OffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS),
+        NFTOffChainMetaType = new NextGenSoftware.Utilities.EnumValue<NFTOffChainMetaType>(NFTOffChainMetaType.ExternalJSONURL),
+        NFTStandardType = new NextGenSoftware.Utilities.EnumValue<NFTStandardType>(chain == ProviderType.SolanaOASIS ? NFTStandardType.SPL : NFTStandardType.ERC721)
+    };
+
+    // The STAR CLI: the user's own machine and accounts, so none of the hosted paid-plan limits apply.
+    [Fact]
+    public async Task ASingleUserProcessMintsOnAnyChain()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        var previous = AvatarManager.LoggedInAvatar;
+        var minted = 0;
+        ProviderManager.Instance.RegisterProvider(ChainThatIsDown(ProviderType.EthereumOASIS, () => minted++).Object);
+        try
+        {
+            OASISCallerIdentity.ResetForTests();
+            OASISCallerIdentity.UseSingleUserProcessMode();
+            AvatarManager.LoggedInAvatar = new Avatar { Id = user, Username = "cli-user" };
+
+            var result = await world.NFTs(user).MintNftAsync(OrderFor(user, 25, ProviderType.EthereumOASIS));
+
+            result.Message.Should().Contain("chain unavailable", "{0}", result.DetailedMessage);
+            minted.Should().BeGreaterThan(0);
+        }
+        finally
+        {
+            AvatarManager.LoggedInAvatar = previous;
+            OASISCallerIdentity.ResetForTests();
+            ProviderManager.Instance.UnRegisterProvider(ProviderType.EthereumOASIS);
+        }
+    }
+
+    [Fact]
+    public async Task AHostedNodeCanNeverClaimTheSingleUserExemption()
+    {
+        using var world = new NFTTestWorld();
+        var signedIn = Guid.NewGuid();
+        var previous = AvatarManager.LoggedInAvatar;
+        var minted = 0;
+        ProviderManager.Instance.RegisterProvider(ChainThatIsDown(ProviderType.EthereumOASIS, () => minted++).Object);
+        try
+        {
+            OASISCallerIdentity.ResetForTests();
+            OASISCallerIdentity.UseApiHostMode();
+            AvatarManager.LoggedInAvatar = new Avatar { Id = signedIn, Username = "last-to-sign-in" };
+
+            ((Action)OASISCallerIdentity.UseSingleUserProcessMode).Should().Throw<InvalidOperationException>();
+            var result = await world.NFTs(signedIn).MintNftAsync(OrderFor(signedIn, 1, ProviderType.EthereumOASIS));
+
+            result.ErrorCode.Should().NotBeNullOrEmpty();
+            minted.Should().Be(0);
+        }
+        finally
+        {
+            AvatarManager.LoggedInAvatar = previous;
+            OASISCallerIdentity.ResetForTests();
+            ProviderManager.Instance.UnRegisterProvider(ProviderType.EthereumOASIS);
+        }
+    }
+
+    [Fact]
+    public async Task APlanUserCannotNameAChainAsTheStoreOfAnImportPlacementOrUpdate()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+
+        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(user), user, ProviderType.SolanaOASIS))
+            (await call()).Code.Should().Be(NFTManager.StorageNotOnPlanErrorCode, route);
+        world.Writes.Should().Be(0);
     }
 
     [Fact]
@@ -366,68 +450,50 @@ public class NFTMintPermissionTests
         world.Writes.Should().Be(0);
     }
 
-    // An order already paid for must be delivered, whoever bought it, on whichever chain, however many parcels.
-    [Theory]
-    [InlineData(1, ProviderType.SolanaOASIS, true)]
-    [InlineData(25, ProviderType.SolanaOASIS, true)]
-    [InlineData(1, ProviderType.EthereumOASIS, true)]
-    [InlineData(1024, ProviderType.EthereumOASIS, true)]
-    // The background worker delivers with no request in progress.
-    [InlineData(1, ProviderType.SolanaOASIS, false)]
-    [InlineData(25, ProviderType.EthereumOASIS, false)]
-    public async Task APaidOrderReachesTheChainForABuyerWhoMayNotMintThemselves(int parcels, ProviderType chain, bool duringARequest)
+    [Fact]
+    public async Task OneRequestCreatesAtMostTheMaximumForTheCaller()
     {
         using var world = new NFTTestWorld();
-        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
-        var buyer = Guid.NewGuid();
-        if (duringARequest)
-            world.SignIn(buyer);
-        var minted = 0;
-        var provider = new Moq.Mock<IOASISNFTProvider>();
-        // A real chain provider is also a blockchain storage provider, which the ERC standard check looks for.
-        provider.As<IOASISBlockchainStorageProvider>();
-        provider.SetupAllProperties();
-        provider.Object.ProviderType = new NextGenSoftware.Utilities.EnumValue<ProviderType>(chain);
-        provider.Object.ProviderCategory = new NextGenSoftware.Utilities.EnumValue<ProviderCategory>(
-            chain == ProviderType.EthereumOASIS ? ProviderCategory.EVMBlockchain : ProviderCategory.Blockchain);
-        provider.Setup(x => x.IsProviderActivated).Returns(true);
-        provider.Setup(x => x.MintNFTAsync(Moq.It.IsAny<IMintWeb3NFTRequest>())).ReturnsAsync(() =>
-        {
-            minted++;
-            // The delivery is the node's own work, so what the buyer may write to does not limit it.
-            NextGenSoftware.OASIS.API.Core.OASISRequestContext.IsNodeWork.Should().BeTrue();
-            return new NextGenSoftware.OASIS.Common.OASISResult<IWeb3NFTTransactionResponse> { IsError = true, Message = "chain unavailable" };
-        });
-        ProviderManager.Instance.RegisterProvider(provider.Object);
-        try
-        {
-            MintWeb4NFTRequest Order() => new()
-            {
-                MintedByAvatarId = buyer, NumberToMint = parcels, SendToAddressAfterMinting = "buyer-wallet", Title = "OLAND order", Description = "parcels", Symbol = "OLAND", MetaData = new Dictionary<string, string>(),
-                Tags = new List<string>(), JSONMetaDataURL = "https://example.invalid/metadata.json",
-                OnChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(chain),
-                OffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS),
-                NFTOffChainMetaType = new NextGenSoftware.Utilities.EnumValue<NFTOffChainMetaType>(NFTOffChainMetaType.ExternalJSONURL),
-                NFTStandardType = new NextGenSoftware.Utilities.EnumValue<NFTStandardType>(chain == ProviderType.SolanaOASIS ? NFTStandardType.SPL : NFTStandardType.ERC721)
-            };
+        var user = Guid.NewGuid();
+        var wizard = world.NewWizard();
+        world.SignIn(user);
+        var nfts = world.NFTs(user);
 
-            // The same request sent as an ordinary mint is refused: nothing in a request makes it a paid order.
-            var asked = await world.NFTs(buyer).MintNftAsync(Order());
-            asked.ErrorCode.Should().NotBeNullOrEmpty();
-            minted.Should().Be(0);
+        var tooMany = Request(user);
+        tooMany.NumberToMint = 11;
+        var result = await nfts.MintNftAsync(tooMany);
+        result.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        result.Message.Should().Contain("at most 10");
 
-            var delivered = await world.NFTs(buyer).MintPaidOrderNftAsync(Order());
-            delivered.Message.Should().Contain("chain unavailable", "{0}", delivered.DetailedMessage);
-            minted.Should().BeGreaterThan(0);
+        var perEntry = Request(user);
+        perEntry.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 6 }, new MintWeb3NFTRequest { NumberToMint = 5 } };
+        (await nfts.MintNftAsync(perEntry)).ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        world.Writes.Should().Be(0);
 
-            // And the exemption ends with the delivery.
-            NextGenSoftware.OASIS.API.Core.OASISRequestContext.IsNodeWork.Should().BeFalse();
-            world.SignIn(buyer);
-            (await world.NFTs(buyer).MintNftAsync(Order())).ErrorCode.Should().Be(NFTManager.PaidMintingNotAvailableErrorCode);
-        }
-        finally
-        {
-            ProviderManager.Instance.UnRegisterProvider(chain);
-        }
+        var atTheLimit = Request(user);
+        atTheLimit.NumberToMint = 10;
+        (await nfts.MintNftAsync(atTheLimit)).ErrorCode.Should().NotBe(NFTManager.MintQuantityOutOfRangeErrorCode);
+
+        world.SignIn(wizard);
+        var overTheServerLimit = Request(wizard);
+        overTheServerLimit.NumberToMint = 1025;
+        var refused = await world.NFTs(wizard).MintNftAsync(overTheServerLimit);
+        refused.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        refused.Message.Should().Contain("1024");
+    }
+
+    [Theory]
+    [InlineData(ProviderType.Default, false)]
+    [InlineData(ProviderType.None, false)]
+    [InlineData(ProviderType.MongoDBOASIS, false)]
+    [InlineData(ProviderType.SolanaOASIS, true)]
+    public async Task OrdinaryStoresStayOpenToEveryoneAndAWizardMayNameAChain(ProviderType store, bool wizardOnly)
+    {
+        using var world = new NFTTestWorld();
+        var caller = wizardOnly ? world.NewWizard() : Guid.NewGuid();
+        world.SignIn(caller);
+
+        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(caller), caller, store))
+            (await call()).Code.Should().NotBe(NFTManager.StorageNotOnPlanErrorCode, route);
     }
 }

@@ -304,3 +304,7 @@ Replaces the 24 December "Left" table. Numbers are report numbers.
 **2026-12-28, 805 and 804.** 804 is green (d77a20bb4f). 805 has Development merged in (6227f408e7); build and tests running on tmp/atlas-805-tests (delete that branch afterwards). Core#90 has no checks because of Actions billing and awaits review and merge.
 
 **2026-12-28, Tech Lead follow-ups.** 804 docs are on master (a873fdec11); no old limit figures found elsewhere. Core#90 has Core Development merged in (3a47461aed); 833 is retargeted to Development with that pin (adf1b51ed7), building on tmp/atlas-833-tests, which also regenerates the method manifest (commit its artifact, then delete the branch). PRs for 805: Core#101, STAR-ODK#69, WEB6#84. 805 run queued; 802 still running.
+
+**2026-12-28 06:15 UTC, 805.** On hold. SQLite concurrency fault handed to the HyperDrive session (tests stay failing until fixed). ClanManager DNA fix is Core e22402d4ca, separate from c23ee13f8a. #801 is not in Development or live. 833 and Core#90 wait for 842 and 738.
+
+**2026-12-28 06:51 UTC, reward claim on its own.** Branch work/reward-claim (parent and OASIS-API-Core) carries the #801 claim fix from Development without the paging work (#800): all commits applied, only the Core pin differed. Added a logged error for a missing RecordIdKey and MongoDB replica-set tests. Running on tmp/atlas-claim-tests, with a SQLite baseline on Development. Only WEB4 runs the claim code.
