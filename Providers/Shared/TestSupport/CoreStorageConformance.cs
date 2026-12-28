@@ -168,7 +168,8 @@ public static class CoreStorageConformance
     private static void Detail(IAvatarDetail d,Guid id)=>Require(d.Id==id&&d.Karma==17&&d.XP==31,"avatar detail payload");
 }
 
-/// <summary>For stores that mark a deleted account with a flag: the stored record must also say when it was deleted.</summary>
+/// <summary>For stores that mark a deleted account with a flag: the stored record must also say when it was deleted,
+/// and deleting the account permanently must take its detail with it.</summary>
 public static class AccountDeletionTimeCheck
 {
     /// <param name="storedJson">Reads the account's stored JSON straight from the store, deleted or not.</param>
@@ -200,8 +201,11 @@ public static class AccountDeletionTimeCheck
         }
         finally
         {
-            var removed = await provider.DeleteAvatarAsync(id, softDelete: false);
-            Require(!removed.IsError, "fixture cleanup: " + removed.Message);
+            var detail = await provider.SaveAvatarDetailAsync(new AvatarDetail { Id = id, Username = name, Email = name + "@example.invalid" });
+            var removed = synchronous ? provider.DeleteAvatar(id, softDelete: false) : await provider.DeleteAvatarAsync(id, softDelete: false);
+            Require(!detail.IsError, "detail save: " + detail.Message);
+            Require(!removed.IsError, "permanent delete: " + removed.Message);
+            Require((await provider.LoadAvatarDetailAsync(id)).Result == null, "a permanent delete also removes the detail");
         }
     }
 

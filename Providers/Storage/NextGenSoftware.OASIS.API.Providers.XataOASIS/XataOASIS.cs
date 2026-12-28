@@ -216,6 +216,8 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
                 }
                 else
                 {
+                    // The detail goes first, so that a delete that stops part way can be tried again.
+                    await DeleteRecordAsync(TableAvatarDetails, id.ToString());
                     await DeleteRecordAsync(TableAvatars, id.ToString());
                 }
                 result.Result = true;

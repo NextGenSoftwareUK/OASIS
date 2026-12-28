@@ -260,7 +260,12 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             try
             {
                 if (softDelete) { var load = await LoadAvatarAsync(id); if (!load.IsError && load.Result != null) { var a = (Avatar)load.Result; a.DeletedDate = DateTime.UtcNow; await SaveAvatarAsync(a); } }
-                else { await DeleteDocAsync(IdxAvatars, id.ToString()); }
+                else
+                {
+                    // The detail goes first, so that a delete that stops part way can be tried again.
+                    await DeleteDocAsync(IdxDetails, id.ToString());
+                    await DeleteDocAsync(IdxAvatars, id.ToString());
+                }
                 result.Result = true; result.IsError = false; result.Message = $"AlgoliaOASIS: Avatar '{id}' deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); }

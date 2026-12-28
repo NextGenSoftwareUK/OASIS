@@ -343,6 +343,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
                     stored.IsActive = false;
                     record = Serialize(stored);
                 }
+                if (!softDelete)
+                {
+                    // The detail goes first, so that a delete that stops part way can be tried again.
+                    using var detailRequest = CreatePostgrestRequest(HttpMethod.Delete, $"oasis_avatar_details?id=eq.{id}");
+                    using var detailResponse = await _http.SendAsync(detailRequest).ConfigureAwait(false);
+                    detailResponse.EnsureSuccessStatusCode();
+                }
                 using var request = CreatePostgrestRequest(softDelete ? HttpMethod.Patch : HttpMethod.Delete,
                     $"oasis_avatars?id=eq.{id}{activeFilter}&select=id,is_deleted");
                 request.Headers.Add("Prefer", "return=representation");

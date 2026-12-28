@@ -185,8 +185,9 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
             {
                 await using var conn = await OpenAsync(); await using var cmd = conn.CreateCommand();
                 // The deletion time goes in the record too. A record that is not valid JSON is still deleted.
-                cmd.CommandText = softDelete ? "UPDATE oasis_avatars SET is_deleted=1,data_json=CASE WHEN json_valid(data_json) THEN json_set(data_json,'$.deletedDate',@deleted,'$.isActive',json('false')) ELSE data_json END WHERE id=@id" : "DELETE FROM oasis_avatars WHERE id=@id";
-                cmd.Parameters.AddWithValue("@id", id.ToString()); if (softDelete) cmd.Parameters.AddWithValue("@deleted", DateTime.UtcNow.ToString("O")); await cmd.ExecuteNonQueryAsync();
+                cmd.CommandText = softDelete ? "UPDATE oasis_avatars SET is_deleted=1,data_json=CASE WHEN json_valid(data_json) THEN json_set(data_json,'$.deletedDate',@deleted,'$.isActive',json('false')) ELSE data_json END WHERE id=@id" : "DELETE FROM oasis_avatar_details WHERE id=@id; DELETE FROM oasis_avatars WHERE id=@id";
+                await using var transaction = (SqliteTransaction)await conn.BeginTransactionAsync(); cmd.Transaction = transaction;
+                cmd.Parameters.AddWithValue("@id", id.ToString()); if (softDelete) cmd.Parameters.AddWithValue("@deleted", DateTime.UtcNow.ToString("O")); await cmd.ExecuteNonQueryAsync(); await transaction.CommitAsync();
                 result.Result = true; result.IsError = false; result.Message = $"LitestreamOASIS: Avatar '{id}' deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: {ex.Message}"); }
