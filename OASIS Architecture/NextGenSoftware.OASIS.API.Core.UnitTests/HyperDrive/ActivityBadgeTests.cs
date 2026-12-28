@@ -1,3 +1,5 @@
+using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,6 +12,42 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed class ActivityBadgeTests
 {
+    [Fact]
+    public void AlreadyHatchedOutdoorFriendCountsOnceAcrossEventRetries()
+    {
+        var now = DateTime.UtcNow;
+        var actor = Guid.NewGuid();
+        var player = new TournamentParticipant { AvatarId = actor, JoinedAt = now.AddMinutes(-5) };
+        var games = new[] { new Tournament {
+            CompetitionType = CompetitionType.EggCollection, Status = TournamentStatus.Active,
+            StartDate = now.AddHours(-1), EndDate = now.AddHours(1), Participants = new() { player }
+        } };
+        var friend = new Egg {
+            Id = Guid.NewGuid(), AvatarId = actor, Nest = new(), IsHatched = true,
+            DiscoveryMethod = EggDiscoveryMethod.OurWorldNest, DiscoveredAt = now
+        };
+        var points = EggsManager.CalculateEggScore(friend);
+        Assert.True(points > 0);
+        CompetitionManager.ProjectEggEvents(games, actor, new[] { friend, friend }, now);
+        Assert.Equal(points, player.Score);
+        Assert.False(CompetitionManager.ProjectEggEvents(games, actor, new[] { friend }, now));
+        Assert.Equal(points, player.Score);
+    }
+
+    [Fact]
+    public async Task NestReplayRepairsBothCompetitionsAfterPartialFailure()
+    {
+        int seasons = 0, events = 0;
+        Task<bool> SeasonSync() => ++seasons == 1 ? throw new TimeoutException() : Task.FromResult(true);
+        Task<bool> EventSync() => Task.FromResult(++events != 2);
+        Assert.IsType<TimeoutException>(await EggsManager.SyncDiscoveryAsync(SeasonSync, EventSync));
+        Assert.NotNull(await EggsManager.SyncDiscoveryAsync(SeasonSync, EventSync));
+        Assert.Null(await EggsManager.SyncDiscoveryAsync(SeasonSync, EventSync));
+        Assert.Null(await EggsManager.SyncDiscoveryAsync(SeasonSync, null));
+        Assert.Equal(4, seasons);
+        Assert.Equal(3, events);
+    }
+
     [Fact]
     public void SecretNestMatchesMapAndNeverRollsOnMissingPlace()
     {
