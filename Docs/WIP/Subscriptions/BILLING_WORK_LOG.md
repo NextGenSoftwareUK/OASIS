@@ -96,3 +96,4 @@ No further speed work.
 - **To change with the billing release, not before** (production still sends `settled`): Web6Site `api.html` (header table) and `sdk.html` (example response) say `settled`; the new value on a normal reply is `pending`.
 
 - 28 Dec 2026 (billing builder): BILL-1 rules fixes pushed (aa8ec1e08c, not yet compiled). Wiring paused: almost nothing is leasable under the review conditions; see BILLING_BLOCK_LEASE_PORT.md.
+- 28 Dec 22:40Z (billing builder): CI run 52398997922 failed to build WEB4. The WIP port had copied store changes from the three-database work (access log, seal, purge, sandbox import) whose classes are not on this branch; restored them and added a missing using (bfa6af3db2). Run 52401151856 dispatched, result not yet read. Those three stores and sandbox import still need their holon versions from that separate work.
