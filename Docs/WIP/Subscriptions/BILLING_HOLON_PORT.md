@@ -3,7 +3,7 @@
 Billing builder (Claude), 24 December 2026. Source: `origin/Development` 7b32956258 or later, compared with OASIS#651
 (`claude/three-databases-c84c7a`, reference only). Read from code; nothing here has been built or run.
 
-**Done: 1/9 areas** (MFA state). Each area moves reads and writes in one PR: no raw collection left, no double write, no fallback, no data to move.
+**Done: 1/10 areas** (MFA state). Each area moves reads and writes in one PR: no raw collection left, no double write, no fallback, no data to move.
 
 | # | Area | Raw collections on Development (`subscription_` prefix omitted) | In #651's holon ledger | New on Development since #651 | Tests needed (real database) |
 |---|---|---|---|---|---|
@@ -16,6 +16,7 @@ Billing builder (Claude), 24 December 2026. Source: `origin/Development` 7b32956
 | 7 | Opening balance and migration | usage_migrations, usage_legacy_archive, usage_aggregates | UsageMigrations | nothing | marker written once |
 | 8 | MFA state | moved into Core on Development | superseded | done on Development | covered in Core |
 | 9 | Other stores in the same folders | private_bootstrap_authority, usage_notification_settings, provider_daily_budget (Places) | NotificationSettings only | check each against Core holon stores | per store |
+| 10 | Telegram provider (not billing; added by the Tech Lead, 28 December) | its own database `TelegramOASIS`: telegram_avatars, telegram_groups, achievements, oasis_avatars, oasis_holons (`TelegramOASISProvider.cs`) | no | after areas 1-9 and BU-1 to 3; start from 44b6bb5dbe | Telegram links, groups and achievements saved and loaded through the managers; no MongoDB client left in the provider. Nothing in WEB4 or the boot loader creates this provider or `TelegramBotService` (read from the code, 28 December), so no live links are at risk; no old data moved |
 
 Outside this track: `oland_*` collections (moved by OASIS#774), access log, holon purge and seal stores (in #651, not billing;
 owner to be confirmed).
