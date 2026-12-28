@@ -252,3 +252,46 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 
 - **24 December, Libraries PR 4 (Cosmo (Claude)):** the two failing cut-connection tests now pass in CI with a test server that resets the TCP connection. The harness then crashed cutting an already closed connection; fixed in 85777d62, CI pending.
 - **24 December, stage 4 green (Cosmo (Claude)):** with the status and slow-read fixes deployed to the dev sandbox (deploy bc97b8dc, by railway up; a push to work/sandbox-web4 did not redeploy it), all 9 browser jobs pass on holochain-client-csharp PR 39 (three sizes, three engines, 477/477 baselines). PR 39 is not merged.
+- **25 December, sandbox API tests and a test race (Cosmo (Claude)):** HoloNET PR 39 gained tests of every HTTP route through the real host (sessions, refusals, rate limit) and README notes; GitHub result still pending. Fixed a race in the idle stop integration test (status says `asleep` while processes are still stopping), on PR 39 and `work/sandbox-web4`. One Client test on Windows fails at times on a cut connection; Libraries PR 4 fixes it. OASIS PR 773 now has Development (PR 831) and the STAR ODK pin; checks pending.
+
+### 25 December 2026: HoloOASIS saved data (Cosmo (Claude))
+
+- PR 773 (hosted conductor offline) merged into Development.
+- Found: the hosted conductor wiped its state at every start, although WEB4 HoloOASIS writes to it. Fix in PR 853, port onto the live WEB4 version on `fix/holo-keep-data-live`. CI not yet read; nothing deployed.
+- Design for HoloOASIS as a HyperDrive provider: `Docs/WIP/HyperDrive-Providers/HOLOOASIS_CONDUCTOR_DESIGN.md`.
+- Draft PR 855 measures two conductors running together.
+- Open: green CI, then split the conductors, find the slow start, zome guarantees with Warp. Finish holochain-client-csharp PR 39.
+
+### 25 December 2026: sandbox board slow to read (Cosmo (Claude))
+
+- PR 39 WebKit failures: reading the board took 30 to 35 s on dev (one conductor call per message), longer than the tests wait.
+- Fix on `work/sandbox-e2e-stage4` (e99582f0) and `work/sandbox-web4` (f9162cba): each message is read once. Deployed to the dev sandbox; reads of just-posted messages take 0.3 to 0.5 s. Browser test result not yet read.
+- Kept-state start-time measurement written on `test/holo-kept-start-time` (not run yet).
+
+### 25 December 2026: web4 qualification and replica lineage (Cosmo (Claude))
+
+- Qualification run 51813504585 on Development b223a019ed failed: after the conductor was stopped at its 500 MB limit the sandbox did not come back. It passed at 263ace36, before PR 773. Cause not found; `fix/sandbox-qualification-logs` prints the answers and logs on the next run.
+- HoloOASIS zome: lineage-checked replica writes with remembered deletes on hApp `work/holo-replica-head` (4917a93f); not compiled or tested yet.
+
+### 25 December 2026: demo visitor limit (Cosmo (Claude))
+
+- A screenshot that grew 24 px showed dev WEB4 refusing a new visitor (20 an hour per address).
+- Browser tests now reuse one demo visitor per browser, size and backend (`work/sandbox-e2e-stage4` 928b7ec5); the page headline names the limit (also on dev sandbox, 503398a6). Tests not yet run.
+- The message says when to try again in OASIS-API-Core PR 98 (needs merge and pointer bump; test on `test/sandbox-limit-says-when`).
+- PR 853 and the live port: compile fix pushed (8b386f73, 94c40d71); CI runs paused by the Tech Lead, not yet green.
+
+## 28 December 2026 - keep-data fix green
+
+- PR 853 at 89f9c375: real-conductor run 52219447634 and Solution Integrity run 52229957035 passed (only the submodule pointer step failed, accepted by the Tech Lead). The kept-record test no longer boots OASIS for the whole test process. Sent to the Tech Lead to merge.
+- Live port e17ca9e809: signing and conductor qualification 19/19 (run 52229943056); the workflow expected a stale count. Sent to the reviewer. A live release needs David's yes. Rollback c9fb4fc885 wipes HoloOASIS state at start.
+- Open: correct the expected count in Development's signing workflow after the merge; split the two conductors; slow-start cause; qualification regression.
+
+## 28 December 2026 - memory of two conductors
+
+- CI run 51816870248: one conductor 375 MB, two 751 MB after 200 records (+376 MB). Recorded in the conductor design. The split is not started.
+
+## 28 December 2026 - conductor split: ready to build, delayed (Tech Lead)
+
+- Design: teaching conductor stays disposable (own port and folder, provider never registered for writes); HyperDrive conductor has its own port, data and keys under /data/holochain/hyperdrive, never deleted by code, and the DNA LocalNodeURI points at it. Cost: about 376 MB more.
+- Build it in the same release as the first HoloOASIS replica writes, agreed with the HyperDrive session; neither ships without the other.
+- Until then: a tested guard that refuses to share one conductor when HoloOASIS is turned on as a HyperDrive provider. Not written yet: the default DNA already names HoloOASIS in the replication, failover and load-balance lists, so the live setting is being checked first.

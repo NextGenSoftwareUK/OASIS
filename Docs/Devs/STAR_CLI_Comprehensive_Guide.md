@@ -225,6 +225,27 @@ Limitations called out in docs today include **NFT/GeoNFT convert** not argv-com
 
 When you add holon verbs, wire metaphor commands, or change `Light` / `NativeCodeGenesis`, update **§3**, **§5**, and [STAR_CLI_NonInteractive.md](./STAR_CLI_NonInteractive.md) together so scripted and interactive stories stay aligned.
 
+## `ochain` — check a holon and get a proof
+
+Beam in first; the holon must be one your avatar may read. OCHAIN has to be switched on at the WEB4 node for holons to carry stamps.
+
+```
+ochain verify <holonId>                      # the holon, everything below it and its versions
+ochain verify <holonId> --known-root <hex>   # Verified only when nothing changed since the root you kept
+ochain verify <holonId> --no-subtree --no-history
+ochain verify <holonId> --replicas           # also compare the copies on other providers
+ochain verify <holonId> --anchors            # also look for each version in its hour's anchor
+ochain verify <holonId> --known-commitment <hex>  # must lead back to a commitment you saw earlier
+ochain proof <holonId> --version 3 --root <parentHolonId>
+ochain anchors 2026122310                    # the anchors of one UTC hour
+ochain anchor <anchorId> --check-chains      # confirm one anchor on its chains
+ochain anchor-proof <holonId> --version 3    # prove a version up to a root on a chain
+ochain anchor-now <holonId>                  # Wizard only: each chain charges a fee
+ochain anchor-retry <anchorId>               # Wizard only: look a sent anchor up, send again only if the chain lacks it
+```
+
+`--web4 <url>` (or `OASIS_WEB4_URL`) picks the WEB4 node. Without a root or commitment you kept, the best answer is `Consistent`, and `notProven` says what is open. Statuses and proof steps: [OCHAIN API](API%20Documentation/WEB4%20OASIS%20API/OChain-API.md).
+
 ## `star chat` — talk to your WEB6 agent
 
 Chat with your avatar's WEB6 agent from the terminal (`POST /v1/agent/run`); every call is billed to the beamed-in avatar.

@@ -1,0 +1,187 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using BootLoader = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader;
+using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
+
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+
+[Collection("COSMIC hosted global state")]
+public sealed class CqlHoloOasisOfflineConductorTests
+{
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("""{"OASIS":{"StorageProviders":{"HoloOASIS":{}}}}""", true)]
+    [InlineData("""{"OASIS":{"StorageProviders":{"HoloOASIS":{"HostedConductorNetwork":"Offline"}}}}""", true)]
+    [InlineData("""{"OASIS":{"StorageProviders":{"HoloOASIS":{"HostedConductorNetwork":"Public"}}}}""", false)]
+    public void HostedConductorIsOfflineUnlessTheDnaSaysPublic(string? dna, bool offline) =>
+        Assert.Equal(offline, HoloOasisDevelopmentConductor.IsOffline(dna));
+
+    [Fact]
+    public void RefusesAnUnknownNetworkSetting() => Assert.Throws<InvalidOperationException>(() =>
+        HoloOasisDevelopmentConductor.IsOffline("""{"OASIS":{"StorageProviders":{"HoloOASIS":{"HostedConductorNetwork":"offline?"}}}}"""));
+
+    [Fact]
+    public void OnlyTheOfflineConfigurationAllowsAPlainTextRelay()
+    {
+        var offline = HoloOasisDevelopmentConductor.ConductorConfiguration("http://127.0.0.1:1", "http://127.0.0.1:1", offline: true);
+        Assert.Contains("  relay_url: http://127.0.0.1:1", offline);
+        Assert.Contains("relayAllowPlainText: true", offline);
+        Assert.DoesNotContain("relayAllowPlainText",
+            HoloOasisDevelopmentConductor.ConductorConfiguration("https://a", "https://b", offline: false));
+    }
+
+    // Real conductor and relay. The workflow runs this again with no route off the machine and records every packet that tries to leave.
+    [HoloOasisLinuxConductorFact]
+    public async Task OfflineConductorSavesLoadsRecoversFromKillsAndStopsWhenIdle()
+    {
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["RAILWAY_ENVIRONMENT_ID"] = "a31011a2-d047-4057-b5e8-57d52ebcfefe",
+            ["RAILWAY_SERVICE_ID"] = "5123199a-43c4-4439-9921-e10e2aec7841",
+            ["CQL_HOLOOASIS_LOCAL_DEMO:Enabled"] = "true",
+            [CqlPublicReadCatalogue.ConfigurationKey] = JsonSerializer.Serialize(
+                new Dictionary<string, Guid[]> { [nameof(ProviderType.HoloOASIS)] = ids })
+        }).Build();
+        var conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
+        var now = DateTime.UtcNow;
+        var log = new List<string>();
+        using var onDemand = new HoloOasisOnDemand(token => conductor.StartAndProvisionAsync(configuration, token),
+            conductor.StopAsync, TimeSpan.FromMinutes(10), () => now, log.Add, () => conductor.IsAlive);
+        try
+        {
+            await UseAsync();
+            foreach (var kill in new Action[] { () => Kill("holochain"), () => Kill(conductor.RelayProcessId!.Value) })
+            {
+                await onDemand.AcquireAsync(default);       // in use when its process dies
+                kill();
+                for (var i = 0; i < 100 && conductor.IsAlive; i++) await Task.Delay(100);
+                Assert.False(conductor.IsAlive);
+                onDemand.Release();
+                await UseAsync();
+            }
+            Assert.Equal(2, log.Count(line => line.StartsWith("SIDECAR crash")));
+
+            now = now.AddMinutes(11);
+            await onDemand.SweepAsync();
+            Assert.Contains(log, line => line.Contains("reason=idle"));
+            Assert.False(conductor.IsAlive);
+            Assert.Empty(Process.GetProcessesByName("holochain"));
+            Assert.Null(conductor.RelayProcessId);
+            await UseAsync();       // wakes again after the idle stop
+        }
+        finally
+        {
+            await conductor.StopAsync();
+        }
+
+        // Provisioning saves the three records, and a second pass loads them back and checks them.
+        async Task UseAsync()
+        {
+            await onDemand.AcquireAsync(default);
+            try
+            {
+                Assert.NotNull(conductor.RelayProcessId);
+                Assert.NotEmpty(await conductor.ProvisionAsync(configuration, default));
+                using var relay = Process.GetProcessById(conductor.RelayProcessId!.Value);
+                Console.WriteLine($"[offline conductor] relay resident memory {relay.WorkingSet64 / 1048576} MB");
+            }
+            finally { onDemand.Release(); }
+        }
+    }
+
+    // Real conductor: what is saved through HoloOASIS is still there after an idle stop, a wake and a restart of the host.
+    [HoloOasisLinuxConductorFact]
+    public async Task KeepsASavedRecordAcrossIdleStopWakeAndRestart()
+    {
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["RAILWAY_ENVIRONMENT_ID"] = "a31011a2-d047-4057-b5e8-57d52ebcfefe",
+            ["RAILWAY_SERVICE_ID"] = "5123199a-43c4-4439-9921-e10e2aec7841",
+            ["CQL_HOLOOASIS_LOCAL_DEMO:Enabled"] = "true",
+            [CqlPublicReadCatalogue.ConfigurationKey] = JsonSerializer.Serialize(
+                new Dictionary<string, Guid[]> { [nameof(ProviderType.HoloOASIS)] = ids })
+        }).Build();
+        // Start from nothing, whatever an earlier test left.
+        if (Directory.Exists(HoloOasisDevelopmentConductor.ConductorDataDirectory))
+            HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
+        var record = new Holon { Id = Guid.NewGuid(), Name = "Kept across restarts" };
+        var conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
+        // Built directly: booting OASIS can happen only once in a test process, and other tests here need that boot.
+        var provider = new CanonicalHoloOasis("ws://127.0.0.1:65464",
+            CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464")), useLocalNode: true, useHoloNetwork: false);
+        var now = DateTime.UtcNow;
+        using var onDemand = new HoloOasisOnDemand(token => conductor.StartAndProvisionAsync(configuration, token),
+            async () =>
+            {
+                if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+                await conductor.StopAsync();
+            }, TimeSpan.FromMinutes(10), () => now, isAlive: () => conductor.IsAlive);
+        try
+        {
+            await onDemand.AcquireAsync(default);
+            Assert.False(HoloOasisDevelopmentConductor.StateHoldsData);     // the teaching records alone leave it disposable
+            await ActivateAsync();
+            var saved = await provider.SaveHolonAsync(record, saveChildren: false);
+            Assert.False(saved.IsError, saved.Message);
+            Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
+            onDemand.Release();
+
+            now = now.AddMinutes(11);
+            await onDemand.SweepAsync();
+            Assert.False(conductor.IsAlive);
+            await onDemand.AcquireAsync(default);       // wake
+            await LoadAsync();
+            onDemand.Release();
+
+            await provider.DeActivateProviderAsync();       // the host restarts
+            await conductor.StopAsync();
+            conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
+            await conductor.StartAndProvisionAsync(configuration, default);
+            await LoadAsync();
+        }
+        finally
+        {
+            if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+            await conductor.StopAsync();
+            // Leave nothing for the tests that expect a disposable conductor.
+            if (Directory.Exists(HoloOasisDevelopmentConductor.ConductorDataDirectory))
+                HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
+        }
+
+        async Task ActivateAsync()
+        {
+            var activated = await provider.ActivateProviderAsync();
+            Assert.True(activated.Result && !activated.IsError, activated.Message);
+        }
+
+        async Task LoadAsync()
+        {
+            await ActivateAsync();
+            var loaded = await provider.LoadHolonAsync(record.Id, loadChildren: false, recursive: false);
+            Assert.False(loaded.IsError, loaded.Message);
+            Assert.Equal(record.Name, loaded.Result.Name);
+        }
+    }
+
+    private static void Kill(int id)
+    {
+        using var process = Process.GetProcessById(id);
+        process.Kill();
+        process.WaitForExit(10000);
+    }
+
+    private static void Kill(string name)
+    {
+        var processes = Process.GetProcessesByName(name);
+        Assert.NotEmpty(processes);
+        foreach (var process in processes)
+            Kill(process.Id);
+    }
+}
