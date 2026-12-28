@@ -135,6 +135,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             var both = await Task.WhenAll(provider.SaveHolonAsync(record, saveChildren: false),
                 provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "Saved at the same time" }, saveChildren: false));
             Assert.All(both, result => Assert.False(result.IsError, result.Message));
+            await TimeSavesAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
 
@@ -158,6 +159,25 @@ public sealed class CqlHoloOasisOfflineConductorTests
             // Leave nothing for the tests that expect a disposable conductor.
             if (Directory.Exists(HoloOasisDevelopmentConductor.ConductorDataDirectory))
                 HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
+        }
+
+        // What a save costs with writes one at a time: alone, then 50 asked for at once.
+        async Task TimeSavesAsync()
+        {
+            async Task<double> SaveOne()
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var result = await provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "Timed save" }, saveChildren: false);
+                Assert.False(result.IsError, result.Message);
+                return clock.Elapsed.TotalMilliseconds;
+            }
+            var alone = new List<double>();
+            for (var index = 0; index < 20; index++) alone.Add(await SaveOne());
+            alone.Sort();
+            var all = System.Diagnostics.Stopwatch.StartNew();
+            var together = (await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => SaveOne()))).Order().ToArray();
+            Console.WriteLine($"[save timing] alone: median {alone[10]:F0} ms, slowest {alone[^1]:F0} ms; 50 at once: all done in {all.Elapsed.TotalMilliseconds:F0} ms, " +
+                $"median wait {together[25]:F0} ms, slowest {together[^1]:F0} ms");
         }
 
         async Task ActivateAsync()
