@@ -56,3 +56,5 @@ only because this worktree has no WEB6 submodule checked out; the GitHub run dec
 - The read no longer needs a store with revision-checked writes; the collect still does.
 - Test added for the 500-id case. The two-server race test now creates the record with a first collect. Not compiled or run.
 - Open: the one query returns every GeoNFT collection record, so it grows with the number of GeoNFTs ever collected.
+
+- B8-7 (28 December): collect locks are now a fixed set of 256 shared by avatar id, so memory no longer grows with the number of collectors. Not compiled or run.
