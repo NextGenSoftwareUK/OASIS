@@ -20,7 +20,14 @@ int main(int argc,char **argv)
         ms+=1000;
         lab_poll(&s,ms,msg);
     }
-    assert(s.seat.progress==4);
+    assert(s.seat.progress==4 && strstr(msg,"5/8"));
+    assert(strstr(lab_chapter(5),"Second Signal"));
+    assert(strstr(lab_chapter(6),"generator"));
+    assert(strstr(lab_chapter(7),"The Story"));
+    for(int stage=4;stage<=7;stage++) {
+        assert(strlen(lab_chapter(stage))<sizeof(msg));
+        assert(strchr(lab_chapter(stage),'\n'));
+    }
     assert(!lab_use(&s,1,ms,msg) && !s.pending.utc);
     for(int i=0;i<4;i++) {
         int generator=i==3;
@@ -31,6 +38,10 @@ int main(int argc,char **argv)
             lab_poll(&s,ms,msg);
         }
         assert(!s.pending.utc && msg[0]);
+        if(i==0) assert(strstr(msg,"6/8") && strstr(msg,"Second Signal"));
+        if(i==1) assert(!strstr(msg,"7/8") && strstr(msg,"retry"));
+        if(i==2) assert(strstr(msg,"7/8") && strstr(msg,"Card accepted"));
+        if(i==3) assert(strstr(msg,"8/8") && strstr(msg,"The Story"));
         assert(!lab_poll(&s,ms,msg) && !s.pending.utc);
         if(i>=2) assert(lab_use(&s,generator,ms,msg));
         assert(s.seat.progress==(i<2?5:i+4));
