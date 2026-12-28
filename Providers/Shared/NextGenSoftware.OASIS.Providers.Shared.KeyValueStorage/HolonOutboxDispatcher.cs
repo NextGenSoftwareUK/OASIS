@@ -107,23 +107,34 @@ public sealed class HolonOutboxDispatcher
             // The attempt limit counts refusals: a store that answered and did not apply. One that could not be
             // reached is retried however long that lasts. The count is kept with the delivery's last error, because
             // the claim's attempt count includes every attempt (and sets the retry delay).
-            var refusals=0;
+            // Only a delivery first attempted under this rule carries that count. One already waiting with earlier
+            // attempts and no count keeps the rule it was queued under: every attempt counts, so nothing is sent
+            // that would otherwise have been held. A null count means that older rule.
+            int? refusals=null;var heldAsInvalidBinding=false;
             if(!succeeded && !reconcile)
             {
-                var previous=await _store.InspectAsync(claim.Sequence,cancellationToken).ConfigureAwait(false);
-                ObserveStoreWarning(previous,"inspection");
-                if(previous==null || previous.IsError || previous.Result==null)
-                    return Failed(previous?.ErrorCode ?? "COSMIC_OUTBOX_INSPECT_FAILED",previous?.Message ?? "The delivery could not be read.",
-                        Combine(applied?.Exception,previous?.Exception));
-                refusals=Refusals(previous.Result.Message)+(IsUnreachable(applied) ? 0:1);
+                int? recorded=0;
+                if(claim.AttemptCount>1)
+                {
+                    var previous=await _store.InspectAsync(claim.Sequence,cancellationToken).ConfigureAwait(false);
+                    ObserveStoreWarning(previous,"inspection");
+                    if(previous==null || previous.IsError || previous.Result==null)
+                        return Failed(previous?.ErrorCode ?? "COSMIC_OUTBOX_INSPECT_FAILED",previous?.Message ?? "The delivery could not be read.",
+                            Combine(applied?.Exception,previous?.Exception));
+                    recorded=Refusals(previous.Result.Message);
+                }
+                if(recorded.HasValue)refusals=recorded.Value+(IsUnreachable(applied) ? 0:1);
+                // Providers used to report a receiver that could not be asked about its identity as an invalid
+                // binding, which is held at once. A delivery queued under that rule is still held that way.
+                else if(applied?.ErrorCode=="COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE")heldAsInvalidBinding=reconcile=true;
             }
-            var exhausted=refusals>=_maximumAttempts;
+            var exhausted=!succeeded && !reconcile && (refusals ?? claim.AttemptCount)>=_maximumAttempts;
             var outcome=succeeded ? HolonDeliveryOutcome.Completed
                 :reconcile || exhausted ? HolonDeliveryOutcome.ReconciliationRequired:HolonDeliveryOutcome.Retry;
-            var code=succeeded ? null:string.IsNullOrWhiteSpace(applied?.ErrorCode) ? "COSMIC_OUTBOX_TARGET_NOT_APPLIED":applied.ErrorCode;
+            var code=succeeded ? null:heldAsInvalidBinding ? "COSMIC_REPLICA_STORAGE_BINDING_INVALID":string.IsNullOrWhiteSpace(applied?.ErrorCode) ? "COSMIC_OUTBOX_TARGET_NOT_APPLIED":applied.ErrorCode;
             var message=succeeded ? null:applied?.Message ?? "The target did not durably acknowledge the operation.";
-            if(!reconcile && exhausted)message="Attempt limit reached. "+message;
-            var tally=refusals>0 ? " [refused="+refusals.ToString(CultureInfo.InvariantCulture)+"]":"";
+            if(exhausted)message="Attempt limit reached. "+message;
+            var tally=refusals.HasValue ? " [refused="+refusals.Value.ToString(CultureInfo.InvariantCulture)+"]":"";
             DateTime? retryAt=null;
             if(outcome==HolonDeliveryOutcome.Retry)
             {
@@ -209,15 +220,18 @@ public sealed class HolonOutboxDispatcher
         }
         return cause;
     }
-    private static int Refusals(string message)
+    private static int? Refusals(string message)
     {
         var tally=Regex.Match(message ?? "",@" \[refused=(\d{1,9})\]$");
-        return tally.Success ? int.Parse(tally.Groups[1].Value,CultureInfo.InvariantCulture):0;
+        return tally.Success ? int.Parse(tally.Groups[1].Value,CultureInfo.InvariantCulture):null;
     }
     private static bool IsUnreachable(OASISResult<bool> applied)
-        => applied?.ErrorCode is "COSMIC_REPLICA_TARGET_UNREACHABLE" or "COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE"
-                or "COSMIC_REPLICA_WRITE_CANCELLED"
-            || IsUnreachable(applied?.Exception);
+        // These answers come from a store that was read, although the providers raise them as IOException types.
+        => applied?.ErrorCode is not ("COSMIC_REPLICA_HEAD_INVALID" or "COSMIC_RECEIPT_INVALID"
+                or "COSMIC_REPLICA_BASELINE_RECONCILIATION_REQUIRED")
+            && (applied?.ErrorCode is "COSMIC_REPLICA_TARGET_UNREACHABLE" or "COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE"
+                    or "COSMIC_REPLICA_WRITE_CANCELLED"
+                || IsUnreachable(applied?.Exception));
     // Cancellation here is a provider's own deadline: the host's cancellation is rethrown before this is read.
     private static bool IsUnreachable(Exception cause)
         => cause switch

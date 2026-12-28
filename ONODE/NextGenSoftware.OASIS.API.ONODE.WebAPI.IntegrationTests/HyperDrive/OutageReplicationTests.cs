@@ -331,7 +331,7 @@ public sealed class OutageReplicationTests
                 await DeliverOn(providers).WaitAsync(TimeSpan.FromMinutes(5));
                 Assert.NotEqual(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE AttemptCount>0 AND DeliveryState='Pending'"));
                 Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE DeliveryState='ReconciliationRequired'"));
-                Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE instr(LastErrorMessage,'[refused=')>0"));
+                Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE instr(LastErrorMessage,'[refused=')>0 AND instr(LastErrorMessage,'[refused=0]')=0"));
                 steps.Add(("the worker's attempt on the stopped store counts no refusal", null));
             }
             catch (Exception error) { steps.Add(("the worker's attempt on the stopped store counts no refusal", error.Message.Split('\n')[0])); }
