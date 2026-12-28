@@ -22,7 +22,8 @@ public sealed class SolanaBalanceTests
         var request=new GetWeb3WalletBalanceRequest{WalletAddress=account.PublicKey.Key};
         var result=synchronous ? provider.GetBalance(request):await provider.GetBalanceAsync(request);
         Assert.AreEqual(1,proxy.HealthReads);
-        if(activationFailure) {Assert.IsTrue(result.IsError);Assert.AreSame(proxy.HealthFailure,result.Exception);Assert.IsFalse(provider.IsProviderActivated);Assert.IsNull(proxy.Address);}
+        if(activationFailure) {Assert.IsTrue(result.IsError);Assert.IsNull(result.Exception);StringAssert.Contains(result.Message,"did not pass its health check (IOException)");
+            foreach(var secret in new[]{"127.0.0.1",account.PrivateKey.Key,"owned health connection failure"}) Assert.IsFalse(result.Message.Contains(secret));Assert.IsFalse(provider.IsProviderActivated);Assert.IsNull(proxy.Address);}
         else {Assert.IsFalse(result.IsError,result.Exception?.ToString());Assert.AreEqual(0.000000001d,result.Result);Assert.IsTrue(provider.IsProviderActivated);}
     }
 
