@@ -138,3 +138,8 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - Commits, not compiled or run yet: batch read `897fc984bd`, deleted records `13e3393c20`, owner check `05a9b13802` (the one to test; it contains the other two). Core, WEB6 and STAR ODK are unchanged.
   - The first MongoDB start after a deploy builds the index once.
   - Runs start after the urgent WEB6 fix has its result.
+- **27 December 2026, 23:50.** **First runs on the owner check commit `05a9b13802`.** OCHAIN suite (run `52213367733`): red, 57 unit tests and the local EVM, Solana and main network limit checks passed, 34/36 integration tests. The two failures were again the new test of saving a deleted holon.
+  - Cause: the test expected something the stores do not allow. MongoDB refuses every ordinary save of a deleted holon. SQLite takes one only when the copy keeps the deletion and is inactive, and an ordinary delete leaves the holon active. The test is now two: on SQLite the save continues the history, on MongoDB it is refused and the record and its history stay as they were. Only the test file changed.
+  - New commits: deleted records `a04afc8a2a`, owner check `7039825716`. The OCHAIN suite runs on `7039825716` (run `52224379436`). The holon load suites still run on `05a9b13802` (run `52213367808`); they do not run the changed file.
+  - Deploying the MongoDB index: WEB4 answers nothing, the health check included, until the index is built. OASIS#848's description says so and gives the command to build it beforehand. The holon load run also times the build on 50,000 and 250,000 holons.
+  - Anchoring includes Development `9c67381f35` with OASIS#856: `0bd0d4eb87` (Core `23d1e033c2`). By hand: the version pins and the Core gitlink. Not run yet.
