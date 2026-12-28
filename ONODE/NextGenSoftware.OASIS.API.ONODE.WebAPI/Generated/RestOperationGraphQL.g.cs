@@ -44,18 +44,13 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Query)]
-    public sealed class RestAvatarAuthQuery
-    {
-        [GraphQLName("avatarAuthGetDIDChallenge")]
-        public Task<RestOperationResult> AvatarAuthGetDIDChallenge([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/did-challenge/{did}") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-    }
-
-    [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestAvatarProfileQuery
     {
+        [GraphQLName("avatarProfileAchievements")]
+        public Task<RestOperationResult> AvatarProfileAchievements([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/achievements") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarProfileGetAllAvatarNamesGroupedByName")]
         public Task<RestOperationResult> AvatarProfileGetAllAvatarNamesGroupedByName([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -175,6 +170,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> AvatarProfileGetSharing([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/sharing/{target}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Query)]
+    public sealed class RestAvatarAuthQuery
+    {
+        [GraphQLName("avatarAuthGetDIDChallenge")]
+        public Task<RestOperationResult> AvatarAuthGetDIDChallenge([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/did-challenge/{did}") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
     }
 
@@ -1805,6 +1810,26 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> AvatarProfileDelete([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/avatar/{id:Guid}"), new("DELETE", "/api/avatar/{id:Guid}/{providerType}/{setGlobally}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfileConfirmAttendance")]
+        public Task<RestOperationResult> AvatarProfileConfirmAttendance([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/achievements/attendance/confirm") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfileSyncBadgeCollection")]
+        public Task<RestOperationResult> AvatarProfileSyncBadgeCollection([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/achievements/collection/sync") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfileSyncJournalBadges")]
+        public Task<RestOperationResult> AvatarProfileSyncJournalBadges([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/achievements/journal/sync") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfileClaimAchievement")]
+        public Task<RestOperationResult> AvatarProfileClaimAchievement([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/achievements/{code}") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarProfileAddXp")]
         public Task<RestOperationResult> AvatarProfileAddXp([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
@@ -3807,8 +3832,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestCqlSidecarsQuery>()
                 .AddTypeExtension<RestOLandUnitQuery>()
                 .AddTypeExtension<RestAvatarAccountClosureQuery>()
-                .AddTypeExtension<RestAvatarAuthQuery>()
                 .AddTypeExtension<RestAvatarProfileQuery>()
+                .AddTypeExtension<RestAvatarAuthQuery>()
                 .AddTypeExtension<RestAvatarSealQuery>()
                 .AddTypeExtension<RestAvatarMfaQuery>()
                 .AddTypeExtension<RestSelfAvatarProfileQuery>()

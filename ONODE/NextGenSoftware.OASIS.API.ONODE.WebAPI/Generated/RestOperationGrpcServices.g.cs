@@ -35,6 +35,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/avatar/inventory/{itemId}") }, request, context);
         public override Task<RestResponse> Delete(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/avatar/{id:Guid}"), new("DELETE", "/api/avatar/{id:Guid}/{providerType}/{setGlobally}") }, request, context);
+        public override Task<RestResponse> Achievements(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/achievements") }, request, context);
         public override Task<RestResponse> GetAllAvatarDetails(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/get-all-avatar-details"), new("GET", "/api/avatar/get-all-avatar-details/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> GetAllAvatarNamesGroupedByName(RestRequest request, ServerCallContext context)
@@ -91,6 +93,14 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/search-directory") }, request, context);
         public override Task<RestResponse> GetSharing(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/sharing/{target}") }, request, context);
+        public override Task<RestResponse> ConfirmAttendance(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/attendance/confirm") }, request, context);
+        public override Task<RestResponse> SyncBadgeCollection(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/collection/sync") }, request, context);
+        public override Task<RestResponse> SyncJournalBadges(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/journal/sync") }, request, context);
+        public override Task<RestResponse> ClaimAchievement(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/{code}") }, request, context);
         public override Task<RestResponse> AddKarmaToAvatar(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/add-karma-to-avatar/{avatarId}"), new("POST", "/api/avatar/add-karma-to-avatar/{avatarId}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> AddXp(RestRequest request, ServerCallContext context)
