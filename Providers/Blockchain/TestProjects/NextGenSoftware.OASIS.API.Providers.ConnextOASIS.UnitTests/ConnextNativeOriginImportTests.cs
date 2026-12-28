@@ -10,6 +10,28 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS.UnitTests;
 [TestClass]
 public sealed class ConnextNativeOriginImportTests
 {
+    private static string Key()
+    {
+        var key = Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(key), "NOT RUN: set OASIS_BLOCKSCOUT_API_KEY.");
+        return key;
+    }
+
+    [TestMethod]
+    public async Task RefusesToReadWithoutTheCallersBlockscoutKeyAndSaysHowToSupplyIt()
+    {
+        var connection = new NativeConnection
+        {
+            ["events"] = JsonSerializer.Serialize(new[] { new { transferId = "0x" + new string('1', 64),
+                transactionHash = "0x" + new string('2', 64), blockHash = "0x" + new string('3', 64), blockNumber = 1L, logIndex = 0 } })
+        };
+        var result = await new ConnextNativeOriginEventReader().ListNativeDataSourcesAsync(connection);
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", result.ErrorCode);
+        StringAssert.Contains(result.Message, "Supply apiKey");
+        Assert.IsFalse(result.Message.Contains("://api.", StringComparison.Ordinal), result.Message);
+    }
+
     [TestMethod, TestCategory("RequiresSetting")]
     public async Task ImportsExactEthereumOriginEventsAndProjectsTheirIndexedIdentity()
     {
@@ -53,6 +75,7 @@ public sealed class ConnextNativeOriginImportTests
 
     private static NativeConnection For(params Origin[] events) => new()
     {
+        ["apiKey"] = Key(),
         ["events"] = JsonSerializer.Serialize(events, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
     };
 

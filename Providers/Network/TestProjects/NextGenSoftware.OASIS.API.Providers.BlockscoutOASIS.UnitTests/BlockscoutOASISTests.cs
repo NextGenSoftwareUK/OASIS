@@ -15,7 +15,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests
         private const string Owner = "6f1c2f8e-5a43-4c8e-9a51-0d7d3c1f2b11";
         private const string Address = "0x00000000219ab540356cbb839cbe05303d7705fa";
 
-        private static string Config(string apiUrl = "https://eth.blockscout.com/api/v2/", string address = Address, string extra = "") =>
+        private static string Config(string apiUrl = "https://api.blockscout.com/1/api/v2/", string address = Address, string extra = "") =>
             $"{{\"schema\":1,\"apiUrl\":\"{apiUrl}\",\"addresses\":[\"{address}\"],\"sourceOwner\":\"{Owner}\"{extra}}}";
 
         [TestMethod]
@@ -75,8 +75,8 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests
         public void Public_query_configuration_rejects_unknown_fields_and_bad_sources()
         {
             Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(Config(extra: ",\"apiKey\":\"k\"")));
-            Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(Config(apiUrl: "http://eth.blockscout.com/api/v2/")));
-            Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(Config(apiUrl: "https://eth.blockscout.com/api/v1/")));
+            Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(Config(apiUrl: "http://api.blockscout.com/1/api/v2/")));
+            Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(Config(apiUrl: "https://api.blockscout.com/1/api/v1/")));
             Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(null));
         }
 

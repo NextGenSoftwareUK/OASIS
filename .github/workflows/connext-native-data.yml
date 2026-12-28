@@ -8,6 +8,7 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/ConnextOriginEventClient.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.csproj'
       - '.github/workflows/connext-native-data.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/BlockscoutApi.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/ConnextNativeOriginEventReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.UnitTests/ConnextNativeOriginImportTests.cs'
 permissions:
@@ -19,9 +20,33 @@ concurrency:
   cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      blockscout: ${{ steps.plan.outputs.blockscout }}
+    steps:
+      - id: plan
+        env:
+          HAS_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY != '' }}
+        run: echo "blockscout=$HAS_KEY" >> "$GITHUB_OUTPUT"
+  blockscout-not-run:
+    name: NOT RUN - Connext origin event import and virtual mapping (missing OASIS_BLOCKSCOUT_API_KEY)
+    needs: plan
+    if: needs.plan.outputs.blockscout != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report what did not run
+        run: |
+          message="NOT RUN: Connext origin event import and virtual mapping. The repository secret OASIS_BLOCKSCOUT_API_KEY is not set, so nothing was verified against Blockscout."
+          echo "::warning title=Blockscout NOT RUN::$message"
+          echo "### $message" >> "$GITHUB_STEP_SUMMARY"
   native:
+    needs: plan
+    if: needs.plan.outputs.blockscout == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      OASIS_BLOCKSCOUT_API_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY }}
     defaults:
       run:
         working-directory: OASIS
@@ -70,4 +95,4 @@ jobs:
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.UnitTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~ConnextNativeOriginImportTests" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=connext.trx"
-          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/connext.trx"
+          grep -q 'total="2"[^>]*passed="2"' "$fixture/results/connext.trx"

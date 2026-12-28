@@ -34,8 +34,13 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
             new((string.IsNullOrWhiteSpace(baseUrl) ? BlockscoutApi.DefaultBaseUrl : baseUrl).TrimEnd('/') + "/");
 
         /// <summary>Test seam: the public API behind a caller-supplied handler (for example a request guard).</summary>
-        internal BlockscoutOASIS(string baseUrl, HttpMessageHandler handler)
-            : this(new HttpClient(handler, disposeHandler: false) { BaseAddress = Root(baseUrl) }) { }
+        internal BlockscoutOASIS(string baseUrl, HttpMessageHandler handler, string apiKey = "")
+            : this(new HttpClient(handler, disposeHandler: false) { BaseAddress = Root(baseUrl) })
+        {
+            _apiKey = apiKey;
+            if (!string.IsNullOrWhiteSpace(apiKey))
+                _http.DefaultRequestHeaders.Authorization = BlockscoutApi.Authorization(apiKey);
+        }
 
         private BlockscoutOASIS(HttpClient client)
         {

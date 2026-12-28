@@ -9,11 +9,12 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS;
 
 /// <summary>Exact Ethereum Orion Exchange settlements observed by Blockscout.</summary>
-internal sealed class OrionTradeClient(HttpClient client)
+internal sealed class OrionTradeClient(HttpClient client, string apiKey)
 {
     public const string ContractAddress = "0xb5599f568d3f3e6113b286d010d2bca40a7745aa";
     private const string EventTopic = "0x2cb48e3cb1f0f27852a167ba54cb02d89bd8bf1beb99be6d42fa9d6535da5ad7";
@@ -46,12 +47,14 @@ internal sealed class OrionTradeClient(HttpClient client)
             !Hash.IsMatch(expected.BlockHash) || expected.BlockNumber <= 0 || expected.LogIndex < 0)
             throw new ArgumentException("A canonical Orion Exchange settlement identity is required.", nameof(expected));
 
-        using var request = new HttpRequestMessage(HttpMethod.Get,
-            "https://eth.blockscout.com/api/v2/transactions/" + expected.TransactionHash + "/logs");
+        var endpoint = new Uri(BlockscoutApi.BaseUrl(1) + "transactions/" + expected.TransactionHash + "/logs");
+        BlockscoutApi.RequireKey(endpoint, apiKey);
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        request.Headers.Authorization = BlockscoutApi.Authorization(apiKey);
         request.Headers.Accept.ParseAdd("application/json");
         request.Headers.UserAgent.ParseAdd("OASIS-OrionRead/1.0");
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        BlockscoutApi.EnsureAnswered(response);
         if (response.Content.Headers.ContentLength > MaximumResponseBytes)
             throw new InvalidDataException("Orion transaction logs exceed the response budget.");
         using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);

@@ -78,6 +78,7 @@ jobs:
       - name: Run only the selected real public capability cohort under the build lease
         env:
           COHORT: ${{ inputs.cohort }}
+          OASIS_BLOCKSCOUT_API_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY }}
           TESTS: Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests
         run: |
           set -euo pipefail
@@ -90,6 +91,16 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$COHORT" == preserved ]]; then
             providers=(RitualOASIS BittensorOASIS BlockscoutOASIS ENSOASIS DecentralandOASIS)
             export TRACKER_FILTER='FullyQualifiedName~RitualReads|FullyQualifiedName~BittensorReads|FullyQualifiedName~BlockscoutReads|FullyQualifiedName~EnsResolves|FullyQualifiedName~DecentralandReads'
+          fi
+          if [[ -z "$OASIS_BLOCKSCOUT_API_KEY" ]]; then
+            message="NOT RUN: Blockscout capability probe. The repository secret OASIS_BLOCKSCOUT_API_KEY is not set, so nothing was verified against Blockscout."
+            echo "::warning title=Blockscout NOT RUN::$message"
+            echo "### $message" >> "$GITHUB_STEP_SUMMARY"
+            providers=("${providers[@]/BlockscoutOASIS}")
+            read -r -a providers <<< "${providers[*]}"
+            export TRACKER_FILTER="${TRACKER_FILTER//|FullyQualifiedName~BlockscoutReads}"
+            [[ "$TRACKER_FILTER" == 'FullyQualifiedName~CrossChainTrackerCapabilityTests' ]] &&
+              export TRACKER_FILTER="$TRACKER_FILTER&FullyQualifiedName!~BlockscoutReads"
           fi
           pwsh -NoProfile -Command '& Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner tracker-capability-qualification -Operation { dotnet test $env:TESTS --filter $env:TRACKER_FILTER -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"; if ($LASTEXITCODE) { throw "Capability qualification failed." } }'
           for provider in "${providers[@]}"; do

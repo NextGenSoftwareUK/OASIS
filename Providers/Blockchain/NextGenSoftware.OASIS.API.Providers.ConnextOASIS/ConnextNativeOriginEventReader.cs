@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -22,6 +23,7 @@ public sealed class ConnextNativeOriginEventReader : INativeDataQueryProvider
 {
     private const string Source = "connext-ethereum-origin";
     private const int MaxEvents = 8;
+    // Source identity only: it feeds imported holon ids and saved mappings, so it must not follow the API host.
     private static readonly Uri Endpoint = new("https://eth.blockscout.com");
     public ProviderType NativeDataProviderType => ProviderType.ConnextOASIS;
 
@@ -111,7 +113,11 @@ public sealed class ConnextNativeOriginEventReader : INativeDataQueryProvider
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(NativeImportOptions.ReadTimeout);
             var token = deadline.Token;
-            return new OASISResult<T>(await read(settings, new ConnextOriginEventClient(client), token)) { IsLoaded = true };
+            return new OASISResult<T>(await read(settings, new ConnextOriginEventClient(client, connection!.Optional("apiKey")), token)) { IsLoaded = true };
+        }
+        catch (BlockscoutRefusedException error)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", BlockscoutApi.CallerMessage(error));
         }
         catch (NativeConnectionRefusedException error)
         {
@@ -132,7 +138,7 @@ public sealed class ConnextNativeOriginEventReader : INativeDataQueryProvider
     {
         if (connection is null)
             throw new NativeConnectionRefusedException("Provide exact Connext Ethereum origin event identities.");
-        connection.RequireOnly("events");
+        connection.RequireOnly("events", "apiKey");
         var raw = connection.Require("events");
         if (raw.Length > 4096)
             throw new NativeConnectionRefusedException("Supply up to eight Connext origin event identities.");

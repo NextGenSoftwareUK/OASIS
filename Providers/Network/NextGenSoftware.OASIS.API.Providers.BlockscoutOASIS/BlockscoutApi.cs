@@ -23,7 +23,14 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
             "https://dev.blockscout.com and BaseUrl to " + DefaultBaseUrl + " (1 is the chain id).";
 
         /// <summary>Stops before the call when the PRO API would be asked without a key.</summary>
-        public static void RequireKey(Uri endpoint, string apiKey)
+        /// <summary>The official REST v2 base URL for one chain, ending in a slash.</summary>
+    public static string BaseUrl(long chainId) => "https://" + Host + "/" + chainId + "/api/v2/";
+
+    /// <summary>A refusal worded for a caller-driven read, where the key comes from the connection, never the server.</summary>
+    public static string CallerMessage(BlockscoutRefusedException refusal) =>
+        refusal.Message.Split(" Set OASIS.")[0] + " Supply apiKey (from https://dev.blockscout.com) in the connection.";
+
+    public static void RequireKey(Uri endpoint, string apiKey)
         {
             if (string.IsNullOrWhiteSpace(apiKey) && string.Equals(endpoint.Host, Host, StringComparison.OrdinalIgnoreCase))
                 throw new BlockscoutRefusedException("Blockscout needs an API key on " + Host + " and none is set. " + Fix);

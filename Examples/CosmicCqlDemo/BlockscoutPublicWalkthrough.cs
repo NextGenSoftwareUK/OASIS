@@ -16,10 +16,13 @@ public static class BlockscoutPublicWalkthrough
         CancellationToken cancellationToken = default)
     {
         // Reuse the retained explorer endpoint, addresses and projection owner.
-        // No API key, account, wallet or local node is created by this demo.
+        // The key comes from OASIS_BLOCKSCOUT_API_KEY; no account, wallet or local node is created here.
+        var apiKey = Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY");
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("NOT RUN: set OASIS_BLOCKSCOUT_API_KEY to a key from https://dev.blockscout.com.");
         var json = await File.ReadAllTextAsync(configurationPath, cancellationToken);
         using var source = BlockscoutOASIS.FromPublicQueryConfiguration(json,
-            Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY"));
+            apiKey);
         using var configuration = JsonDocument.Parse(json);
         var addresses = configuration.RootElement.GetProperty("addresses")
             .EnumerateArray()

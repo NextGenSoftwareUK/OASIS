@@ -31,7 +31,7 @@ configuration = module("Publish-HostedSolidConfiguration")
 def candidate(before, source):
     if (set(source) != {"schema", "apiUrl", "addresses", "sourceOwner"}
             or type(source["schema"]) is not int or source["schema"] != 1
-            or source["apiUrl"] != "https://eth.blockscout.com/api/v2/"
+            or source["apiUrl"] != "https://api.blockscout.com/1/api/v2/"
             or source["addresses"] != EXPECTED_KEYS or not isinstance(source["sourceOwner"], str)
             or uuid.UUID(source["sourceOwner"]).int == 0):
         raise ValueError("The exact qualified anonymous Blockscout explorer-address catalogue is required.")
@@ -40,6 +40,10 @@ def candidate(before, source):
     dna = json.loads(before["OASIS_DNA_JSON"])
     if dna["OASIS"]["Sandbox"]["Enabled"] is not True:
         raise ValueError("Explicit sandbox required.")
+    key = dna["OASIS"]["StorageProviders"]["BlockscoutOASIS"].get("ApiKey")
+    if not isinstance(key, str) or not key.strip():
+        raise ValueError("NOT RUN: set OASIS.StorageProviders.BlockscoutOASIS.ApiKey in OASIS_DNA_JSON "
+                         "to a key from https://dev.blockscout.com.")
     encryption = (dna["OASIS"].get("Security") or {}).get("HolonDataEncryption") or {}
     if ((encryption.get("Rijndael256EncryptionEnabled") is True or encryption.get("QuantumEncryptionEnabled") is True)
             and "BlockscoutAddress" not in (encryption.get("AdditionalQueryableKeys") or [])):

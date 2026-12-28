@@ -557,6 +557,12 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Open: David's free key (ACTIONS-FOR-DAVID); live calls with a key are not verified. The CI workflows that still call
   eth.blockscout.com (public-chain-native-cql, public-service-native-cql, blockscout-native-data) need the new URL and the
   key as a secret (Tess owns CI).
+
+## 2026-12-24: Connext, Orion, zkPass and the tracker probe moved off eth*.blockscout.com (Atlas fork)
+
+- They now call https://api.blockscout.com/{1|11155111}/api/v2 with a bearer key; source identity strings are unchanged, so imported holon ids and saved mappings keep their meaning.
+- Caller-driven readers take `apiKey` in the connection; this node's DNA key is used only by server-registered CQL sources. CI says NOT RUN without OASIS_BLOCKSCOUT_API_KEY.
+- Not verified: live calls with a key (no key yet).
 ## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
 - AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
 

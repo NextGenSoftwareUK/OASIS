@@ -3,6 +3,9 @@
 param([switch]$ValidateOnly)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+if (!$env:OASIS_BLOCKSCOUT_API_KEY) {
+    throw 'NOT RUN: set OASIS_BLOCKSCOUT_API_KEY to a key from https://dev.blockscout.com. Nothing was written.'
+}
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $state = Join-Path $root 'LocalState/COSMIC/HostedBlockscoutPublicSourceCurrent'
 $results = Join-Path $root 'TestResults/BlockscoutPublicSourceCurrent'
@@ -17,7 +20,7 @@ $expected = @('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
     '0x6b175474e89094c44da98b954eedeac495271d0f', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')
 if ($original.exitCode -eq 0 -or $original.sourceWrites -ne 0 -or $originalIntent.sourceWrites -ne 0 -or
     $original.sourceSha256 -cne $hash -or $originalIntent.sourceSha256 -cne $hash -or
-    $config.apiUrl -cne 'https://eth.blockscout.com/api/v2/' -or
+    $config.apiUrl -cne 'https://api.blockscout.com/1/api/v2/' -or
     ($config.addresses -join '|') -cne ($expected -join '|') -or
     $config.sourceOwner -cne $originalIntent.source.sourceOwner -or
     !(Select-String -LiteralPath $originalLog -SimpleMatch 'HttpClient.Timeout of 15 seconds elapsing' -Quiet)) {

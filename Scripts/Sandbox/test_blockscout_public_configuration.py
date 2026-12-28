@@ -15,10 +15,10 @@ spec.loader.exec_module(publisher)
 
 class BlockscoutConfigurationTests(unittest.TestCase):
     def fixture(self):
-        source = {"schema": 1, "apiUrl": "https://eth.blockscout.com/api/v2/",
+        source = {"schema": 1, "apiUrl": "https://api.blockscout.com/1/api/v2/",
             "addresses": publisher.EXPECTED_KEYS.copy(), "sourceOwner": "00000000-0000-0000-0000-000000000123"}
         before = {"OASIS_DNA_JSON": json.dumps({"OASIS": {"Sandbox": {"Enabled": True},
-            "StorageProviders": {"BlockscoutOASIS": {"unchanged": "inert-test-marker"}}}}),
+            "StorageProviders": {"BlockscoutOASIS": {"unchanged": "inert-test-marker", "ApiKey": "inert-test-key"}}}}),
             "PREPARED_STORAGE_ADMISSION_JSON": json.dumps({"queryOnlyProviders": ["IPFSOASIS"],
                 "ordinaryProviders": ["MongoDBOASIS"], "nativeProviders": [],
                 "queryTariffs": [{"provider": "IPFSOASIS", "costUsd": 0, "catalogueVersion": "test-v1"}],
@@ -74,6 +74,14 @@ class BlockscoutConfigurationTests(unittest.TestCase):
                 else: before["CQL_HOSTED_QUERY_EXAMPLES_JSON"] = '{"BlockscoutOASIS":[]}'
                 before[publisher.KEYS[1]] = json.dumps(admission)
                 with self.assertRaises(ValueError): publisher.candidate(before, source)
+
+    def test_missing_explorer_key_is_reported_as_not_run(self):
+        for key in (None, "", "  "):
+            before, source = self.fixture()
+            dna = json.loads(before["OASIS_DNA_JSON"])
+            dna["OASIS"]["StorageProviders"]["BlockscoutOASIS"]["ApiKey"] = key
+            before["OASIS_DNA_JSON"] = json.dumps(dna)
+            with self.assertRaisesRegex(ValueError, "NOT RUN"): publisher.candidate(before, source)
 
     def test_no_paid_tariff_or_disabled_sandbox_is_admitted(self):
         for scenario in ("paid", "sandbox"):

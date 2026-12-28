@@ -7,7 +7,11 @@ const string Contract = "0x8c18c0436A8d6ea44C87Bf5853F8D11B55CF0302";
 const string Allocator = "0x19a567b3b212a5b35bA0E3B600FbEd5c2eE9083d";
 
 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-using var response = await http.GetAsync($"https://eth-sepolia.blockscout.com/api/v2/transactions/{Transaction}");
+var apiKey = Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY");
+if (string.IsNullOrWhiteSpace(apiKey))
+    throw new InvalidOperationException("NOT RUN: set OASIS_BLOCKSCOUT_API_KEY (a key from https://dev.blockscout.com).");
+http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+using var response = await http.GetAsync($"https://api.blockscout.com/11155111/api/v2/transactions/{Transaction}");
 response.EnsureSuccessStatusCode();
 using var receipt = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
 var tx = receipt.RootElement;

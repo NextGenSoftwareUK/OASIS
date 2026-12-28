@@ -14,6 +14,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.Utilities;
@@ -23,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.zkPassOASIS;
 public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    internal const string Endpoint = "https://eth-sepolia.blockscout.com/api/v2/transactions/";
+    private const long SepoliaChainId = 11155111;
     private const string Contract = "0x8c18c0436a8d6ea44c87bf5853f8d11b55cf0302";
     private const string Allocator = "0x19a567b3b212a5b35ba0e3b600fbed5c2ee9083d";
     private const string Schema = "f054300026574202926df30f80482551";
@@ -40,10 +41,12 @@ public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQ
     };
     private readonly BoundedPublicKeyValueQuery query;
     private readonly Guid owner;
+    private readonly string apiKey;
     private readonly Dictionary<Guid, string> transactions;
 
-    public ZkPassPublicAttestationQuerySource(Guid owner, IReadOnlyList<Guid> catalogue)
+    public ZkPassPublicAttestationQuerySource(Guid owner, IReadOnlyList<Guid> catalogue, string apiKey = null)
     {
+        this.apiKey = apiKey;
         if (owner == Guid.Empty || catalogue is not { Count: 3 } || catalogue.Any(id => id == Guid.Empty) ||
             catalogue.Distinct().Count() != catalogue.Count)
             throw new ArgumentException("The zkPass source requires exactly three teaching identities.");
@@ -60,7 +63,7 @@ public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQ
     private async Task<string> ReadAsync(Guid key, CancellationToken cancellationToken)
     {
         var hash = transactions[key];
-        var record = await ReadNativeAttestationAsync(client, verifier, hash, cancellationToken);
+        var record = await ReadNativeAttestationAsync(client, verifier, hash, apiKey, cancellationToken);
         var holon = new Holon
         {
             Id = key, Name = (string)record.Fields["name"],
@@ -75,10 +78,14 @@ public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQ
     internal const string Source = "zkpass-sepolia-attestations";
 
     internal static async Task<NativeRecord> ReadNativeAttestationAsync(HttpClient client, zkPassOASIS verifier,
-        string hash, CancellationToken cancellationToken)
+        string hash, string apiKey, CancellationToken cancellationToken)
     {
-        using var response = await client.GetAsync(Endpoint + hash, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        var endpoint = new Uri(BlockscoutApi.BaseUrl(SepoliaChainId) + "transactions/" + hash);
+        BlockscoutApi.RequireKey(endpoint, apiKey);
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        request.Headers.Authorization = BlockscoutApi.Authorization(apiKey);
+        using var response = await client.SendAsync(request, cancellationToken);
+        BlockscoutApi.EnsureAnswered(response);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellationToken));
         var tx = document.RootElement;
         if (tx.GetProperty("hash").GetString() != hash || tx.GetProperty("status").GetString() != "ok" ||
@@ -115,6 +122,11 @@ public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQ
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
     {
         IsProviderActivated = false;
+        try { BlockscoutApi.RequireKey(new Uri(BlockscoutApi.BaseUrl(SepoliaChainId)), apiKey); }
+        catch (BlockscoutRefusedException refusal)
+        {
+            return new() { IsError = true, ErrorCount = 1, ErrorCode = "CQL_SOURCE_UNAVAILABLE", Message = refusal.Message };
+        }
         verifier.ActivateProvider();
         var result = await query.VerifyProbeAsync(transactions.Keys.First(), cancellationToken);
         IsProviderActivated = !result.IsError && result.Result;

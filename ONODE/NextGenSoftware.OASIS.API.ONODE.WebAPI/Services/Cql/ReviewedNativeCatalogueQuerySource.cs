@@ -14,6 +14,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 using NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 using NextGenSoftware.OASIS.Common;
@@ -35,6 +36,8 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
     private readonly Dictionary<string, Guid> identities;
     private readonly SemaphoreSlim activationGate = new(1, 1);
     private volatile IReadOnlyDictionary<Guid, string>? verified;
+    /// <summary>Why this host cannot read the source at all, for example a missing API key.</summary>
+    private string? unavailable;
 
     internal static ReviewedNativeCatalogueQuerySource ZkSyncOs(string configuration)
     {
@@ -57,17 +60,27 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
             $"zksync-sso-finalized-validators:{chainId}:{genesis}");
     }
 
-    internal static ReviewedNativeCatalogueQuerySource OrionSettlements(string configuration)
+    internal static ReviewedNativeCatalogueQuerySource OrionSettlements(string configuration, string? blockscoutApiKey)
     {
         using var document = ParseConfiguration(configuration);
         var root = document.RootElement;
         var owner = ProjectionOwner(root, 2);
         var events = ThreeRecords(root, "events");
         var connection = new NativeConnection { ["events"] = events.GetRawText() };
-        return new(new OrionNativeTradeReader(), "orion-ethereum-trades", owner, connection,
+        string? unavailable = null;
+        try
+        {
+            BlockscoutApi.RequireKey(new Uri(BlockscoutApi.DefaultBaseUrl), blockscoutApiKey!);
+            // The reader only ever calls the fixed Blockscout host, so this node's own key may be used.
+            connection["apiKey"] = blockscoutApiKey!;
+        }
+        catch (BlockscoutRefusedException refusal) { unavailable = refusal.Message; }
+        var orion = new ReviewedNativeCatalogueQuerySource(new OrionNativeTradeReader(), "orion-ethereum-trades", owner, connection,
             events.EnumerateArray().Select(entry => entry.GetProperty("transactionHash").GetString()!.ToLowerInvariant()
                 + ":" + entry.GetProperty("logIndex").GetInt32().ToString(CultureInfo.InvariantCulture)),
             "Orion Exchange settlement", "Reviewed finalized Orion Exchange settlement metadata.");
+        orion.unavailable = unavailable;
+        return orion;
     }
 
     private ReviewedNativeCatalogueQuerySource(INativeDataImportProvider reader, string source, Guid owner,
@@ -127,6 +140,8 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
         try
         {
             IsProviderActivated = false;
+            if (unavailable != null)
+                return new(false) { IsError = true, ErrorCode = "CQL_SOURCE_UNAVAILABLE", Message = unavailable };
             var result = await reader.ReadNativeRecordsAsync(source, null, expectedNativeRows, connection, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (result.IsError)

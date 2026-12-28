@@ -13,6 +13,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 using PType = NextGenSoftware.OASIS.API.Core.Enums.ProviderType;
 
 [assembly: InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests")]
@@ -29,10 +30,10 @@ public partial class ConnextOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
     private bool disposed;
 
     internal ConnextOASIS(HttpClient client,
-        IEnumerable<ConnextOriginEventClient.Identity> events, Guid sourceOwner, bool ownsClient = false)
+        IEnumerable<ConnextOriginEventClient.Identity> events, Guid sourceOwner, bool ownsClient = false, string apiKey = null)
         : this()
     {
-        publicMessages = new PublicMessages(client, events, sourceOwner, ownsClient);
+        publicMessages = new PublicMessages(client, events, sourceOwner, ownsClient, apiKey);
         QueryCapabilities = CosmicQueryCapabilities.ForStringMetadataKeyLookup(TransferIdMetadata, 66, 8);
     }
 
@@ -45,7 +46,7 @@ public partial class ConnextOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
 
     /// <summary>Separate host query-profile configuration, never the existing
     /// cross-chain tracker settings. Reject unknown fields rather than ignore keys.</summary>
-    public static ConnextOASIS FromPublicQueryConfiguration(string json)
+    public static ConnextOASIS FromPublicQueryConfiguration(string json, string apiKey = null)
     {
         if (json == null || Encoding.UTF8.GetByteCount(json) > 8192)
             throw new ArgumentException("Bounded explicit Connext public source required.");
@@ -69,7 +70,7 @@ public partial class ConnextOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
                     value.GetProperty("transferId").GetString(), value.GetProperty("transactionHash").GetString(),
                     value.GetProperty("blockHash").GetString(), value.GetProperty("blockNumber").GetInt64(),
                     value.GetProperty("logIndex").GetInt32())),
-                root.GetProperty("sourceOwner").GetGuid(), true);
+                root.GetProperty("sourceOwner").GetGuid(), true, apiKey);
         }
         catch { client.Dispose(); throw; }
     }
@@ -91,7 +92,7 @@ public partial class ConnextOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
         {
             IsProviderActivated = false;
             return new() { IsError = true, ErrorCount = 1, ErrorCode = error is OperationCanceledException
-                ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE", Message = "Public Connext message source activation failed.", Exception = error };
+                ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE", Message = error is BlockscoutRefusedException ? error.Message : "Public Connext message source activation failed.", Exception = error };
         }
     }
 
@@ -175,7 +176,7 @@ public partial class ConnextOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
         private readonly bool ownsClient;
         public IReadOnlyList<string> MessageIds { get; }
 
-        public PublicMessages(HttpClient client, IEnumerable<ConnextOriginEventClient.Identity> events, Guid owner, bool ownsClient)
+        public PublicMessages(HttpClient client, IEnumerable<ConnextOriginEventClient.Identity> events, Guid owner, bool ownsClient, string apiKey)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(events);
@@ -190,7 +191,7 @@ public partial class ConnextOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
             if (client.DefaultRequestHeaders.Authorization != null || client.DefaultRequestHeaders.Contains("Cookie"))
                 throw new ArgumentException("Connext public event reads require an anonymous client.");
             this.client = client;
-            origin = new ConnextOriginEventClient(client);
+            origin = new ConnextOriginEventClient(client, apiKey);
             catalogue = captured.ToDictionary(entry => entry.TransferId, StringComparer.Ordinal);
             this.owner = owner;
             this.ownsClient = ownsClient;
