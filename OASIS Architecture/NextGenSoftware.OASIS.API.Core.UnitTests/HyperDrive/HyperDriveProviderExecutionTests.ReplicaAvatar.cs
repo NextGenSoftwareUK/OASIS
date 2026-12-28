@@ -42,6 +42,29 @@ public sealed partial class HyperDriveProviderExecutionTests
         return (providers, main, copy);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStorePrivateToThisHostConfirmsNoSession(bool replicationOn)
+    {
+        var (providers, _, copy) = CreateMainAndCopy(Guid.NewGuid());
+        providers.IsAutoReplicationEnabled = replicationOn;
+        copy.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocalAndNetwork);
+        providers.SetAndReplaceAutoFailOverListForProvidersForAvatarLogin(new[]
+        {
+            new EnumValue<ProviderType>(ProviderType.MongoDBOASIS),
+            new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS)
+        }).IsError.Should().BeFalse();
+        var manager = new AvatarManager(copy.Object, providers.OASISDNA, providers);
+        var arguments = new object[] { null };
+
+        typeof(AvatarManager).GetMethod("TryGetAdmittedSessionAuthorities",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(manager, arguments).Should().Be(true);
+
+        ((ProviderType[])arguments[0]).Should().Equal(ProviderType.MongoDBOASIS);
+    }
+
     private static int AvatarReads(Mock<IOASISStorageProvider> provider)
         => provider.Invocations.Count(call => call.Method.Name is "LoadAvatar" or "LoadAvatarAsync");
 
