@@ -22,8 +22,9 @@ public partial class SQLLiteDBOASISIntegrationTests
         var settings = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = new string('e',32) };
         var rootCipher = PasswordEncryptionHelper.EncryptValue("{\"root-note\":\"root private\"}", settings);
         var childCipher = invalidChild ? "{\"child-note\":\"plaintext\"}" : PasswordEncryptionHelper.EncryptValue("{\"child-note\":\"child private\"}", settings);
-        var root = new Holon { Id = Guid.NewGuid(), MetaData = new() { ["__oasis_enc__"] = rootCipher } };
-        var child = new Holon { Id = Guid.NewGuid(), ParentHolonId = root.Id, MetaData = new() { ["__oasis_enc__"] = childCipher } };
+        var reader = Guid.NewGuid();
+        var root = new Holon { Id = Guid.NewGuid(), CreatedByAvatarId = reader, MetaData = new() { ["__oasis_enc__"] = rootCipher } };
+        var child = new Holon { Id = Guid.NewGuid(), CreatedByAvatarId = reader, ParentHolonId = root.Id, MetaData = new() { ["__oasis_enc__"] = childCipher } };
         root.Children.Add(child);
         using var provider = new SQLLiteDBOASIS(TestConnectionString);
         (await provider.ActivateProviderAsync()).IsError.Should().BeFalse();
@@ -48,8 +49,11 @@ public partial class SQLLiteDBOASISIntegrationTests
         }
         else
         {
-            var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-                : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
+            var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS,avatarId:reader)
+                : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS,avatarId:reader);
+            var stranger = await manager.LoadAllHolonsAsync(providerType:ProviderType.SQLLiteDBOASIS);
+            stranger.IsError.Should().BeFalse(stranger.Message);
+            stranger.Result?.Should().NotContain(row => row.Id == root.Id, "a reader with no avatar sees no private record");
             if (invalidChild) AssertFailure(result);
             else { result.IsError.Should().BeFalse(result.Message + result.Exception); loaded = result.Result.Single(row => row.Id == root.Id); }
         }
