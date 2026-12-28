@@ -75,7 +75,7 @@ jobs:
           exit $failed
 
       - name: Patch A tests
-        if: matrix.ref == 'work/warp-patch-a-web4'
+        if: matrix.ref == 'work/warp-patch-a-web4' || matrix.ref == 'work/warp-patch-b'
         working-directory: OASIS
         run: |
           set -uo pipefail
