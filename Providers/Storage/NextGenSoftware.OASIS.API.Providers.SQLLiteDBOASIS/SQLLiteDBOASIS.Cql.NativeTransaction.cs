@@ -65,7 +65,6 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
     private sealed class SqliteHeldTransactionCommands:ICosmicConcreteTypeTransactionCommands,ICosmicNativeSavepointCommands,ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider,ICosmicNativeRoutineStorageProvider
     {
         private readonly SQLLiteDBOASIS provider;
-        private readonly object sourceRepository;
         private readonly DataContext context;
         private readonly HolonRepository repository;
         private readonly SqliteTransaction native;
@@ -110,10 +109,10 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
         public ICosmicQueryStorageProvider Reads=>this;
         NativeProviderType ICosmicQueryStorageProvider.QueryProviderType=>Authority;
         CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities=>CqlCapabilities;
-        internal SqliteHeldTransactionCommands(SQLLiteDBOASIS provider,object sourceRepository,DataContext context,
+        internal SqliteHeldTransactionCommands(SQLLiteDBOASIS provider,DataContext context,
             HolonRepository repository,SqliteTransaction native,IDbContextTransaction enlisted,CosmicQueryReadAccess access,
             CosmicNativeTransactionOptions options)
-        {this.provider=provider;this.sourceRepository=sourceRepository;this.context=context;this.repository=repository;
+        {this.provider=provider;this.context=context;this.repository=repository;
             this.native=native;this.enlisted=enlisted;Access=access;this.options=options;}
         bool ICosmicNativeSavepointCommands.SupportsNativeSavepoints => enlisted.SupportsSavepoints;
         async Task ICosmicNativeSavepointCommands.CreateNativeSavepointAsync(string name, CancellationToken token)
@@ -137,7 +136,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
         private void RequireActive(bool requireSource=true)
         {
             if(disposed||completed||commitDispatched
-                ||requireSource&&(!provider.IsProviderActivated||!ReferenceEquals(sourceRepository,provider._holonRepository)))
+                ||requireSource&&(!provider.IsProviderActivated))
                 throw new InvalidOperationException("The held SQLite native owner is no longer active on the captured storage instance.");
         }
         private CancellationTokenSource Bounded(CancellationToken token)
