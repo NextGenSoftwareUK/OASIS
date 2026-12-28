@@ -30,9 +30,20 @@ public sealed class ActivityBadgeTests
         var eggs=Enumerable.Range(0,10).Select(i=>new Egg{Id=Guid.NewGuid(),Nest=new PetNest(),
             DiscoveryMethod=i<5?NextGenSoftware.OASIS.API.Core.Enums.EggDiscoveryMethod.OurWorldNest:
                 NextGenSoftware.OASIS.API.Core.Enums.EggDiscoveryMethod.AdventureReward,
-            DiscoveredAt=DateTime.UtcNow,IsHatched=true,HatchedPets=new List<Pet>{new Pet()}}).ToList();
+            DiscoveredAt=DateTime.UtcNow,IsHatched=true,HatchedPets=new List<Pet>{new Pet{Id=Guid.NewGuid()}}}).ToList();
         var codes=KarmaManager.PetBadges(eggs.Concat(eggs)).Select(b=>b.Code).ToArray();
         Assert.Equal(new[]{"eggs.5","pets.5","pets.10"},codes);
+    }
+
+    [Fact]
+    public void PetAwardsCountDistinctCompanionsAcrossNests()
+    {
+        var pets=Enumerable.Range(0,5).Select(_=>new Pet{Id=Guid.NewGuid()}).ToList();
+        var eggs=Enumerable.Range(0,5).Select(_=>new Egg{Id=Guid.NewGuid(),Nest=new PetNest(),
+            IsHatched=true,HatchedPets=new List<Pet>{pets[0],null,new Pet{Id=Guid.Empty}}}).ToList();
+        Assert.Empty(KarmaManager.PetBadges(eggs));
+        eggs[0].HatchedPets=pets;
+        Assert.Equal("pets.5",Assert.Single(KarmaManager.PetBadges(eggs)).Code);
     }
 
     [Fact]
