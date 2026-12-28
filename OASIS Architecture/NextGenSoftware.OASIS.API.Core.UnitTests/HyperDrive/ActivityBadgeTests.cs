@@ -9,6 +9,57 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void RecoverPastBadgesOnceAcrossWeeksAndMonths()
+    {
+        var saturday=new DateTime(2026,1,31,12,0,0,DateTimeKind.Utc);
+        var steps=Enumerable.Range(0,20).Select(i=>new KarmaTransaction{
+            Id=Guid.NewGuid(),Timestamp=saturday.AddDays(i<5?0:1),
+            PositiveActivity="Walking100Steps",Amount=10,
+            SourceType=NextGenSoftware.OASIS.API.Core.Enums.KarmaSourceType.Game
+        }).ToList();
+        var visit=new PlaceVisitRecord{Id=Guid.NewGuid(),Category="Meditation",ActivityCompletedUtc=saturday.AddDays(1)};
+        var results=KarmaManager.JourneyBadges(steps.Concat(steps),new[]{visit},Array.Empty<KarmaManager.NatureCredit>()).ToList();
+        Assert.Single(results.Where(b=>b.Name=="Sunday Scout"));
+        Assert.Equal(saturday.Date.AddDays(1),results.Single(b=>b.Name=="First Trail").EarnedUtc);
+        Assert.Contains(results,b=>b.Name=="Peace Out");
+        Assert.Contains(results,b=>b.Name=="River Rambler");
+        Assert.Contains(results,b=>b.Name=="Moon Walker");
+        Assert.DoesNotContain(results,b=>b.Name=="Pathfinder");
+    }
+
+    [Fact]
+    public void NatureWindowDropsDayFifteenAndSplitsMidnight()
+    {
+        var day=new DateTime(2026,2,1,0,0,5,DateTimeKind.Utc);
+        var rows=new List<KarmaManager.NatureCredit>();
+        KarmaManager.AddNatureCredit(rows,day,20);
+        KarmaManager.AddNatureCredit(rows,day,80);
+        Assert.Equal(5d,rows.Single(x=>x.Day==day.Date).Seconds);
+        Assert.Equal(15d,rows.Single(x=>x.Day==day.Date.AddDays(-1)).Seconds);
+        bool Earned(int gap)=>KarmaManager.JourneyBadges(Array.Empty<KarmaTransaction>(),Array.Empty<PlaceVisitRecord>(),
+            new[]{new KarmaManager.NatureCredit(day.Date,3600),new KarmaManager.NatureCredit(day.Date.AddDays(gap),3600)})
+            .Any(b=>b.Name=="Meadow Friend");
+        Assert.True(Earned(13));
+        Assert.False(Earned(14));
+    }
+
+    [Fact]
+    public void AllJourneyCodesAndNamesAreDistinctAndRequireEveryIngredient()
+    {
+        var day=new DateTime(2026,2,1,0,0,0,DateTimeKind.Utc);
+        var walks=Enumerable.Range(0,10000).Select(_=>new KarmaTransaction{Id=Guid.NewGuid(),Timestamp=day,
+            PositiveActivity="Walking100Steps",Amount=10,SourceType=NextGenSoftware.OASIS.API.Core.Enums.KarmaSourceType.Game}).ToList();
+        var visits=Enumerable.Range(0,100).SelectMany(i=>new[]{"Tennis","Gym","Yoga","Meditation"}.Select(kind=>
+            new PlaceVisitRecord{Id=Guid.NewGuid(),Category=kind,ActivityCompletedUtc=day.AddDays(i)})).ToList();
+        var nature=Enumerable.Range(0,1000).Select(i=>new KarmaManager.NatureCredit(day.AddDays(i),36000)).ToList();
+        var badges=KarmaManager.JourneyBadges(walks,visits,nature).ToList();
+        Assert.Equal(48,badges.Select(b=>b.Code).Distinct().Count());
+        Assert.Equal(48,badges.Select(b=>b.Name).Distinct().Count());
+        Assert.DoesNotContain(KarmaManager.JourneyBadges(walks,visits.Where(v=>v.Category!="Gym"),nature),
+            b=>b.Name=="The Human Swiss Army Knife");
+    }
+
+    [Fact]
     public void ClockNeedsFreshFixesAtOneVenue()
     {
         var id=Guid.NewGuid();
