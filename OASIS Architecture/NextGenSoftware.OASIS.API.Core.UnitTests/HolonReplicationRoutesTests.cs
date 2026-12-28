@@ -169,7 +169,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         }
 
         [Fact]
-        public async Task TheAvatarsReplicationListDecidesTheTargets()
+        public async Task TheAvatarsReplicationListAddsToTheNodesTargets()
         {
             var manager = Node(true, ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS);
             var enrollment = await Task.Run(() =>
@@ -178,7 +178,9 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
                     replicationProviders: new[] { ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS });
                 return HolonReplicationRoutes.Plan(manager, ProviderType.MongoDBOASIS);
             });
-            Assert.Equal(new[] { Target(ProviderType.MongoDBOASIS,ProviderType.Neo4jOASIS) }, enrollment.TargetIds);
+            // The node's own target stays although the avatar's list leaves it out.
+            Assert.Equal(new[] { Target(ProviderType.MongoDBOASIS,ProviderType.Neo4jOASIS), Target(ProviderType.MongoDBOASIS,ProviderType.SQLLiteDBOASIS) },
+                enrollment.TargetIds);
         }
     }
 }

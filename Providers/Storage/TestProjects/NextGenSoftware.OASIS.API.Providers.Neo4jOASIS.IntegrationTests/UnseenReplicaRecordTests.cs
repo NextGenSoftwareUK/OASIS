@@ -39,7 +39,7 @@ public class UnseenReplicaRecordTests
     {
         var uri = Environment.GetEnvironmentVariable("OASIS_UNSEEN_REPLICA_NEO4J")
             ?? throw new InvalidOperationException("OASIS_UNSEEN_REPLICA_NEO4J must name a disposable Neo4j server.");
-        await using var driver = Neo4j.Driver.GraphDatabase.Driver(uri, Neo4j.Driver.AuthTokens.Basic("neo4j", "oasis-local-test-only"));
+        using var driver = Neo4j.Driver.GraphDatabase.Driver(uri, Neo4j.Driver.AuthTokens.Basic("neo4j", "oasis-local-test-only"));
         async Task<string> Stored()
         {
             await using var session = driver.AsyncSession();

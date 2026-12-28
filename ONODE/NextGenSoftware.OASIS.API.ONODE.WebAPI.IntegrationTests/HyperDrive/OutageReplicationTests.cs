@@ -668,6 +668,9 @@ public sealed class OutageReplicationTests
                 try { await FillUntilComplete(); }
                 finally { finished.Cancel(); }
                 Assert.True(await requests > 0);
+                // A run already under way may be past a later record's id; its change waits and is delivered afterwards.
+                await Pass(copyHost);
+                await Pass(copyHost);
                 // A failed run would have set the time it may be tried again.
                 Assert.Equal(0L, (await bindings.Find(filter).SingleAsync())["RefillNotBeforeUtcTicks"].ToInt64());
                 foreach (var record in later) Assert.Equal(record.Name, await Name(copy, record.Id));
@@ -765,7 +768,11 @@ public sealed class OutageReplicationTests
             }
             Task EmptyTheFileMark() => bindings.UpdateManyAsync(new MongoDB.Bson.BsonDocument(),
                 new MongoDB.Bson.BsonDocument("$set", new MongoDB.Bson.BsonDocument("Filled", false)));
-            MongoDB.Bson.BsonDocument RowsFor(Guid id) => new() { { "Records.Id", id.ToString("D") },
+            // The seeding host's file has its own deliveries, which only that host makes, so only the copy's are read.
+            var copyTargetId = new NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRouteBinding(
+                (await mongo.CaptureStorageIdentityAsync()).Result, (await copy.CaptureStorageIdentityAsync()).Result,
+                NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRoutes.DefaultPolicyBinding).TargetId;
+            MongoDB.Bson.BsonDocument RowsFor(Guid id) => new() { { "TargetId", copyTargetId }, { "Records.Id", id.ToString("D") },
                 { "DeliveryState", new MongoDB.Bson.BsonDocument("$ne", "Completed") } };
             async Task Step(string name, Func<Task> check)
             {
