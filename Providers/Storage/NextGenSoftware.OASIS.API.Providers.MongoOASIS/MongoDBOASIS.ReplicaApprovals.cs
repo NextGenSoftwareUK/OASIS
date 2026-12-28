@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -30,17 +31,23 @@ public partial class MongoDBOASIS
         return captured.Result;
     }
 
-    private static string ReplicaFilePrefix(CosmicStorageIdentity source)
-        => source.BindingFingerprint + ":" + ProviderType.SQLLiteDBOASIS;
+    // "<source>:<store>[:<file>]", for a store each host keeps its own file of. Server stores are never retired.
+    private static ProviderType? ReplicaFileStore(CosmicStorageIdentity source, string approvalId)
+    {
+        var parts = approvalId?.Split(':');
+        return parts != null && parts.Length is 2 or 3 && parts[0] == source.BindingFingerprint
+            && Enum.TryParse(parts[1], out ProviderType store) && HolonReplicationRoutes.IsPerHostStore(store) ? store : null;
+    }
 
     public async Task<IReadOnlyList<HolonReplicaFileApproval>> ReadReplicaFileApprovalsAsync(CancellationToken token = default)
     {
         var source = await ReplicaSourceAsync(token).ConfigureAwait(false);
         var rows = await ReplicaApprovals.Find(new BsonDocument("_id", new BsonDocument("$regex",
-                "^" + System.Text.RegularExpressions.Regex.Escape(ReplicaFilePrefix(source)) + "(:|$)")))
+                "^" + System.Text.RegularExpressions.Regex.Escape(source.BindingFingerprint + ":"))))
             .Limit(1000).ToListAsync(token).ConfigureAwait(false);
         var found = new List<HolonReplicaFileApproval>();
-        foreach (var row in rows) found.Add(await DescribeAsync(null, source, row, token).ConfigureAwait(false));
+        foreach (var row in rows.Where(row => ReplicaFileStore(source, row["_id"].AsString) != null))
+            found.Add(await DescribeAsync(null, source, row, token).ConfigureAwait(false));
         return found;
     }
 
@@ -51,8 +58,7 @@ public partial class MongoDBOASIS
     {
         if (operatorId == Guid.Empty) throw new ArgumentException("An operator id is required.", nameof(operatorId));
         var source = await ReplicaSourceAsync(token).ConfigureAwait(false);
-        var prefix = ReplicaFilePrefix(source);
-        if (approvalId == null || approvalId != prefix && !approvalId.StartsWith(prefix + ":", StringComparison.Ordinal))
+        if (ReplicaFileStore(source, approvalId) == null)
             throw new InvalidOperationException("Not a replica file approval of this source.");
         using var session = await Database.MongoDB.Client.StartSessionAsync(cancellationToken: token).ConfigureAwait(false);
         session.StartTransaction(new TransactionOptions(readConcern: ReadConcern.Snapshot,
@@ -91,10 +97,10 @@ public partial class MongoDBOASIS
         return before with { Id = id, Retired = true };
     }
 
-    private static NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRouteBinding ReplicaRoute(
+    private static HolonReplicationRouteBinding ReplicaRoute(
         CosmicStorageIdentity source, BsonDocument row)
         => HolonDestinationBindingRecord.Read(row["RecordJson"].AsString, row["RecordDigest"].AsString, source,
-            ProviderType.SQLLiteDBOASIS).Route;
+            ReplicaFileStore(source, row["_id"].AsString).Value).Route;
 
     private async Task<HolonReplicaFileApproval> DescribeAsync(IClientSessionHandle session, CosmicStorageIdentity source,
         BsonDocument row, CancellationToken token)
