@@ -77,6 +77,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         }
                     }
 
+                    if (!MayTryMainStore(result, out var holdsRetry)) return result;
+                    try
+                    {
                     foreach (EnumValue<ProviderType> providerType in DefaultStoreCandidates())
                     {
                         OASISResult<IOASISStorageProvider> providerManagerResult = GetAndActivateStorageProvider(providerType.Value);
@@ -96,6 +99,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                     }
 
                     result = ProcessResults(result);
+                    }
+                    finally { EndMainStoreTry(holdsRetry); }
                 }
                 else
                     result.Result = ProviderManager.Instance.CurrentStorageProvider;
@@ -127,6 +132,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         }
                     }
 
+                    if (!MayTryMainStore(result, out var holdsRetry)) return result;
+                    try
+                    {
                     foreach (EnumValue<ProviderType> providerType in DefaultStoreCandidates())
                     {
                         OASISResult<IOASISStorageProvider> providerManagerResult = await GetAndActivateStorageProviderAsync(providerType.Value);
@@ -148,6 +156,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                     }
 
                     result = ProcessResults(result);
+                    }
+                    finally { EndMainStoreTry(holdsRetry); }
                 }
                 else
                     result.Result = ProviderManager.Instance.CurrentStorageProvider;
