@@ -2,7 +2,7 @@ name: Replication retry while a store is unreachable
 
 on:
   push:
-    branches: [work/warp-unreachable-retry, work/warp-two-way]
+    branches: [work/warp-unreachable-retry, work/warp-two-way, work/warp-delivery-live]
   pull_request:
     paths:
       - '.github/workflows/replication-unreachable-retry.yml'
