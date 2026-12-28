@@ -45,6 +45,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             try
             {
                 object value;
+                string message = "The domain command completed.";
                 if (command.EntityType == HyperDriveEntityTypes.QuestProgress)
                     value = await ExecuteQuestProgressAsync(command).ConfigureAwait(false);
                 else if (command.EntityType == HyperDriveEntityTypes.InventoryItem)
@@ -52,7 +53,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 else if (command.EntityType == HyperDriveEntityTypes.GeoNftCollection)
                     value = await ExecuteGeoNftCollectionAsync(command).ConfigureAwait(false);
                 else if (command.EntityType == HyperDriveEntityTypes.GeoHotSpot)
+                {
                     value = await ExecuteGeoHotSpotTriggerAsync(command, cancellationToken).ConfigureAwait(false);
+                    if (!await NextGenSoftware.OASIS.API.Core.Managers.CrossTimeManager.RecordHotSpotAsync(
+                        command.AvatarId, command.EntityId).ConfigureAwait(false))
+                        message = "Place activated. Badge progress could not be saved.";
+                }
                 else if (command.EntityType == HyperDriveEntityTypes.AvatarGameplay)
                 {
                     if (!(_provider is IHostedAvatarGameplayCommandStore gameplayStore))
@@ -71,7 +77,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 else
                     return Outcome(command.OperationId, false, "COMMAND_TYPE_NOT_SUPPORTED",
                         $"No hosted command executor is registered for '{command.EntityType}'.", null);
-                return Outcome(command.OperationId, true, "COMMAND_COMPLETED", "The domain command completed.",
+                return Outcome(command.OperationId, true, "COMMAND_COMPLETED", message,
                     JsonSerializer.Serialize(value, JsonOptions));
             }
             catch (HyperDriveCommandRejectedException ex)
@@ -274,7 +280,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             RejectIfError(applied == null || applied.IsError || applied.Result == null,
                 applied?.ErrorCode ?? "GEOHOTSPOT_TRIGGER_REJECTED",
                 applied?.Message ?? "The GeoHotSpot trigger returned no authoritative result.");
-            await NextGenSoftware.OASIS.API.Core.Managers.CrossTimeManager.RecordHotSpotAsync(command.AvatarId,command.EntityId);
             return applied.Result;
         }
 

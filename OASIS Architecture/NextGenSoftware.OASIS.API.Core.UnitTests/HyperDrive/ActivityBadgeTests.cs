@@ -13,6 +13,27 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public async Task FieldCreditSurvivesLostAcknowledgementAndStopsAfterThreeAttempts()
+    {
+        var ledger = new HashSet<Guid>();
+        var spot = Guid.NewGuid();
+        int calls = 0;
+        Assert.True(await CrossTimeManager.RetryFieldCreditAsync(() => {
+            if (++calls == 1) return Task.FromResult(false);
+            if (ledger.Add(spot)) throw new TimeoutException();
+            return Task.FromResult(true);
+        }));
+        Assert.Single(ledger);
+        Assert.Equal(3, calls);
+        calls = 0;
+        Assert.False(await CrossTimeManager.RetryFieldCreditAsync(() => {
+            calls++;
+            throw new TimeoutException();
+        }));
+        Assert.Equal(3, calls);
+    }
+
+    [Fact]
     public void AlreadyHatchedOutdoorFriendCountsOnceAcrossEventRetries()
     {
         var now = DateTime.UtcNow;
