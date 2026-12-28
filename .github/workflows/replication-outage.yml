@@ -73,6 +73,10 @@ jobs:
           OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.IntegrationTests" --filter Category=OutageStart -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none
+      - name: Start an offline node on its local store
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.IntegrationTests" --filter Category=OfflineStart -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none
       - name: Retire one replica file approval with the operator command
         if: ${{ !cancelled() }}
         working-directory: OASIS

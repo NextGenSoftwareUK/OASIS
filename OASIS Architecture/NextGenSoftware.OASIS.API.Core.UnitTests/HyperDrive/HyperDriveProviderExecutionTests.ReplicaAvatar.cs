@@ -65,6 +65,19 @@ public sealed partial class HyperDriveProviderExecutionTests
         ((ProviderType[])arguments[0]).Should().Equal(ProviderType.MongoDBOASIS);
     }
 
+    [Theory]
+    [InlineData("On", false)]
+    [InlineData("Off", true)]
+    public void ASaveLeavesTheMainStoreOnlyOnANodeThatDoesNotWaitForIt(string setting, bool mayFailOver)
+    {
+        var (providers, _, _) = CreateMainAndCopy(Guid.NewGuid());
+        providers.OASISDNA.OASIS.OASISHyperDriveConfig.WaitForMainStore = setting;
+
+        typeof(OASISHyperDrive).GetMethod("MayFailOver",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(new OASISHyperDrive(providers), new object[] { new SaveAvatarRequest() }).Should().Be(mayFailOver);
+    }
+
     private static int AvatarReads(Mock<IOASISStorageProvider> provider)
         => provider.Invocations.Count(call => call.Method.Name is "LoadAvatar" or "LoadAvatarAsync");
 
