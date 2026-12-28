@@ -149,11 +149,21 @@ public sealed class GeoNftCollectionConcurrencyTests
         var store = new ConditionalHolonStore();
         var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 10);
         var (manager, provider) = Instance(store, player);
+        // What the store holds, detached from the objects the manager works on.
+        static AvatarDetail Copy(IAvatarDetail avatar) => new()
+            { Id = avatar.Id, Inventory = new List<IInventoryItem>(avatar.Inventory), MetaData = new Dictionary<string, object>(avatar.MetaData) };
+        var kept = Copy(player);
+        provider.Setup(p => p.LoadAvatarDetailAsync(player.Id, 0))
+            .ReturnsAsync(() => new OASISResult<IAvatarDetail>(Copy(kept)));
         provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail saved) =>
         {
+            kept = Copy(saved);
             // The store keeps dates to the millisecond.
-            foreach (var item in saved.Inventory)
-                item.AcquiredOn = new DateTime(item.AcquiredOn.Ticks - item.AcquiredOn.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
+            kept.Inventory = kept.Inventory.Select(i => (IInventoryItem)new InventoryItem
+            {
+                Id = i.Id, GeoNFTId = i.GeoNFTId, Quantity = i.Quantity, Stack = i.Stack,
+                AcquiredOn = new DateTime(i.AcquiredOn.Ticks - i.AcquiredOn.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc)
+            }).ToList();
             return new OASISResult<IAvatarDetail> { IsError = true, Message = "reply lost" };
         });
 
@@ -161,7 +171,8 @@ public sealed class GeoNftCollectionConcurrencyTests
             operationId: withOperationId ? Guid.NewGuid() : Guid.Empty);
 
         collected.IsError.Should().BeFalse(collected.Message);
-        player.Inventory.Single().Quantity.Should().Be(1);
+        kept.Inventory.Single().Quantity.Should().Be(1);
+        provider.Verify(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()), Times.Once);
     }
 
     [Fact]

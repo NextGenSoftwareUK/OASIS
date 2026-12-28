@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -25,11 +24,11 @@ public sealed class KeyedSystemRecordNativeTests
     [InlineData("HerzSequentialCounter")]
     public async Task TheSystemReplacesAPlantedRecordAndCanWriteItAgain(string key)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
-        Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
-        var workspace = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../.."));
-        using var lease = File.Open(Path.Combine(workspace, "TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        const string name = "cosmic_keyed_record_fixture";
+        var uri = Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION");
+        Assert.False(string.IsNullOrWhiteSpace(uri), "OASIS_MONGO_REPLICA_SET_CONNECTION must name a local replica set.");
+        // This test drops its database: it never runs against a server on another machine.
+        Assert.All(new MongoUrl(uri).Servers, server => Assert.Contains(server.Host, new[] { "localhost", "127.0.0.1" }));
+        var name = "cosmic_keyed_" + Guid.NewGuid().ToString("N");
         var client = new MongoClient(uri);
         var provider = new Provider(uri, name);
         try
