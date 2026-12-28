@@ -86,10 +86,15 @@ public sealed partial class DeletedRecordReadTests
             }
 
             await Probe("before");
-            var deletedDetail = await avatars.DeleteAvatarDetailAsync(id);
-            if (deletedDetail.IsError) leaks.Add("deleting the avatar detail failed: " + deletedDetail.Message);
             var deleted = await avatars.DeleteAvatarAsync(id);
-            Assert.False(deleted.IsError, deleted.Message);
+            Assert.False(deleted.IsError, deleted.Message + " " + deleted.DetailedMessage);
+            // MongoDB and Neo4j delete an account and its detail together. Other stores may keep the detail, which is then deleted here.
+            if ((await store.LoadAvatarDetailAsync(id)).Result is { IsDeleted: false })
+            {
+                leaks.Add("note: deleting the account left its detail in place");
+                var deletedDetail = await avatars.DeleteAvatarDetailAsync(id);
+                if (deletedDetail.IsError) leaks.Add("deleting the avatar detail failed: " + deletedDetail.Message);
+            }
             await Probe("after");
 
             var stored = (await store.LoadAvatarAsync(id)).Result;
@@ -99,6 +104,24 @@ public sealed partial class DeletedRecordReadTests
             if (storedDetail?.Id != id) leaks.Add("the provider's load by id did not return the deleted avatar detail");
             else if (storedDetail.DeletedDate == DateTime.MinValue) leaks.Add("the provider's load by id returned the detail without its deleted mark");
             if (string.IsNullOrEmpty(key)) leaks.Add("note: the provider set no provider key, so that read was not tried");
+
+            // A second account: only its detail is deleted, so only the detail is hidden.
+            Guid other = Guid.NewGuid();
+            string otherName = "detail-" + other.ToString("N"), otherEmail = other.ToString("N") + "@example.invalid";
+            Assert.False((await store.SaveAvatarAsync(new Avatar
+            {
+                Id = other, Username = otherName, Email = otherEmail, IsActive = true, Verified = DateTime.UtcNow,
+                Password = BCrypt.Net.BCrypt.HashPassword(password), AvatarType = new EnumValue<AvatarType>(AvatarType.User)
+            })).IsError);
+            Assert.False((await store.SaveAvatarDetailAsync(new AvatarDetail { Id = other, Username = otherName, Email = otherEmail })).IsError);
+            Assert.Equal(other, (await avatars.LoadAvatarDetailAsync(other)).Result?.Id);
+            var onlyDetail = await avatars.DeleteAvatarDetailAsync(other);
+            Assert.False(onlyDetail.IsError, onlyDetail.Message);
+            if ((await avatars.LoadAvatarDetailAsync(other)).Result != null) leaks.Add("detail by id returned a detail deleted on its own");
+            if ((await avatars.LoadAvatarDetailByUsernameAsync(otherName)).Result != null) leaks.Add("detail by username returned a detail deleted on its own");
+            if ((await avatars.LoadAvatarDetailByEmailAsync(otherEmail)).Result != null) leaks.Add("detail by email returned a detail deleted on its own");
+            if ((await avatars.LoadAllAvatarDetailsAsync()).Result?.Any(a => a.Id == other) == true) leaks.Add("detail list returned a detail deleted on its own");
+            if ((await avatars.LoadAvatarAsync(other)).Result?.Id != other) leaks.Add("deleting only the detail also hid the avatar");
 
             Assert.True(leaks.All(l => l.StartsWith("note:", StringComparison.Ordinal)), providerName + ": " + string.Join("; ", leaks));
         }
