@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3/**'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.IntegrationTests/AwsS3PublicObjectImportTests.cs'

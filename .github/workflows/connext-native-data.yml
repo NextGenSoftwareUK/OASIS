@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/ConnextOriginEventClient.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.csproj'
       - '.github/workflows/connext-native-data.yml'

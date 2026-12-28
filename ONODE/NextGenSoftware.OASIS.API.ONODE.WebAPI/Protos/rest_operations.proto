@@ -469,7 +469,11 @@ service RestCqlV1Service {
 service RestEggsService {
   rpc GetCurrentEggQuestLeaderBoard (RestRequest) returns (RestResponse);
   rpc GetMyEggs (RestRequest) returns (RestResponse);
+  rpc Cleanup (RestRequest) returns (RestResponse);
   rpc DiscoverEgg (RestRequest) returns (RestResponse);
+  rpc Incubate (RestRequest) returns (RestResponse);
+  rpc Arena (RestRequest) returns (RestResponse);
+  rpc Care (RestRequest) returns (RestResponse);
 }
 
 service RestEOSIOService {
@@ -573,6 +577,16 @@ service RestNftService {
   rpc MintOnChainCollectionNFTAsync (RestRequest) returns (RestResponse);
   rpc SetCollectionSizeAsync (RestRequest) returns (RestResponse);
   rpc UpdateGeoNFT (RestRequest) returns (RestResponse);
+}
+
+service RestOChainService {
+  rpc GetAnchorProof (RestRequest) returns (RestResponse);
+  rpc GetAnchor (RestRequest) returns (RestResponse);
+  rpc GetAnchors (RestRequest) returns (RestResponse);
+  rpc GetProof (RestRequest) returns (RestResponse);
+  rpc Verify (RestRequest) returns (RestResponse);
+  rpc AnchorNow (RestRequest) returns (RestResponse);
+  rpc RetryAnchor (RestRequest) returns (RestResponse);
 }
 
 service RestProviderService {

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -146,7 +147,7 @@ public sealed class OidcSignInChecksTests
         var refresh = OidcTestHost.Prop(result, "refresh_token");
         Assert.False(string.IsNullOrEmpty(refresh));
         Assert.NotEqual(stored, refresh);
-        Assert.DoesNotContain(RefreshCredentialStorage.StoredPrefix, refresh!);
+        Assert.False(refresh!.StartsWith(RefreshCredentialStorage.StoredPrefix, System.StringComparison.Ordinal));
         Assert.False(string.IsNullOrEmpty(OidcTestHost.Prop(result, "access_token")));
         // The client's refresh token seals the new session's credential; the avatar holds only its hash, next to the earlier
         // credential, which stays as it was. Loaded with its auth details (the default load hides the refresh credentials).
@@ -166,7 +167,10 @@ public sealed class OidcSignInChecksTests
         var text = OidcTestHost.Json(await Exchange(host, Form(code))).GetRawText();
 
         Assert.DoesNotContain(host.Signer.RefreshToken, text);
-        Assert.DoesNotContain(RefreshCredentialStorage.StoredPrefix, text);
+        // A stored credential is a value that STARTS with the prefix; random tokens can contain those characters.
+        using var response = System.Text.Json.JsonDocument.Parse(text);
+        foreach (var value in response.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String))
+            Assert.False(value.Value.GetString()!.StartsWith(RefreshCredentialStorage.StoredPrefix, System.StringComparison.Ordinal), value.Name);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.WebHost;
 
 namespace NextGenSoftware.OASIS.Web9.WebAPI.Middleware
 {
@@ -7,22 +8,6 @@ namespace NextGenSoftware.OASIS.Web9.WebAPI.Middleware
     public static class SubscriptionPolicy
     {
         public static UsageEndpointPolicy Resolve(HttpContext context)
-        {
-            var path = context.Request.Path;
-            if (UsageRequestClassification.IsOrdinaryRestRead(context)) return null;
-            if (context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null || context.GetEndpoint() == null || path == "/" ||
-                path.StartsWithSegments("/swagger") || path.StartsWithSegments("/health") ||
-                path.StartsWithSegments("/api/health") || path.StartsWithSegments("/openapi") ||
-                path == "/favicon.ico") return null;
-            return new UsageEndpointPolicy
-            {
-                UsesGraphQlResponseEnvelope = path.StartsWithSegments("/graphql"),
-                MeterCategory = "api.request",
-                ReservedUnits = 1,
-                EstimatedCostUsd = 0m,
-                PricingCatalogueVersion = "web9-included-request-v1",
-                RequiresProviderMeasurement = false
-            };
-        }
+            => IncludedRequestPolicy.Resolve(context, "web9-included-request-v1");
     }
 }

@@ -104,6 +104,7 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
                 if(own==null||own.Count==0)intent.ProviderMetaData.Remove(authority);
             }
             var values=(JObject)StoredRecordJson.CaptureRuntimeToken(intent);
+            RemoveOChainStamp(values); // Made fresh on every attempt, so a retry would never match its first try.
             values.Remove(nameof(Holon.ChildRoleManifestJson)); // Explicit submitted manifests own relationship intent.
             foreach(var field in new[]{"Version","VersionId","PreviousVersionId","CreatedDate","ModifiedDate","CreatedByAvatarId","ModifiedByAvatarId","CreatedProviderType","InstanceSavedOnProviderType"})values.Remove(field);
             if(intent.ProviderUniqueStorageKey==null||intent.ProviderUniqueStorageKey.Count==0)values.Remove("ProviderUniqueStorageKey");
@@ -168,6 +169,7 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
             throw new System.IO.InvalidDataException("Acknowledged selection belongs to another record.");
         var expected=(JObject)StoredRecordJson.CaptureRuntimeToken(submitted);
         var actual=(JObject)StoredRecordJson.CaptureRuntimeToken(acknowledged);
+        RemoveOChainStamp(expected);RemoveOChainStamp(actual); // The merged record is stamped again inside the write.
         foreach(var path in paths)
         {
             var before=SelectedReceiptValue(expected,path,out var left);
@@ -175,6 +177,11 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
             if(before!=after || before && !StoredRecordValueEquality.Equivalent(left,right))
                 throw new System.IO.InvalidDataException("Acknowledged selected values differ from their submitted intent.");
         }
+    }
+    private static void RemoveOChainStamp(JObject record)
+    {
+        if(record[nameof(Holon.MetaData)] is not JObject metadata)return;
+        foreach(var stamp in metadata.Properties().Where(member=>API.Core.Holons.OChain.OChainStamp.OwnsKey(member.Name)).ToArray())stamp.Remove();
     }
     private static bool SelectedReceiptValue(JObject root,string path,out JToken value)
     {
