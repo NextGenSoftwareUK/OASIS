@@ -61,6 +61,21 @@ public sealed class CqlHoloOasisDevelopmentConductorTests
             HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state);
             Assert.False(Directory.Exists(state));
             Assert.True(IoFile.Exists(tools));
+
+            // Teaching records only: wiped. Holding data, or no record of what it holds: kept.
+            foreach (var (kind, kept) in new (string?, bool)[] { (HoloOasisDevelopmentConductor.TeachingOnly, false),
+                (HoloOasisDevelopmentConductor.HoldsData, true), ("", true), (null, true) })
+            {
+                Directory.CreateDirectory(state);
+                IoFile.WriteAllText(Path.Combine(state, "kept"), "data");
+                if (kind == null) IoFile.Delete(HoloOasisDevelopmentConductor.StateKindFile);
+                else IoFile.WriteAllText(HoloOasisDevelopmentConductor.StateKindFile, kind);
+                HoloOasisDevelopmentConductor.PrepareState();
+                Assert.Equal(kept, IoFile.Exists(Path.Combine(state, "kept")));
+                Assert.Equal(kept, HoloOasisDevelopmentConductor.StateHoldsData);
+                HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state);
+            }
+            IoFile.Delete(HoloOasisDevelopmentConductor.StateKindFile);
             HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state); // already gone: nothing to do
         }
         finally

@@ -1,3 +1,35 @@
+## THESANDBOX-API-2026-12-28 - Low priority: TheSandbox Developer API access (Atlas (Claude))
+
+Status: nothing to do yet, 28 December 2026. Low priority.
+
+- Why: TheSandbox reads are likely broken. The code calls `https://api.sandbox.game/v1`, but the official base is different ([developer site](https://developers.sandbox.game/api/)). The Developer API is read-only ([what it is](https://developers.sandbox.game/what-is)) and access needs approval. This has not been tested with a real call; the endpoint list returned 503 when checked.
+- Steps, when you want TheSandbox working: apply for Developer API access on the developer site with your own account, then tell Atlas it is granted. Do not paste keys into chat or the repo.
+
+## HYPERDRIVE-ACCOUNTS-2026-12-28 - Later: accounts and paid plans for provider readiness (Atlas (Claude))
+
+Status: nothing to do yet, 28 December 2026. One list for every provider that needs an account or money, so you are asked once.
+
+- Why: the new readiness rollout needs a real engine for each provider. Some are hosted only, or free with a limit, or paid only.
+- Current candidates (first research pass, not yet checked against official pages): groups B and C in [HYPERDRIVE_READINESS.md](../HyperDrive-Providers/HYPERDRIVE_READINESS.md).
+- Steps: none now. Atlas will confirm prices and free limits on each official page and then list the exact sign-ups here.
+
+## REPLICA-FILE-RETIRE-2026-12-28 - Later: approve retiring one old SQLite replica approval on production (Warp (Claude))
+
+Status: nothing to do yet, 28 December 2026. It needs stage 1 of two-way replication deployed first, which needs your own yes. Retiring is a second, separate yes, and an agent can run it for you.
+
+- Why: production still queues every write for the old SQLite file (`/app/OASISSQLLiteDB.db`, replaced by `/data/OASISSQLLiteDB.db`). That file is gone, so those entries can never be delivered and the queue keeps growing.
+- Command, in the WEB4 production service shell (it reads `OASIS_DNA_JSON` already set there). The first form only lists approvals and changes nothing; the second shows one; the third applies it:
+
+```
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id>
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id> --apply <your avatar id>
+```
+
+- Effect of `--apply`: new writes stop queueing for that one approval. Every held and pending entry is kept, nothing is delivered or deleted, and the approval records who retired it and when. The held entries (including the ones numbered in POST-RELEASE-2026-11-24) are not touched.
+- Safeguards: it refuses a file seen in the last 24 hours, so run it at least 24 hours after the stage 1 deploy.
+- Tested on a real MongoDB replica set in CI (run 52219382863, unit, integration and harness). Not yet run on any deployed service.
+
 ## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
 
 Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.
