@@ -46,7 +46,7 @@ jobs:
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 \
             --filter "FullyQualifiedName~StoredRecordDecodeCopyTests" --logger "console;verbosity=detailed" | tee decode.log
-          grep -E "MEASURE|holon types compared|not capturable" decode.log >> "$GITHUB_STEP_SUMMARY"
+          grep -E "MEASURE|holon types|not capturable|no delta" decode.log >> "$GITHUB_STEP_SUMMARY"
       - name: Every Core unit test
         working-directory: OASIS
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 --logger "console;verbosity=minimal"
