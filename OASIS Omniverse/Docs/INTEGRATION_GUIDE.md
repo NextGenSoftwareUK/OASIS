@@ -395,7 +395,7 @@ ODOOM and OQuake use **OGEngineClient** only. Build from OASIS repo root:
 dotnet publish "OASIS Omniverse/OGEngineClient/OGEngineClient.csproj" -c Release -r win-x64 -p:PublishAot=true -p:SelfContained=true -p:NoWarn=NU1605
 ```
 
-Or use the game build scripts (`BUILD ODOOM.bat` / `BUILD_OQUAKE.bat`), which use or build OGEngineClient. Do not use NativeWrapper.
+Or use the game build scripts (`BUILD ODOOM.bat` / `BUILD_OQUAKE.bat`), which use or build OGEngineClient.
 
 ### Step 2: Configure API Credentials
 

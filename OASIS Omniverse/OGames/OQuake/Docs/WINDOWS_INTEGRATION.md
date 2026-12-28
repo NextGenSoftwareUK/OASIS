@@ -54,7 +54,7 @@ You must own Quake to use the game data; get it from [Steam](https://store.steam
 4. **STAR API credentials** (same as ODOOM: SSO or API key)
 5. **Vulkan SDK** (for vkQuake) – https://vulkan.lunarg.com/sdk/home
 
-**STAR API client:** Use **OGEngineClient** only (see `OASIS Omniverse/OGEngineClient/README.md`). Do not use NativeWrapper.
+**STAR API client:** Use **OGEngineClient** only (see `OASIS Omniverse/OGEngineClient/README.md`).
 
 ## Step 1: Build the STAR API client (OGEngineClient)
 

@@ -51,7 +51,7 @@ Reference implementations: `OGames/ODOOM/uzdoom_ogengine_integration.cpp`
 (`OQ_HubBridgeFrame`).
 
 Game builds copy `ogengine.h` from `OGEngineClient/` — never edit the per-game copies.
-`NativeWrapper/` is deprecated and keeps its own old header on purpose.
+
 
 `ogengine_get_avatar_karma` takes `int64_t*`. It was declared `long*`, which is
 32-bit on Windows while the export writes 64 bits; use `int64_t` and print with
@@ -77,7 +77,7 @@ Game builds copy `ogengine.h` from `OGEngineClient/` — never edit the per-game
 |---|------|--------|
 | 1 | IPC files written in place; a reader could see a half-written file and lose an arrival | Fixed — write-then-rename on both sides |
 | 2 | Only ODOOM and OQuake call the Hub bridge; 11 other integrated games do not | Partly fixed — `ogengine_hub_frame` added; ODOOM, OQuake and OQuake2-RTX use it. See per-game status below |
-| 3 | `ogengine.h` copies in OQuake2, OQuake2-RTX, OQuake3 out of date | Fixed — synced (NativeWrapper is deprecated and left as is) |
+| 3 | `ogengine.h` copies in OQuake2, OQuake2-RTX, OQuake3 out of date | Fixed — synced (the old NativeWrapper has since been deleted) |
 | 4 | `async void` Hub methods could fail silently | Fixed — bodies catch and log |
 | 5 | Three hand-written JSON writers | Fixed — Hub uses one `IpcJson` helper |
 | 6 | Any local process can request a game switch via the teleport file | Accepted for now; game side validates map names |
