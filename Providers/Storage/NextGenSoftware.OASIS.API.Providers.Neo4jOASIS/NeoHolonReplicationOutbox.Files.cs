@@ -58,23 +58,12 @@ public sealed partial class NeoHolonReplicationOutbox : IHolonReplicationDestina
             if (!HolonReplicationRoutes.IsPerHostStore(target.Authority))
                 return (new OASISResult<HolonReplicaFileState>(own != null && Flag(own, "Filled")
                     ? HolonReplicaFileState.Filled : HolonReplicaFileState.Unfilled), false);
-            var prefix = _expectedSource.BindingFingerprint + ":" + target.Authority + ":";
             var now = DateTime.UtcNow;
             if (own != null && !Flag(own, "Retired"))
                 await RunAsync(tx, "MATCH (d:CosmicDestinationBinding {Key:$id}) SET d.LastSeenUtcTicks=$now",
                     new { id, now = now.Ticks }).ConfigureAwait(false);
-            var retiring = await (await tx.RunAsync("MATCH (d:CosmicDestinationBinding) WHERE d.Key STARTS WITH $prefix "
-                + "AND d.Key<>$id AND d.LastSeenUtcTicks<$before AND coalesce(d.Retired,false)=false "
-                + "SET d.Retired=true, d.Filled=false REMOVE d.RefillId RETURN d",
-                new { prefix, id, before = now.Subtract(retireAfter).Ticks }).ConfigureAwait(false))
-                .ToListAsync().ConfigureAwait(false);
-            // Nothing waiting for a retired file can ever be used. Only rows never started are removed.
-            var closed = retiring.Select(row => row["d"].As<INode>())
-                .Select(node => HolonDestinationBindingRecord.Read(Text(node, "RecordJson"), Text(node, "RecordDigest"),
-                    _expectedSource, target.Authority).Route.TargetId).ToArray();
-            if (closed.Length > 0)
-                await RunAsync(tx, "MATCH (o:CosmicHolonOutbox) WHERE o.TargetId IN $closed AND o.DeliveryState='Pending' "
-                    + "AND o.AttemptCount=0 DETACH DELETE o", new { closed }).ConfigureAwait(false);
+            // Not being seen is not proof that a file is gone: its host may be switched off or unreachable and must then
+            // catch up in full. Nothing here can show a file was replaced, so none is retired and writes keep queueing.
             var state = own == null ? HolonReplicaFileState.Unfilled : Flag(own, "Retired") ? HolonReplicaFileState.Retired
                 : Flag(own, "Filled") ? HolonReplicaFileState.Filled : HolonReplicaFileState.Unfilled;
             return (new OASISResult<HolonReplicaFileState>(state), true);
