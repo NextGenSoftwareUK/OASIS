@@ -722,6 +722,15 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.Null(left.Result.Species);
             Assert.Empty(left.Result.Choices);
         }
+        var recoveredExit=await Turn(guest,"Read",receipt);
+        Assert.False(recoveredExit.IsError,recoveredExit.Message);
+        Assert.Equal("Withdrawn",recoveredExit.Result.Mode);
+        Assert.Equal(4,recoveredExit.Result.Revision);
+        Assert.Null(recoveredExit.Result.Species);
+        Assert.Empty(recoveredExit.Result.Choices);
+        Assert.True((await Turn(Guid.NewGuid(),"Read",receipt)).IsError);
+        Assert.True((await HarmonyArenaManager.PlayWithStoreAsync(guest,new ArenaCommand{
+            SessionId=id,OperationId=receipt,Action="Read",Revision=2},bookmarks)).IsError);
         Assert.True((await Turn(guest,"Read",Guid.NewGuid())).IsError);
         Assert.True((await Turn(guest,"Join",joined)).IsError);
         Assert.True((await Turn(teammate,"Withdraw",receipt)).IsError);
@@ -735,6 +744,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         current.Revision++;
         stored[id].MetaData[HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(current);
         var again=(await Turn(guest,"Withdraw",receipt)).Result;
+        Assert.Equal(3,(await Turn(guest,"Read",receipt)).Result.Heroes);
         Assert.Equal(3,again.Heroes);
         Assert.False(again.Finished);
         // The same operation can now start the refreshed team once and only once.
