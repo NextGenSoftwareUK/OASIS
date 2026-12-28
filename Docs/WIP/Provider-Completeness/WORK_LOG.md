@@ -650,3 +650,7 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - The one live explorer read moved from the offline unit tests to the integration tests (also #870 on its own).
 - Development merged twice (#832 and STAR-ODK#59); Railway pins synced and the DNA key index regenerated (25/25 DNA copies match).
 - Open: CI on the new head; the live Blockscout tests need OASIS_BLOCKSCOUT_API_KEY and report NOT RUN without it; #668 to be closed once #832 merges. Nothing was built or run locally.
+
+## 28 December 2026 - #832 merged with Development again (Atlas (Claude))
+
+- After #870: one conflict (Railway pins), resolved from the gitlinks. Open: CI on the new head; STAR-ODK#59 must merge first. Nothing built or run locally.
