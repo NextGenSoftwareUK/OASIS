@@ -43,6 +43,8 @@ class OASISInventoryOverlayHandler : EventHandler
 	private bool wasKeyNDown;
 	private bool wasKeyMDown;
 	private bool questPopupOpen;
+    private bool rescueCupOpen;
+    private int adventurePeriod;
 	private int questSelectedIndex;
 	private int questScrollOffset;
 	private String questStatusMessage;
@@ -257,6 +259,7 @@ class OASISInventoryOverlayHandler : EventHandler
 		if (keyQPressed)
 		{
 			questPopupOpen = !questPopupOpen;
+            rescueCupOpen = false;
 			if (questPopupOpen) {
 				questSelectedIndex = 0;
 				questScrollOffset = 0;
@@ -305,7 +308,33 @@ class OASISInventoryOverlayHandler : EventHandler
 		/* Beamed / XP / timer toggles: native C++ only (ODOOM_FlipHudIntCVar). ZScript must not SetInt odoom_hud_show_* — VM "outside menu code" abort in GZDoom. */
 		if (questPopupOpen)
 		{
-			if (keyBackspacePressed && !questDetailPopupOpen)
+			if (!questDetailPopupOpen && (keyPPressed || rescueCupOpen))
+            {
+                CVar requestCup = CVar.FindCVar("odoom_cup_action");
+                if (keyPPressed) rescueCupOpen = !rescueCupOpen;
+                if (keyBackspacePressed) rescueCupOpen = false;
+                if (rescueCupOpen && requestCup != null)
+                {
+                    if (keyPPressed || keyCPressed) { adventurePeriod = 0; requestCup.SetInt(1); }
+                    else if (keyUpPressed) requestCup.SetInt(16);
+                    else if (keyLeftPressed || keyRightPressed)
+                    {
+                        adventurePeriod = keyRightPressed ? adventurePeriod % 5 + 1 : (adventurePeriod <= 1 ? 5 : adventurePeriod - 1);
+                        requestCup.SetInt(16 + adventurePeriod);
+                    }
+                    else if (keyBPressed) requestCup.SetInt(4);
+                    else if (keySPressed) requestCup.SetInt(5);
+                    else if (keyMPressed) requestCup.SetInt(6);
+                    else if (keyOPressed) requestCup.SetInt(7);
+                    else if (keyTPressed) requestCup.SetInt(11);
+                    else if (keyAPressed) requestCup.SetInt(12);
+                    else if (keyDPressed) requestCup.SetInt(13);
+                    else if (keyKPressed) requestCup.SetInt(2);
+                    else if (keyNPressed) requestCup.SetInt(3);
+                }
+                return;
+            }
+            if (keyBackspacePressed && !questDetailPopupOpen)
 			{
 				questPopupOpen = false;
 				questStatusMessage = "";
@@ -1419,7 +1448,13 @@ class OASISInventoryOverlayHandler : EventHandler
 		CVar edgeStatusCv = CVar.FindCVar("odoom_star_edge_status");
 		if (beamedVar != null && beamedVar.GetInt() != 0 && edgeStatusCv != null)
 			screen.DrawText(f, Font.CR_GRAY, 2, 14, edgeStatusCv.GetString(), DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43);
-		CVar karmaVar = CVar.FindCVar("odoom_star_avatar_karma");
+		CVar cupCv = CVar.FindCVar("odoom_cup_status");
+        if (!popupOpen && !questPopupOpen && beamedVar != null && beamedVar.GetInt() != 0 && cupCv != null && cupCv.GetString().Length() > 0)
+            screen.DrawText(f, Font.CR_GOLD, 160, 23, cupCv.GetString(), DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.5, DTA_ScaleY, 0.5);
+        CVar practiceCv = CVar.FindCVar("odoom_practice_status");
+        if (beamedVar != null && beamedVar.GetInt() != 0 && practiceCv != null && practiceCv.GetString().Length() > 0)
+            screen.DrawText(f, Font.CR_GOLD, 160, 14, practiceCv.GetString(), DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
+        CVar karmaVar = CVar.FindCVar("odoom_star_avatar_karma");
 		CVar showXpCv = CVar.FindCVar("odoom_hud_show_xp");
 		int showXpHud = (showXpCv != null) ? showXpCv.GetInt() : 1;
 		if (beamedVar != null && beamedVar.GetInt() != 0 && xpVar != null && showXpHud != 0)
@@ -1765,9 +1800,22 @@ class OASISInventoryOverlayHandler : EventHandler
 		}
 		if (questPopupOpen)
 		{
-			CVar listCv = CVar.FindCVar("odoom_quest_list");
-			String listStr = (listCv != null) ? listCv.GetString() : "";
-			array<String> drawQuestLines;
+			if (rescueCupOpen)
+            {
+                String cupLine = (cupCv != null) ? cupCv.GetString() : "";
+                if (cupLine.Length() == 0) cupLine = "P to return to Quests";
+                screen.DrawText(f, Font.CR_GOLD, 42, 43, "PHASE SHIFT DEVICE | star phone", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43);
+                screen.DrawText(f, Font.CR_GREEN, 42, 69, cupLine, DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
+                screen.DrawText(f, Font.CR_WHITE, 42, 81, "Up: Phone   Left/Right: Adventures", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
+                screen.DrawText(f, Font.CR_WHITE, 42, 94, "Clan entry: star cup clan <name>", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
+                screen.DrawText(f, Font.CR_WHITE, 42, 107, "You: S Shared  M Cycle monsters  O PvP", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
+                screen.DrawText(f, Font.CR_WHITE, 42, 120, "Clan: T Shared  A Cycle monsters  D PvP", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.6, DTA_ScaleY, 0.6);
+                screen.DrawText(f, Font.CR_GOLD, 42, 142, "C Cup  B League  K Solo  N Hide  P Back", DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_ScaleX, 0.7, DTA_ScaleY, 0.7);
+                return;
+            }
+            CVar listCv = CVar.FindCVar("odoom_quest_list");
+            String listStr = (listCv != null) ? listCv.GetString() : "";
+            array<String> drawQuestLines;
 			if (listStr.Length() > 0 && listStr.IndexOf("Error:") != 0 && listStr.IndexOf("Loading") != 0)
 			{
 				array<String> allLines;
@@ -1872,7 +1920,7 @@ class OASISInventoryOverlayHandler : EventHandler
 			int mainHint1Y = popupY + popupH - QUEST_HELP_LINE1_FROM_BOTTOM;
 			int mainHint2Y = popupY + popupH - QUEST_HELP_LINE2_FROM_BOTTOM;
 			String mh1 = "B/N/M=filter  PgUp/PgDn/Home/End  Arrows  Enter=View Details";
-			String mh2 = "Backspace=back/close  Q=close list  K=Start Quest";
+			String mh2 = "P=Rescue Cup   Q=Close   K=Start Quest";
 			screen.DrawText(f, Font.CR_DARKGRAY, QuestHelpLineCenterX(f, mh1), mainHint1Y, mh1, DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43);
 			screen.DrawText(f, Font.CR_DARKGRAY, QuestHelpLineCenterX(f, mh2), mainHint2Y, mh2, DTA_VirtualWidth, 320, DTA_VirtualHeight, 200, DTA_FullscreenScale, FSMode_ScaleToFit43);
 			if (questStatusFrames > 0 && questStatusMessage.Length() > 0)

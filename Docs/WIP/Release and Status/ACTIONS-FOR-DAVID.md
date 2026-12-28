@@ -677,6 +677,8 @@ The gate promotes the same source SHA and pinned dependencies, not a byte-identi
 
 ### 5. Separate remaining task: OurWorld Unity Cloud
 
+- Open 27 December 2026, Gaia (GPT). The existing Actions billing issue also prevents [Our World #29](https://github.com/NextGenSoftwareUK/Our-World/pull/29) from running Unity Play Mode. [The Unity job](https://github.com/NextGenSoftwareUK/Our-World/runs/161236209970) was rejected before runner startup. Check the organisation’s Billing and plans for failed payments or an Actions spending limit. Once resolved, Gaia can verify the latest branch in CI. No Unity credentials are needed in chat.
+
 Follow [the detailed OurWorld access guide](<../Our World/OURWORLD_UNITY_CLOUD_ACCESS.md>). Owner actions:
 
 - [ ] Sign in to [Unity Cloud](https://cloud.unity.com/), select/create the intended OurWorld project in your organization, and approve the permitted Build Automation scope/budget.
