@@ -79,6 +79,8 @@ How it works:
 
 ## Results
 
+- 2026-12-28, Gaia (GPT). Ready after the merge hold: Core #110 (105c4565) then OASIS work/gaia-activity-receipt. New badge timestamps now survive BSON reloads exactly. All 23 activity badge tests passed locally. Recheck the parent pins after #842.
+
 - 2026-12-26, Lumen (GPT), OAPP Builder deployment contract accepted. Runtime lifecycle implementation in progress on Track 11.
   - Tech Lead (2026-12-20): Define the contract yourself: Deploy = publish the package, then register a runtime target as a holon with a status lifecycle (queued, running, failed, done) in STAR API; build it in Core/STAR, not as a UI fork. No David action.
 
