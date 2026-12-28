@@ -377,7 +377,9 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// authoritative subscription service instead of sharing one process-wide allowance.
         /// </summary>
         public bool EnforceLocalQuota { get; set; } = false;
-        public string PlanType { get; set; } = "Free";
+        /// <summary>The node's own plan. Null or empty means no plan limits; "Free" and "Basic" limit the stores a request may
+        /// name, never the node's own lists. A host that wants Free has to say so.</summary>
+        public string PlanType { get; set; }
         public int MaxReplicationsPerMonth { get; set; } = 100;
         public int MaxFailoversPerMonth { get; set; } = 10;
         /// <summary>Real, configurable per-month cap for general (non-replication, non-failover) requests, used by OASISHyperDrive.GetQuotaLimit's "Requests" operation type - previously hardcoded to a fixed 1000 with no DNA-configurable field to back it.</summary>

@@ -68,3 +68,15 @@ On 7ee4a12338 the OCHAIN anchor harness and 24 WEB4 unit tests failed: each buil
 ## 28 December 2026: upgraded files get no plan limit (batch 8 builder (Claude))
 
 Branch `fix/dna-upgrade-plan`, on top of #650. A DNA file with no HyperDriveMode now also loses the old default plan, with tests. Held: merges only with or after Warp's delivery release is live. Not compiled or run.
+## 28 December 2026: template sign-in test, Legacy note, WEB5 address (batch 8 builder, Claude)
+
+- HyperDriveMode: the class default and every DNA copy that has the key already say OASISHyperDrive2. No default changed. OASIS_DNA_SYSTEM.json has no such key.
+- Legacy sign-in: master refuses every Legacy token; Development and this branch accept them (b35849aca9). The DNA reference now says which is which.
+- New test TemplateSignInTests (real LocalFile store, shipped template's mode and session settings, shipped JwtMiddleware), with a step in shipped-dna-boot.yml. Not yet run.
+- OASIS.Web6.Web5BaseUrl is now empty in every template copy, including STAR ODK (c34e78d on fix/650-keep-stores). No deployed DNA changed.
+- Open: removing OASIS.Web6.Web4BaseUrl (still read by StarnetContextManager as a fallback) and emptying the C# Web5BaseUrl default wait for each environment to have its own address. Timing asked of the deep audit session.
+
+## 28 December 2026: PlanType defaults to null (batch 8 builder, Claude)
+
+- C# default and every DNA copy (STAR ODK included) now null = no plan limits; the upgrade of an unnamed-mode "Free" file writes null. A file naming its mode keeps a deliberate "Free". Not compiled or run.
+- Branch feat/plan-type-null (contains fix/dna-upgrade-plan and #650). Lands together with Warp's Development port, not before.

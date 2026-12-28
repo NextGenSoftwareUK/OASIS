@@ -761,7 +761,7 @@
         "https://oportal.oasisomniverse.one",
         "https://oasisweb4.one"
       ],
-      "PlanType": "",
+      "PlanType": null,
       "MaxReplicationsPerMonth": 100,
       "MaxFailoversPerMonth": 10,
       "MaxRequestsPerMonth": 1000,
@@ -978,7 +978,7 @@
         "BaseUrl": "https://namozyqyvwf62hqxpzujt7e5hq0njhge.lambda-url.eu-west-1.on.aws/"
       },
       "Web4BaseUrl": "https://api.oasisomniverse.one",
-      "Web5BaseUrl": "https://api.star.oasisomniverse.one",
+      "Web5BaseUrl": "",
       "InjectAvatarContext": false,
       "SelfRegisterAsOrchestrator": true,
       "DefaultMonthlyBudgetUSD": 0.0,
