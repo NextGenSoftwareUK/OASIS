@@ -95,6 +95,8 @@ Minting is paid for by this node's own key. It is open to a **Wizard**, or to an
   - **Mint rule** (see "Who may mint").
   - Body: `MintNFTTransactionRequest`
   - Calls `NFTManager.MintNftAsync(IMintWeb4NFTRequest, ...)`
+  - Optional fields include `Tags`, `RoyaltyPercentage`, `JSONMetaData`, `IsForSale`, `SaleStartDate`, `SaleEndDate` and `IdempotencyKey`. `mint-and-place-geo-nft` takes the same fields plus the placement: `Lat` and `Long` in degrees, decimals kept.
+  - A Wizard may name another avatar in `MintedByAvatarId`, on this route and on `mint-and-place-geo-nft` (which then also places it for that avatar).
   - **Recipient rule** (web4, geo and collection mints all use it):
     - `SendToAvatarAfterMintingId`, `SendToAvatarAfterMintingUsername` and `SendToAvatarAfterMintingEmail` must name the same avatar.
     - With a recipient avatar and an explicit `SendToAddressAfterMinting`, the address must be **any wallet linked to that avatar for the mint's `OnChainProvider`** (it does not have to be the default wallet). It is compared exactly (case-sensitive, not trimmed), and an address linked only to another avatar does not count. Link it first with `POST /api/keys/link-provider-wallet-address-to-avatar-by-id|username|email`. An address that is not linked, including for an avatar with no wallets, is refused.

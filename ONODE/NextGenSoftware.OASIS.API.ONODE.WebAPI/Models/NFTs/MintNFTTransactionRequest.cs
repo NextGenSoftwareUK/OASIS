@@ -24,6 +24,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.NFT
         public string OnChainProvider { get; set; }
         public string NFTOffChainMetaType { get; set; }
         public string JSONMetaDataURL { get; set; }
+        /// <summary>The metadata document itself, when there is no URL to it yet.</summary>
+        public string JSONMetaData { get; set; }
+        public List<string> Tags { get; set; }
+        public int? RoyaltyPercentage { get; set; }
+        public bool? IsForSale { get; set; }
+        public DateTime? SaleStartDate { get; set; }
+        public DateTime? SaleEndDate { get; set; }
         public string NFTStandardType { get; set; }
         public string MintedByAvatarId { get; set; } //Wizards can specify another avatar to mint on behalf of.
         public string SendToAddressAfterMinting { get; set; } //optionally send to this wallet after it has been minted.
