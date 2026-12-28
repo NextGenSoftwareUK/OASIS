@@ -53,11 +53,14 @@ public partial class HolonRepository
             .Limit(1).AnyAsync(token).ConfigureAwait(false))throw new MongoReplicaConflictException(ids);
     }
 
-    private async Task PrepareCommittedReplicaEntitiesAsync(IMongoDatabase database, IClientSessionHandle session, List<NativeHolon> entries,
+    /// <summary>Returns the acknowledged roots, with the entries left as delivered, when every record is already held
+    /// exactly as delivered; otherwise prepares the entries for writing and returns null.</summary>
+    private async Task<List<IHolon>> PrepareCommittedReplicaEntitiesAsync(IMongoDatabase database, IClientSessionHandle session, List<NativeHolon> entries,
         IReadOnlyDictionary<Guid, BsonDocument> observations, CommittedHolonReplicaPlan plan, CancellationToken cancellation)
     {
         var heads = database.GetCollection<BsonDocument>("CosmicReplicaHead");
         var previous = new Dictionary<Guid, IHolon>(); var conflicts = new List<Guid>();
+        var held = new Dictionary<Guid, Guid>();
         foreach (var row in entries.OrderBy(row => row.HolonId))
         {
             var current = observations.TryGetValue(row.HolonId, out var body) ? BsonSerializer.Deserialize<NativeHolon>(body) : null;
@@ -84,6 +87,11 @@ public partial class HolonRepository
             catch (Exception cause) when (cause is InvalidDataException or ArgumentException or FormatException)
             { throw new MongoReplicaHeadException("Committed MongoDB replica head is invalid.", cause); }
             previous.Add(row.HolonId, current == null ? stored : DataHelper.ConvertMongoEntityToOASISHolon(current, false));
+            if (plan.Operation != ConditionalHolonOperation.HardDelete && !hardDeleted
+                && sourceId == plan.SourceId && sourceKind == plan.SourceAuthority.ToString()
+                && current != null && current.VersionId == row.VersionId && current.Version == row.Version
+                && stored.VersionId == row.VersionId && stored.Version == row.Version && current.ProviderRevisionId == revision)
+                held.Add(row.HolonId, revision);
             // The same version under a different revision was rewritten here without a new version: never taken over.
             if (basedOnCurrent && !(current.VersionId == stored.VersionId && current.ProviderRevisionId != revision)) continue;
             if (sourceId != plan.SourceId || sourceKind != plan.SourceAuthority.ToString()
@@ -91,6 +99,7 @@ public partial class HolonRepository
                 || (hardDeleted ? current != null : current == null || current.VersionId != stored.VersionId
                     || current.Version != stored.Version || current.ProviderRevisionId != revision)) conflicts.Add(row.HolonId);
         }
+        if (entries.Count != 0 && held.Count == entries.Count) return plan.AcknowledgeHeld(held);
         if (conflicts.Count != 0) throw new MongoReplicaConflictException(conflicts);
         foreach (var row in entries)
         {
@@ -108,6 +117,7 @@ public partial class HolonRepository
             row.ProviderUniqueStorageKey ??= new Dictionary<ProviderType, string>();
             row.ProviderUniqueStorageKey[ProviderType.MongoDBOASIS] = row.Id;
         }
+        return null;
     }
 
     private static HolonReplicaHeadRecord ReadProtectedReplicaHead(BsonDocument head, Guid id)

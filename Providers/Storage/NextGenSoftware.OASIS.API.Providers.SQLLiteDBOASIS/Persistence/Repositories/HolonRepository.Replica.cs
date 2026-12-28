@@ -50,11 +50,13 @@ public partial class HolonRepository
                 replacesVersionId:replacesVersionId);
     }
 
-    private void PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
+    /// <summary>Returns the held provider revisions, with the models left as delivered, when every record is already
+    /// held exactly as delivered; otherwise prepares the models for writing and returns null.</summary>
+    private Dictionary<Guid,Guid> PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
         Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete,
         Guid? replacesVersionId=null)
     {
-        var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();
+        var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();var held=new Dictionary<Guid,Guid>();
         if(plan.IsInitialBaseline)
         {
             using var formats=connection.CreateCommand();formats.Transaction=native;
@@ -108,6 +110,11 @@ public partial class HolonRepository
                 || hardDeleted is not 0 and not 1)
                 throw new InvalidDataException("Committed replica head snapshot/revision is inconsistent.");
             prior.Add(model.Id,current==null ? stored:GetHolonFromEntity(current));
+            if(plan.Operation!=ConditionalHolonOperation.HardDelete && hardDeleted==0
+                && reader.GetString(0)==plan.SourceId && reader.GetString(1)==plan.SourceAuthority.ToString()
+                && current!=null && current.VersionId==model.VersionId && current.Version==model.Version
+                && stored.VersionId==model.VersionId && stored.Version==model.Version && current.ProviderRevisionId==revision)
+                held.Add(stored.Id,revision);
             // The same version under a different revision was rewritten here without a new version: never taken over.
             if(basedOnCurrent && !(current.VersionId==stored.VersionId && current.ProviderRevisionId!=revision))continue;
             if(reader.GetString(0)!=plan.SourceId || reader.GetString(1)!=plan.SourceAuthority.ToString()
@@ -115,6 +122,7 @@ public partial class HolonRepository
                 || (hardDeleted==1 ? current!=null : current==null || current.VersionId!=stored.VersionId
                     || current.Version!=stored.Version || current.ProviderRevisionId!=revision))conflicts.Add(model.Id);
         }
+        if(graph.Models.Count!=0 && held.Count==graph.Models.Count)return held;
         if(conflicts.Count!=0)throw new SqliteReplicaConflictException(conflicts);
         for(var index=0;index<graph.Models.Count;index++)
         {
@@ -132,6 +140,7 @@ public partial class HolonRepository
                 StampCapturedConcreteValues(record, prepared, route, concrete.Catalog);
             graph.Models[index]=prepared;
         }
+        return null;
     }
 
     /// <summary>Whether this store still has a change of its own to this record to pass back. Read in the writing
