@@ -10,6 +10,7 @@
 //   - The portal classname "oasis_portal" → thing type 5900 is universal.
 
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace OGEditorSDK
 {
@@ -241,6 +242,10 @@ namespace OGEditorSDK
                 classname.Equals("oasis_portal_exit",  System.StringComparison.OrdinalIgnoreCase))
                 return 5900;
 
+            // Doom / UDMF things have no names: the classname carries the thing number itself.
+            if (IsNumericThingFormat(srcFormatId))
+                return ParseThingClassname(classname);
+
             var map = GetMapForFormat(srcFormatId);
             if (map != null && map.TryGetValue(classname, out int tt)) return tt;
             return -1;
@@ -253,11 +258,31 @@ namespace OGEditorSDK
         /// </summary>
         public static string ThingTypeToDstClassname(int thingType, string dstFormatId)
         {
+            if (IsNumericThingFormat(dstFormatId))
+                return thingType > 0
+                    ? dstFormatId.ToLowerInvariant() + "_thing_" + thingType.ToString("D4", CultureInfo.InvariantCulture)
+                    : null;
+
             var map = GetMapForFormat(dstFormatId);
             if (map != null)
                 foreach (var kv in map)
                     if (kv.Value == thingType) return kv.Key;
             return NativeClassnameForThingType(thingType);
+        }
+
+        private static bool IsNumericThingFormat(string formatId) =>
+            string.Equals(formatId, "doom", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(formatId, "udmf", System.StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The thing number in a "doom_thing_NNNN" / "udmf_thing_NNNN" classname, or -1.</summary>
+        internal static int ParseThingClassname(string classname)
+        {
+            if (classname == null ||
+                !(classname.StartsWith("doom_thing_", System.StringComparison.OrdinalIgnoreCase) ||
+                  classname.StartsWith("udmf_thing_", System.StringComparison.OrdinalIgnoreCase)))
+                return -1;
+            return int.TryParse(classname.Substring(11), NumberStyles.None, CultureInfo.InvariantCulture, out int tt) && tt > 0
+                ? tt : -1;
         }
 
         private static IReadOnlyDictionary<string, int> GetMapForFormat(string formatId)
@@ -268,7 +293,7 @@ namespace OGEditorSDK
             if (formatId.Equals("quake3", System.StringComparison.OrdinalIgnoreCase)) return Quake3ClassToDoom;
             if (formatId.Equals("duke3d", System.StringComparison.OrdinalIgnoreCase)) return DukeActorToDoom;
             if (formatId.Equals("wolf3d", System.StringComparison.OrdinalIgnoreCase)) return WolfActorToDoom;
-            return null;  // doom, udmf, doom3 use numeric thing IDs — no classname table
+            return null;  // no classname table (doom / udmf are numeric, handled by the callers)
         }
     }
 }

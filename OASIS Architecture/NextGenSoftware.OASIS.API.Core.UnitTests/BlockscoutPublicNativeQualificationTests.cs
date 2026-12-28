@@ -6,16 +6,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
-public sealed class BlockscoutNativeQualificationFactAttribute : FactAttribute
-{
-    public BlockscoutNativeQualificationFactAttribute()
-    {
-        if (Environment.GetEnvironmentVariable("COSMIC_BLOCKSCOUT_NATIVE") != "original-address-qualification")
-            Skip = "Explicit original native qualification required; never count a controlled run as native proof.";
-    }
-}
-
-/// <summary>Bounded anonymous explorer reads; not native storage or consensus proof.</summary>
+/// <summary>What an explorer address row must satisfy. The live read is in BlockscoutOASIS.IntegrationTests.</summary>
 public class BlockscoutPublicNativeQualificationTests
 {
     private static readonly string[] Addresses =
@@ -60,63 +51,5 @@ public class BlockscoutPublicNativeQualificationTests
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(row));
         if (accepted) Validate(document.RootElement, Addresses[0]);
         else Assert.NotNull(Record.Exception(() => Validate(document.RootElement, Addresses[0])));
-    }
-
-    [BlockscoutNativeQualificationFact]
-    public async Task ExplicitOriginalAnonymousExplorerAddressesNeverCreateAccountsOrTransactions()
-    {
-        DirectoryInfo? parent = new(AppContext.BaseDirectory);
-        while (parent != null && !File.Exists(Path.Combine(parent.FullName, "Scripts/Sandbox/Verify-HostedQuerySource.py")))
-            parent = parent.Parent;
-        Assert.NotNull(parent);
-        string root = parent.FullName;
-        string state = Path.Combine(root, "LocalState/COSMIC/BlockscoutPublicQualificationCurrent");
-        string results = Path.Combine(root, "TestResults/BlockscoutPublicSourceCurrent");
-        Directory.CreateDirectory(state); Directory.CreateDirectory(results);
-        async Task WriteNew(string path, object value)
-        {
-            await using var file = new FileStream(path, FileMode.CreateNew);
-            await JsonSerializer.SerializeAsync(file, value);
-            await file.FlushAsync(); file.Flush(true);
-        }
-        await WriteNew(Path.Combine(state, "qualification.intent.json"), new
-        {
-            apiUrl = "https://eth.blockscout.com/api/v2/", addresses = Addresses,
-            maximumCalls = 3, maximumResponseBytes = 1048576, sourceWrites = 0,
-            retryAllowed = false, credentialsUsed = false, userAgentOverride = false
-        });
-        var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-        handler.UseCookies = false;
-        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-        var observations = new List<object>(); bool qualified = false;
-        try
-        {
-            for (int index = 0; index < Addresses.Length; index++)
-            {
-                using var request = new HttpRequestMessage(HttpMethod.Get,
-                    "https://eth.blockscout.com/api/v2/addresses/" + Addresses[index]);
-                Assert.Null(request.Headers.Authorization); Assert.Empty(request.Headers);
-                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-                await response.Content.LoadIntoBufferAsync(1048576, deadline.Token);
-                byte[] raw = await response.Content.ReadAsByteArrayAsync(deadline.Token);
-                await using (var file = new FileStream(Path.Combine(results, $"address-{index}.json"), FileMode.CreateNew))
-                    await file.WriteAsync(raw, deadline.Token);
-                observations.Add(new { address = Addresses[index], status = (int)response.StatusCode,
-                    bytes = raw.Length, sha256 = Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant() });
-                response.EnsureSuccessStatusCode();
-                using var json = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 32 });
-                Validate(json.RootElement, Addresses[index]);
-            }
-            qualified = true;
-        }
-        finally
-        {
-            await WriteNew(Path.Combine(state, "qualification.observed.json"), new
-            {
-                qualified, observations, sourceWrites = 0, retryAllowed = false,
-                independentConsensus = false, explorerReportedAddressDataOnly = true
-            });
-        }
     }
 }

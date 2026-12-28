@@ -72,6 +72,8 @@ namespace NextGenSoftware.OASIS.Web7.Core.UnitTests
         {
             Assert.ThrowsException<ArgumentException>(() => _dsp.ComputeEegBandPower(Of(BioSignalType.HRV, 1, 2)));
             Assert.ThrowsException<ArgumentException>(() => _dsp.ComputeHrvMetrics(Of(BioSignalType.EEG, 1, 2)));
+            Assert.ThrowsException<ArgumentException>(() => _dsp.ComputeHrvMetrics(Of(BioSignalType.HRV, 0, 0)));
+            Assert.ThrowsException<ArgumentException>(() => _dsp.ComputeHrvMetrics(Of(BioSignalType.HRV, 800, -800)));
             Assert.ThrowsException<ArgumentException>(() => _dsp.ComputeGsrMetrics(Of(BioSignalType.EEG, 1, 2)));
         }
 

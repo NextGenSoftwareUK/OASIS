@@ -1,0 +1,4 @@
+{
+  "UrbitNativeWeb4MvcReadsOwnedBook": "Runs against a real Urbit ship in qualify-urbit-http-host.yml (manual, scope native-web4), which supplies the private input.",
+  "UrbitNativeWeb4FederationReadsOwnedMongoCopies": "Runs against a real Urbit ship in qualify-urbit-http-host.yml (manual, scope native-federation)."
+}

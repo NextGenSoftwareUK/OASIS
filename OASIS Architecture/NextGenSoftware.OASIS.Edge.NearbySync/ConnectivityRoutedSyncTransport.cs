@@ -12,7 +12,7 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
     /// after a failure, so behaviour is predictable and each route reports its own errors.
     /// Pass this to <c>OASISEdgeRuntime</c> as its transport.
     /// </summary>
-    public sealed class ConnectivityRoutedSyncTransport : IHyperDriveSyncTransport
+    public sealed class ConnectivityRoutedSyncTransport : IHyperDriveSyncTransport, IHyperDriveOfflineSessionAwareTransport
     {
         private readonly IHyperDriveSyncTransport _hosted;
         private readonly IHyperDriveSyncTransport _nearby;
@@ -23,6 +23,14 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
             _hosted = hosted ?? throw new ArgumentNullException(nameof(hosted));
             _nearby = nearby ?? throw new ArgumentNullException(nameof(nearby));
             _isOnline = isOnline ?? throw new ArgumentNullException(nameof(isOnline));
+        }
+
+        /// <summary>Gives the grant to whichever routes can present one, so it is there when the route changes.</summary>
+        public void SetOfflineSessionGrant(HyperDriveOfflineSessionGrant grant)
+        {
+            if (grant == null) throw new ArgumentNullException(nameof(grant));
+            (_hosted as IHyperDriveOfflineSessionAwareTransport)?.SetOfflineSessionGrant(grant);
+            (_nearby as IHyperDriveOfflineSessionAwareTransport)?.SetOfflineSessionGrant(grant);
         }
 
         public Task<OASISResult<SyncExchangeResponse>> ExchangeAsync(SyncExchangeRequest request, CancellationToken cancellationToken) =>

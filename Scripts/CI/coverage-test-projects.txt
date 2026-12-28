@@ -60,3 +60,13 @@ Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TimescaleDBOA
 Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests.csproj
 Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests.csproj
 Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.API.Core.IntegrationTests/NextGenSoftware.OASIS.API.Core.IntegrationTests.csproj
+WEB7/NextGenSoftware.OASIS.Web7.Core.IntegrationTests/NextGenSoftware.OASIS.Web7.Core.IntegrationTests.csproj
+WEB8/NextGenSoftware.OASIS.Web8.Core.IntegrationTests/NextGenSoftware.OASIS.Web8.Core.IntegrationTests.csproj
+WEB9/NextGenSoftware.OASIS.Web9.Core.IntegrationTests/NextGenSoftware.OASIS.Web9.Core.IntegrationTests.csproj
+WEB7/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests.csproj
+WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj
+WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj
+WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj
+Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests.csproj
+Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests.csproj

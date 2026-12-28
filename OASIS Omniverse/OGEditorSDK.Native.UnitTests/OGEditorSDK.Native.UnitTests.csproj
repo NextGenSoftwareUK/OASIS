@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The exports are internal and NativeAOT-only, so the real source is compiled here and called through function pointers. -->
+    <Compile Include="../OGEditorSDK/Native/NativeExports.cs" Link="Production/NativeExports.cs" />
+    <ProjectReference Include="../OGEditorSDK/OGEditorSDK.csproj" />
+  </ItemGroup>
+</Project>

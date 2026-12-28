@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
                 BridgeFormat.Json => rawPayload,
                 BridgeFormat.FormUrlEncoded => FormUrlEncodedToJson(rawPayload),
                 BridgeFormat.PlainText => JsonSerializer.Serialize(new { text = rawPayload }),
-                _ => throw new NotSupportedException($"Bridge format '{format}' is not supported."),
+                _ => throw new ArgumentOutOfRangeException(nameof(format), $"Bridge format '{format}' is not supported."),
             };
 
             return new MeshMessage { SourceNodeId = sourceNodeId, DestinationNodeId = destinationNodeId, Payload = normalisedJson };
@@ -36,7 +36,7 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
                 BridgeFormat.Json => message.Payload,
                 BridgeFormat.FormUrlEncoded => JsonToFormUrlEncoded(message.Payload),
                 BridgeFormat.PlainText => ExtractPlainText(message.Payload),
-                _ => throw new NotSupportedException($"Bridge format '{targetFormat}' is not supported."),
+                _ => throw new ArgumentOutOfRangeException(nameof(targetFormat), $"Bridge format '{targetFormat}' is not supported."),
             };
         }
 
@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
 
         private static string JsonToFormUrlEncoded(string json)
         {
-            using JsonDocument doc = JsonDocument.Parse(json);
+            using JsonDocument doc = ParseObjectPayload(json);
             IEnumerable<string> pairs = doc.RootElement.EnumerateObject()
                 .Select(p => $"{WebUtility.UrlEncode(p.Name)}={WebUtility.UrlEncode(p.Value.ToString())}");
 
@@ -66,8 +66,33 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
 
         private static string ExtractPlainText(string json)
         {
-            using JsonDocument doc = JsonDocument.Parse(json);
-            return doc.RootElement.TryGetProperty("text", out JsonElement textElement) ? textElement.GetString() : json;
+            using JsonDocument doc = ParseObjectPayload(json);
+            return doc.RootElement.TryGetProperty("text", out JsonElement textElement) ? textElement.ToString() : json;
+        }
+
+        /// <summary>A payload to be converted must be a JSON object; anything else is the caller's mistake (ArgumentException).</summary>
+        private static JsonDocument ParseObjectPayload(string json)
+        {
+            if (json == null)
+                throw new ArgumentException("The message payload is required.");
+
+            JsonDocument doc;
+            try
+            {
+                doc = JsonDocument.Parse(json);
+            }
+            catch (JsonException ex)
+            {
+                throw new ArgumentException("The message payload is not valid JSON.", ex);
+            }
+
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                doc.Dispose();
+                throw new ArgumentException("The message payload must be a JSON object.");
+            }
+
+            return doc;
         }
     }
 }

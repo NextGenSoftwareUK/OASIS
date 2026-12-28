@@ -24,9 +24,43 @@ namespace OGEditorSDK.MapFormat
             return map;
         }
 
+        internal const string PlayerStart = "info_player_start";
+
+        private static bool IsPlayerStart(OGEntity e, string src)
+        {
+            if (src == "doom" || src == "udmf") return OGEntityMappings.ParseThingClassname(e.Classname) == 1;
+            if (src == "wolf3d")   // sprites 19-22 are the player start facing north, east, south, west
+                return e.Classname == "wolf3d_sprite_19" || e.Classname == "wolf3d_sprite_20" ||
+                       e.Classname == "wolf3d_sprite_21" || e.Classname == "wolf3d_sprite_22";
+            return e.Classname == PlayerStart;
+        }
+
         private static void RemapEntity(OGEntity e, string src, string dst,
             List<OGConversionDiagnostic> diagnostics)
         {
+            // An entity an earlier conversion could not map is restored from its stash, so converting
+            // back (or on to a third format) starts from the real classname, not the placeholder.
+            if (e.Classname == "info_oasis_unknown"
+                && e.Keys.TryGetValue("oasis_original_classname", out var original)
+                && e.Keys.TryGetValue("oasis_original_format", out var originalFormat))
+            {
+                e.Keys.Remove("oasis_original_classname");
+                e.Keys.Remove("oasis_original_format");
+                e.Classname      = original;
+                e.OASISThingType = -1;
+                if (originalFormat == dst) return;
+                src = originalFormat;
+            }
+
+            // Every format has a player start, but not as a catalogue entity: name it the destination's way.
+            if (IsPlayerStart(e, src))
+            {
+                e.Keys.Remove("wolf3d_sprite");
+                e.Classname = dst == "doom" || dst == "udmf" ? dst + "_thing_0001" : PlayerStart;
+                if (dst == "doom" || dst == "udmf") e.Keys["type"] = "1";
+                return;
+            }
+
             // If already tagged with an OASIS thing type, use that
             if (e.OASISThingType > 0)
             {

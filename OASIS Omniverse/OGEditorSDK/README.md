@@ -46,6 +46,12 @@ var mappings = OGEntityMappings.DoomToQuake("POSSESSED");
 
 ---
 
+## Saving and converting
+
+- Appending an identical portal twice keeps one copy in the sidecar. `ogeditor_append_portal` returns `OGEDITOR_ERR_STAR_SYNC` (-7) when the portal was saved locally but STAR was not updated; calling it again is safe.
+- Conversions report what the target cannot hold as per-entity diagnostics: entities with no BUILD picnum or Wolf3D sprite number, and thing `tid`/`special`/args or linedef args in formats without them. UDMF keeps them (writing the `zdoom` namespace when needed), and the player start is carried between formats.
+- `OGMapFormatRegistry.Diagnostics` lists adapter libraries that could not be loaded and adapters that failed while detecting a file.
+
 ## Target Editors
 
 | Editor | Format | Status |

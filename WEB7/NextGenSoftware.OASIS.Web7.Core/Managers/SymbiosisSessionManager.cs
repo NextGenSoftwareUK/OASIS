@@ -26,6 +26,12 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
         public const int MaxSamplesPerBatch = 32;
         /// <summary>The most values one sample may carry (32 seconds at 256 Hz).</summary>
         public const int MaxValuesPerSample = 8192;
+        /// <summary>The shortest RR interval accepted in an HRV sample, in milliseconds.</summary>
+        public const double MinRrIntervalMs = 1;
+        /// <summary>The longest RR interval accepted in an HRV sample, in milliseconds.</summary>
+        public const double MaxRrIntervalMs = 60000;
+        /// <summary>The largest magnitude of any sample value; larger ones overflow the squared sums the metrics are built from.</summary>
+        public const double MaxValueMagnitude = 1e12;
         /// <summary>The longest channel name accepted.</summary>
         public const int MaxChannelLength = 64;
         /// <summary>The newest audit entries a session keeps; older ones are dropped and counted in <see cref="SymbiosisSession.AuditEntriesDropped"/>.</summary>
@@ -362,6 +368,13 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
 
                 if (sample.Values.Any(v => double.IsNaN(v) || double.IsInfinity(v)))
                     return "Bio-signal values must be finite numbers.";
+
+                // HRV values are times between heartbeats, so zero or less is meaningless (and makes the heart rate infinite).
+                if (sample.SignalType == Enums.BioSignalType.HRV && sample.Values.Any(v => v < MinRrIntervalMs || v > MaxRrIntervalMs))
+                    return $"HRV RR intervals must be greater than 0: between {MinRrIntervalMs} and {MaxRrIntervalMs} ms.";
+
+                if (sample.Values.Any(v => Math.Abs(v) > MaxValueMagnitude))
+                    return $"Bio-signal values may be at most {MaxValueMagnitude} in magnitude.";
 
                 if (string.IsNullOrEmpty(sample.Channel))
                     continue;

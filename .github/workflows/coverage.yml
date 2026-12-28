@@ -136,6 +136,8 @@ jobs:
             filter=(--filter "TestCategory!=NativeEngineFixture")
             [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
             [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
+            # Most IPFS unit tests need an owned Kubo node and run in the IPFS workflows; these need no engine.
+            [[ "$project" != *IPFSOASIS.UnitTests* ]] || filter=(--filter "FullyQualifiedName~IPFSPublicationExceptionTests")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done

@@ -33,12 +33,14 @@ namespace OGEditorSDK.MapFormat
             {
                 result.Diagnostics.Add(new OGConversionDiagnostic(DiagnosticSeverity.Error,
                     $"Unknown source format '{srcFormatId}'."));
+                result.Diagnostics.AddRange(_registry.Diagnostics);
                 return result;
             }
             if (!_registry.TryGet(dstFormatId, out var dstAdapter))
             {
                 result.Diagnostics.Add(new OGConversionDiagnostic(DiagnosticSeverity.Error,
                     $"Unknown destination format '{dstFormatId}'."));
+                result.Diagnostics.AddRange(_registry.Diagnostics);
                 return result;
             }
 
@@ -63,6 +65,9 @@ namespace OGEditorSDK.MapFormat
                 result.Diagnostics.Add(new OGConversionDiagnostic(DiagnosticSeverity.Warning,
                     $"Cross-family conversion ({srcAdapter.Family} → {dstAdapter.Family}). " +
                     $"Fidelity ~{result.Fidelity:P0}. Manual cleanup will be required."));
+                if (dstAdapter.Family != GeometryFamily.Sector2D && OGThingActions.HasLineActions(ir))
+                    result.Diagnostics.Add(new OGConversionDiagnostic(DiagnosticSeverity.Warning,
+                        $"Linedef and sector specials, tags and args cannot be carried into {dstAdapter.DisplayName} geometry and will be lost."));
                 OGGeometryApproximator.Approximate(ir, srcAdapter.Family, dstAdapter.Family);
             }
 
@@ -99,7 +104,8 @@ namespace OGEditorSDK.MapFormat
             var adapter = _registry.DetectFromFile(srcPath);
             if (adapter == null)
                 throw new InvalidOperationException(
-                    $"Cannot auto-detect format for '{srcPath}'. Specify srcFormatId explicitly.");
+                    $"Cannot auto-detect format for '{srcPath}'. Specify srcFormatId explicitly. " +
+                    string.Join(" ", _registry.Diagnostics.Select(d => d.Message)));
             return Convert(srcPath, adapter.FormatId, dstPath, dstFormatId);
         }
 

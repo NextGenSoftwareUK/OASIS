@@ -199,6 +199,8 @@ void OASISPanel::onPlacePortal(wxCommandEvent& /*ev*/) {
     int rc = g_fn_append_portal(g_ogeditor_handle, mapPath.c_str(), js);
     if (rc == 0)
         wxMessageBox(_("Portal appended to map sidecar."), _("OASIS Portal"), wxOK, this);
+    else if (rc == -7) /* OGEDITOR_ERR_STAR_SYNC */
+        wxMessageBox(_("Portal saved to the map sidecar, but STAR was not updated. Place it again to retry."), _("OASIS Portal"), wxOK|wxICON_WARNING, this);
     else
         wxMessageBox(wxString::Format(_("SDK error %d"), rc), _("OASIS Portal"), wxOK|wxICON_ERROR, this);
 }

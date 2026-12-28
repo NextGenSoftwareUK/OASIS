@@ -70,6 +70,7 @@ namespace OGEditorSDK.MapFormat
         public int     Flags   { get; set; }
         public int     Special { get; set; }
         public int     Tag     { get; set; }
+        public int[]   Args    { get; set; } = new int[5];   // Hexen/ZDoom special arguments
         public bool    TwoSided => BackUpperTexture != null || BackMiddleTexture != null || BackLowerTexture != null;
     }
 

@@ -30,6 +30,20 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
         }
 
         [Fact]
+        public void Save_keeps_root_sections_that_belong_to_other_tools()
+        {
+            string requested = Path.Combine(_root, "OASIS_DNA.json");
+            File.WriteAllText(requested, "{\"OASIS\":{},\"Supervisor\":{\"AvatarId\":\"abc\"}}");
+            var loaded = OASISDNAManager.LoadDNA(requested);
+            loaded.IsError.Should().BeFalse(loaded.Message);
+
+            OASISDNAManager.SaveDNA(requested, loaded.Result).IsError.Should().BeFalse();
+
+            var saved = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(requested));
+            ((string)saved["Supervisor"]["AvatarId"]).Should().Be("abc");
+        }
+
+        [Fact]
         public void Save_writes_the_requested_file_and_load_reads_it_back()
         {
             string requested = Path.Combine(_root, "not-created-yet", "OASIS_DNA.json");

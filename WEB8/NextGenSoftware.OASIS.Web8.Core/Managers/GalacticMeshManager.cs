@@ -262,8 +262,16 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
         /// </summary>
         public async Task<OASISResult<List<Guid>>> ComputeRouteAsync(Guid sourceNodeId, Guid destinationNodeId, IEnumerable<Guid> excludeNodeIds = null)
         {
-            (Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph) = await BuildGraphAsync();
-            return ComputeRoute(nodes, graph, sourceNodeId, destinationNodeId, excludeNodeIds);
+            var built = await BuildGraphAsync();
+
+            if (built.IsError)
+            {
+                OASISResult<List<Guid>> failed = new OASISResult<List<Guid>>();
+                CopyError(built, failed);
+                return failed;
+            }
+
+            return ComputeRoute(built.Result.Nodes, built.Result.Graph, sourceNodeId, destinationNodeId, excludeNodeIds);
         }
 
         private OASISResult<List<Guid>> ComputeRoute(Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph,
@@ -335,7 +343,15 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
             Guid currentHop = message.SourceNodeId;
             int hopsTaken = 0;
 
-            (Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph) = await BuildGraphAsync();
+            var built = await BuildGraphAsync();
+
+            if (built.IsError)
+            {
+                CopyError(built, result);
+                return result;
+            }
+
+            (Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph) = built.Result;
 
             while (currentHop != message.DestinationNodeId && hopsTaken < message.Ttl)
             {
@@ -521,9 +537,18 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
             to.ErrorCode = from.ErrorCode;
         }
 
-        private async Task<(Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph)> BuildGraphAsync()
+        private async Task<OASISResult<(Dictionary<Guid, GalacticNode> Nodes, Dictionary<Guid, Dictionary<Guid, double>> Graph)>> BuildGraphAsync()
         {
+            var result = new OASISResult<(Dictionary<Guid, GalacticNode> Nodes, Dictionary<Guid, Dictionary<Guid, double>> Graph)>();
             OASISResult<IEnumerable<IHolon>> loadResult = await Data.LoadAllHolonsAsync(HolonType.GalacticNode, systemRead: true);
+
+            if (loadResult.IsError)
+            {
+                OASISErrorHandling.HandleError($"WEB8 mesh graph load failed: {loadResult.Message}");
+                OASISErrorHandling.HandleError(ref result, "The mesh nodes could not be loaded.");
+                return result;
+            }
+
             Dictionary<Guid, GalacticNode> nodes = new Dictionary<Guid, GalacticNode>();
             Dictionary<Guid, Dictionary<Guid, double>> graph = new Dictionary<Guid, Dictionary<Guid, double>>();
 
@@ -534,7 +559,8 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
                 graph[node.Id] = adjacency;
             }
 
-            return (nodes, graph);
+            result.Result = (nodes, graph);
+            return result;
         }
 
         /// <summary>

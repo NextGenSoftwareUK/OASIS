@@ -101,11 +101,7 @@ namespace OGEditorSDK.MapFormat.Adapters
             {
                 sb.AppendLine($"// entity {entIdx++}");
                 sb.AppendLine("{");
-                sb.AppendLine($"\"classname\" \"{EscapeQuoted(pe.Classname ?? "info_player_start")}\"");
-                sb.AppendLine($"\"origin\" \"{V3(pe.Origin)}\"");
-                sb.AppendLine($"\"angle\" \"{(int)pe.Angle}\"");
-                foreach (var kv in pe.Keys)
-                    sb.AppendLine($"\"{EscapeQuoted(kv.Key)}\" \"{EscapeQuoted(kv.Value)}\"");
+                WriteEntityKeys(sb, pe);
                 sb.AppendLine("}");
             }
 
@@ -483,10 +479,22 @@ namespace OGEditorSDK.MapFormat.Adapters
 
         private static void WriteEntityKeys(StringBuilder sb, OGEntity entity)
         {
-            sb.AppendLine($"\"classname\" \"{EscapeQuoted(entity.Classname ?? "func_static")}\"");
-            sb.AppendLine($"\"origin\" \"{V3(entity.Origin)}\"");
+            bool isPoint = entity is OGPointEntity;
+            sb.AppendLine($"\"classname\" \"{EscapeQuoted(entity.Classname ?? (isPoint ? "info_player_start" : "func_static"))}\"");
+
+            // Each key is written once: a repeated key would override the authoritative value on read.
+            bool writeOrigin = isPoint || entity.Origin.X != 0f || entity.Origin.Y != 0f || entity.Origin.Z != 0f;
+            bool writeAngle  = entity.Angle != 0f;
+            if (writeOrigin) sb.AppendLine($"\"origin\" \"{V3(entity.Origin)}\"");
+            if (writeAngle)  sb.AppendLine($"\"angle\" \"{F(entity.Angle)}\"");
+
             foreach (var kv in entity.Keys)
+            {
+                if (string.Equals(kv.Key, "classname", StringComparison.OrdinalIgnoreCase)) continue;
+                if (writeOrigin && string.Equals(kv.Key, "origin", StringComparison.OrdinalIgnoreCase)) continue;
+                if (writeAngle && string.Equals(kv.Key, "angle", StringComparison.OrdinalIgnoreCase)) continue;
                 sb.AppendLine($"\"{EscapeQuoted(kv.Key)}\" \"{EscapeQuoted(kv.Value)}\"");
+            }
         }
 
         // ── Token helpers ─────────────────────────────────────────────────────

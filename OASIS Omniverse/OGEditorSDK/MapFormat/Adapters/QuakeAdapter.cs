@@ -403,9 +403,18 @@ namespace OGEditorSDK.MapFormat.Adapters
         {
             // classname is always written first
             sw.WriteLine($"\"classname\" \"{Esc(entity.Classname ?? "info_notnull")}\"");
+            // Origin and Angle are the authoritative placement (other formats never set the keys).
+            // A brush entity is placed by its brushes, so it only gets an origin when it has one.
+            bool writeOrigin = entity is OGPointEntity || !IsZero(entity.Origin);
+            bool writeAngle  = entity.Angle != 0f;
+            if (writeOrigin) sw.WriteLine($"\"origin\" \"{V(entity.Origin)}\"");
+            if (writeAngle)  sw.WriteLine($"\"angle\" \"{N(entity.Angle)}\"");
+
             foreach (var kv in entity.Keys)
             {
                 if (string.Equals(kv.Key, "classname", StringComparison.OrdinalIgnoreCase)) continue;
+                if (writeOrigin && string.Equals(kv.Key, "origin", StringComparison.OrdinalIgnoreCase)) continue;
+                if (writeAngle && string.Equals(kv.Key, "angle", StringComparison.OrdinalIgnoreCase)) continue;
                 sw.WriteLine($"\"{Esc(kv.Key)}\" \"{Esc(kv.Value)}\"");
             }
         }

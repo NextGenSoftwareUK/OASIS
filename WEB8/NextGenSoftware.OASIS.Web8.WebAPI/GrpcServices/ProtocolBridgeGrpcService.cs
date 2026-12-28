@@ -39,6 +39,9 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
                     return Task.FromResult(new TranslateOutboundResponse { IsError = true, Message = $"Unknown BridgeFormat: {request.TargetFormat}" });
 
                 MeshMessage message = ProtoMapper.ToMessage(request.MeshMessage);
+                if (message == null)
+                    return Task.FromResult(new TranslateOutboundResponse { IsError = true, Message = "The request is not valid." });
+
                 string translated = _bridge.TranslateOutbound(message, targetFormat);
                 return Task.FromResult(new TranslateOutboundResponse { Translated = translated });
             }

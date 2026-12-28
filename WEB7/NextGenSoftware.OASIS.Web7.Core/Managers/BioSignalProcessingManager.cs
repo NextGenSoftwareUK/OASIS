@@ -71,6 +71,9 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
 
             double[] rr = sample.Values.ToArray();
 
+            if (rr.Any(interval => !(interval > 0)))
+                throw new ArgumentException("HRV RR intervals must be greater than 0 ms.");
+
             if (rr.Length < 2)
                 return new Dictionary<string, double> { ["rmssd"] = 0, ["sdnn"] = 0, ["meanHrBpm"] = 0 };
 
