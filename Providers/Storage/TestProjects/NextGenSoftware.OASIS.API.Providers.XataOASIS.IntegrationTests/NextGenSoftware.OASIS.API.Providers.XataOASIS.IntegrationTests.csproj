@@ -15,4 +15,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.XataOASIS\NextGenSoftware.OASIS.API.Providers.XataOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/NativeStorageCqlConformance.cs" Link="TestSupport/NativeStorageCqlConformance.cs" />
+    <Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" />
+  </ItemGroup>
 </Project>

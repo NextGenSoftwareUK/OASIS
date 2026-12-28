@@ -8,7 +8,7 @@
     <Company>NextGen World Ltd</Company>
     <Product>WEB4 OASIS API Xata OASIS Provider</Product>
     <Title>WEB4 OASIS API Xata OASIS Provider</Title>
-    <Description>Xata OASIS Provider — serverless database platform combining Postgres and full-text search for OASIS holons and avatars via Xata REST API. https://oasisomniverse.one</Description>
+    <Description>Xata OASIS Provider — OASIS holons and avatars on a Xata PostgreSQL branch, with native CQL. https://oasisomniverse.one</Description>
     <Authors>David Ellams (NextGen World Ltd)</Authors>
     <PackageTags>OASIS API; Xata; Serverless; Postgres; Search; WEB4; Provider</PackageTags>
     <RepositoryType>git</RepositoryType>

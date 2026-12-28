@@ -1,0 +1,91 @@
+name: Xata native storage and CQL
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cosmo/phase2-next, Development]
+    paths:
+      - '.github/workflows/xata-native-storage.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.XataOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.XataOASIS.*/**'
+permissions:
+  contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: xata-native-storage-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify storage and native CQL on the official Xata PostgreSQL engine
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/xata-storage.XXXXXXXX")"
+          container=""
+          cleanup() {
+            status=$?
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 50 "$container" || true; fi
+              docker rm -fv "$container" >/dev/null
+            fi
+            [[ "$fixture" == "$RUNNER_TEMP"/xata-storage.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          OASIS_XATA_CI_PASSWORD="$(openssl rand -hex 24)"
+          export OASIS_XATA_CI_PASSWORD
+          echo "::add-mask::$OASIS_XATA_CI_PASSWORD"
+          container="$(docker run -d --label owner=cosmo-claude -p 127.0.0.1:15439:5432 \
+            --env OASIS_XATA_CI_PASSWORD ghcr.io/xataio/postgres-images/cnpg-postgres-plus@sha256:c4954c3a27355d5efa9611207d151e55326204014f843d573fede74bd92b8744 \
+            bash -euc '
+              data="$(mktemp -d)"
+              pw="$(mktemp)"
+              printf "%s\n" "$OASIS_XATA_CI_PASSWORD" > "$pw"
+              initdb -D "$data" --auth-local=trust --auth-host=scram-sha-256 --pwfile="$pw"
+              rm -f "$pw"
+              echo "host all all all scram-sha-256" >> "$data/pg_hba.conf"
+              exec postgres -D "$data" -c "listen_addresses=*"
+            ')"
+          for attempt in $(seq 1 60); do
+            if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          export XATA_CONNECTION_STRING="Host=127.0.0.1;Port=15439;Database=postgres;Username=postgres;Password=$OASIS_XATA_CI_PASSWORD;SSL Mode=Disable"
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.XataOASIS.UnitTests \
+            --artifacts-path "$fixture/build" -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.XataOASIS.IntegrationTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~XataNativeStorageTests" --results-directory "$fixture/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=xata.trx"
+          grep -q 'total="4"[^>]*passed="4"' "$fixture/results/xata.trx"
+          dotnet run --project Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.XataOASIS.TestHarness \
+            --artifacts-path "$fixture/build" -p:UseSharedCompilation=false

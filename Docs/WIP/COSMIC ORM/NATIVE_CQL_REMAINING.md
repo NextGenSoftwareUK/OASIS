@@ -2,11 +2,13 @@
 
 201/233 are verified (240 listed, less 2 that are not storage providers and 5 confirmed retired) (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, not yet green (0)
+## Written, not yet green (1)
 
-None.
+| Provider | State |
+|---|---|
+| Xata | now over the branch's PostgreSQL connection (the Xata Lite REST data API was [retired on 28 February 2026](https://github.com/xataio/client-ts)); `xata-native-storage.yml` runs on Xata's own PostgreSQL image, so it needs no key |
 
-## Needs an account or key from David (24)
+## Needs an account or key from David (23)
 
 | Provider | What is needed |
 |---|---|
@@ -20,7 +22,6 @@ None.
 | Privy, PrivyServerWallets | Privy app id and secret |
 | Telegram | bot token and test chat |
 | Upstash | REST URL and token of an empty database |
-| Xata | database URL and key |
 | ZeroDev | project id |
 | Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
 

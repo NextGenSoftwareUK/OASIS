@@ -1,6 +1,6 @@
 # NextGenSoftware.OASIS.API.Providers.XataOASIS
 
-Xata OASIS Provider — serverless database platform combining Postgres and full-text search for OASIS holons and avatars via Xata REST API. https://oasisomniverse.one
+Xata OASIS Provider: OASIS holons and avatars on a Xata PostgreSQL branch, with native CQL. https://oasisomniverse.one
 
 ## Installation
 
@@ -24,9 +24,18 @@ Project references and conditional dependency versions are recorded in the sourc
 
 ## Integration and configuration
 
-Use this package for the responsibility described above, alongside its owning OASIS runtime/provider integration. Inspect the source project's public APIs and owning component documentation for construction and configuration; this package installation command does not start an API server, authenticate an avatar or provision an external service.
+Construct the provider with the PostgreSQL connection string of one Xata branch, in Npgsql form:
 
-Provider adapters require their respective service configuration and credentials. Runtime libraries require the host application's lifecycle and persistent paths where applicable. Supply only the settings actually required by the owning component; do not copy production DNA into a client or public release.
+```csharp
+var provider = new XataOASIS("Host=<branch host>;Port=5432;Database=<database>;Username=<user>;Password=<password>;SSL Mode=VerifyFull");
+await provider.ActivateProviderAsync();
+```
+
+Activation creates the `oasis_avatars`, `oasis_avatar_details` and `oasis_holons` tables when they are missing. Storage,
+search and native CQL are the shared PostgreSQL-wire implementation used by PostgreSQLOASIS.
+
+Breaking change: the old `XataOASIS(workspaceUrl, apiKey)` constructor used the Xata Lite REST data API, which was
+[permanently retired on 28 February 2026](https://github.com/xataio/client-ts). Data is not migrated by this provider.
 
 ## Errors and security
 
