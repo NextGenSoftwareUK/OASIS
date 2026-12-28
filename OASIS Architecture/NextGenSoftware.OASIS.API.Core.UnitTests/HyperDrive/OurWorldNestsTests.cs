@@ -281,6 +281,43 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void HitPreviewsMatchBothSeatsAndDoNotSpendShieldsOrBoosts()
+    {
+        var now=DateTime.UtcNow;
+        foreach(var mode in new[]{"Duel","Restore","Rescue","Practice"})
+        foreach(var seat in mode=="Practice"?new[]{0}:new[]{0,1})
+        foreach(var pulse in new[]{true,false})
+        foreach(var target in new[]{1,9,100})
+        {
+            var m=new HarmonyArenaManager.Match {Mode=mode,Begun=true,Until=now.AddMinutes(2),Turn=seat,
+                PreviousElement="Earth",Shield=7,EnemyShield=2};
+            m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Fire","Air"},Role="Defender",Pets=new Guid[2]});
+            if(mode!="Practice")
+                m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water","Earth","Ether"},Role="Attacker",Pets=new Guid[3]});
+            bool reversed=mode=="Duel" && seat==1;
+            if(reversed) m.Energy=target; else m.Target=target;
+            if(mode=="Rescue") m.AssistedBy=m.Players[1-seat].Owner;
+            if(mode=="Restore" && seat==1) m.LightCasters.Add(m.Players[0].Owner);
+            var boost=m.AssistedBy;
+            var preview=HarmonyArenaManager.HitPreview(m,seat,pulse,now);
+            Assert.NotNull(preview);
+            Assert.Null(HarmonyArenaManager.HitPreview(m,1-seat,pulse,now));
+            Assert.Null(HarmonyArenaManager.HitPreview(m,seat,pulse,m.Until));
+            Assert.Equal(7,m.Shield);
+            Assert.Equal(2,m.EnemyShield);
+            Assert.Equal(boost,m.AssistedBy);
+            if(mode=="Restore" && target==1)
+                Assert.Equal(seat==1 && pulse?1:0,preview.Value);
+            if(mode=="Duel" && target==100 && pulse)
+                Assert.Equal(17,preview.Value);
+            if(mode=="Rescue" && target==100 && pulse)
+                Assert.Equal(seat==0?35:39,preview.Value);
+            HarmonyArenaManager.Move(m,seat,pulse?(mode=="Restore"?"Love & Light":"Pulse"):"Guard",now);
+            Assert.Equal(preview.Value,target-(reversed?m.Energy:m.Target));
+        }
+    }
+
+    [Fact]
     public void ComboPreviewBelongsToTheCurrentTurnAndDoesNotSpendTheLastCharge()
     {
         var now=DateTime.UtcNow;
@@ -295,6 +332,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         m.Mode="Rescue";
         m.Charged.UnionWith(new[]{"Air","Fire","Earth","Ether"});
         Assert.Equal("Cosmic",HarmonyArenaManager.PulsePreview(m,0,now));
+        Assert.Equal(43,HarmonyArenaManager.HitPreview(m,0,true,now).Value);
         Assert.Equal(4,m.Charged.Count);
         Assert.False(m.CosmicUsed);
         HarmonyArenaManager.Move(m,0,"Pulse");
