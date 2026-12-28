@@ -1,0 +1,33 @@
+name: Docker images
+
+# Railway builds these images only at deploy time. Building them here catches a broken Dockerfile first and records
+# the image size before and after a change.
+on:
+  pull_request:
+    branches: [Development, master]
+    paths: ['Docker/**', '.dockerignore', '.github/workflows/docker-images.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: docker-images-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        web: [4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free runner disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Build the image
+        env:
+          GITHUB_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: DOCKER_BUILDKIT=1 docker build --progress=plain --build-arg GITHUB_PAT -f Docker/Dockerfile.web${{ matrix.web }} -t web${{ matrix.web }} .
+      - name: Record the image size
+        run: echo "WEB${{ matrix.web }} image $(docker image inspect web${{ matrix.web }} --format '{{.Size}}') bytes" | tee -a "$GITHUB_STEP_SUMMARY"

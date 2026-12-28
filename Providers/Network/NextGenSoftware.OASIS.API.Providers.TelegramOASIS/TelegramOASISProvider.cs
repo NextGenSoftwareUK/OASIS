@@ -79,7 +79,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
 
                     _botClient = new TelegramBotClient(_botToken);
 
-                    var mongoClient = new MongoClient(_mongoConnectionString);
+                    var mongoClient = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(_mongoConnectionString);
                     _database = mongoClient.GetDatabase("TelegramOASIS");
                     _telegramAvatars = _database.GetCollection<TelegramAvatar>("telegram_avatars");
                     _telegramGroups = _database.GetCollection<TelegramGroup>("telegram_groups");

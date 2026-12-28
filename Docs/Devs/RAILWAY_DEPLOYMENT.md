@@ -59,6 +59,10 @@ Memory is about 90% of the bill.
 
 Production memory went from about 4.6 GB to about 2.5 GB.
 
+To narrow Watch Paths to what each image is built from, run `python3 Scripts/Railway/watch_paths.py` from a checkout with its submodules
+and paste each line into that service. Re-run it after adding a project reference. Every WEB service currently references most provider projects
+through ONODE Core, so a provider change still rebuilds all of them.
+
 ## WEB4 sidecars
 
 Sidecars are helper processes inside the WEB4 container that serve CQL sandbox sources (for example NATS JetStream). On demand, a sidecar starts on the first query for its source and stops after the idle period. Start-up launches none. This is on `Development` and `master`.

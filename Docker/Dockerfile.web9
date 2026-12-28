@@ -43,8 +43,8 @@ RUN test -f "/src/STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/OASIS_DNA.json
         "/src/STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/OASIS_DNA.json")
 
 WORKDIR "/src/WEB9/NextGenSoftware.OASIS.Web9.WebAPI"
-RUN dotnet restore "NextGenSoftware.OASIS.Web9.WebAPI.csproj"
-RUN dotnet publish "NextGenSoftware.OASIS.Web9.WebAPI.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet restore "NextGenSoftware.OASIS.Web9.WebAPI.csproj" -r linux-x64 -p:SelfContained=false
+RUN dotnet publish "NextGenSoftware.OASIS.Web9.WebAPI.csproj" -r linux-x64 --self-contained false -c Release -o /app/publish /p:UseAppHost=false
 
 RUN bash /src/Docker/package-provider-sdk-bridges.sh /app/publish
 
