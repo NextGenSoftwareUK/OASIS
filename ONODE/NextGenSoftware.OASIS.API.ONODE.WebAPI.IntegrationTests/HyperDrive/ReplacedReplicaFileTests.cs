@@ -247,7 +247,7 @@ public sealed class ReplacedReplicaFileTests
         {
             await file.DeActivateProviderAsync();
             _files.Remove(file);
-            File.Delete(Path.Combine(_folder.FullName, name));
+            System.IO.File.Delete(Path.Combine(_folder.FullName, name));
         }
 
         public MovableClock Clock { get; } = new() { UtcNow = DateTime.UtcNow };
