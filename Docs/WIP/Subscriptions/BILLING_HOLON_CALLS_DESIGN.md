@@ -39,3 +39,12 @@ once stays several times over 150 ms. Today's own billing measured 164 to 249 ms
 
 What would move it further is our own work per save (building and re-reading the record's JSON for versions, receipts
 and recovery), which is the design we are keeping.
+
+## Decision (Tech Lead, 28 December 2026)
+No merged save and no further speed work. About 20 ms extra per charge is accepted: it is correct, it is on holons, and
+there are no live users yet. Do not reopen this without new numbers.
+
+**Worth another look when one WEB4 instance sustains about 25 charges a second.** With 50 charges in flight the lean
+holon path completed about 50 to 70 a second on a 4-core CI runner (50 divided by a 732 to 982 ms median), against
+about 200 to 300 for today's collections. The limit is processor time. The benchmark runs billing alone, so a real
+instance, which also does the request's own work, has less to spare: 25 is half of the lower measured figure.
