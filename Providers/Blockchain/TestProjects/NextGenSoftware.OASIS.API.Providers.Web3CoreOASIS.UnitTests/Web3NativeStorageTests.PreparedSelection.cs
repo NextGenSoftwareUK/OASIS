@@ -87,11 +87,14 @@ public partial class Web3NativeStorageTests
         Assert.IsFalse((await polygon.SaveAvatarDetailAsync(new AvatarDetail {Id=reverseId,IsActive=true,XP=777})).IsError);
         Assert.IsFalse((await sqlite.SaveAvatarDetailAsync(new AvatarDetail {Id=reverseId,IsActive=true,XP=999})).IsError);
         Assert.IsFalse((await router.RouteRequestAsync<IAvatarDetail>(new Core.StorageOperationRequest {Operation="LoadAvatarDetail",AvatarId=reverseId,PreferredProvider=Core.Enums.ProviderType.PolygonOASIS})).IsError);
-        var db=(DbContext)typeof(SQLLiteDBOASIS.SQLLiteDBOASIS).GetField("_appDataContext",flags)!.GetValue(sqlite)!;
+        var factory=typeof(SQLLiteDBOASIS.SQLLiteDBOASIS).GetField("_contextFactory",flags)!;
+        var createContext=(Func<NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context.DataContext>)factory.GetValue(sqlite)!;
+        using var db=createContext();
         var connectionString=db.Database.GetDbConnection().ConnectionString;
         var source=new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource;
         Assert.AreEqual(Path.GetFullPath("TestResults/Web3CoreRouting/routing.db"),Path.GetFullPath(source),"Only the owned fixed test database may be locked.");
-        var priorTimeout=db.Database.GetCommandTimeout();db.Database.SetCommandTimeout(1);
+        // The provider creates a context per operation, so the short busy timeout goes on every context it creates.
+        factory.SetValue(sqlite,(Func<NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context.DataContext>)(()=>{var shortContext=createContext();shortContext.Database.SetCommandTimeout(1);return shortContext;}));
         var reverseWrites=new List<Guid>();
         using(var control=new Microsoft.Data.Sqlite.SqliteConnection(connectionString))
         {
@@ -137,7 +140,7 @@ public partial class Web3NativeStorageTests
             {
                 if(locked) {command.CommandText="ROLLBACK";await command.ExecuteNonQueryAsync();}
                 if(priorJournal=="wal") {command.CommandText="PRAGMA journal_mode=WAL";await command.ExecuteScalarAsync();}
-                db.Database.SetCommandTimeout(priorTimeout);
+                factory.SetValue(sqlite,createContext);
             }
         }
         Assert.AreEqual(999L,(await sqlite.LoadAvatarDetailAsync(reverseId)).Result.XP);
