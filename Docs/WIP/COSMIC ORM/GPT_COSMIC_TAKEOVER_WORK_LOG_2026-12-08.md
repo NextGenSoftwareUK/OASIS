@@ -283,3 +283,9 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - PR 852: 69 checks passed including Core tests. Solution Integrity stays red until Core#96 merges; Qdrant failed starting a container (rerun); the coverage gate self-test is fixed on Development, now merged in (e28fb4145b).
 - PR 799: the moved sandbox subscription tests needed their own replica set (port 27039) and the Swagger scan a running WEB4. CI now starts the former and leaves the latter to its script; Development merged (813ddd3282). CI pending.
 - Open on Development: coverage fails because the public Blockscout explorer answers 403 to GitHub runners (`BlockscoutOASIS.UnitTests` live test); needs the public-chain owner.
+
+## 2026-12-28: native CQL breadth on the remaining providers - Cosmo (Claude)
+
+- Written, not yet green: Xata (PostgreSQL connection), Upstash (harness and hosted CI job), ZeroDev (`ConfigureEvm` storage, checked by `evm-native-storage.yml`). Nothing was built or run on the PC.
+- 12 providers recorded as having no holon query surface, with vendor sources, in NATIVE_CQL_REMAINING.md. Verified stays 201/233.
+- Open defects found: PrivyServerWallets calls `auth.privy.io/api/v1/apps/wallets`, but Privy documents `api.privy.io/v1/wallets`; Moralis holon load posts to an undocumented `/ipfs/resolve` and then falls back to a contract read.
