@@ -73,10 +73,12 @@ public sealed class AccountDeletionUnitTests
     }
 
     [Theory]
-    [InlineData(true, true)] [InlineData(true, false)] [InlineData(false, true)] [InlineData(false, false)]
-    public async Task ARefusalFinishesTheDetailOnlyWhenTheAccountIsAlreadyDeleted(bool async, bool deleted)
+    [InlineData(true, true, false)] [InlineData(true, false, true)] [InlineData(true, true, true)]
+    [InlineData(false, true, false)] [InlineData(false, false, true)] [InlineData(false, true, true)]
+    public async Task ARefusalFinishesTheDetailOnlyWhenTheAccountIsAlreadyDeleted(bool async, bool hasDeletionTime, bool active)
     {
-        var stored = new OASISResult<IAvatar>(new Avatar { Id = _id, DeletedDate = deleted ? DateTime.UtcNow : DateTime.MinValue });
+        var deleted = hasDeletionTime && !active; // A deletion time on an active account is a contradiction, so the refusal stands.
+        var stored = new OASISResult<IAvatar>(new Avatar { Id = _id, IsActive = active, DeletedDate = hasDeletionTime ? DateTime.UtcNow : DateTime.MinValue });
         _store.Setup(store => store.LoadAvatar(_id, 0)).Returns(stored);
         _store.Setup(store => store.LoadAvatarAsync(_id, 0)).ReturnsAsync(stored);
         Detail(new AvatarDetail { Id = _id });
