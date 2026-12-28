@@ -80,3 +80,8 @@ On 7ee4a12338 the OCHAIN anchor harness and 24 WEB4 unit tests failed: each buil
 ## 28 December 2026: merged Development with PR 883 (batch 8 builder, Claude)
 
 - Merged 5a6ebe460c (BlockscoutOASIS DNA block) with no conflicts. Nothing had compiled it; this run does.
+
+## 28 December 2026: template boot fix and second Development merge (batch 8 builder, Claude)
+
+- Boot jobs failed at c45f934e81: they expected LocalFile as the no-MongoDB store. Now SQLite, matching the V2 failover list.
+- Merged Development again (Core and STAR ODK merged in their branches, no file conflicts).
