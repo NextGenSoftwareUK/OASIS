@@ -48,3 +48,11 @@ Release on definite rejection (Core 30, WEB6 53), delegated allowance (OASIS 553
 platform exposure after 24 hours with a per-user monthly cap of 25% of the plan AI budget (Free 0.25, Bronze 1, Silver 3.50, Gold 12.50 USD;
 Enterprise 50 USD), late evidence recorded without charging the user, admin by-month report with a threshold warning (OASIS 557, STAR-ODK 26,
 WEB4 JS SDK 8, WEB6 55). gitleaks false positive on dependency pins fixed in OASIS 568.
+
+## 2026-12-28: settle after the reply (branch `billing/settle-after-reply`, billing release only)
+
+Written, not compiled or tested. Core: the holon usage outbox from `chore/three-databases` merged onto current Core (plus
+`RecordAttemptRejectedAsync`); the middleware saves the outcome, replies, then settles; the paused worker reports what is
+waiting. Open: tests for 50 at once at the limit, a crash between reply and settling, a double retry, a slow and a failed
+store; proof that a second store takes the save; the failed-request path still settles before its reply; SDK and portal
+readers of the header (none found in this repository's JavaScript so far; the SDK repositories are not checked).
