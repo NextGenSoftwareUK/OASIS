@@ -94,3 +94,5 @@ No further speed work.
 
 - Checked the local clones under `C:\Source` (excluding C#, Markdown and minified files) for code that depends on `X-OASIS-Usage-Settlement`. No SDK or portal match. Our-World `Scripts/Invoke-DevCompatibilityAudit.ps1` only records the value.
 - **To change with the billing release, not before** (production still sends `settled`): Web6Site `api.html` (header table) and `sdk.html` (example response) say `settled`; the new value on a normal reply is `pending`.
+
+- 28 Dec 2026 (billing builder): BILL-1 rules fixes pushed (aa8ec1e08c, not yet compiled). Wiring paused: almost nothing is leasable under the review conditions; see BILLING_BLOCK_LEASE_PORT.md.

@@ -37,3 +37,17 @@ If 2 or 3 is not acceptable for some routes, those routes stay per operation (de
 
 Wiring, store failover for the lease writes (same ledger path as other billing), outage charges, and the CI size and
 growth measurement (documents and bytes per charge, current against blocks, over a year at a stated rate).
+
+## 28 Dec 2026: what can actually be leased (wiring paused for a decision)
+
+Under the conditions in force (keyed writes stay per operation; lease only proven read-only work) the leasable share is close to zero:
+
+- Every metered HTTP request must carry exactly one `Idempotency-Key` (`Web4UsageLedgerMiddleware`), so there are no keyless writes to lease. The WEB4 and WEB5 JS SDKs send one automatically.
+- REST GET, HEAD and OPTIONS are not metered at all.
+- WEB4 registers no ordinary metering policy (`_=>null` in `Startup.cs`). The only metered routes come from `PREPARED_STORAGE_ADMISSION_JSON`, which are measured provider work and never leased.
+- The one proven read-only metered case is a catalogue-only GraphQL query, and it leases only when its fixed cost is zero.
+- WEB5-10 authorise over HTTP and own their own outbox; their keyed requests are the same case.
+
+So wiring the lease layer now would add code with no measurable saving. Options: (a) keep the parts built and tested, do not wire; (b) lease keyed writes too and accept that a retry after a restart can run twice (refused in review); (c) reduce the cost of the per-operation path instead. Recommended: (a).
+
+Worst-case loss if it is ever wired: one unsettled block per node per account on a crash.
