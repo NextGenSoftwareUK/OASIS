@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.UnitTests;
 
 [TestClass]
+[TestCategory("RequiresSetting")]
 public sealed class MapboxNativeStyleImportTests
 {
     [TestMethod]

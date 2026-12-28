@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 namespace NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS.UnitTests;
 
 [TestClass]
+[TestCategory("RequiresSetting")]
 public sealed class GoogleMapsNativeStyleImportTests
 {
     [TestMethod]

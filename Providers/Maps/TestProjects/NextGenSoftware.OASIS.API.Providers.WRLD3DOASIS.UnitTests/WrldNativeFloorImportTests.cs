@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 namespace NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS.UnitTests;
 
 [TestClass]
+[TestCategory("RequiresSetting")]
 public sealed class WrldNativeFloorImportTests
 {
     [TestMethod]
