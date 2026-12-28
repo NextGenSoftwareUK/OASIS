@@ -3,7 +3,7 @@ name: Holon billing benchmark
 on:
   workflow_dispatch:
   push:
-    branches: [holon-billing/money-core]
+    branches: [holon-billing/money-core, claude/measure-less-copying]
     paths:
       - .github/workflows/holon-billing-benchmark.yml
 
@@ -72,4 +72,4 @@ jobs:
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 13.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 14.
