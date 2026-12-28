@@ -19,6 +19,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             { _repository = repository; _exposure = exposure; _logger = logger; }
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            await Task.Yield(); // Host start-up never waits for the store.
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
             do
             {

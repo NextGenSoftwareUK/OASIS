@@ -45,6 +45,7 @@ public sealed class PaidOverageBillingWorker(PaidOverageBillingService billing,I
 {
     protected override async Task ExecuteAsync(CancellationToken token)
     {
+        await Task.Yield(); // Host start-up never waits for the store.
         while(!token.IsCancellationRequested)
         {
             await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(token);
