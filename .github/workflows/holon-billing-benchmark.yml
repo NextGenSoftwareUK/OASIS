@@ -1,0 +1,69 @@
+name: Holon billing benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [holon-billing/money-core]
+    paths:
+      - .github/workflows/holon-billing-benchmark.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holon-billing-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      BENCH_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=rs0
+      PROJECT: ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Checkout exact sibling dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Build
+        run: dotnet build "$PROJECT" -c Release -o "$RUNNER_TEMP/bench"
+      - name: Start a single-node MongoDB replica set
+        run: |
+          docker run -d --name bench-mongo -p 127.0.0.1:27029:27029 mongo:8 --replSet rs0 --port 27029 --bind_ip_all
+          for i in $(seq 1 60); do docker exec bench-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand("ping")' && break; sleep 2; done
+          docker exec bench-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+      - name: Charge timing, raw against holons (same machine, same run)
+        run: |
+          mkdir -p benchmark-results
+          # Exit 1 means holons were slower, which is a result; 2 is a failed benchmark.
+          rc=0
+          dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/run --blocks 4 --block-size 150 --warmup 50 > benchmark-results/run.log 2>&1 || rc=$?
+          grep -E "^\||at once:|retries|^ +[0-9]" benchmark-results/run.log || true
+          if [ $rc -gt 1 ]; then tail -50 benchmark-results/run.log; exit 1; fi
+          cat benchmark-results/run/results.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Where the client CPU goes
+        run: |
+          dotnet tool install --global dotnet-trace
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          dotnet-trace collect --profile dotnet-sampled-thread-time -o benchmark-results/cpu.nettrace --show-child-io -- \
+            dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced --blocks 4 --block-size 150 --warmup 50 > benchmark-results/traced.log 2>&1 || true
+          dotnet-trace report benchmark-results/cpu.nettrace topN -n 60 | tee benchmark-results/cpu-exclusive.txt
+          dotnet-trace report benchmark-results/cpu.nettrace topN -n 80 --inclusive | tee benchmark-results/cpu-inclusive.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: holon-billing-benchmark
+          path: benchmark-results

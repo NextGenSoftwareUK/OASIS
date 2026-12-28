@@ -49,6 +49,20 @@ internal static class MongoHolonMigrationFence
         => ValidateSchema(await database.GetCollection<BsonDocument>(Gates).Find(session, new BsonDocument("_id", SchemaId))
             .SingleOrDefaultAsync(token).ConfigureAwait(false));
 
+    private static UpdateOneModel<BsonDocument> TouchModel(Guid id)
+        => new(new BsonDocument("_id", id.ToString("D")), new BsonDocument {
+            { "$setOnInsert", new BsonDocument { { "FenceId", "" }, { "FenceHash", "" } } },
+            { "$inc", new BsonDocument("Epoch", 1L) } }) { IsUpsert = true };
+
+    private static BsonDocument ValidGate(BsonDocument gate, Guid id)
+    {
+        if (gate == null || gate["_id"] != id.ToString("D") || !gate.TryGetValue("Epoch", out var epoch) || !epoch.IsInt64 || epoch.AsInt64 < 1
+            || !gate.TryGetValue("FenceId", out var fence) || !fence.IsString || !gate.TryGetValue("FenceHash", out var hash) || !hash.IsString
+            || (fence.AsString.Length == 0) != (hash.AsString.Length == 0))
+            throw new InvalidDataException("Native migration record admission metadata is invalid.");
+        return gate;
+    }
+
     private static async Task<BsonDocument> TouchAsync(IMongoDatabase database, IClientSessionHandle session, Guid id, CancellationToken token)
     {
         var gate = await database.GetCollection<BsonDocument>(Gates).FindOneAndUpdateAsync(session,
@@ -56,11 +70,7 @@ internal static class MongoHolonMigrationFence
                 { "$setOnInsert", new BsonDocument { { "FenceId", "" }, { "FenceHash", "" } } },
                 { "$inc", new BsonDocument("Epoch", 1L) } },
             new FindOneAndUpdateOptions<BsonDocument> { IsUpsert = true, ReturnDocument = ReturnDocument.After }, token).ConfigureAwait(false);
-        if (gate == null || gate["_id"] != id.ToString("D") || !gate.TryGetValue("Epoch", out var epoch) || !epoch.IsInt64 || epoch.AsInt64 < 1
-            || !gate.TryGetValue("FenceId", out var fence) || !fence.IsString || !gate.TryGetValue("FenceHash", out var hash) || !hash.IsString
-            || (fence.AsString.Length == 0) != (hash.AsString.Length == 0))
-            throw new InvalidDataException("Native migration record admission metadata is invalid.");
-        return gate;
+        return ValidGate(gate, id);
     }
 
     /// <summary>Every V2 writer and claim touches the same per-record gate as
@@ -69,9 +79,29 @@ internal static class MongoHolonMigrationFence
         IEnumerable<Guid> ids, CancellationToken token)
     {
         await RequireSchemaAsync(database, session, token).ConfigureAwait(false);
-        foreach (var id in ids.Distinct().OrderBy(id => id.ToString("D"), StringComparer.Ordinal))
-            if ((await TouchAsync(database, session, id, token).ConfigureAwait(false))["FenceId"].AsString.Length != 0)
+        var ordered = ids.Distinct().OrderBy(id => id.ToString("D"), StringComparer.Ordinal).ToArray();
+        if (ordered.Length <= 2)
+        {
+            foreach (var id in ordered)
+                if ((await TouchAsync(database, session, id, token).ConfigureAwait(false))["FenceId"].AsString.Length != 0)
+                    throw new MongoMigrationFenceException("COSMIC_MIGRATION_RECORD_FENCED", "An affected record is held by a durable migration barrier.");
+            return;
+        }
+        // Three or more records: the same ordered touches in ONE bulk command, then ONE read of the touched gates in the
+        // same transaction (it sees its own writes). Two commands however many records, instead of one per record.
+        var gates = database.GetCollection<BsonDocument>(Gates);
+        await gates.BulkWriteAsync(session, ordered.Select(TouchModel), new BulkWriteOptions { IsOrdered = true }, token).ConfigureAwait(false);
+        var touched = await gates.Find(session, new BsonDocument("_id", new BsonDocument("$in", new BsonArray(ordered.Select(id => id.ToString("D"))))))
+            .ToListAsync(token).ConfigureAwait(false);
+        var byId = touched.GroupBy(row => row.GetValue("_id", BsonNull.Value).IsString ? row["_id"].AsString : string.Empty)
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        foreach (var id in ordered)
+        {
+            if (!byId.TryGetValue(id.ToString("D"), out var rows) || rows.Length != 1)
+                throw new InvalidDataException("Native migration record admission metadata is invalid.");
+            if (ValidGate(rows[0], id)["FenceId"].AsString.Length != 0)
                 throw new MongoMigrationFenceException("COSMIC_MIGRATION_RECORD_FENCED", "An affected record is held by a durable migration barrier.");
+        }
     }
 
     private static HolonMigrationFenceObservation Read(BsonDocument row, HolonMigrationFenceRequest expected)
