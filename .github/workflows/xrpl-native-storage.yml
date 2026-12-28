@@ -99,6 +99,6 @@ jobs:
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_XRPL_RPC="http://127.0.0.1:15005/" OASIS_XRPL_KUBO="http://127.0.0.1:15001"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.XRPLOASIS.IntegrationTests"             -p:NativeStorageConformance=true --filter "FullyQualifiedName~XRPLNativeStorageConformanceTests"             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47)' "$fixture/$mode.json" >/dev/null
           done
           echo "XRPL passed both storage modes against a standalone ledger."

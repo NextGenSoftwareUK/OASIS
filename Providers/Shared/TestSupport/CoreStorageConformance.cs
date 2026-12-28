@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.Providers.TestSupport;
 public static class CoreStorageConformance
 {
     public const string Suite = "core-storage-v3";
-    public const int ChecksPerMode = 45;
+    public const int ChecksPerMode = 47;
     // A private identity prevents provider exception text/data from becoming report diagnostics.
     private static readonly object ContractDiagnosticKey = new();
     public sealed class Report

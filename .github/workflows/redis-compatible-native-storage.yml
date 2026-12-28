@@ -153,8 +153,8 @@ jobs:
               }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47)' "$fixture/$mode.json" >/dev/null
           done
           size="$(exec 3<>"/dev/tcp/127.0.0.1/$port"; printf '*1\r\n$6\r\nDBSIZE\r\n' >&3; timeout 2 head -n 1 <&3 | tr -d '\r\n:')"
           [[ "$size" == 0 ]] || { echo "Owned $PROVIDER retained native keys after cleanup:"; (exec 3<>"/dev/tcp/127.0.0.1/$port"; printf '*2\r\n$4\r\nKEYS\r\n$1\r\n*\r\n' >&3; timeout 2 head -n 40 <&3 | grep -v '^\$' | tr -d '\r'); exit 1; }
-          echo "Native proof: provider=$PROVIDER sync=45 async=45 skipped=0 DBSIZE=0."
+          echo "Native proof: provider=$PROVIDER sync=47 async=47 skipped=0 DBSIZE=0."
