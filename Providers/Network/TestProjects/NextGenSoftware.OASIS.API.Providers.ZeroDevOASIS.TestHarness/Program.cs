@@ -4,8 +4,15 @@
 //
 // Environment variables:
 //   OASIS_ZERODEV_URL - ZeroDev RPC endpoint (default https://rpc.zerodev.app)
+//
+// Run with the argument "cql" to prove native CQL over ConfigureEvm storage instead. That writes holons to the
+// chain (gas is spent, so use a local chain or testnet) and needs ZERODEV_EVM_RPC_URL, ZERODEV_EVM_PRIVATE_KEY,
+// ZERODEV_STORAGE_CONTRACT and ZERODEV_CHAIN_ID.
 using System;
 using System.Linq;
+using System.Numerics;
+using System.Threading;
+using NextGenSoftware.OASIS.Providers.TestSupport;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS;
@@ -16,8 +23,24 @@ void Report(string step, bool ok, string? detail)
     Console.WriteLine($"[{(ok ? "PASS" : "FAIL")}] {step}: {detail}");
     if (!ok) failures++;
 }
-static string Env(string name) => Environment.GetEnvironmentVariable(name)!;
 
+if (args.Contains("cql"))
+{
+    var names = new[] { "ZERODEV_EVM_RPC_URL", "ZERODEV_EVM_PRIVATE_KEY", "ZERODEV_STORAGE_CONTRACT", "ZERODEV_CHAIN_ID" };
+    var values = names.Select(Environment.GetEnvironmentVariable).ToArray();
+    if (values.Any(string.IsNullOrWhiteSpace))
+    {
+        Console.Error.WriteLine("Set " + string.Join(", ", names) + ".");
+        return 2;
+    }
+
+    var chain = new ZeroDevOASIS().ConfigureEvm(values[0]!, values[1]!, values[2]!, BigInteger.Parse(values[3]!));
+    var chainActivated = await chain.ActivateProviderAsync();
+    if (chainActivated.IsError) { Console.Error.WriteLine("Activate failed: " + chainActivated.Message); return 1; }
+    await NativeStorageCqlConformance.RunAsync(chain, Console.Out, CancellationToken.None);
+    await chain.DeActivateProviderAsync();
+    return 0;
+}
 
 var provider = new ZeroDevOASIS(Environment.GetEnvironmentVariable("OASIS_ZERODEV_URL") ?? "https://rpc.zerodev.app");
 var activated = await provider.ActivateProviderAsync();
