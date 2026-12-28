@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 - Warp (Claude). The four SQLite encrypted-graph list tests pass again on Development and on the WEB4
+  release base (run 52253266635; test-only fix, PR #879). Design work for Patch B continues. Open: ordinary saves
+  and deletes move onto one queued copy route (not started in code); per-record ordering, copy refill and a route
+  status report come first. Old open PRs from this track with failing checks still need clearing.
 - 2026-12-28 (Warp (Claude)): David rejected waiting for a main store (no dependency on any one store). WaitForMainStore and
   "saves never move" are removed from every branch. The live fix is now Patch A (work/warp-patch-a-web4/5/6, from the live
   commits): balanced requests are not sent to a store that may be behind, plus one database context per SQLite operation.
