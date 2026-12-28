@@ -10,7 +10,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 [TestClass]
 public class OasisWebApiEndpointCoverageTests
 {
+    // Scans a running WEB4: Scripts/run_web4_web5_integration_tests_with_apis.ps1 starts one.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task SwaggerEndpoints_ReturnNonServerError()
     {
         var baseUrl = (Environment.GetEnvironmentVariable("OASIS_WEBAPI_BASE_URL") ?? "http://localhost:5003").TrimEnd('/');

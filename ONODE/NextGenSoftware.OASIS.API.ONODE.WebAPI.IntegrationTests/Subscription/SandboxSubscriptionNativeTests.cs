@@ -3,6 +3,9 @@ using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
+// Needs its own replica set (127.0.0.1:27039, cosmicLinuxDemoRs): CI starts one for Engine=CosmicSandboxMongo.
+[Trait("Engine", "CosmicSandboxMongo")]
+[Trait("TestCategory", "NativeEngineFixture")]
 public class SandboxSubscriptionNativeTests : IAsyncLifetime
 {
     private const string Database = "cosmic_cql_sandbox_subscription_tests";
