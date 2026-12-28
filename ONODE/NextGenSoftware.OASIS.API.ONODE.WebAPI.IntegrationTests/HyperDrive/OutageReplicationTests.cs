@@ -210,6 +210,48 @@ public sealed class OutageReplicationTests
                 }
                 finally { serving.ServeFromReplicaInOutage = true; }
             });
+            // A host that starts now cannot activate MongoDB, so its SQLite file is the store in use.
+            var restarted = Host(new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "second.db")};Pooling=False"));
+            NextGenSoftware.OASIS.API.Core.Interfaces.IOASISStorageProvider restartedFile = null;
+            HolonManager restartedHolons = null;
+            await Step("a host restarted in the outage still treats MongoDB as the main store", async () =>
+            {
+                restartedFile = restarted.GetStorageProvider(sqlite.ProviderType.Value);
+                Assert.False((await restartedFile.ActivateProviderAsync()).IsError);
+                Assert.False((await restarted.SetAndActivateCurrentStorageProviderAsync(sqlite.ProviderType.Value, false)).IsError);
+                restartedHolons = new HolonManager(restartedFile, dna, restarted);
+                Assert.Equal(mongo.ProviderType.Value, restarted.NodeStorageProviderType);
+            });
+            await Step("the restarted host refuses everything with serving switched off", async () =>
+            {
+                serving.ServeFromReplicaInOutage = false;
+                try
+                {
+                    Assert.True((await restartedHolons.LoadHolonAsync(toDelete.Id, loadChildren: false)).IsError);
+                    Assert.True((await restartedHolons.LoadAllHolonsAsync()).IsError);
+                    Assert.True((await restartedHolons.SaveHolonAsync(new Holon { Name = "refused" }, actor)).IsError);
+                    Assert.True((await restartedHolons.DeleteHolonAsync(toDelete.Id, actor, softDelete: true)).IsError);
+                    Assert.True((await restartedHolons.DeleteHolonAsync(toDelete.Id, actor, softDelete: false)).IsError);
+                }
+                finally { serving.ServeFromReplicaInOutage = true; }
+            });
+            await Step("the restarted host serves only the creator with serving switched on", async () =>
+            {
+                Assert.Equal(before.Name, (await restartedHolons.LoadHolonAsync(before.Id, loadChildren: false)).Result?.Name);
+                NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = Guid.NewGuid();
+                try { Assert.True((await restartedHolons.LoadHolonAsync(before.Id, loadChildren: false)).IsError); }
+                finally { NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actor; }
+            });
+            await Step("an owned write sent straight to the copy is refused", async () =>
+            {
+                var direct = (await sqlite.LoadHolonAsync(before.Id, loadChildren: false)).Result;
+                direct.Name = "written straight to the copy";
+                var saved = await holons.SaveHolonAsync(direct, actor,
+                    new NextGenSoftware.OASIS.API.Core.Interfaces.CosmicWriteOptions(Guid.NewGuid(),
+                        new Dictionary<Guid, Guid?> { [direct.Id] = Guid.NewGuid() }),
+                    providerType: sqlite.ProviderType.Value);
+                Assert.Equal("HYPERDRIVE_REPLICA_REFUSED", saved.ErrorCode);
+            });
             await Step("another avatar is not served by the copy", async () =>
             {
                 NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = Guid.NewGuid();
@@ -262,12 +304,22 @@ public sealed class OutageReplicationTests
                 var saved = await holons.SaveHolonAsync(current, actor);
                 Assert.False(saved.IsError, saved.Message);
             });
+            await Step("the restarted host has MongoDB as its main store after it returns", () =>
+            {
+                Assert.Equal(mongo.ProviderType.Value, restarted.NodeStorageProviderType);
+                return restartedFile.DeActivateProviderAsync();
+            });
             await Step("delivery runs after the outage", async () => { await Deliver(); await Deliver(); });
             await Step("outage save is copied to MongoDB", async () => Assert.Equal(during.Name, await Name(mongo, during.Id)));
             await Step("outage delete reaches MongoDB", async () => Assert.Null(await Name(mongo, toDelete.Id)));
             await Step("outage delete stays deleted on SQLite", async () => Assert.Null(await Name(sqlite, toDelete.Id)));
             await Step("outage edit of a record first saved on MongoDB reaches MongoDB",
                 async () => Assert.Equal("edited on the copy", await Name(mongo, edited.Id)));
+            await Step("delivery leaves both files complete", async () =>
+            {
+                Assert.True((await sqlite.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result.Unfinished.IsComplete);
+                Assert.True((await otherFile.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result.Unfinished.IsComplete);
+            });
             await Step("changes from one file reach the second file through MongoDB", async () =>
             {
                 Assert.Equal("edited on the copy", await Name(otherFile, edited.Id));
@@ -307,6 +359,31 @@ public sealed class OutageReplicationTests
             {
                 foreach (var record in new[] { before, toDelete, during, edited, shared })
                     Assert.Equal(await Name(mongo, record.Id), await Name(sqlite, record.Id));
+            });
+            var otherHolons = new HolonManager(mongo, dna, otherProviders);
+            await Deliver();
+            Docker("stop");
+            await Step("a second outage is served from both files", async () =>
+            {
+                Assert.Equal(during.Name, (await holons.LoadHolonAsync(during.Id, loadChildren: false)).Result?.Name);
+                Assert.Equal(during.Name, (await otherHolons.LoadHolonAsync(during.Id, loadChildren: false)).Result?.Name);
+            });
+            Docker("start");
+            await Step("MongoDB returns again", async () =>
+            {
+                var client = new MongoClient(uri);
+                for (var attempt = 0; ; attempt++)
+                {
+                    try { await client.GetDatabase(database).ListCollectionNamesAsync(); return; }
+                    catch when (attempt < 30) { await Task.Delay(2000); }
+                }
+            });
+            await Step("a MongoDB write that queues nothing leaves both files incomplete", async () =>
+            {
+                var saved = await mongo.SaveHolonAsync(new Holon { Name = "not queued", CreatedByAvatarId = actor });
+                Assert.False(saved.IsError, saved.Message);
+                Assert.False((await sqlite.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result.Unfinished.IsComplete);
+                Assert.False((await otherFile.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result.Unfinished.IsComplete);
             });
             await Step("unseen files are retired and stay incomplete when they return", async () =>
             {

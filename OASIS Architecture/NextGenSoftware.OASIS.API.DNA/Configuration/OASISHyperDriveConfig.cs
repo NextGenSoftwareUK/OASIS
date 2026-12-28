@@ -42,12 +42,14 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
 
         /// <summary>
         /// Off (the default): the replica access rule refuses every request while the main store is unavailable. Switch on
-        /// only once every service that writes to the main store queues every change.
+        /// only once every service that writes to the main store queues every change. The rule covers stores in the
+        /// replication set: a store taken out of replication must also be taken out of the failover list, or its old
+        /// copy is used without these checks.
         /// </summary>
         public bool ServeFromReplicaInOutage { get; set; } = false;
 
-        /// <summary>A replica decides access for someone other than a record's creator only while its last confirmation is
-        /// younger than this many seconds.</summary>
+        /// <summary>Not used at present: a replica serves a record only to its creator. Kept for when removals can be
+        /// refused on a replica, to limit how old its last confirmation may be for anyone else.</summary>
         [Range(1, 3600)]
         public int ReplicaCaughtUpWindowSeconds { get; set; } = 60;
 

@@ -34,7 +34,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var types=new[]{ProviderType.MongoDBOASIS,ProviderType.LocalFileOASIS,ProviderType.IPFSOASIS};
         var entries=types.Select(type=>new EnumValue<ProviderType>(type)).ToArray();
         providers.SetAndReplaceAutoReplicationListForProviders(entries).IsError.Should().BeFalse();
-        providers.SetAndReplaceAutoFailOverListForProviders(entries).IsError.Should().BeFalse();
+        // Explicit fan-out never writes to a copy of the main store, so there the main store is outside the set.
+        providers.SetAndReplaceAutoFailOverListForProviders(explicitReplication
+            ?new[]{new EnumValue<ProviderType>(ProviderType.SuiOASIS)}:entries).IsError.Should().BeFalse();
         var cause=new UsageProtocolException(budgetCode,"controlled durable limit reached");
         var store=new Mock<IUsageOutboxStore>();var calls=0;
         store.Setup(x=>x.BeginProviderAttemptAsync(It.IsAny<string>(),It.IsAny<string>(),It.IsAny<UsageProviderAttempt>(),It.IsAny<CancellationToken>()))

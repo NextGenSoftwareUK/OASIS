@@ -267,6 +267,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
             clan.Version=checked(clan.Version+1);
             clan.VersionId = Guid.NewGuid();
             var body=MongoNativeRecordWriter.PrepareHolonMutation(holonCollection,clan,observed);
+            await MongoDestinationBindings.MarkBeforeWriteAsync(Database.MongoDB, cancellationToken).ConfigureAwait(false);
             await ReplaceGameplayAvatarDetailAsync(session,avatarCollection,source,retainHistory,cancellationToken).ConfigureAwait(false);
             var clanSaved=await rawClans.ReplaceOneAsync(session,new BsonDocument("_id",observed["_id"]),body,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
