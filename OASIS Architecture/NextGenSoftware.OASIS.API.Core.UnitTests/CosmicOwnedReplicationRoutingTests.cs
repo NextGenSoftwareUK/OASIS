@@ -13,6 +13,25 @@ public partial class CosmicTrackingTests
 {
     // These cases cross the manager/router boundary. Planning-only tests cannot
     // prove that the selected obligations reach the atomic provider transaction.
+    [Fact]
+    public async Task ServerBookkeepingIgnoresTheCallersReplicationSwitchOnlyWhileItRuns()
+    {
+        var fixture = Fixture(true, conditional: true);
+        var target = new Mock<IOASISStorageProvider>();
+        target.SetupAllProperties();
+        target.SetupGet(value => value.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.Neo4jOASIS));
+        target.SetupGet(value => value.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
+        fixture.Providers.RegisterProvider(target.Object);
+        fixture.Providers.PublishRoutingOverrides(new ProviderRoutingOverrides(
+            autoReplicationEnabled: true, replicationProviders: new[] { ProviderType.Neo4jOASIS })).IsError.Should().BeFalse();
+        Func<Task<HolonReplicationEnrollment>> plan = () => HolonReplicationRoutes.PlanAsync(fixture.Providers, ProviderType.MongoDBOASIS);
+
+        // The authority has no replication binding, so planning an enrolment fails.
+        await plan.Should().ThrowAsync<InvalidOperationException>();
+        (await HolonReplicationRoutes.RunAuthorityOnlyAsync(plan)).Should().BeNull();
+        await plan.Should().ThrowAsync<InvalidOperationException>();
+    }
+
     [Theory]
     [InlineData(false, "node")]
     [InlineData(true, "node")]

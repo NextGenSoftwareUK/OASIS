@@ -426,16 +426,21 @@ async function run(tls) {
       return result;
     }
 
+    const finishFailures = [];
     async function finish({ context, page }) {
       try {
         const revoked = page.waitForResponse(response => response.url() === origin + '/api/avatar/revoke-token'
           && response.request().method() === 'POST');
         await page.locator('#signout-btn').click();
         const reply = await revoked;
-        assert.equal(reply.status(), 200, 'Owned session revocation failed');
+        assert.equal(reply.status(), 200, 'Owned session revocation failed with HTTP ' + reply.status() + ': ' + (await reply.text().catch(() => '')).slice(0, 600));
         const payload = await reply.json();
         assert.equal(payload.result?.isError, false, 'Owned revocation reported an error');
         assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
+      } catch (error) {
+        // Keep the first test failure visible; a failed sign-out is reported after the journey.
+        finishFailures.push(error);
+        process.stderr.write("Sign-out check failed: " + String(error.message || error).slice(0, 700) + "\n");
       } finally {
         await context.close();
       }
@@ -852,6 +857,7 @@ async function run(tls) {
     } finally {
       await finish(owner);
     }
+    assert.equal(finishFailures.length, 0, 'Owned sign-out failed: ' + finishFailures.map(error => String(error.message || error)).join(' | '));
     assert.equal(observedPosts['/api/sandbox/session'], 2);
     assert.equal(observedPosts['/api/avatar/revoke-token'], 2);
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);

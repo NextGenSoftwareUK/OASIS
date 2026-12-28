@@ -18,6 +18,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public const string EmptyInstallation = "empty-new-installation";
         public const string DefaultDatabase = "oasis_subscription_accounting";
 
+        internal const string HolonOutboxOwnerSetting = "SUBSCRIPTION_HOLON_OUTBOX_OWNER_ID";
+
+        internal static bool UsesSandboxHolons(IConfiguration configuration) =>
+            OASISDNAManager.OASISDNA?.OASIS?.Sandbox?.Enabled == true && configuration[HolonOutboxOwnerSetting] != null;
+
         public static string ConnectionString(IConfiguration configuration) =>
             ConnectionString(configuration, ResolveDnaConnectionString);
 
@@ -25,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         {
             ArgumentNullException.ThrowIfNull(configuration);
             ArgumentNullException.ThrowIfNull(dnaResolver);
-            string explicitlyConfigured = configuration[ConnectionSetting];
+            string explicitlyConfigured = UsesSandboxHolons(configuration) ? null : configuration[ConnectionSetting];
             if (!string.IsNullOrWhiteSpace(explicitlyConfigured))
                 return explicitlyConfigured;
 
@@ -40,6 +45,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public static string DatabaseName(IConfiguration configuration)
         {
             ArgumentNullException.ThrowIfNull(configuration);
+            if (UsesSandboxHolons(configuration))
+            {
+                var databaseFromDna = OASISDNAManager.OASISDNA?.OASIS?.StorageProviders?.MongoDBOASIS?.DBName;
+                return !string.IsNullOrWhiteSpace(databaseFromDna) ? databaseFromDna :
+                    throw new InvalidOperationException("OASIS.StorageProviders.MongoDBOASIS.DBName is required for sandbox accounting.");
+            }
             string database = configuration[DatabaseSetting];
             return !string.IsNullOrWhiteSpace(database) ? database : DefaultDatabase;
         }

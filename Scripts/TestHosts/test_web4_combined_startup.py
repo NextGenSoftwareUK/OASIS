@@ -8,6 +8,30 @@ import unittest
 
 class StartupProbeTests(unittest.TestCase):
 
+    def test_ui_projection_routes_match_the_exact_cql_admission_budget(self):
+        import json
+        import runpy
+        root = Path(__file__).resolve().parents[2]
+        startup = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        env = startup['configuration'](root, 'mongodb://mongo:27017/?replicaSet=rs0',
+                                       'oasis_startup_1_1', 'cql-api', ui_matrix=True)
+        startup['configure_sandbox_browser'](env, 'oasis_startup_1_1', 'owned-ci-password', ui_matrix=True)
+        startup['require_holon_storage'](env, 'WEB4')
+        dna = json.loads((root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json')
+                         .read_text(encoding='utf-8-sig'))
+        approved = dna['OASIS']['StorageProviders']['MongoDBOASIS']['DBName']
+        stores = json.loads(env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']
+        self.assertEqual(approved, stores['MongoDBOASIS']['DBName'])
+        self.assertEqual('Data Source=/tmp/' + approved + '.sqlite;Pooling=False',
+                         stores['SQLLiteDBOASIS']['ConnectionString'])
+        routes = {row['path']: row['policy'] for row in json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])['routes']
+                  if row['method'] == 'POST'}
+        self.assertEqual(1, routes['/api/data/query-cql/projection']['maximumProviderAttempts'])
+        self.assertEqual(4, routes['/api/data/query-cql/projection/mixed']['maximumProviderAttempts'])
+        for path in ('/api/data/query-cql/projection', '/api/data/query-cql/projection/mixed'):
+            self.assertEqual(0, routes[path]['maximumNativeFeeCostUsd'])
+            self.assertEqual(0, routes[path]['estimatedCostUsd'])
+
     def test_sandbox_browser_configuration_admits_only_owned_stores(self):
         import json
         import runpy
@@ -28,7 +52,7 @@ class StartupProbeTests(unittest.TestCase):
         storage = oasis['StorageProviders']
         self.assertEqual(mongo_uri, storage['MongoDBOASIS']['ConnectionString'])
         self.assertEqual('bolt://neo4j:7687', storage['Neo4jOASIS']['ConnectionString'])
-        self.assertEqual('Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False',
+        self.assertEqual('Data Source=/tmp/' + storage['MongoDBOASIS']['DBName'] + '.sqlite;Pooling=False',
                          storage['SQLLiteDBOASIS']['ConnectionString'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
         self.assertEqual(providers, admission['ordinaryProviders'])

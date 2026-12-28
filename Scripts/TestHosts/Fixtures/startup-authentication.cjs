@@ -1,6 +1,7 @@
 'use strict';
 // Runs inside the owned, network-isolated shipping API image. Never outputs credentials or responses.
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
+const {execFileSync}=require('node:child_process');
 let stage='preparation';
 async function createOwnedAvatar(base,readOwnedVerificationToken){
  const url=new URL(base);assert.equal(url.hostname,'127.0.0.1');assert.equal(url.protocol,'http:');
@@ -58,5 +59,23 @@ async function main(){
  assert.ok(Array.isArray(subscriptions),'Real subscription list');
  console.log('STARTUP_AUTH_PROOF: shipping Program/Startup registration, verification, password issuance and protected session/subscription reads passed against owned native Mongo; no synthetic JWT, shared backend or Stripe calls. Full portal browser excluded.');
 }
-module.exports={createOwnedAvatar};
+function readOwnedVerificationToken(database, username) {
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  const owner = 'oasis_startup_' + process.env.GITHUB_RUN_ID + '_' + process.env.GITHUB_RUN_ATTEMPT;
+  assert.match(owner, /^oasis_startup_[0-9]+_[0-9]+$/);
+  assert.match(username, /^startup_[a-f0-9]{20}$/);
+  assert.match(database, /^[a-zA-Z0-9_.-]+$/);
+  const mongo = owner + '_mongo';
+  const label = execFileSync('docker', ['inspect', '--format', '{{ index .Config.Labels "oasis.startup.owner" }}', mongo],
+    { encoding: 'utf8', timeout: 15000 }).trim();
+  assert.equal(label, owner, 'The verification token must come from the runner-owned database');
+  const query = 'const row=db.getSiblingDB(' + JSON.stringify(database) + ').getCollection("Avatar").findOne({Username:' +
+    JSON.stringify(username) + '},{VerificationToken:1,_id:0});if(!row?.VerificationToken)throw Error("Owned avatar lacks verification");print(row.VerificationToken);';
+  // Existing registration writes through AvatarManager. The one-time token stays in the owned runner process.
+  const token = execFileSync('docker', ['exec', mongo, 'mongosh', '--quiet', '--eval', query],
+    { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  if (token.length < 32) throw new Error('The owned avatar did not have a usable verification token.');
+  return token;
+}
+module.exports={createOwnedAvatar,readOwnedVerificationToken};
 if(require.main===module)main().catch(()=>{console.error('Owned production Startup authentication check failed at '+stage+'; credential-bearing responses withheld.');process.exitCode=1;});
