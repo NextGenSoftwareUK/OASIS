@@ -355,3 +355,9 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - HoloOASIS uses it for replicated records, avatars and avatar details (branch `feat/shared-store-sealing`, dbfdf70f47). It needs a data encryption key in the DNA and refuses the save without one.
 - Tests are written; CI is queued, so nothing is proven yet. Not merged, not live.
 - Open: private holons, a list of previous keys, code review. The network question for David is HOLOCHAIN-NETWORK-2026-12-28 in ACTIONS-FOR-DAVID.
+
+## 28 December 2026 - install samples keep an installed app (Cosmo)
+- HoloNET up to 4.6.6 deletes an app that is already installed, unless `uninstallhAppIfAlreadyInstalled: false` is passed. Every published sample now passes it, with a short warning: README, getting started, client guide, app generation guide, docs site, tutorial and home page.
+- The new default (keep the app, delete only when asked) is in holochain-client-csharp PR 38, now with a real-conductor test: install, save, install again, same agent and record.
+- PR 38 needs NextGenSoftware-Libraries PR 4 merged first: it fixes a disconnect error that fails PR 38's test suite. The next HoloNET release therefore needs a Libraries release with it. CI on the two together is running.
+- Open: the guides in the holochain-open-dev repo change when PR 38 merges. Nothing is published.
