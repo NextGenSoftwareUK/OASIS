@@ -59,6 +59,8 @@ public class PostgreSqlCoreStorageConformanceTests
             await using var command=new NpgsqlCommand("SELECT row_to_json(t)::text FROM public."+quoting.QuoteIdentifier(table)+" t",db);
             await using var reader=await command.ExecuteReaderAsync();
             while(await reader.ReadAsync()){
+                // Karma awards update the shared leaderboard records, so these may change.
+                if(table=="oasis_holons"&&reader.GetString(0).Contains("_leaderboard:"))continue;
                 var key=table+":"+Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(reader.GetString(0))));
                 rows[key]=rows.GetValueOrDefault(key)+1;
             }
