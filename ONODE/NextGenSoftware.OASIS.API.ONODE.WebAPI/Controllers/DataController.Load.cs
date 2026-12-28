@@ -115,7 +115,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     manager = requestContext.Manager;
                 }
 
-                result = await manager.LoadHolonAsync(request.Id, request.LoadChildren, request.Recursive, request.MaxChildDepth, request.ContinueOnError, request.LoadChildrenFromProvider, childHolonType, request.Version, ProviderType.Default, allowMissing: false, strategy: strategy);
+                // The caller's own data, shown to them: a replica may answer it in an outage.
+                using (NextGenSoftware.OASIS.API.Core.OASISRequestContext.AllowCopyAnswer())
+                    result = await manager.LoadHolonAsync(request.Id, request.LoadChildren, request.Recursive, request.MaxChildDepth, request.ContinueOnError, request.LoadChildrenFromProvider, childHolonType, request.Version, ProviderType.Default, allowMissing: false, strategy: strategy);
 
                 var mapped = MapHolonRead(result);
                 if (mapped.IsError)
