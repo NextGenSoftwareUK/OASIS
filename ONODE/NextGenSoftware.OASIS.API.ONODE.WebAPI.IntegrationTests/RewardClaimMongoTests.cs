@@ -68,6 +68,10 @@ public sealed class RewardClaimMongoTests
                 BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { provider, dna, routing }, null));
 
             var avatarId = Guid.NewGuid();
+            // Every account has an avatar as well as its detail, and an XP save reads both.
+            var account = await provider.SaveAvatarAsync(new CoreAvatar
+                { Id = avatarId, Username = "player", Email = "player@example.org", AvatarType = new EnumValue<AvatarType>(AvatarType.User) });
+            Assert.False(account.IsError, account.Message);
             var seeded = await provider.SaveAvatarDetailAsync(new AvatarDetail
                 { Id = avatarId, Username = "player", Email = "player@example.org", XP = 10, Inventory = new List<IInventoryItem>(), MetaData = new() });
             Assert.False(seeded.IsError, seeded.Message);
