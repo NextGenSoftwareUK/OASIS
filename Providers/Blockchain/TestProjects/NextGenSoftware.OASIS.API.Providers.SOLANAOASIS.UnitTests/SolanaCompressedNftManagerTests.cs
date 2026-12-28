@@ -102,6 +102,8 @@ public partial class SolanaCompressedNftTests
             {
                 OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 {
+                    // The mint journal's record ids are derived from this key. A throwaway value, for this test only.
+                    Security = new SecuritySettings { RecordIdKey = Guid.NewGuid().ToString("N") },
                     StorageProviders = new StorageProviderSettings
                     {
                         SolanaOASIS = settings, LogSwitchingProviders = false, AutoFailOverEnabled = false,
