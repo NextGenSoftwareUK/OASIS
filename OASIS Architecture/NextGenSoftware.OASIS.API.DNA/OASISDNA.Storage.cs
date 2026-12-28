@@ -425,9 +425,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         public decimal MonthlyAlertThresholdUsd { get; set; } = 100m;
         /// <summary>False: holds authorized before this policy first ran are only reported (dry run), never changed.</summary>
         public bool ApplyToExistingHolds { get; set; } = false;
-        /// <summary>A settlement for an operation authorised before this UTC time is the platform's cost: the records are
-        /// completed, nobody is charged. Set it to the time settlement is switched back on. Not set: any settlement that arrives
-        /// after the operation's lease has ended is the platform's cost.</summary>
+        /// <summary>Applies only to a settlement arriving after the operation's lease has ended; one within the lease is charged.
+        /// With a date here that has passed, a late one authorised before it is the platform's cost: records are completed,
+        /// nobody is charged. With no date, or one still in the future, a late one is the platform's cost only once
+        /// <see cref="UnknownOutcomeHoldHours"/> have also passed since the lease ended. A date without a zone is UTC.</summary>
         public System.DateTime? SettlementChargesFromUtc { get; set; }
     }
 
