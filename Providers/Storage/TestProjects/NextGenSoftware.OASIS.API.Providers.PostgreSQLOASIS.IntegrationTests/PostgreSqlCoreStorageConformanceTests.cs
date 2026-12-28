@@ -33,8 +33,8 @@ public class PostgreSqlCoreStorageConformanceTests
         }
         var provider=new Provider(connection!);
         var before=await Snapshot(connection!);
-        // Shipping queries hide soft-deleted records: the public contract is interface absence.
-        var result=await CoreStorageConformance.RunAsync(provider,"PostgreSQLOASIS","native",sync,Checkpoint,expectedDefaultDeletion:"absent");
+        // Load by id returns a soft-deleted record with its deleted mark.
+        var result=await CoreStorageConformance.RunAsync(provider,"PostgreSQLOASIS","native",sync,Checkpoint,expectedDefaultDeletion:"soft");
         var after=await Snapshot(connection!);
         var preserved=before.All(pair=>after.TryGetValue(pair.Key,out var count)&&count>=pair.Value);
         await File.WriteAllTextAsync(Path.Combine(work,"existing-record-preservation.json"),JsonSerializer.Serialize(new {
