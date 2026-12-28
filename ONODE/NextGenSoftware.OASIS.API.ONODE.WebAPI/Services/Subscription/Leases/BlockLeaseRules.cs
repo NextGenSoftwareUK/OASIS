@@ -5,7 +5,7 @@ using System.Linq;
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
 {
     /// <summary>What a node may do when it asks for a block against one account.</summary>
-    public enum BlockLeaseDecision { Grant, Recall, Refuse }
+    public enum BlockLeaseDecision { Grant, Recall, Refuse, PerOperation }
 
     public sealed record BlockLeaseGrant(BlockLeaseDecision Decision, int Size, DateTime ExpiresAtUtc);
 
@@ -21,20 +21,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
         /// <param name="limit">The tightest limit, as a number of requests.</param>
         /// <param name="settled">Requests already settled against it.</param>
         /// <param name="held">Requests out on unexpired leases of any node.</param>
-        public static BlockLeaseGrant Grant(long limit, long settled, long held, DateTime databaseNowUtc)
+        public static BlockLeaseGrant Grant(long limit, long settled, long held, DateTime databaseNowUtc, int fullBlock = FullBlock)
         {
+            if (fullBlock < 1) throw new ArgumentOutOfRangeException(nameof(fullBlock));
             if (limit < 0 || settled < 0 || held < 0) throw new ArgumentOutOfRangeException(nameof(limit), "Counts cannot be negative.");
             var remaining = limit - settled - held;
             // Allowance that is only held may come back, so the holders are recalled before anyone is refused.
             if (remaining <= 0)
                 return new BlockLeaseGrant(held > 0 && limit > settled ? BlockLeaseDecision.Recall : BlockLeaseDecision.Refuse, 0, databaseNowUtc);
-            var nearLimit = remaining < 4L * FullBlock;
-            var size = nearLimit ? (int)Math.Max(1, remaining / 4) : FullBlock;
+            var nearLimit = remaining < 4L * fullBlock;
+            var size = nearLimit ? (int)Math.Max(1, remaining / 4) : fullBlock;
             var expires = databaseNowUtc + (nearLimit ? NearLimitLife : FullLife);
             // Day and month counters are settled where they were leased, so a lease never crosses midnight.
             var midnight = databaseNowUtc.Date.AddDays(1);
+            // A block that may not serve at all is not taken: the last moments of a day are counted per operation.
+            if (midnight - databaseNowUtc <= ClockMargin) return new BlockLeaseGrant(BlockLeaseDecision.PerOperation, 0, databaseNowUtc);
             return new BlockLeaseGrant(BlockLeaseDecision.Grant, size, expires < midnight ? expires : midnight);
         }
+
+        /// <summary>Changes only when something a lease depends on changes: a recall, the plan, the status, the limits or closure.</summary>
+        public static string Fence(SubscriptionRecord record) => string.Join("|", record.LeaseVersion, record.PlanId, record.Status,
+            record.CurrentPeriodEnd?.Ticks, record.SandboxExpiresAtUtc?.Ticks, record.AccountClosureOperationId,
+            record.AccountClosureStartedAtUtc?.Ticks, record.OveragePaymentBlocked, record.PayAsYouGoEnabled);
 
         /// <summary>The holding node stops serving from a lease this long before it expires.</summary>
         public static bool MayServe(DateTime expiresAtUtc, DateTime databaseNowUtc) => databaseNowUtc < expiresAtUtc - ClockMargin;

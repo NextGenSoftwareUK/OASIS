@@ -36,7 +36,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
             return now.Result;
         }
 
-        /// <summary>The account record; its AuthorizationVersion is the fence.</summary>
+        /// <summary>The account record; <see cref="BlockLeaseRules.Fence"/> of it is the fence.</summary>
         public Task<SubscriptionRecord> ReadAccountAsync(string userId, CancellationToken token)
             => _store.RunAsync((session, ct) => session.GetAsync(LedgerKinds.Subscriptions, userId, ct), token);
 
@@ -48,7 +48,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
                 var userKey = LedgerFields.Key("UserId");
                 var accounts = await session.FindAsync(LedgerKinds.Subscriptions,
                     row => ids.Contains(CosmicQueryMetadata.Value<string>(row, userKey)), track: false, token: ct);
-                return accounts.ToDictionary(x => x.UserId, x => x.AuthorizationVersion, StringComparer.Ordinal);
+                return accounts.ToDictionary(x => x.UserId, BlockLeaseRules.Fence, StringComparer.Ordinal);
             }, token);
 
         /// <summary>Raises the fence so every holder settles, returning what it has not used.</summary>
@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
             {
                 var account = await session.GetAsync(LedgerKinds.Subscriptions, userId, ct)
                     ?? throw new InvalidOperationException("The account to recall from does not exist.");
-                account.AuthorizationVersion = checked(account.AuthorizationVersion + 1);
+                account.LeaseVersion = checked(account.LeaseVersion + 1);
                 session.Replace(LedgerKinds.Subscriptions, account);
                 return true;
             }, token);
@@ -67,7 +67,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
         private static string DayOf(DateTime atUtc) => atUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         /// <summary>Takes (or renews) this node's block. The node must have settled its previous block first.</summary>
-        public Task<BlockLease> AcquireAsync(string userId, string nodeId, long monthlyLimit, long dailyLimit, CancellationToken token)
+        public Task<BlockLease> AcquireAsync(string userId, string nodeId, long monthlyLimit, long dailyLimit, int fullBlock, CancellationToken token)
             => _store.RunAsync(async (session, ct) =>
             {
                 var now = await DatabaseNowAsync(ct);
@@ -82,8 +82,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
                 long monthHeld = leases.Values.Sum(x => (long)x.Size);
                 long dayHeld = leases.Values.Where(x => x.Day == day).Sum(x => (long)x.Size);
                 long daySettled = bucket.Days != null && bucket.Days.TryGetValue(day, out var counters) ? counters.Requests : 0;
-                var month = BlockLeaseRules.Grant(monthlyLimit, bucket.Requests, monthHeld, now);
-                var daily = BlockLeaseRules.Grant(dailyLimit, daySettled, dayHeld, now);
+                var month = BlockLeaseRules.Grant(monthlyLimit, bucket.Requests, monthHeld, now, fullBlock);
+                var daily = BlockLeaseRules.Grant(dailyLimit, daySettled, dayHeld, now, fullBlock);
                 var grant = Tighter(month, daily);
                 if (grant.Decision != BlockLeaseDecision.Grant)
                 {
@@ -127,8 +127,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
                     CosmicQueryMetadata.Value<string>(row, userKey) == userId &&
                     CosmicQueryMetadata.Value<string>(row, periodKey) == period &&
                     CosmicQueryMetadata.Value<long>(row, settledKey) >= since, track: false, token: ct);
-                var counted = BlockLeaseRules.NotYetSettled(operations, x => x.OperationId,
-                    recent.SelectMany(x => x.Operations).Select(x => x.OperationId).ToHashSet(StringComparer.Ordinal));
+                // Id and fingerprint: the same key sent with a different request is a different request and is counted.
+                var counted = BlockLeaseRules.NotYetSettled(operations, Identity,
+                    recent.SelectMany(x => x.Operations).Select(Identity).ToHashSet(StringComparer.Ordinal));
 
                 bucket.Requests += counted.Count;
                 if (counted.Count > 0)
@@ -147,9 +148,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
                 return counted.Count;
             }, token);
 
+        private static string Identity(BlockLeaseOperation x) => x.OperationId + "\n" + x.RequestFingerprint;
+
         // Refusal beats recall (recalling cannot free settled allowance), recall beats a grant, then the smaller block wins.
         private static BlockLeaseGrant Tighter(BlockLeaseGrant month, BlockLeaseGrant day)
         {
+            if (month.Decision == BlockLeaseDecision.PerOperation) return month;
+            if (day.Decision == BlockLeaseDecision.PerOperation) return day;
             if (month.Decision == BlockLeaseDecision.Refuse || day.Decision == BlockLeaseDecision.Refuse)
                 return month.Decision == BlockLeaseDecision.Refuse ? month : day;
             if (month.Decision == BlockLeaseDecision.Recall || day.Decision == BlockLeaseDecision.Recall)

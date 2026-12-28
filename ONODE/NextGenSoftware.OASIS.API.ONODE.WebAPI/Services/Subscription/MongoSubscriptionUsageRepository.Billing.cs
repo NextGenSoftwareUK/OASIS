@@ -55,6 +55,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 candidate.StripeSubscriptionId = existing?.StripeSubscriptionId;
                 candidate.StripeSubscriptionCreatedAtUtc = existing?.StripeSubscriptionCreatedAtUtc;
                 candidate.AuthorizationVersion = existing?.AuthorizationVersion ?? 0;
+                candidate.LeaseVersion = existing?.LeaseVersion ?? 0;
                 candidate.CreatedAt = existing?.CreatedAt ?? candidate.CreatedAt;
                 candidate.OveragePaymentBlocked = existing?.OveragePaymentBlocked ?? false;
                 candidate.PaidOverageConsentId=existing?.PaidOverageConsentId;
@@ -198,6 +199,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 if (!superseded)
                 {
                     canonical.AuthorizationVersion = current?.AuthorizationVersion ?? 0;
+                    canonical.LeaseVersion = current?.LeaseVersion ?? 0;
                     canonical.AccountClosureOperationId = current?.AccountClosureOperationId;
                     canonical.AccountClosureStartedAtUtc = current?.AccountClosureStartedAtUtc;
                     canonical.PayAsYouGoEnabled = current?.PayAsYouGoEnabled ?? false;

@@ -65,4 +65,12 @@ public sealed class BlockLeaseRulesTests
     public void AnOperationIdCountsOnceAcrossAndWithinBlocks()
         => BlockLeaseRules.NotYetSettled(new[] { "a", "b", "b", "c" }, id => id, new HashSet<string> { "a" })
             .Should().Equal("b", "c");
+
+    [Fact]
+    public void TheLastMomentsOfADayAreCountedPerOperation()
+        => BlockLeaseRules.Grant(10_000, 0, 0, Noon.Date.AddDays(1).AddSeconds(-30)).Decision.Should().Be(BlockLeaseDecision.PerOperation);
+
+    [Fact]
+    public void AnUnlimitedPlanTakesTheConfiguredBlock()
+        => BlockLeaseRules.Grant(long.MaxValue, 5, 100, Noon, 50).Size.Should().Be(50);
 }

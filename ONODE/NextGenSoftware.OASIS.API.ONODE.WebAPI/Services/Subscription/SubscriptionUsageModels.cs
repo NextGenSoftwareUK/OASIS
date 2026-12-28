@@ -171,7 +171,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public DateTime ExpiresAtUtc { get; set; }
     }
 
-    public sealed record BlockLeaseOperation(string OperationId, DateTime AtUtc, string Endpoint, string ConsumingService, string Outcome);
+    public sealed record BlockLeaseOperation(string OperationId, DateTime AtUtc, string Endpoint, string ConsumingService, string Outcome, string RequestFingerprint = null);
 
     /// <summary>The operations of one settled block. Written once.</summary>
     public sealed class UsageBlockSettlement

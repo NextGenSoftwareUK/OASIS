@@ -15,6 +15,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public DateTime? LastStripeEventCreatedAtUtc { get; set; }
         public string LastStripeEventId { get; set; }
         public long AuthorizationVersion { get; set; }
+        /// <summary>Raised only to recall block leases. Every authorization raises AuthorizationVersion, so that cannot be the lease fence.</summary>
+        public long LeaseVersion { get; set; }
         public DateTime? FreePlanActivatedAtUtc { get; set; }
         public string StripeCustomerId { get; set; }
         public string StripeSubscriptionId { get; set; }
