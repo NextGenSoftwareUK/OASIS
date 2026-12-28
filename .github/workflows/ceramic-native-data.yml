@@ -4,10 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
       - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/StorageServiceKeyValueBackend.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/StorageService/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.csproj'

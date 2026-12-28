@@ -5,7 +5,6 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS/LayerZeroNativeMessageReader.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StargateOASIS/NextGenSoftware.OASIS.API.Providers.StargateOASIS.csproj'
       - '.github/workflows/stargate-native-data.yml'

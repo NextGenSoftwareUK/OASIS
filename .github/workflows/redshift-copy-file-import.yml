@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS/RedshiftCopyFileReader.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.UnitTests/RedshiftCopyFileImportTests.cs'
       - '.github/workflows/redshift-copy-file-import.yml'
