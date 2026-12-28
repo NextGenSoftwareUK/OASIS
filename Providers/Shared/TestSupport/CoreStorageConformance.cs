@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.Providers.TestSupport;
 public static class CoreStorageConformance
 {
     public const string Suite = "core-storage-v3";
-    public const int ChecksPerMode = 45;
+    public const int ChecksPerMode = 50;
     // A private identity prevents provider exception text/data from becoming report diagnostics.
     private static readonly object ContractDiagnosticKey = new();
     public sealed class Report
@@ -222,6 +222,11 @@ public static class CoreStorageConformance
             Require(ids.SetEquals(owned),"search returns exactly the matching holons"); });
 
         // Karma goes through KarmaManager, which works on the current storage provider.
+        // Every provider says "not found" the same way, or the managers treat the answer as inconclusive.
+        await Probe("MissingAvatar",async()=> { var id=Guid.NewGuid();NotFound(sync?p.LoadAvatar(id):await p.LoadAvatarAsync(id)); });
+        await Probe("MissingAvatarDetail",async()=> { var id=Guid.NewGuid();NotFound(sync?p.LoadAvatarDetail(id):await p.LoadAvatarDetailAsync(id)); });
+        await Probe("MissingHolon",async()=> { var id=Guid.NewGuid();NotFound(sync?p.LoadHolon(id):await p.LoadHolonAsync(id)); });
+
         await Probe("karma-provider-selection",async()=> {
             // KarmaManager's managers need a loaded DNA; a test host has none, so supply defaults.
             ProviderManager.Instance.OASISDNA??=new NextGenSoftware.OASIS.API.DNA.OASISDNA { OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS() };
@@ -233,12 +238,12 @@ public static class CoreStorageConformance
         await Probe("AddKarmaToAvatar",async()=> {
             var detail=await FreshDetail();
             var x=sync?p.AddKarmaToAvatar(detail,KarmaTypePositive.BeAHero,KarmaSourceType.IPhoneApp,marker,marker):await p.AddKarmaToAvatarAsync(detail,KarmaTypePositive.BeAHero,KarmaSourceType.IPhoneApp,marker,marker);
-            Require(x!=null&&!x.IsError&&x.Result!=null,"karma acknowledgement");
+            Acknowledged(x,"karma acknowledgement");
             Require((await FreshDetail()).Karma==x.Result.TotalKarma&&x.Result.TotalKarma==7,"stored karma after add"); });
         await Probe("RemoveKarmaFromAvatar",async()=> {
             var detail=await FreshDetail();var before=detail.Karma;
             var x=sync?p.RemoveKarmaFromAvatar(detail,KarmaTypeNegative.BeingSelfish,KarmaSourceType.IPhoneApp,marker,marker):await p.RemoveKarmaFromAvatarAsync(detail,KarmaTypeNegative.BeingSelfish,KarmaSourceType.IPhoneApp,marker,marker);
-            Require(x!=null&&!x.IsError&&x.Result!=null,"karma acknowledgement");
+            Acknowledged(x,"karma acknowledgement");
             var after=(await FreshDetail()).Karma;Require(after==x.Result.TotalKarma&&after==before-3,"stored karma after remove"); });
 
         var extraNames=r.ExtraIds.Select((_,i)=>marker+"-extra"+i).ToArray();
@@ -269,6 +274,13 @@ public static class CoreStorageConformance
         await Probe("DeleteAvatarDetail",()=>DetailDeleted(2,async()=>sync?p.DeleteAvatarDetail(r.ExtraIds[2]):await p.DeleteAvatarDetailAsync(r.ExtraIds[2])));
         await Probe("DeleteAvatarDetailByEmail",()=>DetailDeleted(3,async()=>sync?p.DeleteAvatarDetailByEmail(extraNames[3]+"@example.invalid"):await p.DeleteAvatarDetailByEmailAsync(extraNames[3]+"@example.invalid")));
         await Probe("DeleteAvatarDetailByUsername",()=>DetailDeleted(4,async()=>sync?p.DeleteAvatarDetailByUsername(extraNames[4]):await p.DeleteAvatarDetailByUsernameAsync(extraNames[4])));
+        // Deleting an account finishes whatever state its detail is in. ExtraIds 2 and 3 had only their detail deleted above.
+        await Probe("DeleteAvatar-detail-already-deleted",()=>AvatarDeleted(2,async _=>sync?p.DeleteAvatar(r.ExtraIds[2]):await p.DeleteAvatarAsync(r.ExtraIds[2]),extraNames[2]));
+        await Probe("DeleteAvatar-detail-missing",async()=> {
+            // Where a provider cannot hard delete a detail, this repeats the already deleted case.
+            var gone=sync?p.DeleteAvatarDetail(r.ExtraIds[3],softDelete:false):await p.DeleteAvatarDetailAsync(r.ExtraIds[3],softDelete:false);
+            Require(gone!=null&&(!gone.IsError||gone.ErrorCode=="AVATAR_DETAIL_HARD_DELETE_NOT_SUPPORTED"),"detail removal");
+            await AvatarDeleted(3,async _=>sync?p.DeleteAvatar(r.ExtraIds[3]):await p.DeleteAvatarAsync(r.ExtraIds[3]),extraNames[3]); });
         foreach(var id in r.ExtraIds)
             await Probe("extra-fixture-cleanup-"+id.ToString("N"),async()=> {
                 var d=sync?p.DeleteAvatarDetail(id,softDelete:false):await p.DeleteAvatarDetailAsync(id,softDelete:false);// Providers without detail hard delete say so; the backend is disposable.
@@ -278,6 +290,8 @@ public static class CoreStorageConformance
     // Argument errors name only a parameter and a method, never stored data.
     private static string Where(Exception error)=>error is not ArgumentException argument?"":
         $" ({argument.ParamName} at {string.Join(" < ",(error.StackTrace??"").Split('\n').Take(4).Select(x=>x.Trim().Split('(')[0]))})";
+    // IsError may be either way (Core accepts both); the code is required and no exception is allowed.
+    private static void NotFound<T>(OASISResult<T> x) where T:class=>Require(x!=null&&x.Result==null&&x.ErrorCode==OASISResultErrorCodes.RecordNotFound&&x.Exception==null,"missing record carries the RecordNotFound code");
     private static void Absent<T>(OASISResult<T> x) where T:class=>Require(x.Result==null&&!x.IsLoaded&&x.LoadedCount==0&&(!x.IsError||x.ErrorCode==OASISResultErrorCodes.RecordNotFound),"independent absence; transport failure is not proof");
     private static void Require(bool value,string contract)
     {
@@ -295,6 +309,12 @@ public static class CoreStorageConformance
         if(!saved&&System.Environment.GetEnvironmentVariable("OASIS_CONFORMANCE_DIAGNOSTICS")=="1")
             contract+=$" (error={x?.IsError}, saved={x?.IsSaved}, count={x?.SavedCount}: {x?.Message})";
         Require(saved,contract);
+    }
+    private static void Acknowledged<T>(OASISResult<T> x,string contract) where T:class
+    {
+        var ok=x!=null&&!x.IsError&&x.Result!=null;
+        if(!ok&&System.Environment.GetEnvironmentVariable("OASIS_CONFORMANCE_DIAGNOSTICS")=="1")contract+=$" (error={x?.IsError}: {x?.Message})";
+        Require(ok,contract);
     }
     private static T Loaded<T>(OASISResult<T> x) where T:class {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.LoadedCount==1&&x.Result!=null,"single read acknowledgement/count");return x.Result;}
     private static List<IHolon> Collection(OASISResult<IEnumerable<IHolon>> x) {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.Result!=null,"collection acknowledgement");var rows=x.Result.ToList();Require(x.LoadedCount==rows.Count,"collection count");return rows;}

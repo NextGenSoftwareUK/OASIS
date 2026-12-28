@@ -132,6 +132,6 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Firebase native storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$reports/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$reports/$mode.json" >/dev/null
           done
           curl -fsS --max-time 5 "$FIREBASEOASIS_DATABASEURL/.json?ns=$ns" | jq -e '. == null'

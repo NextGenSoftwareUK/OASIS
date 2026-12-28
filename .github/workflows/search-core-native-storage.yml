@@ -144,7 +144,7 @@ jobs:
             dotnet test "$project" --logger "console;verbosity=detailed" --configuration Release --no-build \
               --filter "FullyQualifiedName~$PROVIDER"NativeStorageConformanceTests \
               --logger "trx;LogFileName=native-$mode.trx" --results-directory "$fixture"
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$fixture/storage-$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$fixture/storage-$mode.json" >/dev/null
             python3 - "$fixture/native-$mode.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1]).getroot()

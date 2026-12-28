@@ -196,14 +196,14 @@ ON CONFLICT (id) DO UPDATE SET
         {
             if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
             if(id==Guid.Empty)throw new ArgumentException("A nonempty avatar identity is required.",nameof(id));
-            const string sql = "SELECT data_json FROM oasis_avatars WHERE id=@val AND is_deleted=FALSE LIMIT 1";
+            const string sql = "SELECT data_json FROM oasis_avatars WHERE id=@val LIMIT 1";
             await using var conn = CreateConnection();
             await conn.OpenAsync();
             await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@val", id);
             var scalar = await cmd.ExecuteScalarAsync();
             if (scalar == null) return null;
-            return await ReadVisibleAvatarRecordAsync<Avatar>(id,scalar.ToString()!,version);
+            return await ReadVisibleAvatarRecordAsync<Avatar>(id,scalar.ToString()!,version,returnDeleted:true);
         }
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
@@ -341,7 +341,7 @@ ON CONFLICT (id) DO UPDATE SET
                 cmd.Parameters.AddWithValue("@id", id);
                 var scalar = await cmd.ExecuteScalarAsync();
                 if (scalar == null) { OASISErrorHandling.HandleError(ref result, $"PostgreSQLOASIS: No avatar detail found for ID '{id}'.");result.ErrorCode=OASISResultErrorCodes.RecordNotFound;return result; }
-                result.Result = await ReadVisibleAvatarRecordAsync<AvatarDetail>(id,scalar.ToString()!,version);
+                result.Result = await ReadVisibleAvatarRecordAsync<AvatarDetail>(id,scalar.ToString()!,version,returnDeleted:true);
                 if(result.Result==null){result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Requested avatar-detail version was not found.";return result;}result.IsLoaded=true;result.LoadedCount=1;
                 result.IsError = false;
                 result.Message = $"PostgreSQLOASIS: AvatarDetail loaded for ID '{id}'.";
@@ -412,11 +412,14 @@ ON CONFLICT (id) DO UPDATE SET
             if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
             await using var conn = CreateConnection();
             await conn.OpenAsync();
-            await using var cmd = new NpgsqlCommand("SELECT data_json FROM oasis_holons WHERE id=@id AND is_deleted=FALSE LIMIT 1", conn);
+            await using var cmd = new NpgsqlCommand("SELECT data_json FROM oasis_holons WHERE id=@id LIMIT 1", conn);
             cmd.Parameters.AddWithValue("@id", id);
             var scalar = await cmd.ExecuteScalarAsync();
             if (scalar == null) return null;
-            return await ReadKeyedStoredRecordAsync<Holon>(id,scalar.ToString()!,version);
+            var current = await ReadKeyedStoredRecordAsync<Holon>(id,scalar.ToString()!,0);
+            if (version == 0 || current.Version == version) return current;
+            // Archived versions of a deleted holon are not returned: they would look like a live one.
+            return current.IsDeleted ? null : await ReadKeyedStoredRecordAsync<Holon>(id,scalar.ToString()!,version);
         }
 
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -428,6 +431,7 @@ ON CONFLICT (id) DO UPDATE SET
                 var holon = await LoadHolonByIdAsync(id,version);
                 if (holon == null) { OASISErrorHandling.HandleError(ref result, $"PostgreSQLOASIS: No holon found with ID '{id}'.");result.ErrorCode=OASISResultErrorCodes.RecordNotFound;return result; }
                 var pool=loadChildren&&loadChildrenFromProvider?await ReadHolonRowsAsync(0):new List<IHolon>{holon};
+                if(holon.IsDeleted&&pool.All(row=>row.Id!=holon.Id))pool=pool.Append(holon).ToList();
                 var project=HolonGraphProjection.Create(pool,loadChildren,recursive,maxChildDepth,0,loadChildrenFromProvider,
                     row=>Core.Serialization.StoredRecordJson.DeserializeStored<Holon>(Core.Serialization.StoredRecordJson.Serialize(row)));
                 result.Result = project(holon);result.IsLoaded=true;result.LoadedCount=1;result.IsError = false; result.Message = $"PostgreSQLOASIS: Holon loaded for ID '{id}'.";

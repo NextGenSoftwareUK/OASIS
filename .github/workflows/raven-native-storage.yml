@@ -90,6 +90,6 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Native RavenDB storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$fixture/oasis_storage_$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$fixture/oasis_storage_$mode.json" >/dev/null
           done
           echo "Verified both RavenDB storage modes and exact native cleanup."

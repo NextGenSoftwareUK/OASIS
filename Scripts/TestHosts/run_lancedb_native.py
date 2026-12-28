@@ -51,7 +51,7 @@ def run(protocol=False,derived=False,native_data=False):
         for mode in ['async','sync']:
             report=json.loads((fixture/(mode+'.json')).read_text())
             extra=json.loads((fixture/(mode+'-extra.json')).read_text())
-            assert report['Succeeded'] and report['FixtureCleanupComplete'] and len(report['Passed'])==45
+            assert report['Succeeded'] and report['FixtureCleanupComplete'] and len(report['Passed'])==50
             assert extra['providerKeyRoundTrip'] and extra['freshInstanceRead'] and extra['workerStopped'] and extra['nativeRecords']==0 and extra['noDummyVector']
         ack={'source':source,'sdk':'@lancedb/lancedb0.41.0','constructor':'LanceDBOASIS(persistentAbsoluteDirectory)','checks':52,'providerKeyModes':2,'nativeCql':True,'nativeRecords':0,'managedCloudAcceptance':False,'localLaptopRuntimeInstalled':False}
         (RECEIPTS/'acknowledged.json').write_text(json.dumps(ack))
