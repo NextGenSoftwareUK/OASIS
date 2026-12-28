@@ -3,7 +3,6 @@ using System;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
 
@@ -42,9 +41,10 @@ public static class FailedLookupConformance
         try { answer = await ask(); }
         catch (Exception) { return; } // Throwing is an error, which is all that is required.
 
-        Assert.IsNotNull(answer, lookup);
-        Assert.IsTrue(answer.IsError, lookup + " on an unreachable store answered without an error: " + answer.Message);
-        Assert.AreNotEqual(OASISResultErrorCodes.RecordNotFound, answer.ErrorCode,
-            lookup + " on an unreachable store said the account does not exist: " + answer.Message);
+        // Plain exceptions, so MSTest and xunit projects can both use this.
+        if (answer == null || !answer.IsError)
+            throw new InvalidOperationException(lookup + " on an unreachable store answered without an error: " + answer?.Message);
+        if (answer.ErrorCode == OASISResultErrorCodes.RecordNotFound)
+            throw new InvalidOperationException(lookup + " on an unreachable store said the account does not exist: " + answer.Message);
     }
 }

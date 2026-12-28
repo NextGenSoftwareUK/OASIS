@@ -25,4 +25,7 @@
     <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests\FakeEvmRpc.cs" Link="FakeEvmRpc.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/FailedLookupConformance.cs" Link="TestSupport/FailedLookupConformance.cs" />
+  </ItemGroup>
 </Project>
