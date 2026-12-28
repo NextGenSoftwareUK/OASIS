@@ -36,6 +36,10 @@ public class MintSystemAccountAtMintTimeTests
         var database = "oasis_mint_" + Guid.NewGuid().ToString("N")[..12];
         var dna = Settings;
         dna.OASIS.HyperDriveMode = mode;
+        // A live node has one database, so a found account is kept for its settings. Each mode here has a new database.
+        ((System.Runtime.CompilerServices.ConditionalWeakTable<OASISDNA, System.Runtime.CompilerServices.StrongBox<Task<Guid>>>)
+            typeof(SystemAccountId).GetField("Attempts", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+                .GetValue(null)!).Remove(dna);
         var previous = ProviderManager.Instance.OASISDNA;
         var provider = new MongoDBOASIS(connection, database) { OASISDNA = dna };
         try
