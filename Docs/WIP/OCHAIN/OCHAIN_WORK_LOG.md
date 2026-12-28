@@ -143,3 +143,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - New commits: deleted records `a04afc8a2a`, owner check `7039825716`. The OCHAIN suite runs on `7039825716` (run `52224379436`). The holon load suites still run on `05a9b13802` (run `52213367808`); they do not run the changed file.
   - Deploying the MongoDB index: WEB4 answers nothing, the health check included, until the index is built. OASIS#848's description says so and gives the command to build it beforehand. The holon load run also times the build on 50,000 and 250,000 holons.
   - Anchoring includes Development `9c67381f35` with OASIS#856: `0bd0d4eb87` (Core `23d1e033c2`). By hand: the version pins and the Core gitlink. Not run yet.
+- **28 December 2026, 00:35.** **Both suites are green for the three changes.** Holon load suites on `05a9b13802` (run `52213367808`): 6,553 Core unit, 144 MongoDB/SQLite/LocalFile, 6 clan, 1 Neo4j, 246 SQLite, 103 WEB4, 11 WEB5 and 8 WEB6 tests. OCHAIN suite on `7039825716` (run `52224379436`), 150/150: 57 unit, 36 integration, 1 seal, 29 WEB4 endpoint, 4 boot loader, 23 STAR CLI, plus the local EVM, Solana and main network limit checks. The two commits differ only in one OCHAIN test file.
+  - MongoDB parent index build in CI: 0.2 s for 50,000 holons (198 MB), 0.6 s for 250,000 (988 MB), on a local MongoDB with nothing else running. Atlas not measured. In OASIS#848's description.
+  - The three now wait for the Atlas smoke test, which needs David's `ATLAS_SMOKE_MONGODB_URI` secret.
+  - The anchoring suite starts with this commit.
