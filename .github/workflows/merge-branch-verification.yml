@@ -67,6 +67,9 @@ jobs:
         env:
           OASIS_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?directConnection=true
         run: dotnet test ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests -m:1 --filter FullyQualifiedName~StarnetPublishingTests --logger "console;verbosity=normal"
+      - name: STARNET publish safety tests
+        if: ${{ !cancelled() }}
+        run: dotnet test ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests -m:1 --filter FullyQualifiedName~StarnetPublishSafetyTests --logger "console;verbosity=normal"
       - name: STAR gRPC sign-in tests
         if: ${{ !cancelled() }}
         run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests" -m:1 --filter FullyQualifiedName~StarGrpcSignInTests --logger "console;verbosity=normal"
