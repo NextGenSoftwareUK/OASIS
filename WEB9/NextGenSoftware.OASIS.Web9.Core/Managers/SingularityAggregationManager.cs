@@ -29,14 +29,23 @@ namespace NextGenSoftware.OASIS.Web9.Core.Managers
             new Dictionary<string, (DateTime ExpiresUtc, Task<UnifiedStatusReport> Probe)>();
 
         /// <summary>The base URL for each layer this aggregator probes, resolved from environment variables with sensible defaults.</summary>
-        public Dictionary<string, string> LayerBaseUrls { get; set; } = new Dictionary<string, string>
+        public Dictionary<string, string> LayerBaseUrls { get; set; } = DefaultLayers.ToDictionary(layer => layer.Key, layer => LayerAddress(layer.Key));
+
+        private static readonly Dictionary<string, string> DefaultLayers = new Dictionary<string, string>
         {
-            ["WEB4"] = Environment.GetEnvironmentVariable("WEB4_API_BASE_URL") ?? "https://api.web4.oasisomniverse.one",
-            ["WEB5"] = Environment.GetEnvironmentVariable("WEB5_API_BASE_URL") ?? "https://api.starnet.oasisomniverse.one",
-            ["WEB6"] = Environment.GetEnvironmentVariable("WEB6_API_BASE_URL") ?? "https://api.web6.oasisomniverse.one",
-            ["WEB7"] = Environment.GetEnvironmentVariable("WEB7_API_BASE_URL") ?? "https://api.web7.oasisomniverse.one",
-            ["WEB8"] = Environment.GetEnvironmentVariable("WEB8_API_BASE_URL") ?? "https://api.web8.oasisomniverse.one"
+            ["WEB4"] = "https://api.web4.oasisomniverse.one",
+            ["WEB5"] = "https://api.starnet.oasisomniverse.one",
+            ["WEB6"] = "https://api.web6.oasisomniverse.one",
+            ["WEB7"] = "https://api.web7.oasisomniverse.one",
+            ["WEB8"] = "https://api.web8.oasisomniverse.one"
         };
+
+        /// <summary>The one rule for a layer's address: its {layer}_API_BASE_URL setting, else the built-in default.</summary>
+        public static string LayerAddress(string layer)
+        {
+            string set = Environment.GetEnvironmentVariable(layer + "_API_BASE_URL");
+            return string.IsNullOrWhiteSpace(set) ? DefaultLayers[layer] : set.Trim().TrimEnd('/');
+        }
 
         /// <summary>
         /// Probes every registered layer in parallel and folds the results into one unified report. A report is reused for
