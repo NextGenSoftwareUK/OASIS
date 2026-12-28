@@ -13,6 +13,37 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void ChangedRescueNeedsFreshConsentAndConfirmedJoinCanRepairItsBookmark()
+    {
+        var now = DateTime.UtcNow;
+        var id = Guid.NewGuid();
+        var guest = Guid.NewGuid();
+        var gate = new CrossTimeManager.Gate { Keeper = Guid.NewGuid(), Until = now.AddMinutes(10),
+            Sanctuary = true, Revision = 1 };
+        var preview = CrossTimeManager.PreviewGate(gate,id,guest,now);
+        Assert.Equal(1,preview.Revision);
+        CrossTimeManager.Apply(gate,gate.Keeper,new CrossTimeCommand {
+            SessionId=id, Action="Align", OperationId=Guid.NewGuid(), Revision=1
+        },null,now);
+        var join = new CrossTimeCommand {
+            SessionId=id, Action="Join", OperationId=Guid.NewGuid(), Revision=preview.Revision
+        };
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,guest,join,null,now));
+        Assert.Equal(Guid.Empty,gate.Guide);
+        Assert.False(gate.Receipts.ContainsKey(join.OperationId));
+        var updated = CrossTimeManager.PreviewGate(gate,id,guest,now);
+        Assert.Equal("Flood",updated.Stage);
+        join.Revision=updated.Revision;
+        var accepted = CrossTimeManager.Apply(gate,guest,join,null,now);
+        Assert.True(accepted.Joined);
+        Assert.Equal(accepted.Revision,CrossTimeManager.Apply(gate,guest,join,null,now).Revision);
+        var read = new CrossTimeCommand {SessionId=id, Action="Read", OperationId=join.OperationId};
+        Assert.True(CrossTimeManager.CanRepairGateLink(gate,guest,read));
+        Assert.False(CrossTimeManager.CanRepairGateLink(gate,gate.Keeper,read));
+        Assert.False(CrossTimeManager.CanRepairGateLink(gate,Guid.NewGuid(),read));
+    }
+
+    [Fact]
     public void RescuePreviewLeavesTheHelperSeatFreeAndKeepsTheLandmarkPrivate()
     {
         var now = DateTime.UtcNow;
