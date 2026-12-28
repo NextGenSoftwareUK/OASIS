@@ -59,8 +59,37 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
     public static partial class OASISBootLoader
     {
 
+        private static volatile bool _mainStoreUnavailable;
+
+        /// <summary>The store a node uses by default is the main store named in its settings, never whichever store
+        /// happens to start. While the main store cannot be reached the node has no default store, so nothing is read or
+        /// saved on another store in its place, and every later call tries the main store again.</summary>
+        private static IEnumerable<EnumValue<ProviderType>> DefaultStoreCandidates()
+        {
+            var main = ProviderManager.Instance.NodeStorageProviderType;
+            return main == ProviderType.Default
+                ? ProviderManager.Instance.GetProviderAutoFailOverList()
+                : new List<EnumValue<ProviderType>> { new EnumValue<ProviderType>(main) };
+        }
+
         private static OASISResult<IOASISStorageProvider> ProcessResults(OASISResult<IOASISStorageProvider> result)
         {
+            var mainStore = ProviderManager.Instance.NodeStorageProviderType;
+            if (ProviderManager.Instance.CurrentStorageProvider == null && mainStore != ProviderType.Default)
+            {
+                _mainStoreUnavailable = true;
+                result.IsError = true;
+                result.Message = $"The main store is unavailable. Try again shortly. ({mainStore} did not start: {OASISResultHelper.BuildInnerMessageError(result.InnerMessages)})";
+                LoggingManager.Log($"{mainStore}, this node's main store, did not start. No other store is used in its place; it is tried again on the next request. {result.Message}", NextGenSoftware.Logging.LogType.Error);
+                return result;
+            }
+
+            if (_mainStoreUnavailable && ProviderManager.Instance.CurrentStorageProvider != null)
+            {
+                _mainStoreUnavailable = false;
+                LoggingManager.Log($"{mainStore}, this node's main store, is in use again.", NextGenSoftware.Logging.LogType.Error);
+            }
+
             if (ProviderManager.Instance.CurrentStorageProvider == null)
             {
                 result.IsError = true;
