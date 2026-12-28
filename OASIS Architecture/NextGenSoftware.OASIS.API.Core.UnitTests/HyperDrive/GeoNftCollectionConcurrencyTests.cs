@@ -98,4 +98,43 @@ public sealed class GeoNftCollectionConcurrencyTests
         player.Inventory.Single().Quantity.Should().Be(2);
         provider.Verify(p => p.LoadAllAvatarDetailsAsync(0), Times.Once);
     }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task APlantedCountRecordIsReplacedAndLiftsOrBlocksNothing(bool carriesData)
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 1);
+        var attacker = Guid.NewGuid();
+        var planted = new Holon { Id = AvatarManager.GetGeoNFTCollectionRecordId(nftId), Name = "planted",
+            CreatedByAvatarId = attacker, IsPublic = false };
+        if (carriesData)
+            planted.MetaData["GeoNFT.Collectors.v1"] = "{\"" + attacker + "\":{\"Count\":1000}}";
+        store.Put(planted);
+        var (manager, _) = Instance(store, player);
+
+        var collected = await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId));
+
+        collected.IsError.Should().BeFalse(collected.Message);
+        var record = store.Records().Single();
+        record.Name.Should().NotBe("planted");
+        (await manager.GetGeoNFTCollectionStatusesAsync(player.Id, new[] { nft })).Result!.Single()
+            .GlobalCollectionCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AFailedAvatarSaveIsTriedAgainAndGrantsTheItemOnce()
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 10);
+        var (manager, provider) = Instance(store, player);
+        provider.SetupSequence(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()))
+            .ReturnsAsync(new OASISResult<IAvatarDetail> { IsError = true, Message = "lost" })
+            .ReturnsAsync(new OASISResult<IAvatarDetail>(player));
+
+        var collected = await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId), operationId: Guid.NewGuid());
+
+        collected.IsError.Should().BeFalse(collected.Message);
+        player.Inventory.Single().Quantity.Should().Be(1);
+    }
 }

@@ -49,9 +49,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
         private static OASISResult<SystemRecordDecision<int>> Increment(IHolon stored)
         {
             var current = 0;
-            if (stored != null &&
-                (stored.MetaData == null || !stored.MetaData.TryGetValue(CounterMetaKey, out var value) ||
-                 !int.TryParse(value?.ToString(), out current)))
+            // No ordinary save may carry the counter key, so a record without it was planted by someone and is replaced.
+            // Ours with a damaged number is refused, so numbers never restart.
+            object value = null;
+            var ours = stored?.MetaData != null && stored.MetaData.TryGetValue(CounterMetaKey, out value);
+            if (ours && !int.TryParse(value?.ToString(), out current))
                 return new OASISResult<SystemRecordDecision<int>>
                 {
                     IsError = true,
@@ -59,7 +61,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
                 };
 
             var next = checked(current + 1);
-            var record = stored ?? new Holon
+            var record = ours ? stored : new Holon
             {
                 Id = CounterHolonId,
                 Name = "HerzID Sequential Counter",

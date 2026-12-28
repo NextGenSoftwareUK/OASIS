@@ -28,6 +28,9 @@ internal sealed class ConditionalHolonStore
         _barrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    /// <summary>Puts a record straight into storage, as one a caller saved earlier.</summary>
+    public void Put(IHolon holon) => Overwrite(holon);
+
     public Mock<IOASISStorageProvider> NewProvider(ProviderType type, string name, bool conditionalWrites = true)
     {
         var provider = new Mock<IOASISStorageProvider>();

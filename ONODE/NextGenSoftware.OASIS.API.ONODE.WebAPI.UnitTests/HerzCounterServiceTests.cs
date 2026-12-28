@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Holons;
 using FluentAssertions;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -51,5 +52,29 @@ public sealed class HerzCounterServiceTests
 
         issued.Should().BeEquivalentTo(new[] { taken + 1, taken + 2 });
         store.Conflicts.Should().Be(1, "both decided on the same version, so the second write had to be refused");
+    }
+
+    [Fact]
+    public async Task APlantedRecordAtTheCounterIdIsReplacedAndNumbersStart()
+    {
+        var store = new ConditionalHolonStore();
+        store.Put(new Holon { Id = DistributedHerzCounterService.CounterHolonId, Name = "planted",
+            CreatedByAvatarId = Guid.NewGuid(), IsPublic = false });
+        var service = Instance(store);
+
+        (await service.NextValueAsync()).Should().Be(1);
+        (await service.NextValueAsync()).Should().Be(2);
+        store.Records().Single().Name.Should().NotBe("planted");
+    }
+
+    [Fact]
+    public async Task OurCounterWithADamagedNumberIsRefused()
+    {
+        var store = new ConditionalHolonStore();
+        var damaged = new Holon { Id = DistributedHerzCounterService.CounterHolonId, Name = "damaged" };
+        damaged.MetaData[DistributedHerzCounterService.CounterMetaKey] = "not a number";
+        store.Put(damaged);
+
+        await FluentActions.Awaiting(() => Instance(store).NextValueAsync()).Should().ThrowAsync<InvalidOperationException>();
     }
 }
