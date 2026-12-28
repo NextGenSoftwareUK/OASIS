@@ -143,6 +143,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             await TimeSavesAsync();
             await GivesUpWhenTheTurnNeverComesAsync();
             await TimeABatchAsync();
+            await SavesWithoutOrmReflectionAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
 
@@ -230,6 +231,38 @@ public sealed class CqlHoloOasisOfflineConductorTests
             var response = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "save_all_holons", batch);
             Console.WriteLine($"[save timing] 50 in one save_all_holons call: {clock.Elapsed.TotalMilliseconds:F0} ms");
             Assert.False(response.IsError, response.Message);
+        }
+
+        // HoloNETORMUseReflection false is the DNA default: single and batch saves work that way too, and what they store loads.
+        async Task SavesWithoutOrmReflectionAsync()
+        {
+            var reflecting = provider;
+            await reflecting.DeActivateProviderAsync();
+            provider = new CanonicalHoloOasis("ws://127.0.0.1:65464",
+                CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464")), useLocalNode: true, useHoloNetwork: false,
+                useHoloNETORMReflection: false);
+            try
+            {
+                await ActivateAsync();
+                var single = new Holon { Id = Guid.NewGuid(), Name = "Saved without reflection" };
+                var saved = await provider.SaveHolonAsync(single, saveChildren: false);
+                Assert.False(saved.IsError, saved.Message);
+                var batch = new IHolon[] { new Holon { Id = Guid.NewGuid(), Name = "Batch one" }, new Holon { Id = Guid.NewGuid(), Name = "Batch two" } };
+                var savedBatch = await provider.SaveHolonsAsync(batch, saveChildren: false);
+                Assert.False(savedBatch.IsError, savedBatch.Message);
+                foreach (var holon in batch.Append(single))
+                {
+                    var loaded = await provider.LoadHolonAsync(holon.Id);
+                    Assert.False(loaded.IsError, loaded.Message);
+                    Assert.Equal(holon.Name, loaded.Result?.Name);
+                }
+            }
+            finally
+            {
+                if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+                provider = reflecting;
+                await ActivateAsync();
+            }
         }
 
         async Task ActivateAsync()
