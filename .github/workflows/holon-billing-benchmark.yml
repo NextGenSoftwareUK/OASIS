@@ -39,7 +39,11 @@ jobs:
           git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
           git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
       - name: Build
-        run: dotnet build "$PROJECT" -c Release -o "$RUNNER_TEMP/bench"
+        # No -o: one shared output folder lets a referenced project's net10 build overwrite the one a net8 project needs.
+        run: |
+          dotnet build "$PROJECT" -c Release
+          dll=$(find "$(dirname "$PROJECT")/bin/Release" -name '*ONODE.WebAPI.Benchmarks.dll' | head -1)
+          [ -n "$dll" ] && echo "BENCH=$(dirname "$(realpath "$dll")")" >> "$GITHUB_ENV"
       - name: Start a single-node MongoDB replica set
         run: |
           docker run -d --name bench-mongo -p 127.0.0.1:27029:27029 mongo:8 --replSet rs0 --port 27029 --bind_ip_all
@@ -50,7 +54,7 @@ jobs:
           mkdir -p benchmark-results
           # Exit 1 means holons were slower, which is a result; 2 is a failed benchmark.
           rc=0
-          dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/run --blocks 4 --block-size 150 --warmup 50 > benchmark-results/run.log 2>&1 || rc=$?
+          dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/run --blocks 4 --block-size 150 --warmup 50 > benchmark-results/run.log 2>&1 || rc=$?
           cat benchmark-results/run/results.md || tail -n 80 benchmark-results/run.log
           if [ $rc -gt 1 ]; then tail -50 benchmark-results/run.log; exit 1; fi
           cat benchmark-results/run/results.md >> "$GITHUB_STEP_SUMMARY"
@@ -60,7 +64,7 @@ jobs:
           export PATH="$PATH:$HOME/.dotnet/tools"
           for side in lean raw; do
             dotnet-trace collect --profile dotnet-sampled-thread-time -o benchmark-results/$side.nettrace --show-child-io -- \
-              dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-$side --only $side --blocks 4 --block-size 150 --warmup 50 > benchmark-results/traced-$side.log 2>&1 || true
+              dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-$side --only $side --blocks 4 --block-size 150 --warmup 50 > benchmark-results/traced-$side.log 2>&1 || true
             dotnet-trace convert benchmark-results/$side.nettrace --format Speedscope -o benchmark-results/$side
             echo "===== CPU, $side only ====="
             python3 Scripts/Benchmarks/summarize_cpu_trace.py benchmark-results/$side.speedscope.json 40 | tee benchmark-results/cpu-$side.txt
@@ -70,4 +74,4 @@ jobs:
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 8.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 9.
