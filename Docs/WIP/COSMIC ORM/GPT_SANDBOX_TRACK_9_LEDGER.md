@@ -1187,3 +1187,4 @@ Each action that calls WEB4 also checks the busy bar, stage message, unavailable
 - 2026-12-27 UTC. Run 51895137907: 5 of 6 screens pass. Import Your Data: MongoDB and SQLite hold the imported holon, Neo4j answers 'Holon not found' after four checks over about 6 s. Diagnostic run 52196202203 (Web4Site dcf9a1068b) checks again after 90 s to tell a late copy from a lost one.
 - 2026-12-27 UTC. Run 52196202203: the Neo4j copy is still missing after 90 s, so it is lost, not late, although the delivery log reports no deferrals. Next run adds a per-holon, per-provider table (Web4Site commit after dcf9a1068b).
 - 2026-12-27 UTC. #844 (9389264d51, Core cbe0075a49) and #683 (c9e7a33d31, Core 2e2508ae1c, WEB6 056b671adb) brought up to Development and mergeable; CI to confirm. Screen run 52207197531 in progress.
+- 2026-12-27 UTC. Companion pull requests for #683 opened: OASIS-API-Core#102 and OASIS-WEB6#85 (merge together with #683).
