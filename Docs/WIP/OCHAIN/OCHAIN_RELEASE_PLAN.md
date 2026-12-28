@@ -5,9 +5,9 @@ Olly (Claude), 24 December 2026. Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DE
 ## Where it stands
 
 - Stages 1 and 2 are both built and are in the same pull requests. Stage 1 cannot be released without the stage 2 code. That is safe, because everything is off by default, and anchoring has its own switch.
-- The OCHAIN workflow passed on `424272ccd5` (run `51460057285`): SQLite, MongoDB, a local EVM chain and a local Solana validator.
-- Still open: HyperDrive contract validation. The route list is fixed in `096c365e57`, and CI has not checked it yet.
-- The independent review found 4 blockers and 6 should-fix items, in both stages. All ten are fixed in the code on `work/ochain`, but not compiled or run yet. The reviewer gets the commit when CI is green.
+- The OCHAIN workflow passed on `2f49064fba` (run `51710382153`), with the review fixes: SQLite, MongoDB, a local EVM chain and a local Solana validator.
+- HyperDrive contract validation passed on the same commit. Code coverage, Edge Runtime and the main CI/CD pipeline had not finished there at 23:05 on 24 December.
+- The independent review found 4 blockers and 6 should-fix items, in both stages. All ten are fixed and tested, and the reviewer confirmed them on `2f49064fba`. The code may merge switched off once it is merged with Development and green.
 - `Verified` is now only answered when the caller kept an earlier root or commitment and it is still the current one. Other matching data is `Consistent`, with a list of what is not proven.
 - Stages 3 (validators) and 4 (token) are not started. Both need David's decision.
 
@@ -36,7 +36,7 @@ The stage 2 routes are in the same files, so they go out together.
 
 | Surface | What changes | Pull request |
 |---|---|---|
-| REST | `GET /api/ochain/verify/{holonId}`, `GET /api/ochain/proof/{holonId}/{version}`; `includeProofs` in CQL requests. Stage 2: `anchors/{window}`, `anchor/{anchorId}`, `anchor-proof/{holonId}/{version}` `POST anchor/{holonId}` and `POST anchor/{anchorId}/retry` (both Wizard only) | OASIS 739 |
+| REST | `GET /api/ochain/verify/{holonId}`, `GET /api/ochain/proof/{holonId}/{version}`; `includeProofs` in CQL requests. Stage 2: `anchors/{window}`, `anchor/{anchorId}`, `anchor-proof/{holonId}/{version}`, `POST anchor/{holonId}` and `POST anchor/{anchorId}/retry` (both Wizard only) | OASIS 739 |
 | gRPC and GraphQL | The same operations, generated from the controllers | OASIS 739 |
 | Postman | `WEB4-Full-API.postman_collection.json` | OASIS 739 |
 | Docs in the OASIS repo | `OChain-API.md` (new), `CQL-API.md`, `Data-API.md`, WEB4 `README.md`, `OCHAIN_DESIGN.md`, `OASIS_DNA_Reference.md`, `RAILWAY_AND_DNA_VARIABLES.md`, `CQL_WEB4_AND_STAR_CLI.md`, `STAR_CLI_Comprehensive_Guide.md` | OASIS 739 |
@@ -55,7 +55,7 @@ Nothing here is done by merging or deploying.
 
 1. **Dev, stage 1.** Set `OASIS.OChain.Enabled` and `CoveredHolonTypes` for one or two types. Do it on every node that writes to the same database at the same time: a node with OCHAIN off removes the stamp when it saves, and later checks then report `Suspect`.
 2. **Check on dev.** Save, verify and prove a holon; compare save times with OCHAIN off; run the two screens. Earlier versions can only be proved where the provider keeps them: MongoDB always, SQLite only with `IsVersionControlEnabled`.
-3. **Dev, stage 2.** Set `Anchoring.Enabled` with one provider on its devnet or testnet and a separate wallet that holds only test funds. The provider must not be on a replication or failover list. The primary store must be MongoDB or SQLite.
+3. **Dev, stage 2.** Only after `work/ochain-anchoring` is green, reviewed and merged. Set `Anchoring.Enabled` with one provider on its devnet or testnet and a separate wallet that holds only test funds. The provider must not be on a replication or failover list. The primary store must be MongoDB or SQLite.
 4. **Watch it for a day:** each finished hour that has changes gets one anchor, a proof reaches the chain, and a failed send is retried without a second record.
 5. **Staging and production** follow the weekly release, with OCHAIN off until David picks what to cover.
 
@@ -65,8 +65,8 @@ Nothing here is done by merging or deploying.
 
 | Item | State |
 |---|---|
-| Batches, chain writers, schedule, on-demand anchoring, proofs, all API surfaces | Built, green in the OCHAIN workflow on `424272ccd5`, before the review fixes |
-| Independent review | Findings fixed in the code; second look not done yet |
+| Batches, chain writers, schedule, on-demand anchoring, proofs, all API surfaces | Built, green in the OCHAIN workflow on `2f49064fba`, with the review fixes |
+| Independent review | The ten findings are confirmed fixed. Anchoring stays off until its follow-up branch, `work/ochain-anchoring`, is green and reviewed |
 | Anchoring on a public devnet | Not run; only local chains have been used |
 | Anchoring from primaries other than MongoDB and SQLite | Not built; the job stops and says so |
 | Mainnet | Refused unless `AllowMainnet` is on and both `MainnetMaxFeePerTransaction` and `MainnetMaxFeePerDay` are raised from 0. Needs David's approval |
