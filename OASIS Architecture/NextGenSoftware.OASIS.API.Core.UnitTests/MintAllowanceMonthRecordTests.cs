@@ -28,17 +28,44 @@ public class MintAllowanceMonthRecordTests
     }
 
     [Fact]
-    public void AReleasedMintIsKeptAsReleasedAndItsKeyCanBeUsedAgain()
+    public void AReleasedMintIsKeptApartAndItsKeyCanBeUsedAgain()
     {
         var month = MintAllowanceMonth.Parse(null);
         month.Reserve("a", "f", 3, 3, Start);
         month.Settle("a", 0, 3, null, Start);
 
-        Assert.True(month.Operations.Single().Released);
+        // Not among the operations, where an older version would answer it as a finished mint with an empty result.
+        Assert.Empty(month.Operations);
+        Assert.Equal("a", month.ReleasedOperations.Single().Key);
         Assert.Null(month.Repeat("a", "f"));
         Assert.False(month.Reserve("a", "f", 3, 3, Start.AddMinutes(1)).IsError);
-        Assert.False(month.Operations.Single().Released);
+        Assert.Empty(month.ReleasedOperations);
         AssertTotalRebuilds(month);
+    }
+
+    [Fact]
+    public void ARetryIsLaterThanTheReleaseEvenOnASlowClock()
+    {
+        var month = MintAllowanceMonth.Parse(null);
+        month.Reserve("a", "f", 1, 10, Start);
+        month.Settle("a", 0, 1, null, Start.AddMinutes(5));
+        month.Reserve("a", "f", 1, 10, Start);
+
+        Assert.Equal(Start.AddMinutes(5).AddTicks(1), month.Operations.Single().ReservedUtc);
+    }
+
+    [Fact]
+    public void OnlyTheNewestReleasedMintsAreKept()
+    {
+        var month = MintAllowanceMonth.Parse(null);
+        for (var i = 0; i <= MintAllowanceMonth.MaximumReleasedOperations; i++)
+        {
+            month.Reserve("k" + i, "f", 1, 10, Start.AddSeconds(i));
+            month.Settle("k" + i, 0, 1, null, Start.AddSeconds(i));
+        }
+
+        Assert.Equal(MintAllowanceMonth.MaximumReleasedOperations, month.ReleasedOperations.Count);
+        Assert.DoesNotContain(month.ReleasedOperations, operation => operation.Key == "k0");
     }
 
     [Fact]
