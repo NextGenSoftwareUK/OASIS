@@ -509,6 +509,23 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void ExpeditionReceiptKeepsTheExactEggUntilAnotherAction()
+    {
+        var progress=new PetProgress();
+        var egg=new Egg { Id=Guid.NewGuid(),Name="Fire Egg" };
+        progress.RecordEggReward(egg);
+        var json=Newtonsoft.Json.JsonConvert.SerializeObject(progress);
+        var copy=Newtonsoft.Json.JsonConvert.DeserializeObject<PetProgress>(json);
+        Assert.Equal(egg.Id,copy.FoundEggId);
+        Assert.Equal(egg.Name,copy.FoundEgg);
+        copy.RecordEggReward(null);
+        Assert.Null(copy.FoundEggId);
+        Assert.Null(copy.FoundEgg);
+        Assert.Null(Newtonsoft.Json.JsonConvert.DeserializeObject<PetProgress>(
+            @"{""FoundEgg"":""Fire Egg""}").FoundEggId);
+    }
+
+    [Fact]
     public void ExpeditionEggsAreOccasionalAndNeedRoom()
     {
         var actor=Guid.NewGuid();
