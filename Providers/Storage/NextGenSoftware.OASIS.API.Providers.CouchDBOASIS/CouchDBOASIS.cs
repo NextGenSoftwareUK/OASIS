@@ -531,7 +531,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
                 }
                 if (softDelete)
                 {
-                    holon.DeletedDate = DateTime.UtcNow;
+                    holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                     await UpsertDocAsync(DbHolons, id.ToString(), holon);
                 }
                 else

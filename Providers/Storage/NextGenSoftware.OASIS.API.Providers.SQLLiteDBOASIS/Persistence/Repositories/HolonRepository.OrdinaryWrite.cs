@@ -44,6 +44,8 @@ public partial class HolonRepository
                 observed.TryGetValue(graph.Models[index].Id,out var previous);
                 PreserveExistingConcreteRoute(graph.Nodes[index],graph.Models[index],previous,concrete);
             }
+            foreach(var model in graph.Models)
+                Core.Holons.OChain.OChainRepair.Require(Guid.Parse(model.Id),()=>observed.TryGetValue(model.Id,out var stored)?GetHolonFromEntity(stored):null);
             ValidateSaveLifecycle(graph.Models,observed);
             var history=_versionControlEnabled();
             for(var index=0;index<graph.Models.Count;index++)
