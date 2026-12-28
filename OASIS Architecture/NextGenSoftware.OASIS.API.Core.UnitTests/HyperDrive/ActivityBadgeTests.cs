@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
+using Season = NextGenSoftware.OASIS.API.Core.Enums.SeasonType;
 using System.Collections.Generic;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using Xunit;
@@ -8,6 +10,32 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed class ActivityBadgeTests
 {
+    [Fact]
+    public async Task ArenaTimeoutDoesNotSkipOtherBoardsOrCup()
+    {
+        var writes=new List<Season>();
+        int cups=0;
+        Assert.True(await KarmaManager.PublishArenaScoresAsync(false,season=>{
+            writes.Add(season);
+            if(writes.Count==1) throw new TimeoutException();
+            return Task.FromResult(true);
+        },()=>++cups==1?Task.FromException<bool>(new System.IO.IOException()):Task.FromResult(true)));
+        Assert.Equal(2,cups);
+        Assert.Equal(new[]{Season.Daily,Season.Weekly,Season.Monthly,Season.Quarterly,Season.Yearly,Season.Daily},writes.ToArray());
+    }
+
+    [Fact]
+    public async Task PersistentArenaOutageLeavesRetryPending()
+    {
+        int writes=0;
+        Assert.False(await KarmaManager.PublishArenaScoresAsync(true,season=>{
+            writes++;
+            if(season==Season.Weekly) throw new System.Net.Http.HttpRequestException();
+            return Task.FromResult(true);
+        },()=>throw new InvalidOperationException("Duels do not score in the rescue cup")));
+        Assert.Equal(6,writes);
+    }
+
     [Fact]
     public void JournalTiersUnlockOnlyTheirOwnLowerRanks()
     {
