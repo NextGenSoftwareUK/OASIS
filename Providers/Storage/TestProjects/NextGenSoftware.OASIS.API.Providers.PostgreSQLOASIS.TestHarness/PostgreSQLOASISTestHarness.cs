@@ -11,8 +11,11 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.TestHarness
     /// </summary>
     public static class PostgreSQLOASISTestHarness
     {
-        public static async Task Main()
+        public static async Task Main(string[] args)
         {
+            // record-store write|verify <id>: run either side of a server restart or crash.
+            if (args.Length > 0 && args[0] == "record-store") { await RecordStoreHarness.RunAsync(args); return; }
+
             Console.WriteLine("PostgreSQLOASIS Test Harness");
             Console.WriteLine(new string('-', 60));
 

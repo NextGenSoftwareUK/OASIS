@@ -637,3 +637,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
 
 - 2026-12-28 Atlas (Claude): HyperDrive readiness table for 231 providers (Docs/WIP/HyperDrive-Providers/HYPERDRIVE_READINESS.md); facts from search summaries, 0/231 checked against official pages yet.
+
+- 2026-12-28 Atlas (Claude): PostgreSQL HyperDrive record store (IOASISRecordStore, Core 83d4768531) with unit, real-server and crash-harness tests; branch work/atlas-postgres-record-store, not yet built or run.
