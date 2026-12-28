@@ -16,6 +16,12 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         public string ReplicationTargetId => "HoloOASIS";
 
+        /// <summary>
+        /// Called before this provider changes anything, with the record's id (empty when it is not known) and whether it is a
+        /// delete. The host of a conductor uses it to record that the conductor's state now holds data. Throwing refuses the change.
+        /// </summary>
+        public static Action<Guid, bool> BeforeWrite { get; set; }
+
         public async Task<OASISResult<bool>> ApplyReplicatedMutationAsync(HostedSyncFanOutItem item,
             CancellationToken cancellationToken)
         {
@@ -46,6 +52,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
+                BeforeWrite?.Invoke(item.EntityId, item.Kind == SyncOperationKind.Delete);
                 var response = await HoloNETClientAppAgent.CallZomeFunctionAsync(HYPERDRIVE_ZOME,
                     APPLY_HYPERDRIVE_MUTATION, new
                     {
