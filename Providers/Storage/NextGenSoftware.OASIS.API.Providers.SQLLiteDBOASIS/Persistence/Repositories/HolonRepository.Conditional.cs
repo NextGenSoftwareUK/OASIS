@@ -301,7 +301,12 @@ public partial class HolonRepository
                 if(replica==null)
                 {
                     if (request.Operation != ConditionalHolonOperation.Save)
-                        model = CreateHolonModel(GetHolonFromEntity(previous), Guid.Parse(previous.Id));
+                    {
+                        var deleting = GetHolonFromEntity(previous);
+                        deleting.DeletedDate = now; deleting.DeletedByAvatarId = request.Write.ActorId;
+                        NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(deleting);
+                        model = CreateHolonModel(deleting, Guid.Parse(previous.Id));
+                    }
                     model.Version = previous == null ? 1 : checked(previous.Version + 1);
                     model.PreviousVersionId = previous?.VersionId ?? Guid.Empty;
                     model.VersionId = Guid.NewGuid();

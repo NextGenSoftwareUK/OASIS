@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using NextGenSoftware.OASIS.API.Core.Holons.OChain;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -59,7 +60,7 @@ public sealed class CqlTextMiddleware
         if (body == null) return CqlTextOutcome.Fail(413, "CQL_REQUEST_TOO_LARGE", $"The request may contain up to {maximum} bytes.");
 
         string text = null, parameters = null;
-        var execute = true;
+        bool execute = true, includeProofs = false;
         string provider = null, mapping = null;
         var publicExample = false;
         string[] pointLookupProviders = null;
@@ -72,6 +73,7 @@ public sealed class CqlTextMiddleware
                 if (property.Name.Equals(ask ? "question" : "query", StringComparison.OrdinalIgnoreCase)) text = property.Value.GetString();
                 else if (!ask && property.Name.Equals("parameters", StringComparison.OrdinalIgnoreCase)) parameters = property.Value.GetRawText();
                 else if (property.Name.Equals("execute", StringComparison.OrdinalIgnoreCase)) execute = property.Value.GetBoolean();
+                else if (property.Name.Equals("includeProofs", StringComparison.OrdinalIgnoreCase)) includeProofs = property.Value.GetBoolean();
                 else if (ask && property.Name.Equals("provider", StringComparison.OrdinalIgnoreCase)) provider = property.Value.GetString();
                 else if (ask && property.Name.Equals("virtualMappingId", StringComparison.OrdinalIgnoreCase)) mapping = property.Value.GetString();
                 else if (ask && property.Name.Equals("publicExample", StringComparison.OrdinalIgnoreCase)) publicExample = property.Value.GetBoolean();
@@ -83,6 +85,8 @@ public sealed class CqlTextMiddleware
         {
             return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID", "Send a JSON object.");
         }
+        if (includeProofs && !CqlV1Endpoint.OChainIsOn)
+            return CqlTextOutcome.Fail(409, OChainException.OffCode, CqlV1Endpoint.OChainOffMessage);
         text = text?.Trim();
         if (string.IsNullOrEmpty(text) || (ask && text.Length > 1000))
             return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID",
@@ -97,6 +101,7 @@ public sealed class CqlTextMiddleware
             {
                 var started = System.Diagnostics.Stopwatch.GetTimestamp();
                 var compiled = compiler.Compile(text, parameters, sources ?? "[]");
+                if (includeProofs && !TryIncludeProofs(ref compiled)) return ProofsUnsupported(400);
                 return new CqlTextOutcome { Query = compiled, Sql = text, Execute = execute, ParseMilliseconds = Elapsed(started) };
             }
             catch (CqlTextException error) { return CqlTextOutcome.Fail(400, "CQL_SQL_INVALID", error.Message); }
@@ -154,6 +159,7 @@ public sealed class CqlTextMiddleware
                 return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED", mapping == null
                     ? "The draft used an unselected virtual mapping. Nothing was run."
                     : "The draft did not preserve the selected mapping and provider. Nothing was run.");
+            if (includeProofs && !TryIncludeProofs(ref query)) return ProofsUnsupported(422);
             return new CqlTextOutcome { Query = query, Sql = drafted.Sql, Execute = execute, ParseMilliseconds = parsed };
         }
         catch (CqlTextException error)
@@ -161,6 +167,19 @@ public sealed class CqlTextMiddleware
             return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED", "The drafted statement is not valid CQL: " + error.Message);
         }
     }
+
+    // Only a query for whole holons returns what a stamp covers; columns, totals and joins do not.
+    internal static bool TryIncludeProofs(ref CqlTextQuery query)
+    {
+        if (query.Path != "data/query-cql") return false;
+        var body = System.Text.Json.Nodes.JsonObject.Create(query.Body);
+        body["includeProofs"] = true;
+        query = query with { Body = JsonSerializer.SerializeToElement(body) };
+        return true;
+    }
+
+    private static CqlTextOutcome ProofsUnsupported(int status) => CqlTextOutcome.Fail(status, "CQL_PROOFS_UNSUPPORTED",
+        "Proofs are only available for queries that return whole holons from one source, such as SELECT * FROM MongoDBOASIS.");
 
     private static double Elapsed(long started) => System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
 

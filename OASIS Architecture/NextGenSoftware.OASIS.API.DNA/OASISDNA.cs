@@ -39,6 +39,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public AccessLogSettings AccessLog { get; set; } = new AccessLogSettings();
         /// <summary>Opt-in tamper-evident holon version history: master switch and key. Off by default; avatars and apps choose per owner/app.</summary>
         public HolonSealSettings HolonSeal { get; set; } = new HolonSealSettings();
+        /// <summary>OCHAIN: tamper-evident, publicly provable holons. Off by default. See <see cref="OChainSettings"/>.</summary>
+        public OChainSettings OChain { get; set; } = new OChainSettings();
 
         /// <summary>Opt-in purge of earlier saved versions of deleted holons (master switch, default off). See <see cref="VersionPurgeSettings"/>.</summary>
         public VersionPurgeSettings VersionPurge { get; set; } = new VersionPurgeSettings();

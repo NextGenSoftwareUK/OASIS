@@ -82,7 +82,8 @@ public partial class OracleDBOASIS : IConditionalHolonStorageProvider
                 if(old==null){proposal.CreatedDate=now;proposal.CreatedByAvatarId=request.Write.ActorId;proposal.CreatedProviderType=new NextGenSoftware.Utilities.EnumValue<Core.Enums.ProviderType>(Core.Enums.ProviderType.OracleDBOASIS);proposal.ModifiedDate=DateTime.MinValue;proposal.ModifiedByAvatarId=Guid.Empty;}
                 else{proposal.CreatedDate=old.CreatedDate;proposal.CreatedByAvatarId=old.CreatedByAvatarId;proposal.CreatedProviderType=old.CreatedProviderType;proposal.ModifiedDate=now;proposal.ModifiedByAvatarId=request.Write.ActorId;}
                 proposal.InstanceSavedOnProviderType=new NextGenSoftware.Utilities.EnumValue<Core.Enums.ProviderType>(Core.Enums.ProviderType.OracleDBOASIS);
-                if(request.Operation!=ConditionalHolonOperation.Save){proposal.IsActive=false;proposal.DeletedDate=now;proposal.DeletedByAvatarId=request.Write.ActorId;}
+                if(request.Operation!=ConditionalHolonOperation.Save){proposal.IsActive=false;proposal.DeletedDate=now;proposal.DeletedByAvatarId=request.Write.ActorId;
+                    NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(proposal);}
                 proposal.ProviderUniqueStorageKey??=new Dictionary<Core.Enums.ProviderType,string>();proposal.ProviderUniqueStorageKey[Core.Enums.ProviderType.OracleDBOASIS]=proposal.Id.ToString();
                 var json=await StageRecordHistoryAsync(proposal,originals[proposal.Id]);var staged=Deserialize<Holon>(json);
                 await using var command=request.Operation==ConditionalHolonOperation.HardDelete?CreateCommand("DELETE FROM OASIS_HOLONS WHERE ID=:Id",connection):CreateCanonicalWriteCommand(staged,json,"OASIS_HOLONS",old==null,connection,transaction);

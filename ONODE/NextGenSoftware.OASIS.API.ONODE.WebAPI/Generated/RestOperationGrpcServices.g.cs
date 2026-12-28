@@ -1109,6 +1109,26 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/Nft/geo-nft/{id}") }, request, context);
     }
 
+    public sealed class RestOChainGrpcService : RestOChainService.RestOChainServiceBase
+    {
+        private readonly RestOperationDispatcher _dispatcher;
+        public RestOChainGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> GetAnchorProof(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/ochain/anchor-proof/{holonId}/{version}") }, request, context);
+        public override Task<RestResponse> GetAnchor(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/ochain/anchor/{anchorId}") }, request, context);
+        public override Task<RestResponse> GetAnchors(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/ochain/anchors/{window}") }, request, context);
+        public override Task<RestResponse> GetProof(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/ochain/proof/{holonId}/{version}") }, request, context);
+        public override Task<RestResponse> Verify(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/ochain/verify/{holonId}") }, request, context);
+        public override Task<RestResponse> AnchorNow(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/ochain/anchor/{holonId}") }, request, context);
+        public override Task<RestResponse> RetryAnchor(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/ochain/anchor/{anchorId}/retry") }, request, context);
+    }
+
     public sealed class RestProviderGrpcService : RestProviderService.RestProviderServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1645,6 +1665,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestMapRoutesGrpcService>();
             endpoints.MapGrpcService<RestMapGrpcService>();
             endpoints.MapGrpcService<RestNftGrpcService>();
+            endpoints.MapGrpcService<RestOChainGrpcService>();
             endpoints.MapGrpcService<RestProviderGrpcService>();
             endpoints.MapGrpcService<RestSearchGrpcService>();
             endpoints.MapGrpcService<RestSeedsGrpcService>();
