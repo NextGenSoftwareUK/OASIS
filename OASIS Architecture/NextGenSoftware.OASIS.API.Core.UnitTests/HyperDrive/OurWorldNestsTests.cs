@@ -656,13 +656,23 @@ public sealed partial class HyperDriveProviderExecutionTests
                 SessionId=id,OperationId=op,Action=action,Revision=3},new HolonManager(null,dna,providers));
         // A missed visit and an unavailable service must both leave the same turn playable.
         var begin=new ArenaCommand{SessionId=id,OperationId=Guid.NewGuid(),Action="Begin",Revision=3};
-        foreach(bool outage in new[]{true,false})
+        foreach(string failure in new[]{"outage","timeout","warning","missing","expired","future"})
         {
+            bool outage=failure is "outage" or "timeout" or "warning";
+            var firstFix=new PlaceVisitRecord{Category="Park",VisitedUtc=DateTime.UtcNow};
             var result=await HarmonyArenaManager.PlayWithStoreAsync(host,begin,new HolonManager(null,dna,providers),
-                owner=>Task.FromResult(new OASISResult<List<PlaceVisitRecord>>{
-                    IsError=outage && owner==teammate,
-                    Result=owner==teammate ? new() : new(){new PlaceVisitRecord{Category="Park"}}
-                }));
+                owner=>{
+                    bool second=owner==teammate;
+                    if(second && failure=="timeout") throw new TimeoutException();
+                    // Simulate a slow second lookup without sleeping in the test.
+                    if(second && failure=="expired") firstFix.VisitedUtc=DateTime.UtcNow.AddSeconds(-91);
+                    if(second && failure=="future") firstFix.VisitedUtc=DateTime.UtcNow.AddMinutes(2);
+                    return Task.FromResult(new OASISResult<List<PlaceVisitRecord>>{
+                        IsError=second && failure=="outage",IsWarning=second && failure=="warning",
+                        Result=second && failure=="missing" ? new() :
+                            new(){second ? new PlaceVisitRecord{Category="Park",VisitedUtc=DateTime.UtcNow}:firstFix}
+                    });
+                });
             Assert.True(result.IsError);
             Assert.Equal(outage?"ARENA_VISITS_UNAVAILABLE":"ARENA_NATURE_REQUIRED",result.ErrorCode);
             Assert.DoesNotContain(teammate.ToString(),result.Message);
@@ -727,6 +737,23 @@ public sealed partial class HyperDriveProviderExecutionTests
         var again=(await Turn(guest,"Withdraw",receipt)).Result;
         Assert.Equal(3,again.Heroes);
         Assert.False(again.Finished);
+        // The same operation can now start the refreshed team once and only once.
+        begin.Revision=current.Revision;
+        int checks=0;
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var started=await HarmonyArenaManager.PlayWithStoreAsync(host,begin,bookmarks,owner=>{
+                checks++;
+                return Task.FromResult(new OASISResult<List<PlaceVisitRecord>>{Result=new(){
+                    new PlaceVisitRecord{Id=Guid.NewGuid(),Category="Park",VisitedUtc=DateTime.UtcNow.AddHours(-1),
+                        LastPresenceUtc=DateTime.UtcNow.AddSeconds(-5)}
+                }});
+            });
+            Assert.False(started.IsError,started.Message);
+            Assert.Equal(current.Revision+1,started.Result.Revision);
+            Assert.Contains("Pulse",started.Result.Choices);
+            Assert.Equal(3,checks);
+        }
     }
 
     [Fact]
