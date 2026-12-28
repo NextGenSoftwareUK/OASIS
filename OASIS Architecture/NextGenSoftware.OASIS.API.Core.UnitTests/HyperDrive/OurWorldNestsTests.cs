@@ -58,17 +58,17 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var actor=Guid.NewGuid();
         var profile=new OASISResult<IAvatarDetail>{Result=new AvatarDetail{Id=actor}};
-        Assert.True(CrossTimeManager.ConfirmedProfile(profile,actor));
-        Assert.False(CrossTimeManager.ConfirmedProfile(profile,Guid.NewGuid()));
-        Assert.False(CrossTimeManager.ConfirmedProfile(null,actor));
+        Assert.True(AvatarManager.ConfirmedProfile(profile,actor));
+        Assert.False(AvatarManager.ConfirmedProfile(profile,Guid.NewGuid()));
+        Assert.False(AvatarManager.ConfirmedProfile(null,actor));
         profile.IsWarning=true;
-        Assert.False(CrossTimeManager.ConfirmedProfile(profile,actor));
+        Assert.False(AvatarManager.ConfirmedProfile(profile,actor));
         profile.IsWarning=false;
         profile.IsError=true;
-        Assert.False(CrossTimeManager.ConfirmedProfile(profile,actor));
+        Assert.False(AvatarManager.ConfirmedProfile(profile,actor));
         profile.IsError=false;
         profile.Result=null;
-        Assert.False(CrossTimeManager.ConfirmedProfile(profile,actor));
+        Assert.False(AvatarManager.ConfirmedProfile(profile,actor));
     }
 
     [Fact]
@@ -949,6 +949,15 @@ public sealed partial class HyperDriveProviderExecutionTests
         var wrongProfile=await Turn(stranger,Guid.Empty,"Story");
         Assert.True(wrongProfile.IsError);
         Assert.Null(wrongProfile.Result);
+        var mismatchedInventory=new AvatarManager(null,dna,providers);
+        var wrongBag=await mismatchedInventory.GetAvatarInventoryAsync(stranger);
+        Assert.True(wrongBag.IsError);
+        Assert.False(wrongBag.Result?.Any()==true);
+        var wrongGrant=await mismatchedInventory.AddItemToAvatarInventoryAsync(stranger,new InventoryItem{
+            Name="Misrouted test item",GameSource="Our World",ItemType=InventoryItemType.KeyItem,Quantity=1
+        });
+        Assert.True(wrongGrant.IsError);
+        Assert.DoesNotContain(bags[keeper].Inventory,item=>item.Name=="Misrouted test item");
         bags[stranger]=originalBag;
         var strangerStory=await Turn(stranger,Guid.Empty,"Story");
         Assert.False(strangerStory.IsError,strangerStory.Message);
