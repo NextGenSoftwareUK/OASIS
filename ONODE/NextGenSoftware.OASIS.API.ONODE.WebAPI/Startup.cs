@@ -548,8 +548,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
             services.AddSingleton<Services.Subscription.AccountClosureAdmissionService>();
             // One-off move of the old billing records into holons; off unless David turns it on for the release.
-            if (string.Equals(Configuration[Services.Subscription.OldBillingImport.EnabledSetting], "true", StringComparison.OrdinalIgnoreCase))
-                services.AddHostedService<Services.Subscription.OldBillingImport>();
             services.AddSingleton<Services.Subscription.ISubscriptionUsageRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.ISubscriptionBillingRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IUsageSeriesSource>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
