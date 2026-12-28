@@ -329,6 +329,8 @@ int ogengine_hub_consume_arrive_file(const char* avatar_id, char* map_buf, size_
  *  A signal file older than 60 s is treated as stale (hub crash) and returns 0. */
 int ogengine_hub_is_hidden(const char* avatar_id);
 
+void ogengine_hub_position(const char* game_id, const char* current_map, float x, float y);
+
 /** Result of ogengine_hub_frame. */
 typedef struct {
     int32_t pause_change;   /* +1 pause the game now, -1 unpause it now, 0 no change */

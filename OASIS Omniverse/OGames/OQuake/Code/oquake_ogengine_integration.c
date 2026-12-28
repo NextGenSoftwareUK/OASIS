@@ -4208,6 +4208,13 @@ static void OQ_HubBridgeFrame(void) {
     if (!g_star_initialized) return;
 
     game_paused = sv.active && sv.paused;
+    if (!game_paused && sv.active && !g_hub_pending_spawn) {
+        extern client_static_t cls;
+        if (cls.signon == SIGNONS) {
+            edict_t *player = EDICT_NUM(1);
+            ogengine_hub_position("OQuake", cl.mapname, player->v.origin[0], player->v.origin[1]);
+        }
+    }
     if (!ogengine_hub_frame("OQuake", cl.mapname, game_paused ? 1 : 0, &hub)) return;
 
     if (sv.active && ((hub.pause_change > 0 && !sv.paused) || (hub.pause_change < 0 && sv.paused)))

@@ -2481,6 +2481,8 @@ static void ODOOM_HubBridgeFrame(void) {
 
 	FLevelLocals* level = primaryLevel;
 	ogengine_hub_frame_t hub;
+	if (!paused && level && players[consoleplayer].mo && !g_hub_pending_spawn)
+		ogengine_hub_position("ODOOM", level->MapName.GetChars(), (float)players[consoleplayer].mo->X(), (float)players[consoleplayer].mo->Y());
 	if (!ogengine_hub_frame("ODOOM", level ? level->MapName.GetChars() : "", paused ? 1 : 0, &hub)) return;
 
 	if ((hub.pause_change > 0 && !paused) || (hub.pause_change < 0 && paused))
