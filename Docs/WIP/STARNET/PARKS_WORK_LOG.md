@@ -7,5 +7,6 @@
 - Built: `Park` holon type (ONODE Core), create, read, update, nearby, by type and own parks (STAR API). Calls with no
   implementation now answer 501. Delete is unchanged.
 - Docs: Parks API page rewritten.
-- Open: not compiled or run; no integration test or harness yet.
+- Added an integration test (real SQLite round trip).
+- Open: not compiled or run; no harness yet.
 - Follow-up: the own-parks list now passes `includePublic: true` (required by the list-read test); Postman park bodies updated. The npm `web5-api` SDK needs no change (routes unchanged, arguments pass through).
