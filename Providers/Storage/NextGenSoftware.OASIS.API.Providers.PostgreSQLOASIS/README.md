@@ -50,3 +50,9 @@ Target-framework compatibility is not proof that every native dependency or exte
 
 Published NuGet versions are immutable. Updated documentation ships with a new unpublished package version after checked promotion and publication. This metadata-backed guide does not replace product-specific API examples or claim unverified platform tests.
 
+
+## HyperDrive record store
+
+The provider (and the providers built on it) implements `IOASISRecordStore` on the table `oasis_records`, created at activation.
+Abilities are claimed only from what the server reports: `fsync`, `full_page_writes` and `synchronous_commit` for durability, `in_hot_standby` (PostgreSQL 14+) for current reads and atomic writes.
+Not covered: an asynchronous failover to a standby can lose the last acknowledged writes, and a server that reports `fsync=off` (some hosted services) is not trusted to take saves.

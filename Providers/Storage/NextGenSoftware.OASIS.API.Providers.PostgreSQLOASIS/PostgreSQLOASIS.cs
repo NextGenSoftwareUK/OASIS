@@ -109,6 +109,7 @@ CREATE INDEX IF NOT EXISTS ix_oasis_unique_keys_holon ON oasis_unique_keys(holon
                     await using var cmd = new NpgsqlCommand(ddl, conn);
                     await cmd.ExecuteNonQueryAsync();
                 }
+                await InitialiseRecordStoreAsync(conn);
                 result.Result = true;
                 result.IsError = false;
                 result.Message = "PostgreSQLOASIS activated — tables created/verified.";
