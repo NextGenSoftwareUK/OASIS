@@ -288,3 +288,5 @@ Replaces the 24 December "Left" table. Numbers are report numbers.
 **2026-12-28 00:50 UTC.** PR 831 is merged. Brought `Development` into 802 (b0e8825eac) and 804 (d77a20bb4f); CI results pending. 833 (retarget to Development) and 805 (based on the reward branch) conflict on submodule pins and are still to do.
 
 **2026-12-28 01:25 UTC.** 802 failed on a stale DNA key index; regenerated and pushed (05e833af83). 833 waits for OASIS-API-Core#90 to merge (merge order 831, Core#90, 833), then retargets to Development. 805 stays on the reward branch: its submodule conflicts need a build to verify.
+
+**2026-12-28, 805 and 804.** 804 is green (d77a20bb4f). 805 has Development merged in (6227f408e7); build and tests running on tmp/atlas-805-tests (delete that branch afterwards). Core#90 has no checks because of Actions billing and awaits review and merge.
