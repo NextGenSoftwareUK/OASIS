@@ -1038,6 +1038,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     if(holon.IsDeleted)return new OASISResult<IHolon>(holon){IsDeleted=true,DeletedCount=0};
                     var proposal=OasisJson.Deserialize<IHolon>(OasisJson.Serialize(holon));
                     proposal.DeletedDate=DateTime.UtcNow;proposal.IsActive=false;
+                    NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(proposal);
                     if(conditional==null){
                         await StampVersionAsync(key,proposal,holon,acknowledged);
                         await PutAcknowledgedAsync(key,OasisJson.Serialize(proposal),acknowledged);

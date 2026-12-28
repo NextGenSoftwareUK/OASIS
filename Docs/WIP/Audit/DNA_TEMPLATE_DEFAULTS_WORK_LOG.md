@@ -1,0 +1,27 @@
+# DNA template defaults: work log
+
+## 25 December 2026 (Claude, batch 8 builder)
+
+- Check added: `.github/workflows/shipped-dna-boot.yml` boots each shipped template through the BootLoader
+  harness (`--shipped-dna`) and requires SQLite active. First run (ea92bec924) is against the unchanged templates.
+- STARDNA Default and OAPP Console NuGet DNA: stay on `OASISHyperDrive2`; failover and load balancing are
+  `SQLLiteDBOASIS`, V2 replication off, the four sign-in/account check lists use SQLite.
+- Typed defaults in `OASISHyperDriveConfig` match. A DNA that omits `AutoReplicationEnabled` now gets `false`.
+- DNA reference documents the local install and how to add MongoDB.
+- Published package carrying the old template: `NextGenSoftware.OASIS.STAR.DNA` (last recorded publish 2.0.6). Nothing
+  was published. The OAPP Console NuGet template is not in the publish workflow.
+- Not updated: `OASIS_DNA_SYSTEM.json`, every copy still on `Legacy`, Railway.
+- Open: CI results (runs queued); Warp's `work/warp-two-way` edits the same files and will need merging.
+- Tech Lead read the live settings: WEB4 to WEB10 in dev, staging and production state their own values, so the new typed
+  defaults change nothing deployed. The HoloNET sandbox source has no reference to OASIS DNA or HyperDrive settings.
+- Took Warp's SQLite-only start-up test and blank-list fix (50693278dd).
+- #650 (V2 everywhere) is held as a draft. Redo it here after the boot check passes: each copy keeps its current main
+  store first in failover (SQLite second where that is MongoDB); only the local-install templates are SQLite alone.
+- Prepared for the #650 redo (read only): the 22 `Legacy` copies matched in this repository all have MongoDB as main
+  store today and also list SQLite, so each gets V2 failover `MongoDBOASIS`, `SQLLiteDBOASIS` in that order.
+- First completed boot runs: unchanged, the STARDNA and OAPP templates are refused at start-up (`AutoFailoverProviders
+  must contain at least one provider`), which confirms the fault (run 51814889451). With the new lists both start, and
+  the typed-default tests pass (run 51815327655).
+- API.DNA Default (`Legacy`) starts with no outside database, but on LocalFileOASIS after MongoDB times out, not on
+  SQLite. Unchanged here; it belongs to the move of the `Legacy` copies.
+- Fixed a compile error in the SQLite-only test (it called a method that exists only on Warp's branch).

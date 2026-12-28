@@ -95,3 +95,10 @@ checked here.
 - Only a running delivery worker registers a destination file; one not seen for a set time is retired. A new file is
   not complete until it has been filled.
 - A retired file that comes back is filled again before it is marked complete.
+
+## Refill (stage 1)
+
+A copy of a main store that already holds records counts only after it has been filled: its row is first committed as
+filling with a run id, any unqueued write clears it, and it is marked filled only if that run id is unchanged. Records
+found only on the copy are listed and copied back as a separate confirmed step. Off by default and rate limited. It
+covers per-host files; server stores still need their own.
