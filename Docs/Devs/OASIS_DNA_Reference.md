@@ -950,7 +950,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.StorageProviders.AutoReplicationProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASI...` |
 | `OASIS.StorageProviders.AutoLoadBalanceProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASI...` |
 | `OASIS.StorageProviders.AutoFailOverProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, LocalFileOASIS, SQLLiteDBOA...` |
-| `OASIS.StorageProviders.AutoFailOverProvidersForAvatarLogin` | string | `"MongoDBOASIS"` |
+| `OASIS.StorageProviders.AutoFailOverProvidersForAvatarLogin` | string | `"MongoDBOASIS, LocalFileOASIS, SQLLiteDBOASIS"` |
 | `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfEmailAlreadyInUse` | string | `"MongoDBOASIS"` |
 | `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfUsernameAlreadyInUse` | string | `"MongoDBOASIS"` |
 | `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfOASISSystemAccountExists` | string | `"MongoDBOASIS"` |
@@ -1493,7 +1493,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.FailoverRules.EscalationRules` | list | `[]` |
 | `OASIS.SubscriptionConfig` | section |  |
 | `OASIS.SubscriptionConfig.AllowedReturnOrigins` | list | `["https://oasisomniverse.one", "https://www.oasisomnivers...` |
-| `OASIS.SubscriptionConfig.PlanType` | string | `"Free"` |
+| `OASIS.SubscriptionConfig.PlanType` | string | `""` |
 | `OASIS.SubscriptionConfig.MaxReplicationsPerMonth` | number | `100` |
 | `OASIS.SubscriptionConfig.MaxFailoversPerMonth` | number | `10` |
 | `OASIS.SubscriptionConfig.MaxRequestsPerMonth` | number | `1000` |
@@ -1735,7 +1735,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.DefaultStrategy` | string | `"Auto"` |
 | `OASIS.OASISHyperDriveConfig.AutoFailoverEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `true` |
-| `OASIS.OASISHyperDriveConfig.AutoLoadBalancingEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.AutoLoadBalancingEnabled` | bool | `false` |
 | `OASIS.OASISHyperDriveConfig.MaxRetryAttempts` | number | `3` |
 | `OASIS.OASISHyperDriveConfig.RequestTimeoutMs` | number | `5000` |
 | `OASIS.OASISHyperDriveConfig.HealthCheckIntervalMs` | number | `30000` |
@@ -1751,8 +1751,8 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.MaxErrorRateThreshold` | number | `0.05` |
 | `OASIS.OASISHyperDriveConfig.MinUptimeThreshold` | number | `99.0` |
 | `OASIS.OASISHyperDriveConfig.EnabledProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.AutoReplicationProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `["MongoDBOASIS", "LocalFileOASIS", "SQLLiteDBOASIS"]` |
+| `OASIS.OASISHyperDriveConfig.AutoReplicationProviders` | list | `["MongoDBOASIS", "SQLLiteDBOASIS"]` |
 | `OASIS.OASISHyperDriveConfig.LoadBalancingProviders` | list | `[]` |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs` | section |  |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS` | section |  |

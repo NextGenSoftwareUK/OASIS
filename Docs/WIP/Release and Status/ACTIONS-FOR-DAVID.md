@@ -5,6 +5,7 @@ Status: nothing to do yet. You will be asked once OASIS#650 is merged and green.
 - Why: the published `NextGenSoftware.OASIS.STAR.DNA` package (up to 2.0.8 on nuget.org) carries old default settings. The corrected templates keep existing installs on their current store (MongoDB, LocalFile, SQLite). The package contents have not been downloaded and checked.
 - Why you: publishing to nuget.org needs your yes.
 - Step then: say yes, and an agent bumps the version and runs the publish.
+- Also held until: the plan default fix (Warp) is in, so no published package runs HyperDrive V2 with the "Free" plan limit. The same applies to the DNA package.
 
 ## HYPERDRIVE-ACCOUNTS-2026-12-28 - Later: accounts and paid plans for provider readiness (Atlas (Claude))
 

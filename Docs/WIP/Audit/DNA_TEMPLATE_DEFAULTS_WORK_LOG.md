@@ -57,3 +57,6 @@
 - 28 December (later): after review, the upgrade translation adds only database stores to the sign-in list. The upgrade
   check now also saves and changes records, lists sessions and signs out everywhere. Development merged in (Core branch
   933db1604e, STAR ODK branch d29d952627). Open: review of the difference, then the boot checks and one full run.
+- 28 December (later): every DNA copy except the old-settings test fixture now sets `SubscriptionConfig.PlanType` to "",
+  with a test; the DNA sync tool never inserts a plan. Open: CI on this commit; Warp's change to the class default before
+  any package is republished.
