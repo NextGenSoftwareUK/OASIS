@@ -44,6 +44,9 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
         public bool IsVersionControlEnabled { get; set; }
 
         private readonly HttpClient _httpClient;
+        private readonly bool _hasAccessToken;
+        // Grove immutable upload for Lens mainnet (https://lens.xyz/docs/storage/usage/upload).
+        private const string GroveUploadEndpoint = "https://api.grove.storage/?chain_id=232";
         private const string GraphQlEndpoint = "https://api.lens.xyz/graphql";
         private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
@@ -52,9 +55,12 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
         /// Obtain via Challenge + Authenticate mutation flow with an EVM wallet.
         /// If null, only read operations work.
         /// </param>
-        public LensOASIS(string accessToken = null)
+        public LensOASIS(string accessToken = null) : this(accessToken, new HttpClientHandler()) { }
+
+        public LensOASIS(string accessToken, HttpMessageHandler handler)
         {
-            _httpClient = new HttpClient();
+            _hasAccessToken = !string.IsNullOrEmpty(accessToken);
+            _httpClient = new HttpClient(handler);
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             if (!string.IsNullOrEmpty(accessToken))
                 _httpClient.DefaultRequestHeaders.Add("x-access-token", accessToken);
@@ -454,13 +460,73 @@ query Posts($author: EvmAddress!) {
             => await Task.FromResult(WriteNotSupported<IAvatarDetail>("avatar detail"));
         public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatar) => SaveAvatarDetailAsync(avatar).Result;
 
+        /// <summary>
+        /// Publishes the holon as a public Lens post (or edits the post whose id is its LensOASIS provider key).
+        /// The text is uploaded to Grove and is public. Lens completes this without a wallet signature only when the
+        /// access token belongs to a signless account manager; otherwise the API's reason is returned as an error.
+        /// </summary>
         public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
-            => await Task.FromResult(WriteNotSupported<IHolon>("holon (post)"));
+        {
+            var result = new OASISResult<IHolon>();
+            try
+            {
+                if (holon == null) { OASISErrorHandling.HandleError(ref result, "LensOASIS: No holon to save."); return result; }
+                if (!_hasAccessToken) { OASISErrorHandling.HandleError(ref result, "LensOASIS: Saving a post needs a Lens access token (constructor accessToken)."); return result; }
+
+                var text = !string.IsNullOrEmpty(holon.Description) ? holon.Description : holon.Name;
+                if (string.IsNullOrEmpty(text)) { OASISErrorHandling.HandleError(ref result, "LensOASIS: A post needs text in Description or Name."); return result; }
+
+                var contentUri = await UploadPostMetadataAsync(text);
+                holon.ProviderUniqueStorageKey.TryGetValue(Core.Enums.ProviderType.LensOASIS, out var postId);
+                bool edit = !string.IsNullOrEmpty(postId);
+
+                var request = new Dictionary<string, object> { ["contentUri"] = contentUri };
+                if (edit) request["post"] = postId;
+
+                var hash = await SubmitPostOperationAsync(edit ? "editPost" : "post", edit ? "EditPostRequest" : "CreatePostRequest", "PostResponse", request);
+                holon.MetaData["LensTxHash"] = hash;
+                holon.MetaData["LensContentUri"] = contentUri;
+
+                if (!edit)
+                {
+                    var id = await FindPostIdByTxHashAsync(hash);
+                    if (id == null)
+                    {
+                        OASISErrorHandling.HandleError(ref result, $"LensOASIS: The post was submitted (transaction {hash}) but Lens has not indexed it yet, so its id is unknown. Do not post it again.");
+                        return result;
+                    }
+                    holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.LensOASIS] = id;
+                }
+
+                result.Result = holon;
+                result.IsSaved = true;
+            }
+            catch (Exception ex)
+            {
+                OASISErrorHandling.HandleError(ref result, $"LensOASIS.SaveHolonAsync: {ex.Message}", ex);
+            }
+            return result;
+        }
         public override OASISResult<IHolon> SaveHolon(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
-            => await Task.FromResult(WriteNotSupported<IEnumerable<IHolon>>("holons"));
+        {
+            var result = new OASISResult<IEnumerable<IHolon>>();
+            var saved = new List<IHolon>();
+            var errors = new List<string>();
+            foreach (var holon in holons ?? Enumerable.Empty<IHolon>())
+            {
+                var one = await SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider);
+                if (!one.IsError) { saved.Add(one.Result); continue; }
+                errors.Add(one.Message);
+                if (!continueOnError) break;
+            }
+            result.Result = saved;
+            if (errors.Count > 0)
+                OASISErrorHandling.HandleError(ref result, $"LensOASIS: {errors.Count} holon(s) not saved: {string.Join("; ", errors)}");
+            return result;
+        }
         public override OASISResult<IEnumerable<IHolon>> SaveHolons(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider).Result;
 
@@ -480,8 +546,27 @@ query Posts($author: EvmAddress!) {
             => await Task.FromResult(WriteNotSupported<bool>("holon"));
         public OASISResult<bool> DeleteHolonSoft(Guid id, bool softDelete = true) => DeleteHolonSoftAsync(id, softDelete).Result;
 
+        /// <summary>Deletes a Lens post. Lens keeps the post and marks it deleted, so only soft delete exists.</summary>
         public async Task<OASISResult<bool>> DeleteHolonSoftAsync(string providerKey, bool softDelete = true)
-            => await Task.FromResult(WriteNotSupported<bool>("holon"));
+        {
+            var result = new OASISResult<bool>();
+            try
+            {
+                if (!softDelete) { OASISErrorHandling.HandleError(ref result, "LensOASIS: Lens posts cannot be hard deleted."); return result; }
+                if (string.IsNullOrEmpty(providerKey)) { OASISErrorHandling.HandleError(ref result, "LensOASIS: A post id is required."); return result; }
+                if (!_hasAccessToken) { OASISErrorHandling.HandleError(ref result, "LensOASIS: Deleting a post needs a Lens access token (constructor accessToken)."); return result; }
+
+                await SubmitPostOperationAsync("deletePost", "DeletePostRequest", "DeletePostResponse",
+                    new Dictionary<string, object> { ["post"] = providerKey });
+                result.Result = true;
+                result.IsSaved = true;
+            }
+            catch (Exception ex)
+            {
+                OASISErrorHandling.HandleError(ref result, $"LensOASIS.DeleteHolonSoftAsync: {ex.Message}", ex);
+            }
+            return result;
+        }
         public OASISResult<bool> DeleteHolonSoft(string providerKey, bool softDelete = true) => DeleteHolonSoftAsync(providerKey, softDelete).Result;
 
         // ─── Lens-specific write operations ──────────────────────────────────────
@@ -607,6 +692,47 @@ mutation Post($request: OnchainPostRequest!) {
             => ExportAllAsync(version).Result;
 
         // ─── Private helpers ──────────────────────────────────────────────────────
+
+        private async Task<string> UploadPostMetadataAsync(string text)
+        {
+            var metadata = JsonSerializer.Serialize(new Dictionary<string, object>
+            {
+                ["$schema"] = "https://json-schemas.lens.dev/posts/text-only/3.0.0.json",
+                ["lens"] = new { id = Guid.NewGuid().ToString(), content = text, locale = "en", mainContentFocus = "TEXT_ONLY" }
+            });
+            var response = await _httpClient.PostAsync(GroveUploadEndpoint, new StringContent(metadata, Encoding.UTF8, "application/json"));
+            response.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = doc.RootElement.ValueKind == JsonValueKind.Array ? doc.RootElement[0] : doc.RootElement;
+            return Str(root, "uri") ?? throw new InvalidOperationException("Grove returned no content URI.");
+        }
+
+        /// <summary>Runs a post mutation and returns its transaction hash, or throws with the API's reason.</summary>
+        private async Task<string> SubmitPostOperationAsync(string name, string requestType, string responseType, object request)
+        {
+            var query = $"mutation Op($request: {requestType}!) {{ {name}(request: $request) {{ __typename ... on {responseType} {{ hash }} " +
+                        "... on SponsoredTransactionRequest { reason } ... on SelfFundedTransactionRequest { reason } ... on TransactionWillFail { reason } } }";
+            using var doc = await PostGraphQlAsync(JsonSerializer.Serialize(new { query, variables = new { request } }));
+            if (doc.RootElement.TryGetProperty("errors", out var errors))
+                throw new InvalidOperationException(errors.GetRawText());
+            var outcome = doc.RootElement.GetProperty("data").GetProperty(name);
+            return Str(outcome, "hash") ?? throw new InvalidOperationException(
+                $"Lens did not perform the {name}: {Str(outcome, "__typename")} {Str(outcome, "reason")} (a wallet signature or funding is needed).");
+        }
+
+        private async Task<string> FindPostIdByTxHashAsync(string hash)
+        {
+            const string query = "query Post($request: PostRequest!) { post(request: $request) { ... on Post { id } } }";
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                using var doc = await PostGraphQlAsync(JsonSerializer.Serialize(new { query, variables = new { request = new { txHash = hash } } }));
+                if (doc.RootElement.TryGetProperty("data", out var data) && data.TryGetProperty("post", out var post)
+                    && Str(post, "id") is string id)
+                    return id;
+                await Task.Delay(TimeSpan.FromSeconds(1));
+            }
+            return null;
+        }
 
         private async Task<JsonDocument> PostGraphQlAsync(string jsonPayload)
         {

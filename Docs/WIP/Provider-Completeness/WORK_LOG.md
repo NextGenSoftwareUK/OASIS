@@ -635,3 +635,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - IPFS native engine: the conformance step ran two one-off tests that reconcile records retained on one machine. The step now leaves out their two categories; the tests are kept.
 - Social native CQL: `nos.lol` now sends a NIP-42 `["AUTH", challenge]` frame on connect (checked with a read-only query), and the relay reader refused any frame not naming its subscription. The reader now passes over the challenge; a relay that requires authentication still closes the request, which is refused. Unit cases added for both.
 - Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
+
+- 2026-12-28 Atlas (Claude): Lens post save/edit/soft delete, Lens v2 list and metadata loads, Farcaster metadata loads (branch work/atlas-basic-holon-ops; not yet run in CI). Discord LoadAllHolons was already real.
