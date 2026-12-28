@@ -9,7 +9,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 public class EncryptedKeyValueBackend : IKeyValueBackend, IDisposable
 {
     public static EncryptedKeyValueBackend Create(IKeyValueBackend inner,byte[] key,bool compress=false)
-        =>inner is IConditionalKeyValueBackend conditional?new Conditional(conditional,key,compress):new EncryptedKeyValueBackend(inner,key,compress);
+        =>inner is IAtomicKeyValueBackend atomic?new Atomic(atomic,key,compress)
+            :inner is IConditionalKeyValueBackend conditional?new Conditional(conditional,key,compress):new EncryptedKeyValueBackend(inner,key,compress);
     private readonly IKeyValueBackend _inner;
     private readonly EncryptedRecordCodec _codec;
     private bool _disposed;
@@ -73,7 +74,7 @@ public class EncryptedKeyValueBackend : IKeyValueBackend, IDisposable
         _codec.Dispose();
     }
 
-    private sealed class Conditional:EncryptedKeyValueBackend,IConditionalKeyValueBackend
+    private class Conditional:EncryptedKeyValueBackend,IConditionalKeyValueBackend
     {
         private readonly IConditionalKeyValueBackend _native;
         public Conditional(IConditionalKeyValueBackend inner,byte[] key,bool compress):base(inner,key,compress)=>_native=inner;
@@ -97,5 +98,23 @@ public class EncryptedKeyValueBackend : IKeyValueBackend, IDisposable
             ValidateKey(key);token.ThrowIfCancellationRequested();ArgumentException.ThrowIfNullOrWhiteSpace(revision);
             return _native.DeleteUnchangedAsync(key,revision,token);
         }
+    }
+
+    private sealed class Atomic:Conditional,IAtomicKeyValueBackend
+    {
+        private readonly IAtomicKeyValueBackend _atomic;
+        public Atomic(IAtomicKeyValueBackend inner,byte[] key,bool compress):base(inner,key,compress)=>_atomic=inner;
+        public Task CommitAsync(IReadOnlyList<KeyValueChange> changes,CancellationToken token=default)
+        {
+            ArgumentNullException.ThrowIfNull(changes);
+            var encoded=new KeyValueChange[changes.Count];
+            for(var index=0;index<encoded.Length;index++)
+            {
+                var key=changes[index].Key;ValidateKey(key);
+                encoded[index]=changes[index].Mapped(key,value=>_codec.Encrypt(key,value,token));
+            }
+            return _atomic.CommitAsync(encoded,token);
+        }
+        public Task<KeyValueDurability> ReadDurabilityAsync(CancellationToken token=default)=>_atomic.ReadDurabilityAsync(token);
     }
 }

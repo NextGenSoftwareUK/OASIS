@@ -21,7 +21,12 @@ internal sealed class RedisConnectionOwner : IDisposable
         options.ConnectRetry = 0;
         options.BacklogPolicy = BacklogPolicy.FailFast;
         _connection = new IdleAwareRedis(options);
+        Endpoint = string.Join(",", options.EndPoints.Select(endpoint => endpoint.ToString()).OrderBy(name => name, StringComparer.Ordinal))
+            + "/" + (options.DefaultDatabase ?? 0);
     }
+
+    /// <summary>Servers and database, without credentials.</summary>
+    public string Endpoint { get; }
 
     private Task<ConnectionMultiplexer> ClientAsync() => _connection.GetConnectionAsync();
 

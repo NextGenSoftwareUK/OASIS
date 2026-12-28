@@ -58,4 +58,7 @@ jobs:
           OASIS_ATOMIC_REDIS=127.0.0.1:6379 OASIS_ATOMIC_REDIS_APPENDONLY=${{ matrix.appendonly }} \
             dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests \
             --filter TestCategory=AtomicCommit -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=atomic.trx" --results-directory "$RUNNER_TEMP/atomic"
-          grep -q 'total="2"[^>]*passed="2"' "$RUNNER_TEMP/atomic/atomic.trx"
+          grep -q 'total="4"[^>]*passed="4"' "$RUNNER_TEMP/atomic/atomic.trx"
+          dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
+            --filter FullyQualifiedName~AtomicHolonReplicationTests -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/unit"
+          grep -q 'total="5"[^>]*passed="5"' "$RUNNER_TEMP/unit/unit.trx"

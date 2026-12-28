@@ -14,7 +14,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 public class PrivateKeyValueBackend : IKeyValueBackend, IDisposable
 {
     public static PrivateKeyValueBackend Create(IKeyValueBackend inner,byte[] key,bool compress=false)
-        =>inner is IConditionalKeyValueBackend?new Conditional(inner,key,compress):new PrivateKeyValueBackend(inner,key,compress);
+        =>inner is IAtomicKeyValueBackend?new Atomic(inner,key,compress)
+            :inner is IConditionalKeyValueBackend?new Conditional(inner,key,compress):new PrivateKeyValueBackend(inner,key,compress);
     private const string PhysicalPrefix = "oasis/private/v1/";
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly EncryptedKeyValueBackend _encrypted;
@@ -141,7 +142,7 @@ public class PrivateKeyValueBackend : IKeyValueBackend, IDisposable
         _encrypted.Dispose();
     }
 
-    private sealed class Conditional:PrivateKeyValueBackend,IConditionalKeyValueBackend
+    private class Conditional:PrivateKeyValueBackend,IConditionalKeyValueBackend
     {
         private readonly IConditionalKeyValueBackend _native;
         public Conditional(IKeyValueBackend inner,byte[] key,bool compress):base(inner,key,compress)
@@ -157,5 +158,23 @@ public class PrivateKeyValueBackend : IKeyValueBackend, IDisposable
             =>_native.ReplaceUnchangedAsync(PhysicalKey(key),EncodeValue(key,value),revision,token);
         public Task DeleteUnchangedAsync(string key,string revision,CancellationToken token=default)
             =>_native.DeleteUnchangedAsync(PhysicalKey(key),revision,token);
+    }
+
+    private sealed class Atomic:Conditional,IAtomicKeyValueBackend
+    {
+        public Atomic(IKeyValueBackend inner,byte[] key,bool compress):base(inner,key,compress){}
+        private IAtomicKeyValueBackend Store=>(IAtomicKeyValueBackend)_encrypted;
+        public Task CommitAsync(IReadOnlyList<KeyValueChange> changes,CancellationToken token=default)
+        {
+            ArgumentNullException.ThrowIfNull(changes);
+            var hidden=new KeyValueChange[changes.Count];
+            for(var index=0;index<hidden.Length;index++)
+            {
+                var key=changes[index].Key;
+                hidden[index]=changes[index].Mapped(PhysicalKey(key),value=>EncodeValue(key,value));
+            }
+            return Store.CommitAsync(hidden,token);
+        }
+        public Task<KeyValueDurability> ReadDurabilityAsync(CancellationToken token=default)=>Store.ReadDurabilityAsync(token);
     }
 }

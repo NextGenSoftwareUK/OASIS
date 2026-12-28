@@ -40,9 +40,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 
         protected string KeyPrefix { get; }
 
-        private string Name => ProviderName ?? GetType().Name;
+        private protected string Name => ProviderName ?? GetType().Name;
 
-        private ProviderType StorageType => ProviderType.Value;
+        private protected ProviderType StorageType => ProviderType.Value;
 
         #region Keys
 
@@ -56,11 +56,11 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         private string UsernameKey(string username) => $"{KeyPrefix}avatar-username/{Encode(username)}";
         private string EmailKey(string email) => $"{KeyPrefix}avatar-email/{Encode(email)}";
         protected string HolonKey(Guid id) => RecordKey("holon",id);
-        private string ParentPrefix(Guid parentId) => $"{KeyPrefix}holon-parent/{parentId:N}/";
-        private string ParentKey(Guid parentId, Guid id) => $"{ParentPrefix(parentId)}{id:N}";
+        private protected string ParentPrefix(Guid parentId) => $"{KeyPrefix}holon-parent/{parentId:N}/";
+        private protected string ParentKey(Guid parentId, Guid id) => $"{ParentPrefix(parentId)}{id:N}";
         // Versions live outside the record prefixes so listing avatars or holons never returns old versions.
         private string VersionPrefix(string recordKey) => $"{KeyPrefix}version/{recordKey[KeyPrefix.Length..]}/";
-        private string VersionKey(string recordKey, int version) => $"{VersionPrefix(recordKey)}{version:D10}";
+        private protected string VersionKey(string recordKey, int version) => $"{VersionPrefix(recordKey)}{version:D10}";
 
         private async Task StampVersionAsync(string recordKey, IHolonBase entity, IHolonBase previous,List<string> acknowledged=null,IConditionalKeyValueBackend conditionalArchive=null)
         {
@@ -94,7 +94,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             {await Backend.DeleteAsync(key);acknowledged?.Add(key);}
         }
 
-        private async Task<List<(string Key,KeyValueObservation Observation)>> ObserveHistoricalDeletesAsync<T>(string recordKey,Guid identity,IConditionalKeyValueBackend conditional) where T:class,IHolonBase
+        private protected async Task<List<(string Key,KeyValueObservation Observation)>> ObserveHistoricalDeletesAsync<T>(string recordKey,Guid identity,IConditionalKeyValueBackend conditional) where T:class,IHolonBase
         {
             var prefix=VersionPrefix(recordKey);var selected=new List<(string,KeyValueObservation)>();
             foreach(var key in await Backend.ListKeysAsync(prefix)){
@@ -245,7 +245,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             await Backend.PutAsync(key,value);acknowledged.Add(key);
         }
 
-        private static async Task<KeyValueObservation> ReadOwnedIndexAsync(IConditionalKeyValueBackend backend,string key,Guid owner)
+        private protected static async Task<KeyValueObservation> ReadOwnedIndexAsync(IConditionalKeyValueBackend backend,string key,Guid owner)
         {
             var observed=await backend.ReadObservedAsync(key);
             if(observed!=null&&(!Guid.TryParse(observed.Value,out var actual)||actual!=owner))
@@ -727,6 +727,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     if(oldParentKey!=null)oldParent=await ReadOwnedIndexAsync(conditional,oldParentKey,holon.Id);
                 }
                 ValidateCaller();
+                StampProviderRevision(holon);
                 await StampVersionAsync(recordKey, holon, previous,acknowledged,conditional);
                 ValidateCaller();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(holon),acknowledged);
@@ -748,6 +749,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 
                 PublishSavedMetadata(source,holon,ValidateCaller);source.ParentHolonId=holon.ParentHolonId;
                 if(source is Holon caller)caller.ChildRoleManifestJson=((Holon)holon).ChildRoleManifestJson;
+                PublishProviderRevision(source,holon);
                 var result = new OASISResult<IHolon>(source) { IsSaved = true, SavedCount = 1, Message = $"Holon {holon.Id} saved to {Name}." };
                 if (node.SelectsChildren)
                 {
@@ -1018,6 +1020,13 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         /// <summary>Called inside every save and delete after the canonical record is written. Providers that keep a derived search copy of public holons override it; it must throw when the copy cannot be made to match, so the write reports the failure. Default: no search copy.</summary>
         protected virtual Task SyncSearchMirrorAsync(IHolon canonical,bool removed=false)=>Task.CompletedTask;
 
+        /// <summary>Called before every ordinary holon write. A store that offers conditional writes gives the record a new
+        /// revision here, so a revision observed before this write no longer matches.</summary>
+        protected virtual void StampProviderRevision(IHolon stored) { }
+
+        /// <summary>Hands the revision written above back to the caller's object.</summary>
+        protected virtual void PublishProviderRevision(IHolon caller,IHolon stored) { }
+
         public override Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id)=>DeleteHolonRecordAsync(id,false);
 
         protected Task<OASISResult<IHolon>> DeleteHolonRecordAsync(string key,bool softDelete)
@@ -1038,6 +1047,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     if(holon.IsDeleted)return new OASISResult<IHolon>(holon){IsDeleted=true,DeletedCount=0};
                     var proposal=OasisJson.Deserialize<IHolon>(OasisJson.Serialize(holon));
                     proposal.DeletedDate=DateTime.UtcNow;proposal.IsActive=false;
+                    StampProviderRevision(proposal);
                     if(conditional==null){
                         await StampVersionAsync(key,proposal,holon,acknowledged);
                         await PutAcknowledgedAsync(key,OasisJson.Serialize(proposal),acknowledged);

@@ -43,6 +43,10 @@ public sealed class KeyValueChange
     /// <summary>Writes nothing: the commit goes ahead only if this key still does not exist.</summary>
     public static KeyValueChange StillAbsent(string key) => new(key, null, null, true, false);
 
+    /// <summary>The same condition applied to another physical key and encoding, for layers that hide keys or values.</summary>
+    internal KeyValueChange Mapped(string key, Func<string, string> encode)
+        => new(key, Value == null ? null : encode(Value), Revision, MustBeAbsent, Deletes);
+
     private static string Required(string value) => value ?? throw new ArgumentNullException(nameof(value));
     private static string Held(string revision)
     {

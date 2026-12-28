@@ -10,7 +10,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 public class PersistedPrivateKeyValueBackend : IKeyValueBackend, IDisposable
 {
     public static PersistedPrivateKeyValueBackend Create(IKeyValueBackend inner,Func<byte[]> resolver)
-        =>inner is IConditionalKeyValueBackend?new Conditional(inner,resolver):new PersistedPrivateKeyValueBackend(inner,resolver);
+        =>inner is IAtomicKeyValueBackend?new Atomic(inner,resolver)
+            :inner is IConditionalKeyValueBackend?new Conditional(inner,resolver):new PersistedPrivateKeyValueBackend(inner,resolver);
     public static byte[] ResolveEnvironmentKey(string variableName)
     {
         var encoded=Environment.GetEnvironmentVariable(variableName);
@@ -65,7 +66,7 @@ public class PersistedPrivateKeyValueBackend : IKeyValueBackend, IDisposable
         if (_private.IsValueCreated) _private.Value.Dispose();
     }
 
-    private sealed class Conditional:PersistedPrivateKeyValueBackend,IConditionalKeyValueBackend
+    private class Conditional:PersistedPrivateKeyValueBackend,IConditionalKeyValueBackend
     {
         public Conditional(IKeyValueBackend inner,Func<byte[]> resolver):base(inner,resolver){}
         private IConditionalKeyValueBackend Native(CancellationToken token)=>(IConditionalKeyValueBackend)Resolve(token);
@@ -73,5 +74,13 @@ public class PersistedPrivateKeyValueBackend : IKeyValueBackend, IDisposable
         public Task CreateOnlyAsync(string key,string value,CancellationToken token=default)=>Native(token).CreateOnlyAsync(key,value,token);
         public Task ReplaceUnchangedAsync(string key,string value,string revision,CancellationToken token=default)=>Native(token).ReplaceUnchangedAsync(key,value,revision,token);
         public Task DeleteUnchangedAsync(string key,string revision,CancellationToken token=default)=>Native(token).DeleteUnchangedAsync(key,revision,token);
+    }
+
+    private sealed class Atomic:Conditional,IAtomicKeyValueBackend
+    {
+        public Atomic(IKeyValueBackend inner,Func<byte[]> resolver):base(inner,resolver){}
+        private IAtomicKeyValueBackend Store(CancellationToken token)=>(IAtomicKeyValueBackend)Resolve(token);
+        public Task CommitAsync(IReadOnlyList<KeyValueChange> changes,CancellationToken token=default)=>Store(token).CommitAsync(changes,token);
+        public Task<KeyValueDurability> ReadDurabilityAsync(CancellationToken token=default)=>Store(token).ReadDurabilityAsync(token);
     }
 }

@@ -12,7 +12,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 
 /// <summary>Thin Redis transport over shared canonical storage/history/graphs/queries and private-record policy.
 /// An existing persisted32-byte key is required; no key generation, legacy fallback or automatic migration.</summary>
-public partial class RedisOASIS : KeyValueStorageProviderBase, IDisposable
+public partial class RedisOASIS : AtomicKeyValueStorageProviderBase, IDisposable
 {
     public const string StorageKeyEnvironmentVariable="OASIS_REDIS_STORAGE_ENCRYPTION_KEY";
     private const string DefaultPrefix="oasis/redis/";
@@ -37,6 +37,9 @@ public partial class RedisOASIS : KeyValueStorageProviderBase, IDisposable
         ProviderType=new EnumValue<ProviderType>(Core.Enums.ProviderType.RedisOASIS);
         ProviderCategory=new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
     }
+
+    protected override string StorageEndpoint=>_owner?.Endpoint
+        ??throw new InvalidOperationException("A supplied transport has no server identity to bind.");
 
     protected override Task<OASISResult<System.Collections.Generic.IEnumerable<IAvatar>>> LoadAvatarsForCredentialSelectionAsync(int version)
     {
