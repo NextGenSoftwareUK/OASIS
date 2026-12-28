@@ -174,8 +174,8 @@ The expiry worker marks a stuck execution `recovery-required` and keeps its hold
 - Cap: per user per authorization month. Above it the operation stays `recovery-required` with `ExposureReviewAtUtc` set and is listed under `AwaitingAdministrator`. It still settles normally if evidence arrives.
 - Report: `GET /api/subscription/usage/admin/platform-exposure?months=12` (administrator) gives totals by month, holds awaiting review and, under `ExistingHolds`, the dry run.
 - Existing holds: the first scan records the activation time. Holds authorized before it are not changed while `ApplyToExistingHolds` is false. Read the dry run before turning it on.
-- Late settlements: one for an operation authorised before `SettlementChargesFromUtc` is recorded at the platform's cost and nobody is charged. With the setting empty, the same applies to any settlement arriving after the lease ended. Set it when the settlement worker is switched back on.
-- A worker stops re-checking an operation with no evidence after 14 checks (about two and a half days) and logs `USAGE_RECONCILIATION_LAST_CHECK`; evidence can still be recorded by hand.
+- Late settlements (`SettlementChargesFromUtc`): A settlement within the operation's lease is always charged. After the lease: with a date that has passed, operations authorised before it are the platform's cost (records completed, nobody charged); with no date, or a future one, only those more than `UnknownOutcomeHoldHours` past their lease are.
+- A worker stops re-checking an operation with no evidence after 18 checks (about two and a half days) and logs `USAGE_RECONCILIATION_LAST_CHECK`; evidence can still be recorded by hand.
 - Alerts: warnings are logged for moves, flags and months above `MonthlyAlertThresholdUsd`.
 
 ## Retention, privileges and capacity
@@ -192,5 +192,5 @@ Watch transaction latency/contention, oldest unresolved execution, outbox attemp
 
 ## Release step: switching settlement back on
 
-1. In the live DNA set `OASIS.SubscriptionConfig.PlatformExposure.SettlementChargesFromUtc` to the switch-on time (UTC) and deploy WEB4 first. Without it, `USAGE_SETTLEMENT_DATE_NOT_SET` is logged and late charges are the platform's cost.
+1. In the live DNA set `OASIS.SubscriptionConfig.PlatformExposure.SettlementChargesFromUtc` to the switch-on time (UTC, never a future time) and deploy WEB4 first. Without it, `USAGE_SETTLEMENT_DATE_NOT_SET` is logged and late charges are the platform's cost.
 2. Only then set `OASIS_PAUSE_USAGE_SETTLEMENT` false, one service at a time.

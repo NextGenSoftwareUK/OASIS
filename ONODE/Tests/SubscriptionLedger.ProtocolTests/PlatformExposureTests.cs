@@ -81,6 +81,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         _clock.Now = _clock.Now.AddMinutes(1);
         _chargesFrom = _clock.Now;
         var after = await StuckHold();
+        _clock.Now = _clock.Now.AddMinutes(20);
 
         await _ledger.SettleAsync(_user, Settlement(before, .3m), default);
         await _ledger.SettleAsync(_user, Settlement(after, .3m), default);
@@ -93,19 +94,38 @@ public sealed class PlatformExposureTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WithNoDateSetASettlementAfterTheLeaseIsNotBilled()
+    public async Task ATwentyMinuteCallWithNoDateIsCharged()
     {
         _chargesFrom = null;
-        var late = await StuckHold();
-        await Expire(TimeSpan.Zero);
-        var inTime = await StuckHold();
+        var op = await StuckHold();
+        _clock.Now = _clock.Now.AddMinutes(20);
 
-        await _ledger.SettleAsync(_user, Settlement(late, .3m), default);
-        await _ledger.SettleAsync(_user, Settlement(inTime, .2m), default);
+        await _ledger.SettleAsync(_user, Settlement(op, .3m), default);
 
-        Assert.Equal("platform-settled", await Status(late));
-        Assert.Equal("settled", await Status(inTime));
-        Assert.Equal(.2m, (await Usage(inTime)).SettledCostUsd);
+        Assert.Equal("settled", await Status(op));
+    }
+
+    [Fact]
+    public async Task ACallSettledWithinItsLeaseIsChargedEvenWithAFutureDate()
+    {
+        _chargesFrom = _clock.Now.AddDays(30);
+        var op = await StuckHold();
+
+        await _ledger.SettleAsync(_user, Settlement(op, .3m), default);
+
+        Assert.Equal("settled", await Status(op));
+    }
+
+    [Fact]
+    public async Task WithNoDateASettlementADayPastItsLeaseIsNotBilled()
+    {
+        _chargesFrom = null;
+        var op = await StuckHold();
+        await Expire(TimeSpan.FromHours(_rules.UnknownOutcomeHoldHours));
+
+        await _ledger.SettleAsync(_user, Settlement(op, .3m), default);
+
+        Assert.Equal("platform-settled", await Status(op));
     }
 
     [Fact]
@@ -115,6 +135,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         var second = await StuckHold();
         _clock.Now = _clock.Now.AddMinutes(1);
         _chargesFrom = _clock.Now;
+        _clock.Now = _clock.Now.AddMinutes(20);
 
         await Task.WhenAll(_ledger.SettleAsync(_user, Settlement(first, .3m), default), _ledger.SettleAsync(_user, Settlement(first, .3m), default));
         var restarted = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy, chargesFromUtc: () => _chargesFrom);

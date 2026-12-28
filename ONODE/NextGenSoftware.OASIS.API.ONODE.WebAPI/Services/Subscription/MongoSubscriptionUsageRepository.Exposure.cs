@@ -67,9 +67,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         /// <summary>See <see cref="PlatformExposureConfig.SettlementChargesFromUtc"/>.</summary>
         private bool NotChargeable(UsageEventDocument operation)
         {
+            var now = _time.GetUtcNow().UtcDateTime;
+            // A settlement within the lease is an ordinary charge, whatever the date says.
+            if (operation.ExpiresAtUtc > now) return false;
             var from = _chargesFromUtc();
-            return from.HasValue ? operation.AuthorizedAtUtc < from.Value.ToUniversalTime()
-                : operation.ExpiresAtUtc <= _time.GetUtcNow().UtcDateTime;
+            // A configured date without a zone is UTC, not the machine's local time.
+            if (from?.Kind == DateTimeKind.Unspecified) from = DateTime.SpecifyKind(from.Value, DateTimeKind.Utc);
+            from = from?.ToUniversalTime();
+            if (from <= now) return operation.AuthorizedAtUtc < from;
+            // No usable date: a long call may outlive its lease, so only one that is as old as an unknown outcome is let off.
+            return now >= operation.ExpiresAtUtc.AddHours(ExposureRules().UnknownOutcomeHoldHours);
         }
 
         /// <returns>True when the hold moved; false when it was flagged for an administrator.</returns>

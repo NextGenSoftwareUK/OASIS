@@ -365,7 +365,7 @@ What happens when a metered call's provider outcome stays unknown. After the hol
 | `UnlimitedPlanMonthlyUserCapUsd` | `50` | The cap for plans without a monthly AI budget (Enterprise), where a percentage of 0 would mean nothing. |
 | `MonthlyAlertThresholdUsd` | `100` | WEB4 logs a warning when one month's total platform exposure passes this. |
 | `ApplyToExistingHolds` | `false` | When false, holds authorized before this policy first ran are only reported (dry run), never changed. |
-| `SettlementChargesFromUtc` | `null` | A settlement for an operation authorised before this UTC time is the platform's cost: records are completed, nobody is charged. Set it to the time settlement is switched back on. When `null`, any settlement arriving after the operation's lease has ended is the platform's cost. |
+| `SettlementChargesFromUtc` | `null` | A settlement within the operation's lease is always charged. After the lease: with a date that has passed, operations authorised before it are the platform's cost (records completed, nobody charged); with no date, or a future one, only those more than `UnknownOutcomeHoldHours` past their lease are. Set it to the time settlement is switched back on. A date without a zone is UTC. |
 
 ---
 
