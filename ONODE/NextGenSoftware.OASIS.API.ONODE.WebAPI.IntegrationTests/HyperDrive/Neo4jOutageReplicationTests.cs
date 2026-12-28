@@ -161,7 +161,10 @@ public sealed class Neo4jOutageReplicationTests
         Docker("stop");
         try
         {
-            Assert.Equal(kept.Name, (await all.LoadHolonAsync(kept.Id, loadChildren: false)).Result?.Name);
+            // A refusal has to say why, or a failure here cannot be diagnosed from the run.
+            var read = await all.LoadHolonAsync(kept.Id, loadChildren: false);
+            Assert.True(kept.Name == read.Result?.Name, $"Read with MongoDB down returned '{read.Result?.Name}': "
+                + $"{read.Message} | {string.Join(" | ", read.InnerMessages)}");
             during = await Save(all, new Holon { Name = "saved in the outage" });
             edited.Name = "edited in the outage";
             await Save(all, edited);
