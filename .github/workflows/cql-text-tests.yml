@@ -1,0 +1,25 @@
+name: SQL text engine tests
+
+on:
+  push:
+    branches: [Development, master]
+    paths: ['ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text/**', '.github/workflows/cql-text-tests.yml']
+  pull_request:
+    paths: ['ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text/**', '.github/workflows/cql-text-tests.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.cjs
+        working-directory: ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text
