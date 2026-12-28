@@ -12,11 +12,14 @@ public class RedisReplicaReceiveNativeTests
 {
     private static readonly Guid Actor = Guid.NewGuid();
 
+    // One key for every instance: listing reads each record in the shared private namespace, so all must decrypt.
+    private static readonly byte[] SharedKey = RandomNumberGenerator.GetBytes(32);
+
     private static RedisOASIS Open()
     {
         var server = Environment.GetEnvironmentVariable("OASIS_ATOMIC_REDIS")
             ?? throw new InvalidOperationException("OASIS_ATOMIC_REDIS must be set.");
-        var key = RandomNumberGenerator.GetBytes(32);
+        var key = SharedKey;
         return new RedisOASIS(server, () => (byte[])key.Clone(), "oasis/replica/" + Guid.NewGuid().ToString("N") + "/")
         { IsVersionControlEnabled = true };
     }
