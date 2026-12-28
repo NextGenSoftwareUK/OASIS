@@ -97,6 +97,23 @@ public partial class CosmicTrackingTests
         return other;
     }
 
+    [Fact]
+    public async Task OnV2TheCountSitsOnTheFirstStoreOfTheV2List()
+    {
+        var (manager, _, providers) = CounterStoreFixture(v2: true);
+        manager.OASISDNA.OASIS.StorageProviders.AutoFailOverProviders = "Neo4jOASIS, SQLLiteDBOASIS";
+        manager.OASISDNA.OASIS.OASISHyperDriveConfig = new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig {
+            AutoFailoverProviders = new List<string> { "SQLLiteDBOASIS", "Neo4jOASIS" } };
+        var other = FailOverTo(providers, null);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        (await manager.ReserveMintAsync(avatar, MintMeter.Normal, 5, 7, "first", "a", system, MintNow)).IsError.Should().BeFalse();
+
+        var over = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 7, "second", "b", system, MintNow);
+
+        over.ErrorCode.Should().Be(MintAllowanceMonth.LimitReachedCode);
+        other.Verify(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, It.IsAny<bool>(), 0, true, false, 0), Times.Never);
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
