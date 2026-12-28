@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 - Stage 1 green, Warp (Claude). Run 52219382863 (2d893bbbc6): 43/43 outage steps, unit, lifecycle and
+  retire-command tests pass; this closes the "CI confirmation" items below. Providers run 52219410084: 43/43 pass, the
+  Neo4j outage read returned nothing; a282261900 makes it report why. On PR #854, connection-string timeouts are no
+  longer overwritten (29a3b1ad06, retry workflow passed). OPEN: Neo4j read; Atlas smoke test; David's deploy approval.
+
 - 2026-12-27 - `ReplicaFileSingleInstanceHost` (default false) added and wired, Warp (Claude). Set true only where one
   instance runs under its `ONET.InstanceId`. OPEN: CI confirmation; DNA copies outside this repo (DNA session).
 
