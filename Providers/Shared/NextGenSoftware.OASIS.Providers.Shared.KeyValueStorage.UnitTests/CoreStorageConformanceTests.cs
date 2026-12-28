@@ -16,7 +16,7 @@ public class CoreStorageConformanceTests
     {
         var backend=new InMemoryBackend();var provider=new TestProvider(backend);
         var report=await CoreStorageConformance.RunAsync(provider,"KeyValueStorageProviderBase","controlled",sync,_=>Task.CompletedTask);
-        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType);
+        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual("",report.FailureContract);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);
@@ -45,7 +45,7 @@ public class CoreStorageConformanceTests
             File.Move(next,reportPath,overwrite:true);
         }
         var result=await CoreStorageConformance.RunAsync(provider,"LocalFileOASIS","native",sync,Checkpoint);
-        Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType+" "+result.FailureContract);
         Assert.IsFalse(Directory.EnumerateFiles(data,"*",SearchOption.AllDirectories).Any(),"Successful suite leaves no owned payload files.");
     }
 
@@ -61,7 +61,7 @@ public class CoreStorageConformanceTests
                 Assert.IsFalse(historical.IsError);Assert.IsNotNull(historical.Result);Assert.IsFalse(historical.Result.IsDeleted);
                 return await provider.HardCleanup(id,synchronous);
             },expectedDefaultDeletion:"soft");
-        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType);
+        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.AreEqual(5,report.DeletionKinds.Count);
         Assert.IsTrue(report.DeletionKinds.Values.All(kind=>kind=="soft"));Assert.AreEqual(5,report.HardCleanedFixtures.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(0,backend.Items.Count);
