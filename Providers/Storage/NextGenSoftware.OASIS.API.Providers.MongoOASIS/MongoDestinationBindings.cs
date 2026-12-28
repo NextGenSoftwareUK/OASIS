@@ -65,7 +65,7 @@ internal static class MongoDestinationBindings
     /// <summary>Commits the file as being filled, with a fresh run id, before anything is checked or copied. It updates the
     /// document every enrolled or unqueued write in a transaction updates, so one that overlaps is retried and sees it.</summary>
     internal static async Task<bool> BeginFillingAsync(IMongoDatabase database, string fileId, string run,
-        BsonDocument progress, CancellationToken token)
+        bool takeOver, CancellationToken token)
     {
         using var session = await database.Client.StartSessionAsync(cancellationToken: token).ConfigureAwait(false);
         session.StartTransaction(new TransactionOptions(readConcern: ReadConcern.Snapshot,
@@ -73,11 +73,14 @@ internal static class MongoDestinationBindings
         await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(session, SequenceId(),
             new BsonDocument("$inc", new BsonDocument("Registrations", 1L)), new UpdateOptions { IsUpsert = true }, token)
             .ConfigureAwait(false);
-        var set = new BsonDocument(progress ?? new BsonDocument()) { { "RefillId", run } };
+        // Every new run id starts from the beginning, so no run continues from another's position.
+        var set = new BsonDocument { { "RefillId", run }, { "RefillAfter", Guid.Empty.ToString("D") },
+            { "RefillCopyPhase", false }, { "RefillFailed", 0 }, { "RefillCopyOnly", new BsonArray() },
+            { "RefillNotVerified", new BsonArray() } };
         var filter = new BsonDocument { { "_id", fileId },
             { "Filled", new BsonDocument("$ne", true) }, { "Retired", new BsonDocument("$ne", true) } };
-        // A refill keeps the run it has. The registration check (no progress) takes over a run a stopped process left.
-        if (progress != null) filter.Add("RefillId", new BsonDocument("$exists", false));
+        // A refill keeps the run it has. The registration check takes over a run a stopped process left.
+        if (!takeOver) filter.Add("RefillId", new BsonDocument("$exists", false));
         var begun = await database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateOneAsync(session,
             filter, new BsonDocument("$set", set), cancellationToken: token).ConfigureAwait(false);
         await session.CommitTransactionAsync(token).ConfigureAwait(false);
@@ -94,7 +97,7 @@ internal static class MongoDestinationBindings
             var run = Guid.NewGuid().ToString("D");
             if (!await approvals.Find(new BsonDocument { { "_id", fileId }, { "Unchecked", true } }).Limit(1)
                     .AnyAsync(token).ConfigureAwait(false)) return;
-            if (!await BeginFillingAsync(database, fileId, run, null, token).ConfigureAwait(false)) return;
+            if (!await BeginFillingAsync(database, fileId, run, true, token).ConfigureAwait(false)) return;
             var empty = !await database.GetCollection<BsonDocument>(Repositories.MongoDbContext.HolonCollectionName)
                     .Find(new BsonDocument()).Limit(1).AnyAsync(token).ConfigureAwait(false)
                 && !await database.GetCollection<BsonDocument>("CosmicWriteReceipt")

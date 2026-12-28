@@ -87,6 +87,20 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task ReplicatingARequestSaysThatItDoesNotWriteToACopy()
+    {
+        var id = Guid.NewGuid();
+        var (providers, main, copy) = CreateMainAndCopy(id);
+        providers.SetAndActivateCurrentStorageProvider(main.Object).IsError.Should().BeFalse();
+        var request = new StorageOperationRequest { Operation = "LoadAvatar", AvatarId = id };
+
+        var result = await new OASISHyperDrive(providers).ReplicateRequestAsync<IAvatar>(request);
+
+        result.Message.Should().Contain("does not write to a replica");
+        AvatarReads(copy).Should().Be(0);
+    }
+
+    [Fact]
     public async Task SigningInIsAnsweredAsBefore()
     {
         var id = Guid.NewGuid();

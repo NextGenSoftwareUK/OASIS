@@ -49,7 +49,7 @@ public partial class HolonRepository
         =>ExecuteAtomicHolonWrite(request,null,CancellationToken.None);
 
     private OASISResult<IEnumerable<IHolon>> ExecuteAtomicHolonWrite(ConditionalHolonWriteRequest request,
-        CommittedHolonReplicaRequest replicaRequest,CancellationToken token,HolonReplicationEnrollment enrollment=null,bool initialReplicaBaseline=false, CosmicStorageIdentity expectedStorage=null,ConditionalHolonPropertyWriteRequest propertyWrite=null,SqliteTransaction ambient=null,ConcreteConditionalObservation concreteObservation=null)
+        CommittedHolonReplicaRequest replicaRequest,CancellationToken token,HolonReplicationEnrollment enrollment=null,bool initialReplicaBaseline=false, CosmicStorageIdentity expectedStorage=null,ConditionalHolonPropertyWriteRequest propertyWrite=null,SqliteTransaction ambient=null,ConcreteConditionalObservation concreteObservation=null,Guid? replacesVersionId=null)
     {
         // An ambient transaction belongs to a unit-of-work owner: it opens, enlists, commits or rolls back.
         var owned=ambient==null;
@@ -288,7 +288,7 @@ public partial class HolonRepository
                 }
             }
             if(replica==null&&operation==ConditionalHolonOperation.Save)ValidateSaveLifecycle(graph.Models,persisted);
-            if(replica!=null)PrepareReplicaModels(connection,native,graph,persisted,replica,replicaConcrete);
+            if(replica!=null)PrepareReplicaModels(connection,native,graph,persisted,replica,replicaConcrete,replacesVersionId);
             var now = DateTime.UtcNow;
             var archiveRevisions=_versionControlEnabled();
             // Detach authoritative prior values before any model, history or native write changes.
