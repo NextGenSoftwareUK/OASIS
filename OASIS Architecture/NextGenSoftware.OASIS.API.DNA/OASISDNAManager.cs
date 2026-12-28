@@ -239,6 +239,9 @@ namespace NextGenSoftware.OASIS.API.DNA
             var old = dna.OASIS.StorageProviders;
             var config = dna.OASIS.OASISHyperDriveConfig ??= new OASISHyperDriveConfig();
             dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
+            // Such a file never chose a plan, and V2 applies the plan's store limits, so it gets none.
+            if (string.Equals(dna.OASIS.SubscriptionConfig?.PlanType, "Free", StringComparison.OrdinalIgnoreCase))
+                dna.OASIS.SubscriptionConfig.PlanType = "";
             string mainStore = null;
 
             var failover = Split(old.AutoFailOverProviders);

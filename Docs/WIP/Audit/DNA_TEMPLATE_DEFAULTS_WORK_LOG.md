@@ -64,3 +64,7 @@
 ## 28 December 2026: tests that relied on the old default mode (batch 8 builder (Claude))
 
 On 7ee4a12338 the OCHAIN anchor harness and 24 WEB4 unit tests failed: each built a DNA with no HyperDriveMode, which now means OASISHyperDrive2. Those sites now name Legacy, the mode they ran under before. Not compiled or run yet; CI must confirm, including the tests that failed only through shared provider state. Core and DNA unit tests have not run on the new head.
+
+## 28 December 2026: upgraded files get no plan limit (batch 8 builder (Claude))
+
+Branch `fix/dna-upgrade-plan`, on top of #650. A DNA file with no HyperDriveMode now also loses the old default plan, with tests. Held: merges only with or after Warp's delivery release is live. Not compiled or run.

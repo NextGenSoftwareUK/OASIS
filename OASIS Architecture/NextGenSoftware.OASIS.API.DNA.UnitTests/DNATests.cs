@@ -59,6 +59,22 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
         }
 
         [Theory]
+        [InlineData("")]
+        [InlineData(",\"SubscriptionConfig\":{\"PlanType\":\"Free\"}")]
+        public void UpgradedFileHasNoPlanLimit(string subscription)
+        {
+            Load(OldStores + subscription).OASIS.SubscriptionConfig?.PlanType.Should().BeNullOrEmpty();
+        }
+
+        [Fact]
+        public void FileThatNamesAModeKeepsItsPlan()
+        {
+            var oasis = Load("\"HyperDriveMode\":\"OASISHyperDrive2\",\"SubscriptionConfig\":{\"PlanType\":\"Free\"}," + OldStores).OASIS;
+
+            oasis.SubscriptionConfig.PlanType.Should().Be("Free");
+        }
+
+        [Theory]
         [InlineData(HyperDriveModes.Legacy)]
         [InlineData(HyperDriveModes.V2)]
         public void FileThatNamesAHyperDriveModeKeepsItsOwnV2Lists(string mode)
