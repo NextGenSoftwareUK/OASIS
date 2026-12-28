@@ -49,6 +49,11 @@ internal sealed class ConditionalHolonStore
         provider.Setup(p => p.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
                 It.IsAny<bool>(), It.IsAny<bool>()))
             .ReturnsAsync((IHolon holon, bool a, bool b, int c, bool d, bool e) => Overwrite(holon));
+        provider.Setup(p => p.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(),
+                It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .ReturnsAsync((string key, string value, HolonType a, bool b, bool c, int d, int e, bool f, bool g, int h) =>
+                new OASISResult<IEnumerable<IHolon>>(Records().Where(holon => holon.MetaData != null
+                    && holon.MetaData.TryGetValue(key, out var found) && found?.ToString() == value).ToList()));
         conditional?.Setup(p => p.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ConditionalHolonWriteRequest request, CancellationToken _) => Write(request));
         return provider;

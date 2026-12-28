@@ -72,11 +72,11 @@ public sealed class GeoNftCollectionConcurrencyTests
     public async Task TwoInstancesCannotBothCollectTheLastOne()
     {
         var store = new ConditionalHolonStore();
-        var first = Player(); var second = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 1);
-        var (one, _) = Instance(store, first, second);
-        var (two, _) = Instance(store, first, second);
-        // The record exists and nothing is collected yet, so both collects decide on the same version.
-        (await one.GetGeoNFTCollectionStatusesAsync(first.Id, new[] { nft })).Result!.Single().CanCollect.Should().BeTrue();
+        var first = Player(); var second = Player(); var earlier = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 2);
+        var (one, _) = Instance(store, first, second, earlier);
+        var (two, _) = Instance(store, first, second, earlier);
+        // One of two is already collected, so the record exists and both collects decide on the same version.
+        (await one.CollectGeoNFTInventoryAsync(earlier.Id, nft, Item(nftId))).IsError.Should().BeFalse();
         store.RaceTheNextReads(2);
 
         var results = await Task.WhenAll(
@@ -86,6 +86,24 @@ public sealed class GeoNftCollectionConcurrencyTests
         results.Count(r => !r.IsError).Should().Be(1, string.Join(" | ", results.Select(r => r.Message)));
         (first.Inventory.Count + second.Inventory.Count).Should().Be(1);
         store.Conflicts.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AStatusReadWritesNothingAndReadsTheRecordsTogether()
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player();
+        var nfts = Enumerable.Range(0, 500).Select(_ => Nft(Guid.NewGuid(), 10)).ToArray();
+        var (manager, provider) = Instance(store, player);
+
+        var status = await manager.GetGeoNFTCollectionStatusesAsync(player.Id, nfts);
+
+        status.IsError.Should().BeFalse(status.Message);
+        status.Result!.Should().HaveCount(500).And.OnlyContain(s => s.CanCollect);
+        store.Records().Should().BeEmpty();
+        provider.Verify(p => p.LoadAllAvatarDetailsAsync(0), Times.Once);
+        provider.Verify(p => p.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
+            It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()), Times.Never);
     }
 
     [Fact]

@@ -48,3 +48,11 @@ only because this worktree has no WEB6 submodule checked out; the GitHub run dec
   Development once, one full run including the MongoDB keyed record test.
 - Follow-up written on fix/audit-batch8-followups (not compiled or tested): an item used before a lost save reply is
   checked is no longer granted again. It goes in after #738.
+
+## 28 December 2026: B8-3, cost of the GeoNFT status route (batch 8 builder, Claude)
+
+- POST geo-nft-collection-status now reads the collection records in one query and writes nothing. A GeoNFT with no record is worked out from the avatars, read once per request. The record is created by the first collect.
+- Cost for 500 never-collected ids: before, one record read and one record write each (1,000 store calls, plus one avatar read); after, one records query and one avatar read, no writes.
+- The read no longer needs a store with revision-checked writes; the collect still does.
+- Test added for the 500-id case. The two-server race test now creates the record with a first collect. Not compiled or run.
+- Open: the one query returns every GeoNFT collection record, so it grows with the number of GeoNFTs ever collected.
