@@ -2315,6 +2315,13 @@ What passed:
    - The retry (attempt 2) failed with COSMIC_REPLICA_STORAGE_BINDING_MISMATCH: "The native receiver does not match the enrolled storage identity." Seq 4-20 (9 entries) are Pending behind it.
    - MISMATCH is deliberately not re-armable, and --cosmic-repair-baseline covers only lineage conflicts. No supported tool releases it. Do not re-arm again.
    - Needs a code investigation: the route's enrolled target fingerprint versus the /data/OASISSQLLiteDB.db CosmicReplicationStoreIdentity row.
+   - Investigated 27 December (Warp (Claude), from code; nothing run on production). The held route is approved for the
+     old `/app/OASISSQLLiteDB.db`; `/data/OASISSQLLiteDB.db` has a different identity, so the mismatch is correct and
+     permanent. Fix: two-way replication stage 1 (`work/warp-two-way`) approves SQLite per file, so the current file
+     registers itself without changing the held entries; the refill (`ReplicaRefillEnabled`) then brings it up to date
+     from MongoDB. Not proven yet: stage 1 and its upgrade test must pass first. No saves are being refused (Tech Lead,
+     live logs). WEB6-WEB10 have no permanent disk, so their SQLite file is new on each deploy.
+   - Your steps, once stage 1 is green: add the Atlas smoke secret, approve the deploy, and approve the refill separately.
    - Dev is separate and unchanged: v2 ...4982 is held at 543 (AUTHORIZATION_DENIED, 333 behind), and v1 SQLite is held at 535 (LINEAGE_CONFLICT). The dev current route ...2461 is drained.
 
 3. Test records are still on production and dev, because the sandbox sweep is broken.
@@ -3175,19 +3182,20 @@ Track 10, Sage (GPT). Hosted isolated desktop CI passed FAHRN agent accounting, 
 
 ### STARNET Track 11 OAPP deployment
 
-- Open 16 December 2026, Lumen (GPT). Confirm the runtime target and lifecycle expected from the separate OAPP deployment action. The current STAR API supports publication of the package, and no distinct deployed runtime contract is available. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md)
+- Resolved 26 December 2026, Lumen (GPT). The Tech Lead defined Deploy as package publication and a STAR runtime target holon with queued, running, failed and done states. Implementation belongs to Track 11.
+
+### STARNET Track 11 provider access
+
+- Open 26 December 2026, Lumen (GPT). [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/52046896618) confirmed the account gateway is restricted but both public and dedicated reads returned HTTP 403. Check [gateway access controls](https://docs.pinata.cloud/gateways/gateway-access-controls) and account limits. Set the OASIS Actions repository variable `STARNET_PINATA_TEST_GATEWAY` to a dedicated test domain that permits HTTPS reads of its own test pins. Keep production restrictions unchanged. No new pins were created. Two earlier pins remain unverified.
+- Open 26 December 2026, Lumen (GPT). GitHub declined to start both [Inventory #67 checks](https://github.com/NextGenSoftwareUK/STAR-ODK/actions/runs/51939227179) because of account billing. Restore GitHub Actions billing for STAR-ODK so the scans can run before integration.
 
 ### STARNET Track 11 signup email
 
-- Open 16 December 2026, Lumen (GPT). Configure the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` using a dedicated Resend test account credential with send and readback access for the isolated WEB4 signup run. CI will use the provider’s simulated delivery address and verify the corresponding delivery independently. [Resend simulated delivery](https://resend.com/changelog/sending-test-emails) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+- Resolved 26 December 2026, Lumen (GPT). [Resend signup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957301275) verified simulated delivery and token redemption. No further credential setup is needed.
 
 ### STARNET Track 11 Stripe Sandbox checkout
 
-Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4 and WEB5 with the existing dev database name on its own Mongo engine. The hosted OPORTAL checkout uses a different environment. The OASIS and STARNET repository secret inventories exposed no Stripe-named repository secret for this job.
-
-David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
-
-Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
+- Resolved 26 December 2026, Lumen (GPT). [Stripe Sandbox](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957304987) passed with test prices and test-card checkout. No further credential setup is needed.
 
 ## OIDC-CLIENTS-2026-12-14 - Register the OAuth clients in the live DNA (Security audit 3 (Claude))
 
