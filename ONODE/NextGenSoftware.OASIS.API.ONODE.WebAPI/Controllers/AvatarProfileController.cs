@@ -46,6 +46,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public Task<OASISResult<List<KarmaManager.Badge>>> ClaimAchievement([FromRoute] string code)
             => KarmaManager.Instance.AchievementsAsync(AvatarId,code);
 
+        public sealed record JournalTiers(int[] Tiers);
+
+        [Authorize]
+        [HttpPost("achievements/journal/sync")]
+        public Task<OASISResult<List<KarmaManager.Badge>>> SyncJournalBadges([FromBody] JournalTiers request)
+            => KarmaManager.Instance.SyncJournalBadgesAsync(AvatarId,request?.Tiers);
+
         public sealed record VenueAttendance(Guid PlayerId,Guid VisitId,string PlaceId);
 
         [Authorize]

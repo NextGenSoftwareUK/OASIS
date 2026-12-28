@@ -9,6 +9,22 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void JournalTiersUnlockOnlyTheirOwnLowerRanks()
+    {
+        var now=DateTime.UtcNow;
+        var tiers=new[]{1,0,0,0,4,1,0,0,0};
+        var badges=KarmaManager.JournalKeepsakes(tiers,now).ToList();
+        Assert.Equal(6,badges.Count);
+        Assert.Equal("Park Ranger IV",badges.Single(x=>x.Code=="journal.4.3").Name);
+        Assert.All(badges,b=>Assert.Equal("Nature Journal",b.Source));
+        Assert.Empty(KarmaManager.JournalKeepsakes(new int[8],now));
+        tiers[0]=6;
+        Assert.Empty(KarmaManager.JournalKeepsakes(tiers,now));
+        tiers[0]=-1;
+        Assert.Empty(KarmaManager.JournalKeepsakes(tiers,now));
+    }
+
+    [Fact]
     public void PetAwardsCountHatchesButGiftEggsAreNotOutdoorDiscoveries()
     {
         var eggs=Enumerable.Range(0,10).Select(i=>new Egg{Id=Guid.NewGuid(),Nest=new PetNest(),
