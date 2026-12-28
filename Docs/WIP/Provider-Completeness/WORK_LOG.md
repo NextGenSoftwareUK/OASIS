@@ -605,3 +605,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - sign: HTTP 403 from mainnet-rpc.sign.global. ensoffchain: HTTP 429 from the public ENS off-chain endpoint. bittensor: HTTP 503 from the OnFinality public RPC. All passed on 13-14 December; no code change. Open: confirm on the next run that they pass again.
 - eigenlayer: HTTP 403 (Cloudflare) from eth.blockscout.com. OASIS#834 moves the probe to api.blockscout.com; needs the Blockscout key (BLOCKSCOUT-API-KEY in David's actions).
 - Cosmo told.
+
+- 2026-12-28 Atlas (Claude): HyperDrive readiness table for 231 providers (Docs/WIP/HyperDrive-Providers/HYPERDRIVE_READINESS.md); 34/231 rows checked against official pages.
