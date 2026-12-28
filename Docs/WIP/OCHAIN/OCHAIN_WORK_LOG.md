@@ -181,3 +181,5 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - Every other store goes through one shared step in Core, which deletes a detail the store left behind. This closes the LocalFile item in the entry above.
   - New tests: 22 unit, and 15 on LocalFile, SQLite, MongoDB, Neo4j and PostgreSQL. They run after the five-store run finishes.
   - Follow-up for provider completeness (Atlas): the Optimism provider answers "not supported" to an account delete.
+- **28 December 2026, 07:10.** **The five-store deleted-record test passes: 10/10.** Run `52286307000` on `7921572e14`: holons 5/5, avatars and avatar details 5/5, on LocalFile, SQLite, MongoDB, Neo4j and PostgreSQL. PostgreSQL also uses two files from OASIS#857; the other four are OASIS#848, #859 and #862 by themselves.
+  - The account-deletion tests started: run `52291565310` on `fb2b093cec`. No result yet.
