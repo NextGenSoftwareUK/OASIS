@@ -25,6 +25,7 @@ public sealed class LedgerSession
     private readonly Dictionary<Guid, Entry> byId = new();
     private readonly Dictionary<object, Entry> byValue = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<(string Kind, string Scope)> declared = new();
+    private const int MembershipValues = 128;
     private readonly HashSet<Guid> absent = new();
     private readonly Dictionary<Guid, Holon> preloaded = new();
 
@@ -64,11 +65,15 @@ public sealed class LedgerSession
             .Where(r => !byId.ContainsKey(r.Id) && !absent.Contains(r.Id) && !preloaded.ContainsKey(r.Id))
             .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First().HolonKind);
         if (wanted.Count == 0) return;
-        var root = unit.Raw.Linq<Holon>(CosmicQueryTrackingMode.Tracking, wanted.Count);
-        if (root.IsError) throw new HolonStoreException(root.ErrorCode, root.Message, root.Exception);
-        var ids = wanted.Keys.ToList();
-        foreach (var holon in await ToHolonsAsync(root.Result.Where(row => ids.Contains(row.Id)), token))
-            if (unit.Holds(holon, wanted[holon.Id])) preloaded[holon.Id] = holon;
+        var ids = wanted.Keys.ToArray();
+        // CQL matches against an array of at most this many values.
+        foreach (var batch in ids.Chunk(MembershipValues))
+        {
+            var root = unit.Raw.Linq<Holon>(CosmicQueryTrackingMode.Tracking, batch.Length);
+            if (root.IsError) throw new HolonStoreException(root.ErrorCode, root.Message, root.Exception);
+            foreach (var holon in await ToHolonsAsync(root.Result.Where(row => batch.Contains(row.Id)), token))
+                if (unit.Holds(holon, wanted[holon.Id])) preloaded[holon.Id] = holon;
+        }
         foreach (var id in ids)
             if (!preloaded.ContainsKey(id)) absent.Add(id);
     }
