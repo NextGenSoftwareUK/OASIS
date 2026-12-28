@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 - Replica copy rules, Warp (Claude), branch `work/warp-copy-safety` (with Development and the SQLite
+  per-operation context). Balanced reads stay on the main store; a copy serves load-by-id to the creator only when
+  confirmed shortly before the outage, and says so; `ServeFromReplicaInOutage` now defaults to true;
+  `AcceptWritesOnReplicaInOutage` (new) defaults to false. Live branches `work/warp-copy-safety-web4/5/6`.
+  OPEN: compile and tests in CI (runs after 9deeae8f90); 4 SQLite encrypted graph load failures (run 52239764834);
+  review; David's deploy approval.
+
 - 2026-12-28 - Stage 1 green, Warp (Claude). Run 52219382863 (2d893bbbc6): 43/43 outage steps, unit, lifecycle and
   retire-command tests pass; this closes the "CI confirmation" items below. Providers run 52219410084: 43/43 pass, the
   Neo4j outage read returned nothing; a282261900 makes it report why. On PR #854, connection-string timeouts are no
