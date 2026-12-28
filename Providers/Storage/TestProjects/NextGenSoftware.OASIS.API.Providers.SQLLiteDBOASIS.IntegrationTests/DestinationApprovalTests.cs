@@ -33,36 +33,4 @@ public partial class SQLLiteDBOASISIntegrationTests
         (await approver.ReadDestinationBindingAsync(ProviderType.MongoDBOASIS)).Result.Route.TargetStorage.BindingFingerprint
             .Should().Be(target.BindingFingerprint);
     }
-
-    [Fact]
-    public async Task CaughtUpMarkIsKeptOnlyByItsTargetAndNeverMovesBackwards()
-    {
-        using var store = new SQLLiteDBOASIS(TestConnectionString);
-        (await store.ActivateProviderAsync()).IsError.Should().BeFalse();
-        var target = (await store.CaptureStorageIdentityAsync()).Result;
-        var source = new CosmicStorageIdentity(ProviderType.MongoDBOASIS, target.EndpointFingerprint, Guid.NewGuid());
-        var route = new HolonReplicationRouteBinding(source, target, HolonReplicationRoutes.DefaultPolicyBinding);
-
-        var unmarked = await store.ReadCaughtUpMarkAsync(ProviderType.MongoDBOASIS);
-        unmarked.IsError.Should().BeFalse(unmarked.Message);
-        unmarked.Result.Should().BeNull();
-
-        var at = DateTime.UtcNow;
-        var held = Guid.NewGuid();
-        var clean = new HolonReplicationUnfinished(null, true);
-        var confirmed = await store.ConfirmCaughtUpAsync(route, at, new HolonReplicationUnfinished(new[] { held }, true));
-        confirmed.IsError.Should().BeFalse(confirmed.Message);
-        (await store.ConfirmCaughtUpAsync(route, at.AddMinutes(-5), clean)).IsError.Should().BeFalse();
-        var mark = (await store.ReadCaughtUpMarkAsync(ProviderType.MongoDBOASIS)).Result;
-        mark.ConfirmedAtUtc.Should().Be(at);
-        mark.Unfinished.Records.Should().Equal(held);
-        mark.SourceBinding.Should().Be(source.BindingFingerprint);
-        mark.TargetBinding.Should().Be(target.BindingFingerprint);
-
-        var elsewhere = new HolonReplicationRouteBinding(source,
-            new CosmicStorageIdentity(ProviderType.SQLLiteDBOASIS, target.EndpointFingerprint, Guid.NewGuid()),
-            HolonReplicationRoutes.DefaultPolicyBinding);
-        (await store.ConfirmCaughtUpAsync(elsewhere, at.AddMinutes(1), clean)).IsError.Should().BeTrue();
-        (await store.ReadCaughtUpMarkAsync(ProviderType.MongoDBOASIS)).Result.ConfirmedAtUtc.Should().Be(at);
-    }
 }

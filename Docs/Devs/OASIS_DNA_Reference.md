@@ -174,6 +174,12 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 | `EnableSyncHistoryCompaction` | `true` | Runs the hosted retention-watermark compactor when hosted sync is enabled. Startup fails if the authoritative provider lacks the maintenance contract. |
 | `SyncHistoryCompactionIntervalMinutes` | `60` | Interval between hosted change-feed compaction passes (1–10,080 minutes). |
 | `InactiveSyncDeviceRetentionDays` | `30` | Devices unseen for this period stop holding back compaction. Returning stale devices receive an authoritative snapshot before deltas resume. |
+| `PerRecordDeliveryFromSequence` | `0` | At 0 a replication route whose first unfinished delivery is held stays stopped. Above 0, unrelated records pass a held delivery on routes whose first unfinished delivery has this sequence or a later one. |
+| `ReplicaFileRetireAfterSeconds` | `86400` | With `ReplicaFileSingleInstanceHost` on, a replica file the same host has replaced is retired once unseen this long (60 to 31,536,000). |
+| `ReplicaFileSingleInstanceHost` | `false` | Declares that only one instance of the service runs under its `ONET.InstanceId`; only then is a replaced replica file retired automatically. |
+| `ReplicaRefillEnabled` | `false` | Copies the main store into an incomplete replica file while running, delivering nothing to it until it is complete. |
+| `ReplicaRefillRecordsPerSecond` | `5` | Most records a refill reads from the main store each second (1 to 50). |
+| `ReplicaRefillRetrySeconds` | `3600` | Wait before a refill that could not verify every record runs again (1 to 604,800). |
 | `DefaultStrategy` | `Auto` | How to pick a provider: `Auto`, `Performance`, `Cost`, `Geographic`, `RoundRobin`. |
 | `AutoFailoverEnabled` | `true` | HyperDrive-level failover (separate from StorageProviders failover). |
 | `AutoReplicationEnabled` | `true` | HyperDrive-level replication. |
@@ -1568,6 +1574,12 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.OASISHyperDriveConfig.EnableSyncHistoryCompaction` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.SyncHistoryCompactionIntervalMinutes` | number | `60` |
 | `OASIS.OASISHyperDriveConfig.InactiveSyncDeviceRetentionDays` | number | `30` |
+| `OASIS.OASISHyperDriveConfig.PerRecordDeliveryFromSequence` | number | `0` |
+| `OASIS.OASISHyperDriveConfig.ReplicaFileRetireAfterSeconds` | number | `86400` |
+| `OASIS.OASISHyperDriveConfig.ReplicaFileSingleInstanceHost` | bool | `false` |
+| `OASIS.OASISHyperDriveConfig.ReplicaRefillEnabled` | bool | `false` |
+| `OASIS.OASISHyperDriveConfig.ReplicaRefillRecordsPerSecond` | number | `5` |
+| `OASIS.OASISHyperDriveConfig.ReplicaRefillRetrySeconds` | number | `3600` |
 | `OASIS.OASISHyperDriveConfig.DefaultStrategy` | string | `"Auto"` |
 | `OASIS.OASISHyperDriveConfig.AutoFailoverEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `true` |

@@ -87,6 +87,30 @@ public partial class CosmicTrackingTests
     }
 
     [Fact]
+    public async Task PlainSaveIsNotRefusedWhenACopyCannotBeQueued()
+    {
+        await Task.Run(async () =>
+        {
+            var fixture = Fixture(true, conditional: true, atomicReplication: true, boundReplication: true);
+            // No committed-replica receiver, so planning the copy's delivery fails.
+            var target = new Mock<IOASISStorageProvider>();
+            target.SetupAllProperties();
+            target.SetupGet(value => value.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.MongoDBOASIS));
+            target.SetupGet(value => value.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
+            target.Object.IsProviderActivated = true;
+            fixture.Providers.RegisterProvider(target.Object);
+            fixture.Providers.PublishRoutingOverrides(new ProviderRoutingOverrides(autoReplicationEnabled: true,
+                replicationProviders: new[] { ProviderType.MongoDBOASIS })).IsError.Should().BeFalse();
+
+            var result = await fixture.Manager.SaveHolonAsync(new Holon { Name = "unqueued" }, Guid.NewGuid());
+
+            result.IsError.Should().BeFalse(result.Message);
+            fixture.Provider.Invocations.Should().Contain(call => call.Method.Name.StartsWith("SaveHolon"));
+            fixture.Provider.Invocations.Should().NotContain(call => call.Method.Name.Contains("Replicating"));
+        });
+    }
+
+    [Fact]
     public async Task PlainSaveWithoutAnotherReplicationTargetKeepsTheDirectSave()
     {
         var fixture = Fixture(true, conditional: true, atomicReplication: true, boundReplication: true);

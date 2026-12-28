@@ -70,7 +70,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         /// deliveries and, when asked, marks the file complete. False means a write cleared the run.</summary>
         Task<bool> SaveRefillAsync(CosmicStorageIdentity source, CosmicStorageIdentity file, HolonReplicaRefillState state,
             IReadOnlyCollection<string> coveredRowIds, bool filled, CancellationToken cancellationToken = default);
-        /// <summary>Records the file must not serve: found only on it, or not verified when it was filled.</summary>
+        /// <summary>Records found only on the file, or not verified when it was filled.</summary>
         Task<IReadOnlyList<Guid>> ReadUnservedRecordsAsync(CosmicStorageIdentity source, CosmicStorageIdentity file,
             CancellationToken cancellationToken = default);
     }
@@ -206,7 +206,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 if (refreshed) rows = await ReadAround(page).ConfigureAwait(false);
                 foreach (var id in differs.Concat(run.SkippedIds))
                     if (!await WaitingSettles(id, rows).ConfigureAwait(false) && notVerified.Add(id))
-                        report($"Record {id} is not verified on the copy and is not served from it.");
+                        report($"Record {id} is not verified on the copy.");
                 var done = await CoveredRows(row => row.Records.Any(r => verified.Contains(r.Id)), rows).ConfigureAwait(false);
                 foreach (var failure in run.Failed.Take(20)) report($"Record {failure.Id} was not copied: {failure.Code}.");
                 var tooMany = LimitNotVerified();

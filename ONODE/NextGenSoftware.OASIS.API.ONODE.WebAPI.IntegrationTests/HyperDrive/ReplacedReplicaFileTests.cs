@@ -277,7 +277,7 @@ public sealed class ReplacedReplicaFileTests
             => (await file.LoadHolonAsync(id, loadChildren: false)).Result?.Name;
 
         public static async Task<bool> IsComplete(SQLLiteDBOASIS file, World world)
-            => (await file.ReadCaughtUpMarkAsync(world._mongo.ProviderType.Value)).Result?.Unfinished.IsComplete == true;
+            => (await ReplicaFileStatus.ReadAsync(world.Approvals.Database, world._mongo, file)).IsComplete;
 
         /// <summary>The deliveries not completed, all of them for the first file at the time this is called.</summary>
         public Task<List<BsonDocument>> Unfinished()

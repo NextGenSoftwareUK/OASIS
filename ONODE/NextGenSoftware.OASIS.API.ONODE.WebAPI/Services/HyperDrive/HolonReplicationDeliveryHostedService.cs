@@ -158,8 +158,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         private bool IsAsleep(NextGenSoftware.OASIS.API.Core.Enums.ProviderType type)
             => type == NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS && Cql.HoloOasisOnDemand.Current != null && !_holoIsHeld;
 
-        private const int MaximumListedObligations = 1000;
-
         /// <summary>This host's identity for each per-host store it may poll.</summary>
         private async Task<Dictionary<ProviderType, CosmicStorageIdentity>> ReadOwnPerHostStoresAsync(ProviderManager manager,
             CancellationToken cancellationToken)
@@ -240,64 +238,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             return filling;
         }
 
-        /// <summary>Writes into each replica this host delivers to the time the source queue was read, with the records
-        /// still waiting or held for it.</summary>
-        private async Task ConfirmCaughtUpAsync(ProviderManager manager, ProviderType sourceType, CosmicStorageIdentity sourceStorage,
+        /// <summary>Records that this host's replica files were seen, so a file this host replaced can be retired.</summary>
+        private async Task RenewOwnFilesAsync(ProviderManager manager, ProviderType sourceType,
             IHolonReplicationRouteInventoryOutbox inventory, IReadOnlyDictionary<ProviderType, CosmicStorageIdentity> own,
-            IHolonReplicaRefillSource refill, CancellationToken cancellationToken)
+            CancellationToken cancellationToken)
         {
-            // With replication off, writes are not queued, so an empty queue says nothing about a replica.
-            var replicating = manager.GetQueuedReplicationProviders();
-            if (replicating.Count == 0 || inventory is not IHolonReplicationDestinationCatalogue catalogue
-                || inventory is not IHolonReplicationUnfinishedRecords queue) return;
-
-            foreach (var target in replicating)
+            if (inventory is not IHolonReplicationDestinationLifecycle files) return;
+            foreach (var target in manager.GetQueuedReplicationProviders())
             {
-                if (target == sourceType || manager.GetStorageProvider(target) is not { } member || !ShouldPoll(member)) continue;
-                HolonReplicationRouteBinding route;
-                // A replica file that was never filled, or was retired, is marked incomplete. So is a server store: nothing
-                // yet proves that one was ever filled.
-                var filled = false;
-                if (HolonReplicationRoutes.IsPerHostStore(target))
-                {
-                    if (catalogue is not IHolonReplicationDestinationLifecycle files || !own.TryGetValue(target, out var mine))
-                        continue;
-                    var state = await RenewAsync(files, mine, cancellationToken);
-                    if (state.IsError)
-                    {
-                        _logger.LogWarning("Replica file {Source} -> {Target} not renewed: {Message}", sourceType, target, state.Message);
-                        continue;
-                    }
-                    filled = state.Result == HolonReplicaFileState.Filled;
-                    route = new HolonReplicationRouteBinding(sourceStorage, mine, _authorization.BindingIdentity);
-                }
-                else
-                {
-                    var approval = await catalogue.ReadDestinationBindingAsync(target, cancellationToken);
-                    route = approval.IsError ? null : approval.Result?.Route;
-                }
-                if (route == null) continue;
-                var resolved = manager.ResolveStorageProvider(target);
-                if (resolved.IsError || resolved.Result is not IHolonReplicaCaughtUpStore replica) continue;
-                // Taken before the queue is read: the age of the mark is the age of what was read.
-                var asOf = DateTime.UtcNow;
-                var unfinished = filled
-                    ? await queue.ReadUnfinishedRecordsAsync(route.TargetStorage, MaximumListedObligations, cancellationToken)
-                    : new OASISResult<HolonReplicationUnfinished>(new HolonReplicationUnfinished(null, false));
-                if (unfinished.IsError || unfinished.Result == null)
-                {
-                    _logger.LogWarning("Caught-up mark {Source} -> {Target} not confirmed: {Message}", sourceType, target, unfinished.Message);
-                    continue;
-                }
-                var listed = unfinished.Result;
-                // Records found only on the file, or not verified, when it was filled are not served from it.
-                if (filled && refill != null && HolonReplicationRoutes.IsPerHostStore(target))
-                    listed = new HolonReplicationUnfinished(listed.Records.Concat(await refill.ReadUnservedRecordsAsync(
-                        sourceStorage, route.TargetStorage, cancellationToken)), listed.IsComplete);
-                var marked = await replica.ConfirmCaughtUpAsync(route, asOf, listed, cancellationToken);
-                if (marked.IsError)
-                    _logger.LogWarning("Caught-up mark {Source} -> {Target} not written: {Code} {Message}",
-                        sourceType, target, marked.ErrorCode, marked.Message);
+                if (target == sourceType || !own.TryGetValue(target, out var mine)
+                    || manager.GetStorageProvider(target) is not { } member || !ShouldPoll(member)) continue;
+                var state = await RenewAsync(files, mine, cancellationToken);
+                if (state.IsError)
+                    _logger.LogWarning("Replica file {Source} -> {Target} not renewed: {Message}", sourceType, target, state.Message);
             }
         }
 
@@ -434,8 +387,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     _routeContinuations[sourceType]=after;
                     if(after==null)break;
                 }
-                await ConfirmCaughtUpAsync(manager, sourceType, sourceStorage, inventory, ownStores,
-                    activated.Result as IHolonReplicaRefillSource, cancellationToken);
+                await RenewOwnFilesAsync(manager, sourceType, inventory, ownStores, cancellationToken);
             }
         }
     }

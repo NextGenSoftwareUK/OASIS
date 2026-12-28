@@ -119,13 +119,8 @@ def main():
     token = None
     cookie_header = None
 
-    # A copy is never written by name. Writes go to the main store, and a copy case may
-    # spend up to eight more bounded reads waiting for them to reach the copy.
-    main_store = "MongoDBOASIS"
-    call_cap = 16 if provider == main_store else 24
-
     def call(path, method="POST", body=None, mutation=False):
-        if journal["pending"] is not None or len(journal["calls"]) >= call_cap:
+        if journal["pending"] is not None or len(journal["calls"]) >= 16:
             raise RuntimeError("Original pending outcome or request cap prevents another call.")
         if journal["calls"]:
             time.sleep(1)
@@ -263,20 +258,6 @@ def main():
         if absent["result"].get("rows") != []:
             raise RuntimeError("Exact owned identity absence was not verified.")
 
-    def await_copy(identity, present):
-        if provider == main_store:
-            return
-        # Reads only, while asynchronous replication runs. Never a second write.
-        for attempt in range(4):
-            found, _ = call("data/query-cql", body={"provider": provider, "take": 1,
-                "orderBy": "Id", "filters": [{"field": "Id", "scalar": "Guid",
-                                             "operator": "Equal", "value": identity}]})
-            if [str(row["id"]).lower() for row in found["result"].get("rows")] == ([identity] if present else []):
-                return
-            if attempt < 3:
-                time.sleep(15)
-        raise RuntimeError("The copy did not catch up with the main store; preserve fixture.")
-
     save_id = str(uuid.uuid4())
     journal["saveOperationId"] = save_id
     write()
@@ -310,15 +291,14 @@ def main():
         operation=str(uuid.uuid4())
         journal["fullSaveOperationId"]=operation
         write()
-        full_saved,_=call("data/save-holon",body={"holon":full,"providerType":main_store,
+        full_saved,_=call("data/save-holon",body={"holon":full,"providerType":provider,
             "operationId":operation,"expectedRevisions":{full_id:None},"saveChildren":False,"recursive":False},mutation=True)
         acknowledged=full_saved.get("result") or {}
         if full_saved.get("isSaved") is not True or acknowledged.get("id","").lower()!=full_id:
             raise RuntimeError("Original full-Holon acknowledgement is incomplete; never replay.")
-        full_revision=observed_revision(acknowledged,main_store)
+        full_revision=observed_revision(acknowledged,provider)
         journal.update(fullSaved=True,fullRevision=full_revision)
         write()
-        await_copy(full_id,True)
         combined,_=call(query["path"],body=query["body"])
         combined_payload=combined["result"]
         merged=combined_payload.get("rows")
@@ -346,11 +326,10 @@ def main():
         removal=str(uuid.uuid4())
         journal["fullDeleteOperationId"]=removal
         write()
-        call("data/delete-holon",method="DELETE",body={"id":full_id,"providerType":main_store,
+        call("data/delete-holon",method="DELETE",body={"id":full_id,"providerType":provider,
             "softDelete":False,"operationId":removal,"expectedRevisions":{full_id:full_revision},
             "recursive":False,"loadChildren":False},mutation=True)
-        verify_absent(full_id,main_store)
-        await_copy(full_id,False)
+        verify_absent(full_id,provider)
         journal["exactFullCleanupVerified"]=True
         write()
     if args.snapshot:
@@ -379,17 +358,16 @@ def main():
         journal["snapshotSaveOperationId"] = snapshot_operation
         write()
         cached, _ = call("data/save-holon", body={"holon": snapshot,
-            "providerType": main_store, "operationId": snapshot_operation,
+            "providerType": provider, "operationId": snapshot_operation,
             "expectedRevisions": {snapshot_id: None}, "saveChildren": False, "recursive": False},
             mutation=True)
         cached_holon = cached.get("result") or {}
         if cached.get("isSaved") is not True or cached_holon.get("id", "").lower() != snapshot_id:
             raise RuntimeError("Snapshot save acknowledgement incomplete; never replay.")
-        snapshot_revision = observed_revision(cached_holon, main_store)
+        snapshot_revision = observed_revision(cached_holon, provider)
         journal["snapshotRevision"] = snapshot_revision
         journal["snapshotSaved"] = True
         write()
-        await_copy(snapshot_id, True)
         repeated, _ = call(query["path"], body=query["body"])
         repeated_payload = repeated["result"]
         repeated_rows = repeated_payload.get("rows")
@@ -409,11 +387,10 @@ def main():
         journal["snapshotDeleteOperationId"] = snapshot_delete
         write()
         call("data/delete-holon", method="DELETE", body={
-            "id": snapshot_id, "providerType": main_store, "softDelete": False,
+            "id": snapshot_id, "providerType": provider, "softDelete": False,
             "operationId": snapshot_delete, "expectedRevisions": {snapshot_id: snapshot_revision},
             "recursive": False, "loadChildren": False}, mutation=True)
-        verify_absent(snapshot_id, main_store)
-        await_copy(snapshot_id, False)
+        verify_absent(snapshot_id, provider)
         journal["exactSnapshotCleanupVerified"] = True
         write()
     delete_id = str(uuid.uuid4())

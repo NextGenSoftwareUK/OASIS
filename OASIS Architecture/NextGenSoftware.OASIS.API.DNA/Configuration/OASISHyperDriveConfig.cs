@@ -40,19 +40,6 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         /// </summary>
         public long PerRecordDeliveryFromSequence { get; set; } = 0;
 
-        /// <summary>
-        /// Off (the default): the replica access rule refuses every request while the main store is unavailable. Switch on
-        /// only once every service that writes to the main store queues every change. The rule covers stores in the
-        /// replication set: a store taken out of replication must also be taken out of the failover list, or its old
-        /// copy is used without these checks.
-        /// </summary>
-        public bool ServeFromReplicaInOutage { get; set; } = false;
-
-        /// <summary>Not used at present: a replica serves a record only to its creator. Kept for when removals can be
-        /// refused on a replica, to limit how old its last confirmation may be for anyone else.</summary>
-        [Range(1, 3600)]
-        public int ReplicaCaughtUpWindowSeconds { get; set; } = 60;
-
         /// <summary>With <see cref="ReplicaFileSingleInstanceHost"/> on, a replica file that the same host has replaced is
         /// retired once unseen for this many seconds: nothing more is queued for it and it is never marked complete again.
         /// Being unseen alone never retires a file.</summary>

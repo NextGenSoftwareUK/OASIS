@@ -2,8 +2,11 @@
 
 - 2026-12-28 - Warp (Claude), branch `work/warp-delivery-live` (Core the same name): the queued delivery work (per-record
   order, copy refill, replaced-file retirement and what they sit on) is replayed onto the current WEB4 base. Not compiled or
-  tested yet; outage tests started on GitHub. OPEN: review each settled clash, remove the outage refusals, STAR DNA
-  templates, status report and stuck-route alert, worker in Core.
+  tested yet; outage tests started on GitHub. OPEN: review each settled clash, STAR DNA templates, status report and
+  stuck-route alert, worker in Core.
+- 2026-12-28 - Warp (Claude), same branch (Core f712f9a07e): the outage refusals are removed. Failover reads and writes
+  follow the base rules; a write that cannot be queued for a copy is written unqueued and logged. Not compiled or tested.
+  OPEN: the two removed settings are still in two STAR DNA copies.
 - 2026-12-28 - SQLite context per operation on its own branch from Development (work/warp-sqlite-context), Warp (Claude):
   claim-race, rollback-beside-readers and single-request speed tests added. OPEN: CI result.
 
