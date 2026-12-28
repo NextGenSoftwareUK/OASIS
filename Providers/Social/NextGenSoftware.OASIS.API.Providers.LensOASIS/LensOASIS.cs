@@ -22,15 +22,15 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
 {
     /// <summary>
     /// OASIS provider for the Lens Protocol decentralised social graph (https://lens.xyz).
-    /// Lens is an EVM-based social graph on Polygon (and Lens Network L2 from v2 onwards).
+    /// Lens v3 is a social graph on Lens Chain.
     ///
     /// OASIS mapping:
     ///   Lens Profile  → OASIS Avatar  (provider key = profile address or handle, e.g. "lens/stani")
     ///   Post (kind=1) → OASIS Holon
     ///
-    /// Reading is fully public via the Lens v2 GraphQL API (no authentication required).
-    /// Writing (creating posts/profiles) requires an EVM wallet signature and is exposed via
-    /// CreatePostAsync (returns the typed-data hash for the caller to sign and broadcast).
+    /// Reading is fully public via the Lens GraphQL API (no authentication required).
+    /// Post writes need an access token; Lens asks for a wallet signature unless the token is a
+    /// signless account manager's, and that is returned as an error. Profiles are not written.
     ///
     /// API endpoint: https://api.lens.xyz/graphql (Lens Protocol v3 mainnet)
     /// Docs: https://docs.lens.xyz/docs/sdk-overview
@@ -80,15 +80,15 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
             try
             {
                 // Ping the GraphQL API with the stats query — no auth required
-                const string query = @"{ ""query"": ""{ globalProtocolStats { totalProfiles } }"" }";
+                const string query = @"{ ""query"": ""{ health }"" }";
                 var response = await PostGraphQlAsync(query);
 
                 if (response.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("globalProtocolStats", out _))
+                    && data.TryGetProperty("health", out var health) && health.ValueKind == JsonValueKind.True)
                 {
                     _isActivated = true;
                     result.Result = true;
-                    result.Message = "LensOASIS provider activated — Lens Protocol v2 API reachable.";
+                    result.Message = "LensOASIS provider activated — Lens API (v3) reports healthy.";
                 }
                 else
                 {
@@ -447,8 +447,7 @@ query Posts($author: EvmAddress!) {
             var result = new OASISResult<T>();
             OASISErrorHandling.HandleError(ref result,
                 $"LensOASIS: Writing {entity} to Lens Protocol requires an EVM wallet signature. " +
-                "Use CreatePostAsync(profileId, content) to get typed-data for the caller to sign and broadcast, " +
-                "or supply an x-access-token JWT (obtained via Challenge+Authenticate) in the constructor.");
+                "Only posts can be written (SaveHolonAsync / CreatePostAsync), with an access token in the constructor.");
             return result;
         }
 
@@ -572,65 +571,22 @@ query Posts($author: EvmAddress!) {
         // ─── Lens-specific write operations ──────────────────────────────────────
 
         /// <summary>
-        /// Creates a Lens Protocol post. Returns the typed-data JSON that the caller must sign
-        /// with their EVM wallet and then broadcast using the BroadcastOnchainRequest mutation.
-        /// Requires the constructor access token (x-access-token) to be set.
+        /// Creates a text post as the account the access token belongs to and returns the transaction hash.
+        /// Succeeds only when Lens performs it without a further wallet signature (signless account manager).
         /// </summary>
-        /// <param name="profileId">Lens profile ID (e.g. "0x01") owning the post.</param>
+        /// <param name="profileId">Not used: Lens posts as the authenticated account. Kept for callers.</param>
         /// <param name="content">Text content of the post.</param>
         public async Task<OASISResult<string>> CreatePostAsync(string profileId, string content)
         {
             var result = new OASISResult<string>();
             try
             {
-                // Lens v2 post creation: OnchainPostRequest with TextOnlyMetadataV3
-                const string mutation = @"
-mutation Post($request: OnchainPostRequest!) {
-  post(request: $request) {
-    ... on RelaySuccess { txHash txId }
-    ... on LensProfileManagerRelayError { reason }
-  }
-}";
-                var payload = JsonSerializer.Serialize(new
-                {
-                    query = mutation,
-                    variables = new
-                    {
-                        request = new
-                        {
-                            contentURI = $"data:application/json,{{\"$schema\":\"https://json-schemas.lens.dev/publications/text-only/3.0.0.json\",\"lens\":{{\"id\":\"{Guid.NewGuid()}\",\"content\":\"{EscapeJson(content)}\",\"appId\":\"OASISNetwork\",\"locale\":\"en\",\"mainContentFocus\":\"TEXT_ONLY\"}}}}",
-                        }
-                    }
-                });
+                if (!_hasAccessToken) { OASISErrorHandling.HandleError(ref result, "LensOASIS: Creating a post needs a Lens access token (constructor accessToken)."); return result; }
+                if (string.IsNullOrEmpty(content)) { OASISErrorHandling.HandleError(ref result, "LensOASIS: A post needs text."); return result; }
 
-                var doc = await PostGraphQlAsync(payload);
-
-                if (doc.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("post", out var postEl))
-                {
-                    if (postEl.TryGetProperty("txHash", out var txHash))
-                    {
-                        result.Result = txHash.GetString();
-                        result.IsError = false;
-                        result.Message = $"Lens post created. TxHash={result.Result}";
-                    }
-                    else if (postEl.TryGetProperty("reason", out var reason))
-                    {
-                        OASISErrorHandling.HandleError(ref result,
-                            $"LensOASIS: Post creation failed — {reason.GetString()}");
-                    }
-                    else
-                    {
-                        result.Result = doc.RootElement.GetRawText();
-                        result.IsError = false;
-                        result.Message = "Lens post queued. Check response for typed-data to sign.";
-                    }
-                }
-                else if (doc.RootElement.TryGetProperty("errors", out var errors))
-                {
-                    OASISErrorHandling.HandleError(ref result,
-                        $"LensOASIS: GraphQL error creating post: {errors.GetRawText()}");
-                }
+                var request = new Dictionary<string, object> { ["contentUri"] = await UploadPostMetadataAsync(content) };
+                result.Result = await SubmitPostOperationAsync("post", "CreatePostRequest", "PostResponse", request);
+                result.Message = $"Lens post created. TxHash={result.Result}";
             }
             catch (Exception ex)
             {
@@ -710,8 +666,10 @@ mutation Post($request: OnchainPostRequest!) {
         /// <summary>Runs a post mutation and returns its transaction hash, or throws with the API's reason.</summary>
         private async Task<string> SubmitPostOperationAsync(string name, string requestType, string responseType, object request)
         {
+            // Only post and editPost can report a rule validation failure.
+            var validation = name == "deletePost" ? "" : "... on PostOperationValidationFailed { reason } ";
             var query = $"mutation Op($request: {requestType}!) {{ {name}(request: $request) {{ __typename ... on {responseType} {{ hash }} " +
-                        "... on SponsoredTransactionRequest { reason } ... on SelfFundedTransactionRequest { reason } ... on TransactionWillFail { reason } } }";
+                        validation + "... on SponsoredTransactionRequest { reason } ... on SelfFundedTransactionRequest { reason } ... on TransactionWillFail { reason } } }";
             using var doc = await PostGraphQlAsync(JsonSerializer.Serialize(new { query, variables = new { request } }));
             if (doc.RootElement.TryGetProperty("errors", out var errors))
                 throw new InvalidOperationException(errors.GetRawText());

@@ -17,7 +17,8 @@ RETIRED={
  'VercelKVOASIS':'Retired 2026-11-29: Vercel KV retired; stores moved to Upstash (UpstashOASIS)',
  'PolybaseOASIS':'Retired 2026-11-29: testnet.polybase.xyz no longer serves Polybase',
  'BasechainOASIS':'Retired 2026-11-29: Loom Basechain RPC endpoints unreachable',
- 'LoomOASIS':'Retired 2026-11-29: Loom Basechain RPC endpoints unreachable'}
+ 'LoomOASIS':'Retired 2026-11-29: Loom Basechain RPC endpoints unreachable',
+ 'LensV2OASIS':'Retired 2026-12-28: Lens v2 API host (api-v2.lens.dev) no longer resolves; replaced by Lens v3, see LensOASIS (https://lens.xyz/docs/protocol/migration/overview)'}
 # Explicit product roles override inherited template capabilities and incidental crypto SDK imports.
 NON_STORAGE=set("CargoOASIS HolonymOASIS ProofOfHumanityOASIS SelfProtocolOASIS CivicOASIS ReclaimProtocolOASIS BittensorOASIS RitualOASIS IntelOpenVINOOASIS MapboxOASIS GoogleMapsOASIS GOMapOASIS HEREMapsOASIS MapLibreOASIS NianticLightshipOASIS WRLD3DOASIS ReadyPlayerMeOASIS DecentralandOASIS TheSandboxOASIS DuneAnalyticsOASIS CovalentOASIS TheGraphOASIS SubqueryOASIS GoldskyOASIS NansenOASIS BlockscoutOASIS MoralisOASIS MoralisStreamsOASIS AlchemyOASIS AnkrOASIS InfuraOASIS QuickNodeOASIS TenderlyOASIS ReservoirOASIS ENSOASIS ENSOffchainOASIS PolygonIDOASIS PrivyOASIS PrivyServerWalletsOASIS zkPassOASIS GitcoinPassportOASIS SuiZkLoginOASIS SafeOASIS ZkSyncSSOOASIS WorldIDOASIS LayerZeroOASIS PushProtocolOASIS WakuOASIS AkashOASIS LivepeerOASIS TemporalOASIS OrionProtocolOASIS LitProtocolOASIS".split())
 FAMILY_NAMES={

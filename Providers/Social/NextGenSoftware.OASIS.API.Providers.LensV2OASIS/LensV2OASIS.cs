@@ -31,12 +31,10 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
         private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private const string LensApi = "https://api-v2.lens.dev/";
 
-        public LensV2OASIS(string accessToken = "") : this(accessToken, new HttpClientHandler()) { }
-
-        public LensV2OASIS(string accessToken, HttpMessageHandler handler)
+        public LensV2OASIS(string accessToken = "")
         {
             _accessToken = accessToken;
-            _http = new HttpClient(handler) { BaseAddress = new Uri(LensApi) };
+            _http = new HttpClient { BaseAddress = new Uri(LensApi) };
             _http.DefaultRequestHeaders.Add("Accept", "application/json");
             if (!string.IsNullOrEmpty(accessToken))
                 _http.DefaultRequestHeaders.Add("x-access-token", accessToken);
@@ -219,38 +217,8 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsForParentAsync(id, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
-        /// <summary>Loads one page (50) of the latest Lens v2 posts.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            try
-            {
-                var body = await GraphQLAsync("{ publications(request: {where: {publicationTypes: [POST]}, limit: Fifty}) { items { ... on Post { id by { id } metadata { ... on TextOnlyMetadataV3 { content } } } } } }");
-                if (body.TryGetProperty("errors", out var errors))
-                {
-                    OASISErrorHandling.HandleError(ref result, $"LensV2OASIS: {errors.GetRawText()}");
-                    return result;
-                }
-                var holons = new List<IHolon>();
-                foreach (var item in body.GetProperty("data").GetProperty("publications").GetProperty("items").EnumerateArray())
-                {
-                    if (!item.TryGetProperty("id", out var id)) continue;
-                    var holon = new Holon { Name = id.GetString() };
-                    holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.LensV2OASIS] = id.GetString() ?? "";
-                    if (item.TryGetProperty("by", out var by) && by.TryGetProperty("id", out var profile))
-                        holon.MetaData["LensProfileId"] = profile.GetString();
-                    if (item.TryGetProperty("metadata", out var md) && md.ValueKind == JsonValueKind.Object && md.TryGetProperty("content", out var content))
-                    {
-                        holon.Description = content.GetString();
-                        holon.MetaData["Content"] = content.GetString();
-                    }
-                    holons.Add(holon);
-                }
-                result.Result = holons;
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
+        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: LoadAllHolons not supported — too broad. Query by profile."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> LoadAllHolons(HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
@@ -327,30 +295,12 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
         public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
             => SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version).Result;
 
-        /// <summary>Filters the page LoadAllHolonsAsync returns; Lens v2 has no index for OASIS metadata.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-            => await LoadHolonsByMetaDataAsync(new Dictionary<string, string> { [metaKey] = metaValue }, MetaKeyValuePairMatchMode.All, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
+        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: MetaData search not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsByMetaDataAsync(metaKey, metaValue, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            if (metaKeyValuePairs == null || metaKeyValuePairs.Count == 0)
-            { OASISErrorHandling.HandleError(ref result, "LensV2OASIS: At least one metadata key/value pair is required."); return result; }
-            var all = await LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
-            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, all.Message); return result; }
-            var matches = new List<IHolon>();
-            foreach (var holon in all.Result)
-            {
-                int hits = 0;
-                foreach (var pair in metaKeyValuePairs)
-                    if (holon.MetaData.TryGetValue(pair.Key, out var value) && value?.ToString() == pair.Value) hits++;
-                if (metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All ? hits == metaKeyValuePairs.Count : hits > 0)
-                    matches.Add(holon);
-            }
-            result.Result = matches;
-            return result;
-        }
+        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: MetaData search not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsByMetaDataAsync(metaKeyValuePairs, metaKeyValuePairMatchMode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
