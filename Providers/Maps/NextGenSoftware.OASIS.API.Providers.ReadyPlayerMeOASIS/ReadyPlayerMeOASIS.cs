@@ -159,7 +159,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReadyPlayerMeOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string e, int v = 0)
         {
             var r = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref r, "ReadyPlayerMe does not support email-based avatar lookups; use LoadAvatarByProviderKey with the RPM avatar ID.");
+            OASISErrorHandling.HandleError(ref r, "ReadyPlayerMe does not support email-based avatar lookups; use LoadAvatarByProviderKey with the RPM avatar ID."); r.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return r;
         }
 

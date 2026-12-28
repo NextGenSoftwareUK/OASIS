@@ -147,7 +147,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
         { if (_evm != null) return await _evm.LoadAvatarByEmailAsync(avatarEmail, version);
             var result = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Email lookup not supported — use wallet address as providerKey.");
+            OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Email lookup not supported — use wallet address as providerKey."); result.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return await Task.FromResult(result);
         }
 

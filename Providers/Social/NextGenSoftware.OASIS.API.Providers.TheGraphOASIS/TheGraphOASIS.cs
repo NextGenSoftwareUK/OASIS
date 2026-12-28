@@ -143,7 +143,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Email lookup not supported.");
+            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Email lookup not supported."); result.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return await Task.FromResult(result);
         }
 

@@ -157,7 +157,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WorldIDOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref result, "WorldIDOASIS: Email lookup not supported — World ID is anonymous.");
+            OASISErrorHandling.HandleError(ref result, "WorldIDOASIS: Email lookup not supported — World ID is anonymous."); result.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return await Task.FromResult(result);
         }
 

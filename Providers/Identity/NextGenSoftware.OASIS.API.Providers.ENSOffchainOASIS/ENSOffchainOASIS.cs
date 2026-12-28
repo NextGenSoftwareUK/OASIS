@@ -182,7 +182,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string e, int v = 0)
         {
             var r = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref r, "ENSOffchain does not support email-based avatar lookups.");
+            OASISErrorHandling.HandleError(ref r, "ENSOffchain does not support email-based avatar lookups."); r.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return r;
         }
 
