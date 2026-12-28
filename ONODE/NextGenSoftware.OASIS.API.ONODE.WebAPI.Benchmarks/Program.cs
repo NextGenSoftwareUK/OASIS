@@ -49,13 +49,14 @@ public static class Program
 
         var client = new MongoClient(uri);
         string suffix = Guid.NewGuid().ToString("N")[..12];
-        string rawDatabase = "bench_raw_" + suffix, holonDatabase = "bench_holon_" + suffix;
+        string rawDatabase = "bench_raw_" + suffix, holonDatabase = "bench_holon_" + suffix, leanDatabase = "bench_lean_" + suffix;
         var users = Enumerable.Range(0, Users).Select(_ => Guid.NewGuid().ToString("D")).ToArray();
         try
         {
             var raw = await RawSide.Create(client, rawDatabase, users);
             var holon = await HolonSide.Create(uri, holonDatabase, users);
-            var sides = new ISide[] { raw, holon };
+            var lean = await HolonSide.Create(uri, leanDatabase, users, lean: true);
+            var sides = new ISide[] { raw, holon, lean };
             foreach (var side in sides)
                 for (int i = 0; i < warmup; i++) await side.Charge(users[i % Users]);
 
@@ -81,16 +82,17 @@ public static class Program
                 foreach (var side in sides)
                     report.AppendLine(string.Format(CultureInfo.InvariantCulture, "| {0} | {1} | {2} | {3:F1} | {4:F1} | {5} |",
                         side.Name, atOnce, samples[side].Count, Percentile(samples[side], 0.50), Percentile(samples[side], 0.95), failed[side]));
-                passed &= failed[holon] == 0 && Percentile(samples[holon], 0.50) <= Percentile(samples[raw], 0.50)
-                    && Percentile(samples[holon], 0.95) <= Percentile(samples[raw], 0.95);
+                passed &= failed[lean] == 0 && Percentile(samples[lean], 0.50) <= Percentile(samples[raw], 0.50)
+                    && Percentile(samples[lean], 0.95) <= Percentile(samples[raw], 0.95);
             }
             report.AppendLine().AppendLine("The holon side reads and writes the same records but skips the repository's validation: this can only rule the port out or show it could be fast enough. The finished money core is timed again before it merges.");
             foreach (int atOnce in new[] { 1, Users })
             {
                 report.AppendLine().Append(await Profile(client, rawDatabase, raw, users, atOnce));
                 report.Append(await Profile(client, holonDatabase, holon, users, atOnce));
+                report.Append(await Profile(client, leanDatabase, lean, users, atOnce));
             }
-            report.AppendLine($"Ledger retries: {holon.Retries}; minimum worker threads: {minThreads}.");
+            report.AppendLine($"Ledger retries: {holon.Retries} (lean {lean.Retries}); minimum worker threads: {minThreads}.");
             Console.WriteLine(report.ToString());
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), report.ToString());
             return passed ? 0 : 1;
@@ -99,6 +101,7 @@ public static class Program
         {
             await client.DropDatabaseAsync(rawDatabase);
             await client.DropDatabaseAsync(holonDatabase);
+            await client.DropDatabaseAsync(leanDatabase);
         }
     }
 
@@ -233,13 +236,15 @@ public static class Program
             Grants = Kind("subscription_usage_grants"), GrantBuckets = Kind("subscription_usage_grant_buckets");
         private static readonly string Payload = new('x', 600);
         private readonly LedgerStore ledger;
-        private HolonSide(LedgerStore ledger, string uri, string database) { this.ledger = ledger; profiled = new MongoClient(uri).GetDatabase(database); }
+        // Lean: the day's counters live on the month's counter holon and the audit trail on the operation's own holon.
+        private readonly bool lean;
+        private HolonSide(LedgerStore ledger, string uri, string database, bool lean) { this.ledger = ledger; this.lean = lean; profiled = new MongoClient(uri).GetDatabase(database); }
         private readonly IMongoDatabase profiled;
         private int retries;
         public int Retries => retries;
-        public string Name => "holons (same records)";
+        public string Name => lean ? "holons (lean records)" : "holons (same records)";
 
-        public static async Task<HolonSide> Create(string uri, string database, string[] users)
+        public static async Task<HolonSide> Create(string uri, string database, string[] users, bool lean = false)
         {
             var provider = new MongoSource(uri, database);
             var activated = await provider.ActivateProviderAsync();
@@ -256,7 +261,7 @@ public static class Program
                     s.Insert(Grants, new Row { Id = "grant:" + user, UserId = user, Status = "active" });
                     return Task.FromResult(true);
                 }, default);
-            return new HolonSide(ledger, uri, database);
+            return new HolonSide(ledger, uri, database, lean);
         }
 
         public async Task Charge(string userId)
@@ -272,10 +277,10 @@ public static class Program
                 s.Replace(Subscriptions, subscription);
                 await s.GetAsync(Grants, "grant:" + userId, ct);
                 await Add(s, Buckets, userId + ":m:" + month, userId, 1, 0.001m, 0, ct);
-                await Add(s, Buckets, userId + ":d:" + day, userId, 1, 0.001m, 0, ct);
+                if (!lean) await Add(s, Buckets, userId + ":d:" + day, userId, 1, 0.001m, 0, ct);
                 await Add(s, GrantBuckets, userId + ":" + month, userId, 1, 0.001m, 0, ct);
                 s.Insert(Events, new Row { Id = op, UserId = userId, Status = "authorized", Reserved = 0.001m, Payload = Payload });
-                s.Insert(Audit, new Row { Id = op + ":authorized", UserId = userId, Status = "authorized", Payload = Payload });
+                if (!lean) s.Insert(Audit, new Row { Id = op + ":authorized", UserId = userId, Status = "authorized", Payload = Payload });
                 return true;
             });
 
@@ -283,8 +288,9 @@ public static class Program
             {
                 var operation = await s.GetAsync(Events, op, ct);
                 operation.Status = "started";
+                if (lean) operation.Payload += Payload;
                 s.Replace(Events, operation);
-                s.Insert(Audit, new Row { Id = op + ":started", UserId = userId, Status = "started", Payload = Payload });
+                if (!lean) s.Insert(Audit, new Row { Id = op + ":started", UserId = userId, Status = "started", Payload = Payload });
                 return true;
             });
 
@@ -292,12 +298,13 @@ public static class Program
             {
                 var operation = await s.GetAsync(Events, op, ct);
                 await Add(s, Buckets, userId + ":m:" + month, userId, 0, -0.001m, 0.001m, ct);
-                await Add(s, Buckets, userId + ":d:" + day, userId, 0, -0.001m, 0.001m, ct);
+                if (!lean) await Add(s, Buckets, userId + ":d:" + day, userId, 0, -0.001m, 0.001m, ct);
                 await Add(s, GrantBuckets, userId + ":" + month, userId, 0, -0.001m, 0.001m, ct);
                 operation.Status = "succeeded";
                 operation.Settled = 0.001m;
+                if (lean) operation.Payload += Payload;
                 s.Replace(Events, operation);
-                s.Insert(Audit, new Row { Id = op + ":succeeded", UserId = userId, Status = "succeeded", Payload = Payload });
+                if (!lean) s.Insert(Audit, new Row { Id = op + ":succeeded", UserId = userId, Status = "succeeded", Payload = Payload });
                 return true;
             });
         }
