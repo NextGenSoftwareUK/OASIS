@@ -333,3 +333,11 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 ## 28 December 2026 - sandbox qualification passes again
 
 - Run 51813504585 (b223a019) failed on 25 December; the next two runs on Development passed: 51850145445 (1efe85c2) and 52198284762 (e1cc370c). Not reproduced since, cause never found. If it recurs, merge fix/sandbox-qualification-logs (7f0994dd) first so the run says why.
+
+## 28 December 2026 - conversion crash, batch time and reflection-off saves
+
+- 1eb9a014 (no more crash converting a holon without save options) compiles and passes the HoloOASIS unit tests (19/19); cleared for Development after #842. It replaces 7dd58f1f. Not for live.
+- 541fafa4 on top: the grand superstar id is no longer filled from the great grand one (20/20). No real data known to be affected.
+- Timing: 50 single saves 4.7 s; 50 new holons in one save_all_holons call 3.0 s (small payload). Not worth a new DNA hash for that alone.
+- Open: with HoloNETORMUseReflection false (the DNA default) holon saves failed on the conductor. Fix 681306f5 (fix/holo-reflection-off) is in test.
+- All HoloOASIS 2.0.x packages on NuGet were published after the crashing code was written (packages not opened).
