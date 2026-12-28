@@ -73,3 +73,19 @@ Branch `holon-billing/money-core`, started from the reviewed #842 commit 0837e5f
 - Before that release: no open reservation, and no settled overage still waiting for its invoice.
 - Delegated grants outlive a month and repeated-request records would be forgotten. Both need a count from live (David's yes to read it). If there are none, nothing is lost; if there are, the choice is David's before release.
 - Plans, subscriptions and orders (area 3) are not touched.
+
+**What "metering paused" means for callers.** Usage metering is switched off (`SUBSCRIPTION_USAGE_ENABLED` not true on WEB5 to WEB10, `PREPARED_STORAGE_ADMISSION_JSON` unset on WEB4), so requests run as normal, nothing is reserved and nobody is charged. It does not mean the ledger being unreachable: that answers 503. While paused, plan limits and account-suspension checks made at admission are off too, so the window is kept short. Routes that require storage admission are unavailable during it. To be proved in CI with the switch off before release. Not ready for 1 January; aim for a later month.
+
+**Read-only count before release** (not run; David is asked once the code passes). `mongosh`, against the live database, `secondaryPreferred`:
+
+```js
+const now = new Date();
+printjson({
+  activeGrants: db.subscription_usage_grants.countDocuments({ RevokedAtUtc: null, ExpiresAtUtc: { $gt: now } }),
+  operationsByStatus: db.subscription_usage_events.aggregate([{ $group: { _id: "$Status", n: { $sum: 1 } } }]).toArray(),
+  receipts: db.subscription_usage_receipts.estimatedDocumentCount(),
+  unbilledOverage: db.subscription_usage_events.countDocuments({ Status: "settled", PaidOveragePricingVersion: { $ne: null }, BillingStatementId: null,
+    $or: [ { SettledRequestOverageUsd: { $gt: NumberDecimal("0") } }, { SettledAiOverageUsd: { $gt: NumberDecimal("0") } }, { PersonalAiCorrectionUsd: { $gt: NumberDecimal("0") } } ] }),
+  unbilledAppOverage: db.subscription_usage_events.countDocuments({ Status: "settled", PooledAppId: { $ne: null }, AppBillingStatementId: null })
+});
+```
