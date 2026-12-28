@@ -36,11 +36,14 @@ public class StoreCapabilityTests
     [Fact]
     public void AStoreWhoseDiskIsLostTakesCopiesButNoSaves()
     {
-        var store = new RecordStoreCapabilities { HasAtomicWrites = true, HasLinearizableReads = true, IsPrivate = true };
+        var store = new RecordStoreCapabilities { HasAtomicWrites = true, HasLinearizableReads = true, IsPrivate = true, IsShared = true };
         store.CanTakeCopies.Should().BeTrue();
         store.CanTakeSaves.Should().BeFalse();
         store.SurvivesRestart = true;
         store.CanVote.Should().BeTrue();
+        store.IsShared = false;
+        store.CanVote.Should().BeFalse();
+        store.IsShared = true;
         store.IsPrivate = false;
         store.CanVote.Should().BeFalse();
     }
