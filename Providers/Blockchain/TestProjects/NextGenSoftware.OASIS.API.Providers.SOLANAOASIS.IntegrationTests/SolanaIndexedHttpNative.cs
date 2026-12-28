@@ -167,7 +167,7 @@ public partial class SolanaIndexedQueryNative
                 using var response = await client.PostAsync("/api/data/query-cql/indexed", new StringContent(body, Encoding.UTF8, "application/json"));
                 var text = await response.Content.ReadAsStringAsync();
                 Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, text);
-                Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                 var operationId = response.Headers.GetValues("X-OASIS-Operation-Id").Single();
                 var operation = evidence.Operations[operationId];
                 var settlement = authorityEvidence.Settlements.Single(s => s.OperationId == operationId);

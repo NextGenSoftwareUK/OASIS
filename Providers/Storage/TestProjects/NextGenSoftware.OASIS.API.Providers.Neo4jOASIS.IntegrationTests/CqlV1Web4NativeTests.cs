@@ -450,7 +450,7 @@ public sealed partial class CqlV1Web4NativeTests
                         using var response = await Send(body, actor, operationKey);
                         var text = await response.Content.ReadAsStringAsync();
                         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, text);
-                        Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                        Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                         var operation = await outbox.GetAsync(response.Headers.GetValues("X-OASIS-Operation-Id").Single(), CancellationToken.None);
                         Assert.AreEqual("settled", operation.State);
                         Assert.AreEqual(1, operation.ProviderAttempts.Count);
@@ -583,7 +583,7 @@ public sealed partial class CqlV1Web4NativeTests
                             using var response = await Send(body, actor, logical, composition: true);
                             var text = await response.Content.ReadAsStringAsync();
                             Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, text);
-                            Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                            Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                             var operationId = response.Headers.GetValues("X-OASIS-Operation-Id").Single();
                             var operation = await outbox.GetAsync(operationId, CancellationToken.None);
                             Assert.AreEqual(1, operation.ProviderAttempts.Count); Assert.AreEqual(1, operation.Receipts.Count);
@@ -614,7 +614,7 @@ public sealed partial class CqlV1Web4NativeTests
                         }, alice, composition: true))
                         {
                             Assert.AreEqual(HttpStatusCode.BadRequest, malformed.StatusCode);
-                            Assert.AreEqual("settled", malformed.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                            Assert.AreEqual("pending", malformed.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                             var rejected = await outbox.GetAsync(malformed.Headers.GetValues("X-OASIS-Operation-Id").Single(), CancellationToken.None);
                             Assert.AreEqual(0, rejected.ProviderAttempts.Count); Assert.AreEqual(0, rejected.Receipts.Count);
                         }
@@ -639,7 +639,7 @@ public sealed partial class CqlV1Web4NativeTests
                             using var response = await Send(body, actor, logical, projection: true);
                             var text = await response.Content.ReadAsStringAsync();
                             Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, text);
-                            Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                            Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                             var operation = await outbox.GetAsync(response.Headers.GetValues("X-OASIS-Operation-Id").Single(), CancellationToken.None);
                             Assert.AreEqual("settled", operation.State); Assert.AreEqual(1, operation.ProviderAttempts.Count);
                             Assert.AreEqual(1, operation.Receipts.Count); Assert.AreEqual(0.002m, operation.Receipts.Single().ActualCostUsd);
@@ -682,7 +682,7 @@ public sealed partial class CqlV1Web4NativeTests
                             using var response = await Send(body, actor, logicalKey, scalar: true);
                             var text = await response.Content.ReadAsStringAsync();
                             Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, text);
-                            Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                            Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                             var operation = await outbox.GetAsync(response.Headers.GetValues("X-OASIS-Operation-Id").Single(), CancellationToken.None);
                             Assert.AreEqual("settled", operation.State);
                             Assert.AreEqual(1, operation.ProviderAttempts.Count); Assert.AreEqual(1, operation.Receipts.Count);

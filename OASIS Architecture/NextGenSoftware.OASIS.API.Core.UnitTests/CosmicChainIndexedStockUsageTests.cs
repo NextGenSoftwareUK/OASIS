@@ -153,7 +153,7 @@ public partial class CosmicChainIndexedExecutionTests
                 Assert.Equal(empty?0:1,selectedPage.GetProperty("rows").GetArrayLength());
                 if(!empty)Assert.Equal("original",selectedPage.GetProperty("rows")[0][0].GetString());
             }
-            Assert.Equal("settled",Assert.Single(response.Headers.GetValues("X-OASIS-Usage-Settlement")));
+            Assert.Equal("pending",Assert.Single(response.Headers.GetValues("X-OASIS-Usage-Settlement")));
             var authorization=Assert.Single(ledger.Authorizations);Assert.Equal(100,authorization.RequestedUnits);Assert.Equal(1m,authorization.EstimatedCostUsd);
             var semantic=CqlIndexedV1Preparation.Prepare(actor,WebRequest(),new BindingRegistry(binding)).Result.RequestFingerprint;
             Assert.NotEqual(semantic,authorization.RequestFingerprint); // Existing raw HTTP idempotency identity is preserved.

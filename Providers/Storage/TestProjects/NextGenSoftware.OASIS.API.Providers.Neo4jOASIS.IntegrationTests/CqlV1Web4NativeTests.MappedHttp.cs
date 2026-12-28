@@ -194,7 +194,7 @@ public sealed partial class CqlV1Web4NativeTests
                     using var response=await Send(ownerToken);
                     var content=await response.Content.ReadAsStringAsync();
                     Assert.AreEqual(HttpStatusCode.OK,response.StatusCode,content);
-                    Assert.AreEqual("settled",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                    Assert.AreEqual("pending",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                     using var parsed=JsonDocument.Parse(content);
                     return parsed.RootElement.GetProperty("result").Clone();
                 }
@@ -238,7 +238,7 @@ public sealed partial class CqlV1Web4NativeTests
                     using var response=await Send(ownerToken);
                     var content=await response.Content.ReadAsStringAsync();
                     Assert.AreEqual(HttpStatusCode.OK,response.StatusCode,content);
-                    Assert.AreEqual("settled",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                    Assert.AreEqual("pending",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                     using var parsed=JsonDocument.Parse(content);var result=parsed.RootElement.GetProperty("result");
                     Assert.AreEqual(version,result.GetProperty("version").GetString());
                     return result.GetProperty("rows").Clone();
@@ -293,7 +293,7 @@ public sealed partial class CqlV1Web4NativeTests
                     using var response = await Send(ownerToken);
                     var content = await response.Content.ReadAsStringAsync();
                     Assert.AreEqual(HttpStatusCode.OK,response.StatusCode,content);
-                    Assert.AreEqual("settled",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                    Assert.AreEqual("pending",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                     using var parsed = JsonDocument.Parse(content);
                     var result = parsed.RootElement.GetProperty("result");
                     Assert.AreEqual("cql-projection-v1",result.GetProperty("version").GetString());
@@ -336,7 +336,7 @@ public sealed partial class CqlV1Web4NativeTests
                     using var response = await Send(ownerToken);
                     var content = await response.Content.ReadAsStringAsync();
                     Assert.AreEqual(HttpStatusCode.OK,response.StatusCode,content);
-                    Assert.AreEqual("settled",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                    Assert.AreEqual("pending",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                     var operation = await outbox.GetAsync(response.Headers.GetValues("X-OASIS-Operation-Id").Single(),CancellationToken.None);
                     Assert.AreEqual("settled",operation.State);
                     Assert.AreEqual(attempts,operation.ProviderAttempts.Count); Assert.AreEqual(attempts,operation.Receipts.Count);
@@ -398,7 +398,7 @@ public sealed partial class CqlV1Web4NativeTests
                     using var response = await Send(ownerToken);
                     var content = await response.Content.ReadAsStringAsync();
                     Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, content);
-                    Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                    Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                     var operation = await outbox.GetAsync(
                         response.Headers.GetValues("X-OASIS-Operation-Id").Single(), CancellationToken.None);
                     Assert.AreEqual("settled", operation.State);
@@ -455,7 +455,7 @@ public sealed partial class CqlV1Web4NativeTests
                     using var response = await Send(ownerToken);
                     var content = await response.Content.ReadAsStringAsync();
                     Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, content);
-                    Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                    Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                     using var parsed = JsonDocument.Parse(content);
                     var result = parsed.RootElement.GetProperty("result");
                     Assert.AreEqual("cql-projection-v1", result.GetProperty("version").GetString());
@@ -587,7 +587,7 @@ public sealed partial class CqlV1Web4NativeTests
                 {
                     var content = await response.Content.ReadAsStringAsync();
                     Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, content);
-                    Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                    Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                     using var parsed = JsonDocument.Parse(content);
                     var result = parsed.RootElement.GetProperty("result");
                     Assert.AreEqual("cql-grouped-v1", result.GetProperty("version").GetString());
@@ -671,7 +671,7 @@ public sealed partial class CqlV1Web4NativeTests
             {
                 var text = await response.Content.ReadAsStringAsync();
                 Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, text);
-                Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                 using var json = JsonDocument.Parse(text);
                 var result = json.RootElement.GetProperty("result");
                 var rows = result.GetProperty("rows").EnumerateArray().ToArray();

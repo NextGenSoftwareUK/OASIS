@@ -2238,8 +2238,10 @@ WEB4 does not send `X-RateLimit-*` headers. Metered responses carry:
 ```http
 X-OASIS-Operation-Id: <operation id>
 X-OASIS-Subscription-Plan: Silver
-X-OASIS-Usage-Settlement: settled
+X-OASIS-Usage-Settlement: pending
 ```
+`pending` means the measured usage is saved and will be settled just after the reply; `settled` means it already is.
+Both are success: the result is complete, and the request must not be repeated to "finish" billing.
 Read your plan usage and limits from the Subscription API.
 
 ## 🔄 **Webhooks**

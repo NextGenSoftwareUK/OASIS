@@ -90,7 +90,7 @@ public partial class SolanaChainIndexedBillingTests
                 Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode, text);
                 Assert.IsFalse(text.Contains("\"rows\""), text);
                 if(mode=="http-minimum-conflict")StringAssert.Contains(text,"CQL_SOURCE_FINALITY_CONFLICT");
-                Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+                Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
                 var failed = ledger.Operations.Values.Single();
                 Assert.AreEqual("failed", failed.ObservedOutcome);
                 Assert.IsNull(failed.NoProviderExecutionReason);
@@ -104,7 +104,7 @@ public partial class SolanaChainIndexedBillingTests
                 return;
             }
             Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, text);
-            Assert.AreEqual("settled", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
+            Assert.AreEqual("pending", response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
             using var json = JsonDocument.Parse(text);
             var page = json.RootElement.GetProperty("result");
             Assert.AreEqual(empty ? 0 : 1, page.GetProperty("count").GetInt32());

@@ -19,7 +19,7 @@ function CheckRows([object]$Response, [string[]]$Expected) {
     if ($Response.StatusCode -ne 200) { throw "Expected successful native query: $($Response.StatusCode)" }
     $rows = @((ConvertFrom-Json $Response.Content).result.rows | ForEach-Object name)
     if (($rows -join '|') -ne ($Expected -join '|')) { throw "Wrong native rows: $($rows -join ',')" }
-    if ($Response.Headers['X-OASIS-Usage-Settlement'] -ne 'settled') { throw 'Response not durably settled.' }
+    if ($Response.Headers['X-OASIS-Usage-Settlement'] -notin @('settled', 'pending')) { throw 'Response not durably settled.' }
 }
 
 $page = Invoke-WebRequest "$BaseUrl/demo"
