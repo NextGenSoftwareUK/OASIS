@@ -2,8 +2,7 @@ using System;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
@@ -39,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 if (end <= now) throw new ArgumentException("The expiry must be in the future.");
                 if (end > now.AddYears(MaxAdminGrantYears)) throw new ArgumentException($"A grant may last at most {MaxAdminGrantYears} years.");
 
-                var existing = await Subscriptions.Find(session, x => x.UserId == userId).FirstOrDefaultAsync(ct);
+                var existing = await session.GetAsync(LedgerKinds.Subscriptions, userId, ct);
                 if (existing?.IsBillingAdmissionOpen == false)
                     throw new SubscriptionUsageConflictException("Billing admission is closed for this account.");
                 if (existing?.StripeSubscriptionId != null && existing.Status is "active" or "trialing")
@@ -56,13 +55,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     AdminGrantedBy = planId == "free" ? null : actor,
                     AdminGrantReason = planId == "free" ? null : reason
                 };
-                await Subscriptions.ReplaceOneAsync(session, x => x.UserId == userId, record, new ReplaceOptions { IsUpsert = true }, ct);
-                await BillingAudit.InsertOneAsync(session, new BsonDocument
-                {
-                    { "_id", Guid.NewGuid().ToString() }, { "Kind", "admin-plan-grant" }, { "UserId", userId },
-                    { "OccurredAtUtc", now },
-                    { "PayloadJson", JsonSerializer.Serialize(new { PlanId = planId, Actor = actor, Reason = reason, PreviousPlanId = existing?.PlanId, ExpiresAtUtc = end }) }
-                }, cancellationToken: ct);
+                await session.PutAsync(LedgerKinds.Subscriptions, record, ct);
+                session.Insert(LedgerKinds.BillingAudit, Evidence(Guid.NewGuid().ToString(), "admin-plan-grant", userId, now,
+                    JsonSerializer.Serialize(new { PlanId = planId, Actor = actor, Reason = reason, PreviousPlanId = existing?.PlanId, ExpiresAtUtc = end })));
                 return record;
             }, cancellationToken);
         }

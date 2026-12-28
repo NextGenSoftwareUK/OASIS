@@ -4,9 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
@@ -34,8 +32,8 @@ public sealed class PersonalOverageChargeTerms
     public string PricingVersion { get; init; }
     public string PricingSha256 { get; init; }
     public string Currency { get; init; }
-    [BsonRepresentation(BsonType.Decimal128)] public decimal RatePerRequestUsd { get; init; }
-    [BsonRepresentation(BsonType.Decimal128)] public decimal MonthlyCapUsd { get; init; }
+    public decimal RatePerRequestUsd { get; init; }
+    public decimal MonthlyCapUsd { get; init; }
     public DateTime AcceptedAtUtc { get; init; }
 }
 
@@ -76,15 +74,15 @@ public static class PersonalChargeConsent
 public sealed partial class MongoSubscriptionUsageRepository
 {
     private async Task<Dictionary<string, PersonalBillingPayerSnapshot>> ReadPersonalPayersAsync(
-        IClientSessionHandle session, string userId, IEnumerable<PersonalOverageChargeTerms> source, CancellationToken token)
+        LedgerSession session, string userId, IEnumerable<PersonalOverageChargeTerms> source, CancellationToken token)
     {
         var terms = source.ToArray();
         if (terms.Any(x => x == null))
             throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_CONSENT_REQUIRED: Original personal terms are required.");
         var ids = terms.Select(x => PersonalChargeConsent.AuditId(x.ConsentId)).Distinct(StringComparer.Ordinal).ToArray();
-        var documents = ids.Length == 0 ? new List<BsonDocument>() : await BillingAudit.Find(session,
-            Builders<BsonDocument>.Filter.In("_id", ids)).ToListAsync(token);
-        var evidence = documents.ToDictionary(x => x["_id"].AsString, StringComparer.Ordinal);
+        var evidence = new Dictionary<string, LedgerDocument>(StringComparer.Ordinal);
+        foreach (var evidenceId in ids)
+            if (await session.GetAsync(LedgerKinds.BillingAudit, evidenceId, token) is { } document) evidence[evidenceId] = document;
         var originals = new Dictionary<string, PersonalChargeConsentAudit>(StringComparer.Ordinal);
         var result = new Dictionary<string, PersonalBillingPayerSnapshot>(StringComparer.Ordinal);
         foreach (var term in terms)
@@ -118,14 +116,13 @@ public sealed partial class MongoSubscriptionUsageRepository
             throw new SubscriptionUsageConflictException("PERSONAL_CHARGE_BINDING_INVALID: Personal liability differs from its original subscriber, terms or reserved exposure.");
     }
 
-    private async Task<PersonalOverageChargeTerms> BindPersonalChargeAsync(IClientSessionHandle session,
+    private async Task<PersonalOverageChargeTerms> BindPersonalChargeAsync(LedgerSession session,
         SubscriptionRecord subscriber, SubscriptionUsageEvent operation, CancellationToken token)
     {
         var prices = _overagePricing ?? PaidOveragePricing.Load();
         if (!PersonalChargeConsent.HasCurrentTerms(subscriber, prices))
             throw new SubscriptionUsageLimitException("PERSONAL_OVERAGE_CONSENT_REQUIRED", "Review and accept the current personal overage terms for this billing account.", 402);
-        var document = await BillingAudit.Find(session, new BsonDocument("_id", PersonalChargeConsent.AuditId(subscriber.PaidOverageConsentId)))
-            .FirstOrDefaultAsync(token);
+        var document = await session.GetAsync(LedgerKinds.BillingAudit, PersonalChargeConsent.AuditId(subscriber.PaidOverageConsentId), token);
         var original = ReadOriginalPersonalConsent(document, subscriber.UserId, subscriber.PaidOverageConsentId);
         var terms = original.Terms;
         if (terms.PlanId != subscriber.PlanId || terms.PreferenceVersion != subscriber.PaidOverageConsentPreferenceVersion ||
@@ -141,12 +138,12 @@ public sealed partial class MongoSubscriptionUsageRepository
         return terms;
     }
 
-    private static PersonalChargeConsentAudit ReadOriginalPersonalConsent(BsonDocument document, string userId, string consentId)
+    private static PersonalChargeConsentAudit ReadOriginalPersonalConsent(LedgerDocument document, string userId, string consentId)
     {
-        if (document == null || document.GetValue("_id", "").AsString != PersonalChargeConsent.AuditId(consentId) ||
-            document.GetValue("Kind", "").AsString != "overage-consent" || document.GetValue("UserId", "").AsString != userId)
+        if (document == null || document.Id != PersonalChargeConsent.AuditId(consentId) ||
+            document.Kind != "overage-consent" || document.Text("UserId") != userId)
             throw new SubscriptionUsageLimitException("PERSONAL_OVERAGE_CONSENT_REQUIRED", "Original personal consent evidence is unavailable. New paid exposure requires fresh consent.", 402);
-        var original = JsonSerializer.Deserialize<PersonalChargeConsentAudit>(document["PayloadJson"].AsString);
+        var original = JsonSerializer.Deserialize<PersonalChargeConsentAudit>(document.Text("PayloadJson"));
         var terms = original?.Terms;
         var payer = original?.VerifiedPayer;
         if (!Guid.TryParseExact(userId, "D", out var user) || user == Guid.Empty || original?.UserId != userId ||

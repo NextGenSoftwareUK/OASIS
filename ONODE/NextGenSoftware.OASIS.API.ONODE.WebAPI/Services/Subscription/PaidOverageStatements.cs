@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
@@ -14,7 +13,7 @@ public sealed class PaidOverageStatement
     public string[] AppConsentIds {get;set;}=Array.Empty<string>();
     public string[] PersonalConsentIds {get;set;}=Array.Empty<string>();
     public bool CreditsOnly {get;set;}
-    [BsonId] public string Id {get;set;}
+    public string Id {get;set;}
     public string UserId {get;set;}
     public string Month {get;set;}
     public string Scope {get;set;}
@@ -23,8 +22,8 @@ public sealed class PaidOverageStatement
     public string[] OperationIds {get;set;}=Array.Empty<string>();
     public string[] AdjustmentIds {get;set;}=Array.Empty<string>();
     public string[] PricingVersions {get;set;}=Array.Empty<string>();
-    [BsonRepresentation(BsonType.Decimal128)] public decimal RequestChargesUsd {get;set;}
-    [BsonRepresentation(BsonType.Decimal128)] public decimal AiChargesUsd {get;set;}
+    public decimal RequestChargesUsd {get;set;}
+    public decimal AiChargesUsd {get;set;}
     public long AmountMinorUsd {get;set;}
     public string State {get;set;}="pending";
     public string StripeInvoiceId {get;set;}
@@ -76,11 +75,11 @@ public sealed class PaidOverageAdjustment
     public string SourceOperationId {get;set;}
     public AppRequestChargeTerms AppRequestChargeTerms {get;set;}
     public PersonalOverageChargeTerms PersonalOverageChargeTerms {get;set;}
-    [BsonId] public string Id {get;set;}
+    public string Id {get;set;}
     public string UserId {get;set;}
     public string Month {get;set;}
     public string BillingStatementId {get;set;}
-    [BsonRepresentation(BsonType.Decimal128)] public decimal AmountUsd {get;set;}
+    public decimal AmountUsd {get;set;}
     public string Reason {get;set;}
     public string EvidenceReference {get;set;}
     public DateTime CreatedAtUtc {get;set;}
@@ -92,6 +91,6 @@ public sealed class PersonalChargeMovement
     public string OperationId {get;set;}
     public string ConsentId {get;set;}
     public string SourceStatementId {get;set;}
-    [BsonRepresentation(BsonType.Decimal128)] public decimal ChargeDeltaUsd {get;set;}
-    [BsonRepresentation(BsonType.Decimal128)] public decimal WriteOffDeltaUsd {get;set;}
+    public decimal ChargeDeltaUsd {get;set;}
+    public decimal WriteOffDeltaUsd {get;set;}
 }

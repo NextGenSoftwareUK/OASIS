@@ -1,8 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
@@ -40,14 +39,13 @@ public sealed partial class MongoSubscriptionUsageRepository
                 throw new SubscriptionUsageConflictException("Resolve owned applications, outstanding usage, charges and checkouts before closing the account.");
             if (account?.StripeSubscriptionId != null && account.Status is not ("canceled" or "incomplete_expired"))
                 throw new SubscriptionUsageConflictException("The stored subscription has not confirmed cancellation.");
-            var slotId = "checkout-slot:" + actor;
-            var slot = await BillingAudit.Find(session, new BsonDocument("_id", slotId)).SingleOrDefaultAsync(ct);
-            if (slot != null && (slot["UserId"].AsString != actor ||
-                !slot.GetValue("ActiveOperationId", BsonNull.Value).IsBsonNull ||
-                !slot.GetValue("AccountClosureOperationId", BsonNull.Value).IsBsonNull ||
-                !slot.GetValue("AccountClosureStartedAtUtc", BsonNull.Value).IsBsonNull))
+            var slotId = CheckoutSlotPrefix + actor;
+            var slot = await session.GetAsync(LedgerKinds.BillingAudit, slotId, ct);
+            if (slot != null && (slot.Text("UserId") != actor || slot.Has("ActiveOperationId") ||
+                slot.Has("AccountClosureOperationId") || slot.Has("AccountClosureStartedAtUtc")))
                 throw new SubscriptionUsageConflictException("Checkout admission is reserved or its closure state conflicts.");
             var now = _time.GetUtcNow().UtcDateTime;
+            var created = account == null;
             account ??= new SubscriptionRecord { UserId = actor, PlanId = "free", Status = "closed", CreatedAt = now };
             account.AccountClosureOperationId = operation;
             account.AccountClosureStartedAtUtc = now;
@@ -55,20 +53,13 @@ public sealed partial class MongoSubscriptionUsageRepository
             account.PaidOveragePreferenceVersion = checked(account.PaidOveragePreferenceVersion + 1);
             account.PayAsYouGoEnabled = false;
             account.UpdatedAt = now;
-            var saved = await Subscriptions.ReplaceOneAsync(session, row => row.UserId == actor, account,
-                new ReplaceOptions { IsUpsert = true }, ct);
-            if (!saved.IsAcknowledged || saved.MatchedCount != 1 && saved.UpsertedId == null)
-                throw new InvalidOperationException("Billing admission closure was not acknowledged.");
-            var closed = await BillingAudit.UpdateOneAsync(session, new BsonDocument("_id", slotId),
-                Builders<BsonDocument>.Update.SetOnInsert("UserId", actor).SetOnInsert("Kind", "checkout-reservation")
-                    .Set("AccountClosureOperationId", operation).Set("AccountClosureStartedAtUtc", now).Set("OccurredAtUtc", now),
-                new UpdateOptions { IsUpsert = true }, ct);
-            if (!closed.IsAcknowledged || closed.MatchedCount != 1 && closed.UpsertedId == null)
-                throw new InvalidOperationException("Checkout admission closure was not acknowledged.");
-            await BillingAudit.InsertOneAsync(session, new BsonDocument {
-                { "_id", "account-closure:" + operation }, { "Kind", "account-billing-admission-closed" },
-                { "UserId", actor }, { "OperationId", operation }, { "OccurredAtUtc", now }
-            }, cancellationToken: ct);
+            if (created) session.Insert(LedgerKinds.Subscriptions, account); else session.Replace(LedgerKinds.Subscriptions, account);
+            if (slot == null)
+                slot = session.Insert(LedgerKinds.BillingAudit, Evidence(slotId, "checkout-reservation", actor, now));
+            slot.Set("AccountClosureOperationId", operation).Set("AccountClosureStartedAtUtc", now).Set("OccurredAtUtc", now);
+            session.Replace(LedgerKinds.BillingAudit, slot);
+            session.Insert(LedgerKinds.BillingAudit, Evidence("account-closure:" + operation, "account-billing-admission-closed", actor, now,
+                null, ("OperationId", operation)));
             return true;
         }, token);
     }

@@ -1,48 +1,24 @@
 using System;
 using Microsoft.Extensions.Configuration;
-using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
     /// <summary>
-    /// Resolves the single MongoDB deployment used by WEB4. Railway may override the URI without
-    /// duplicating it in source; otherwise accounting reuses MongoDBOASIS from the loaded OASIS DNA.
-    /// The accounting database remains an explicit, dedicated database on that deployment.
+    /// Subscription accounting, gardens, places and OLAND commerce use the environment's single main database
+    /// (OASIS.StorageProviders.MongoDBOASIS.ConnectionString and DBName in the DNA), each in its own collections.
+    /// There is no separate accounting database or connection string.
     /// </summary>
     public static class SubscriptionMongoConfiguration
     {
-        public const string ConnectionSetting = "SUBSCRIPTION_MONGODB_CONNECTION_STRING";
-        public const string DatabaseSetting = "SUBSCRIPTION_MONGODB_DATABASE";
-        public const string DnaPathSetting = "OASIS_DNA_PATH";
+        public const string DnaPathSetting = OasisMainMongo.DnaPathSetting;
         public const string InitialStateSetting = "SUBSCRIPTION_LEDGER_INITIAL_STATE";
         public const string EmptyInstallation = "empty-new-installation";
-        public const string DefaultDatabase = "oasis_subscription_accounting";
 
-        public static string ConnectionString(IConfiguration configuration) =>
-            ConnectionString(configuration, ResolveDnaConnectionString);
+        public static string ConnectionString(IConfiguration configuration) => OasisMainMongo.ConnectionString(configuration);
 
-        public static string ConnectionString(IConfiguration configuration, Func<IConfiguration, string> dnaResolver)
-        {
-            ArgumentNullException.ThrowIfNull(configuration);
-            ArgumentNullException.ThrowIfNull(dnaResolver);
-            string explicitlyConfigured = configuration[ConnectionSetting];
-            if (!string.IsNullOrWhiteSpace(explicitlyConfigured))
-                return explicitlyConfigured;
-
-            string dnaConnection = dnaResolver(configuration);
-            return !string.IsNullOrWhiteSpace(dnaConnection)
-                ? dnaConnection
-                : throw new InvalidOperationException(
-                    $"MongoDB is not configured. Set {ConnectionSetting}, or configure " +
-                    "OASIS.StorageProviders.MongoDBOASIS.ConnectionString in OASIS_DNA.json.");
-        }
-
-        public static string DatabaseName(IConfiguration configuration)
-        {
-            ArgumentNullException.ThrowIfNull(configuration);
-            string database = configuration[DatabaseSetting];
-            return !string.IsNullOrWhiteSpace(database) ? database : DefaultDatabase;
-        }
+        /// <summary>The main database name; it also scopes the ledger so a Stripe object from another environment is refused.</summary>
+        public static string DatabaseName(IConfiguration configuration) => OasisMainMongo.DatabaseName(configuration);
 
         public static bool InitializeEmptyLedger(IConfiguration configuration)
         {
@@ -54,22 +30,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 throw new InvalidOperationException(
                     $"{InitialStateSetting} must be exactly '{EmptyInstallation}' when initializing a new installation.");
             return true;
-        }
-
-        private static string ResolveDnaConnectionString(IConfiguration configuration)
-        {
-            string connection = OASISDNAManager.OASISDNA?.OASIS?.StorageProviders?.MongoDBOASIS?.ConnectionString;
-            if (!string.IsNullOrWhiteSpace(connection))
-                return connection;
-
-            string dnaPath = configuration[DnaPathSetting];
-            var loaded = string.IsNullOrWhiteSpace(dnaPath)
-                ? OASISDNAManager.LoadDNA()
-                : OASISDNAManager.LoadDNA(dnaPath);
-            if (loaded.IsError || loaded.Result == null)
-                return null;
-
-            return loaded.Result.OASIS?.StorageProviders?.MongoDBOASIS?.ConnectionString;
         }
     }
 }

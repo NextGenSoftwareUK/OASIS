@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
@@ -19,10 +20,11 @@ public sealed partial class MongoSubscriptionUsageRepository
             throw new ArgumentException("A canonical subscriber, month and billing request identity are required.");
         var start = MonthStart(month); var end = start.AddMonths(1);
         if (start > _time.GetUtcNow().UtcDateTime) throw new ArgumentException("Future usage cannot be invoiced.");
+        long startTicks = LedgerFields.Ticks(start), endTicks = LedgerFields.Ticks(end);
         return TransactAsync(async (session, ct) => {
             await EnsureOpeningBalanceAsync(session, ct);
             var id = StatementId(userId, month, requestKey);
-            var existing = await OverageStatements.Find(session, x => x.Id == id).FirstOrDefaultAsync(ct);
+            var existing = await session.GetAsync(LedgerKinds.OverageStatements, id, ct);
             if (existing != null) {
                 if (existing.Scope != OverageScope || existing.UserId != userId || existing.AppId != null || existing.PayerAvatarId != null)
                     throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_BINDING_REQUIRED: Statement does not belong to this subscriber and billing scope.");
@@ -30,16 +32,23 @@ public sealed partial class MongoSubscriptionUsageRepository
                     throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_REQUEST_CONFLICT: Billing request identity was reused with different preparation intent.");
                 return existing;
             }
-            var subscriber = await Subscriptions.Find(session, x => x.UserId == userId).FirstOrDefaultAsync(ct)
+            var subscriber = await session.GetAsync(LedgerKinds.Subscriptions, userId, ct)
                 ?? throw new KeyNotFoundException("Subscriber billing account was not found.");
-            var operations = creditsOnly ? new List<UsageEventDocument>() : await _events.Find(session, x => x.UserId == userId && x.AuthorizedAtUtc >= start && x.AuthorizedAtUtc < end &&
-                x.Status == "settled" && x.PaidOveragePricingVersion != null && x.BillingStatementId == null &&
-                (x.SettledRequestOverageUsd > 0 || x.SettledAiOverageUsd > 0 || x.PersonalAiCorrectionUsd > 0))
-                .SortBy(x => x.AuthorizedAtUtc).ThenBy(x => x.OperationId).Limit(500).ToListAsync(ct);
-            var adjustmentFilter = Builders<PaidOverageAdjustment>.Filter.Where(x => x.UserId == userId && x.Month == month && x.BillingStatementId == null);
-            if (creditsOnly) adjustmentFilter &= Builders<PaidOverageAdjustment>.Filter.Lt(x => x.AmountUsd, 0);
-            var adjustments = await OverageAdjustments.Find(session, adjustmentFilter)
-                .SortBy(x => x.CreatedAtUtc).ThenBy(x => x.Id).Limit(500).ToListAsync(ct);
+            var operations = creditsOnly ? new List<SubscriptionUsageEvent>() : await session.FindAsync(LedgerKinds.UsageEvents,
+                row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                    CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) >= startTicks && CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) < endTicks &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) == "settled" && CosmicQueryMetadata.Value<string>(row, LedgerKeys.PaidOveragePricingVersion) != "" &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.BillingStatementId) == "" && CosmicQueryMetadata.Value<bool>(row, LedgerKeys.PersonalOverageCharge) == true,
+                q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc)).ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.OperationId)).Take(500),
+                500, token: ct);
+            var adjustments = creditsOnly
+                ? await session.FindAsync(LedgerKinds.OverageAdjustments, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.Month) == month && CosmicQueryMetadata.Value<string>(row, LedgerKeys.BillingStatementId) == "" &&
+                    CosmicQueryMetadata.Value<bool>(row, LedgerKeys.Credit) == true,
+                    q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.CreatedAtUtc)).ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.Id)).Take(500), 500, token: ct)
+                : await session.FindAsync(LedgerKinds.OverageAdjustments, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.Month) == month && CosmicQueryMetadata.Value<string>(row, LedgerKeys.BillingStatementId) == "",
+                    q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.CreatedAtUtc)).ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.Id)).Take(500), 500, token: ct);
             if (operations.Count == 0 && adjustments.Count == 0) return null;
             var terms = operations.Select(x => x.PersonalOverageChargeTerms).Concat(adjustments.Select(x => x.PersonalOverageChargeTerms)).ToArray();
             var payers = await ReadPersonalPayersAsync(session, userId, terms, ct);
@@ -49,23 +58,18 @@ public sealed partial class MongoSubscriptionUsageRepository
             adjustments = adjustments.Where(x => SameAccount(x.PersonalOverageChargeTerms)).ToList();
             foreach (var operation in operations) ValidatePersonalChargeBinding(operation);
             // Legacy totals must not be silently assigned to a newly proved original account.
-            var legacy = new BsonDocument { { "UserId", userId }, { "Month", month }, { "$or", new BsonArray {
-                new BsonDocument("Scope", new BsonDocument("$ne", OverageScope)),
-                new BsonDocument("AppId", new BsonDocument("$ne", BsonNull.Value)),
-                new BsonDocument("PayerAvatarId", new BsonDocument("$ne", BsonNull.Value)),
-                new BsonDocument("StripeCustomerId", new BsonDocument("$in", new BsonArray { BsonNull.Value, "" })),
-                new BsonDocument("StripeSubscriptionId", new BsonDocument("$in", new BsonArray { BsonNull.Value, "" })),
-                new BsonDocument("PersonalConsentIds", new BsonDocument("$not", new BsonDocument("$type", "array"))),
-                new BsonDocument("PersonalConsentIds", new BsonDocument("$size", 0))
-            } } };
-            if (await OverageStatements.Find(session, legacy).AnyAsync(ct))
+            var sameMonth = await session.FindAsync(LedgerKinds.OverageStatements, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                CosmicQueryMetadata.Value<string>(row, LedgerKeys.Month) == month, track: false, token: ct);
+            if (sameMonth.Any(x => x.Scope != OverageScope || x.AppId != null || x.PayerAvatarId != null ||
+                string.IsNullOrEmpty(x.StripeCustomerId) || string.IsNullOrEmpty(x.StripeSubscriptionId) ||
+                x.PersonalConsentIds == null || x.PersonalConsentIds.Length == 0))
                 throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_LEGACY_REVIEW_REQUIRED: Earlier statements lack original personal consent binding.");
-            var sourceIds = adjustments.Select(x => x.SourceStatementId).Distinct(StringComparer.Ordinal).ToArray();
-            var sources = sourceIds.Length == 0 ? new List<PaidOverageStatement>() : await OverageStatements.Find(session,
-                Builders<PaidOverageStatement>.Filter.In(x => x.Id, sourceIds)).ToListAsync(ct);
-            var correctedIds = adjustments.Select(x => x.SourceOperationId).Distinct(StringComparer.Ordinal).ToArray();
-            var corrected = correctedIds.Length == 0 ? new List<UsageEventDocument>() : await _events.Find(session,
-                Builders<UsageEventDocument>.Filter.In(x => x.OperationId, correctedIds)).ToListAsync(ct);
+            var sources = new List<PaidOverageStatement>();
+            foreach (var sourceId in adjustments.Select(x => x.SourceStatementId).Distinct(StringComparer.Ordinal))
+                if (await session.GetAsync(LedgerKinds.OverageStatements, sourceId, ct) is { } sourceStatement) sources.Add(sourceStatement);
+            var corrected = new List<SubscriptionUsageEvent>();
+            foreach (var correctedId in adjustments.Select(x => x.SourceOperationId).Distinct(StringComparer.Ordinal))
+                if (await session.GetAsync(LedgerKinds.UsageEvents, correctedId, ct) is { } correctedOperation) corrected.Add(correctedOperation);
             foreach (var adjustment in adjustments) {
                 var source = sources.SingleOrDefault(x => x.Id == adjustment.SourceStatementId);
                 var operation = corrected.SingleOrDefault(x => x.OperationId == adjustment.SourceOperationId);
@@ -79,22 +83,17 @@ public sealed partial class MongoSubscriptionUsageRepository
             }
             // Nonempty preparations serialize with settings/reservations. Corrections also write each allocated event below.
             subscriber.AuthorizationVersion = checked(subscriber.AuthorizationVersion + 1);
-            await Subscriptions.ReplaceOneAsync(session, x => x.UserId == userId, subscriber, cancellationToken: ct);
+            session.Replace(LedgerKinds.Subscriptions, subscriber);
             decimal requests = operations.Sum(x => x.SettledRequestOverageUsd);
             decimal ai = checked(operations.Sum(x => x.SettledAiOverageUsd + x.PersonalAiCorrectionUsd) + adjustments.Sum(x => x.AmountUsd));
-            var pipeline = new[] {
-                new BsonDocument("$match", new BsonDocument { { "UserId", userId }, { "Scope", OverageScope }, { "Month", month },
-                    { "AppId", BsonNull.Value }, { "PayerAvatarId", BsonNull.Value }, { "StripeCustomerId", anchor.CustomerId } }),
-                new BsonDocument("$group", new BsonDocument { { "_id", BsonNull.Value },
-                    { "Requests", new BsonDocument("$sum", "$RequestChargesUsd") }, { "Ai", new BsonDocument("$sum", "$AiChargesUsd") },
-                    { "Cents", new BsonDocument("$sum", "$AmountMinorUsd") } })
-            };
-            using var priorRows = await OverageStatements.AggregateAsync<BsonDocument>(session, pipeline, cancellationToken: ct);
-            var prior = (await priorRows.ToListAsync(ct)).SingleOrDefault();
-            var cumulative = checked((prior?.GetValue("Requests", 0).ToDecimal() ?? 0) +
-                (prior?.GetValue("Ai", 0).ToDecimal() ?? 0) + requests + ai);
+            string anchorCustomer = anchor.CustomerId, scope = OverageScope;
+            var prior = await session.FindAsync(LedgerKinds.OverageStatements, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                CosmicQueryMetadata.Value<string>(row, LedgerKeys.Scope) == scope && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Month) == month &&
+                CosmicQueryMetadata.Value<string>(row, LedgerKeys.AppId) == "" && CosmicQueryMetadata.Value<string>(row, LedgerKeys.PayerAvatarId) == "" &&
+                CosmicQueryMetadata.Value<string>(row, LedgerKeys.StripeCustomerId) == anchorCustomer, track: false, token: ct);
+            var cumulative = checked(prior.Sum(x => x.RequestChargesUsd) + prior.Sum(x => x.AiChargesUsd) + requests + ai);
             if (cumulative < 0) throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_CHARGE_INVALID: Original account liability cannot be negative.");
-            var cents = checked(PaidOveragePricing.MinorUnits(cumulative) - (prior?.GetValue("Cents", 0).ToInt64() ?? 0));
+            var cents = checked(PaidOveragePricing.MinorUnits(cumulative) - prior.Sum(x => x.AmountMinorUsd));
             var selectedTerms = operations.Select(x => x.PersonalOverageChargeTerms).Concat(adjustments.Select(x => x.PersonalOverageChargeTerms)).ToArray();
             var now = _time.GetUtcNow().UtcDateTime;
             var statement = new PaidOverageStatement {
@@ -106,21 +105,19 @@ public sealed partial class MongoSubscriptionUsageRepository
                 RequestChargesUsd = requests, AiChargesUsd = ai, AmountMinorUsd = cents,
                 CreatedAtUtc = now, UpdatedAtUtc = now, NextAttemptAtUtc = now
             };
-            await OverageStatements.InsertOneAsync(session, statement, cancellationToken: ct);
-            if (operations.Count > 0) {
-                var allocated = await _events.UpdateManyAsync(session, Builders<UsageEventDocument>.Filter.In(x => x.OperationId, statement.OperationIds) &
-                    Builders<UsageEventDocument>.Filter.Eq(x => x.BillingStatementId, null),
-                    Builders<UsageEventDocument>.Update.Set(x => x.BillingStatementId, id).Inc(x => x.PersonalChargeVersion, 1), cancellationToken: ct);
-                if (allocated.MatchedCount != operations.Count) throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_ALLOCATION_CONFLICT: Operation allocation changed.");
+            session.Insert(LedgerKinds.OverageStatements, statement);
+            foreach (var operation in operations) {
+                if (operation.BillingStatementId != null) throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_ALLOCATION_CONFLICT: Operation allocation changed.");
+                operation.BillingStatementId = id;
+                operation.PersonalChargeVersion = checked(operation.PersonalChargeVersion + 1);
+                session.Replace(LedgerKinds.UsageEvents, operation);
             }
-            if (adjustments.Count > 0) {
-                var allocated = await OverageAdjustments.UpdateManyAsync(session, Builders<PaidOverageAdjustment>.Filter.In(x => x.Id, statement.AdjustmentIds) &
-                    Builders<PaidOverageAdjustment>.Filter.Eq(x => x.BillingStatementId, null),
-                    Builders<PaidOverageAdjustment>.Update.Set(x => x.BillingStatementId, id), cancellationToken: ct);
-                if (allocated.MatchedCount != adjustments.Count) throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_ALLOCATION_CONFLICT: Adjustment allocation changed.");
+            foreach (var adjustment in adjustments) {
+                if (adjustment.BillingStatementId != null) throw new SubscriptionUsageConflictException("PERSONAL_STATEMENT_ALLOCATION_CONFLICT: Adjustment allocation changed.");
+                adjustment.BillingStatementId = id;
+                session.Replace(LedgerKinds.OverageAdjustments, adjustment);
             }
-            await BillingAudit.InsertOneAsync(session, new BsonDocument { { "_id", "overage-statement:" + id }, { "Kind", "overage-statement" },
-                { "UserId", userId }, { "OccurredAtUtc", now }, { "PayloadJson", JsonSerializer.Serialize(statement) } }, cancellationToken: ct);
+            session.Insert(LedgerKinds.BillingAudit, Evidence("overage-statement:" + id, "overage-statement", userId, now, JsonSerializer.Serialize(statement)));
             return statement;
         }, token);
     }

@@ -8,53 +8,61 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
     /// <summary>
-    /// A replica-set transaction commits the operation projection, both calendar buckets and an
-    /// append-only audit entry. Snapshot/majority semantics serialize writers sharing a bucket.
-    /// Driver retries cover labelled transaction conflicts/ambiguous commits. Duplicate-key
-    /// creation races are retried at most three times against a fresh snapshot; all other errors propagate.
+    /// Every ledger record is a holon (see <c>Ledger/README.md</c>). A unit of work commits the operation projection, both
+    /// calendar buckets and an append-only audit entry as one native transaction; each replace is checked against the
+    /// revision it was read at, so writers sharing a bucket or the subscription fence serialize. A lost race re-runs the whole
+    /// callback (see <see cref="LedgerStore.RunAsync{T}"/>); all other errors propagate.
     /// </summary>
     public sealed partial class MongoSubscriptionUsageRepository : ISubscriptionUsageRepository, IPaidOverageStatementStore
     {
-        private readonly IMongoClient _client;
-        private readonly IMongoDatabase _database;
-        private readonly IMongoCollection<UsageEventDocument> _events;
-        private readonly IMongoCollection<SubscriptionUsageBucket> _buckets;
-        private readonly IMongoCollection<SubscriptionUsageAuditEntry> _audit;
-        private readonly IMongoCollection<BsonDocument> _receipts;
+        private readonly LedgerStore _ledger;
+        private readonly string _scope;
         private readonly TimeProvider _time;
         private readonly ISubscriptionUsagePolicyProvider _policyProvider;
         private readonly bool _initializeEmptyLedger;
         private readonly PaidOveragePricing _overagePricing;
-        private static readonly TransactionOptions TransactionOptions = new(
-            readConcern: ReadConcern.Snapshot, readPreference: ReadPreference.Primary, writeConcern: WriteConcern.WMajority.With(journal: true));
-
         private readonly Func<bool> _appPayAsYouGoEnabled;
+<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
         private readonly string _stripeLedgerScope;
+=======
+        /// <summary>True once a unit of work has read the committed opening-balance marker (see EnsureOpeningBalanceAsync).</summary>
+        private bool _openingBalanceCommitted;
+>>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
 
+        /// <summary>The running host: holons in the environment's one database. The database name is resolved here, eagerly,
+        /// so a mis-configured host fails at start-up with a clear message; it also scopes the ledger (Stripe objects of another
+        /// environment are refused).</summary>
         public MongoSubscriptionUsageRepository(IConfiguration configuration, Func<bool> appPayAsYouGoEnabled = null) : this(
-            NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)),
-            SubscriptionMongoConfiguration.DatabaseName(configuration), TimeProvider.System,
+            LedgerStore.ForHost(), SubscriptionMongoConfiguration.DatabaseName(configuration), TimeProvider.System,
             initializeEmptyLedger: SubscriptionMongoConfiguration.InitializeEmptyLedger(configuration),
             appPayAsYouGoEnabled: appPayAsYouGoEnabled) { }
 
+<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
         public MongoSubscriptionUsageRepository(IMongoClient client, string databaseName, TimeProvider time,
             ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null,
             Func<bool> appPayAsYouGoEnabled = null, string stripeLedgerScope = null)
+=======
+        /// <param name="scope">The ledger scope stamp (the main database name, <c>oasis_ledger_scope</c>).</param>
+        public MongoSubscriptionUsageRepository(LedgerStore ledger, string scope, TimeProvider time,
+            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null)
+>>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
         {
-            _client = client ?? throw new ArgumentNullException(nameof(client));
+            _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
+            if (string.IsNullOrWhiteSpace(scope)) throw new ArgumentException("A ledger scope is required.", nameof(scope));
+            _scope = scope;
             _time = time ?? throw new ArgumentNullException(nameof(time));
             _policyProvider = policyProvider ?? new SubscriptionUsagePolicyProvider();
             _initializeEmptyLedger = initializeEmptyLedger;
             _overagePricing = overagePricing;
             _appPayAsYouGoEnabled = appPayAsYouGoEnabled ?? (() => true);
+<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
             // Stripe reconciliation uses a logical ledger identity. Isolated fixtures may share the DNA
             // database name with dev but must never send invoice events to the hosted billing authority.
             if (stripeLedgerScope != null && (string.IsNullOrWhiteSpace(stripeLedgerScope) || stripeLedgerScope.Length > 128))
@@ -85,6 +93,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 new CreateIndexModel<SubscriptionUsageAuditEntry>(Builders<SubscriptionUsageAuditEntry>.IndexKeys.Ascending(x => x.Month).Ascending(x => x.UserId), new CreateIndexOptions { Name = "ix_month_reconciliation" })
             });
             EnsureSubscriptionIndexes(_buckets, new CreateIndexModel<SubscriptionUsageBucket>(Builders<SubscriptionUsageBucket>.IndexKeys.Ascending(x => x.UserId).Ascending(x => x.PeriodType).Ascending(x => x.Period), new CreateIndexOptions { Name = "ix_user_period", Unique = true }));
+=======
+>>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
         }
 
         public Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate)> AuthorizeAsync(
@@ -95,11 +105,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             var request = FreshAuthorizationRequest(usageEvent, shardCount);
             return TransactAsync(async (session, ct) =>
             {
-                // MongoDB may rerun this callback after a conflicting consent/subscription change.
+                // The whole callback re-runs after a conflicting consent/subscription change.
                 // Never carry a previous attempt's generated fee/policy/consent state into it.
                 var candidate = FreshAuthorizationRequest(request, shardCount);
                 await EnsureOpeningBalanceAsync(session, ct);
-                var existing = await _events.Find(session, x => x.OperationId == candidate.OperationId).FirstOrDefaultAsync(ct);
+                var existing = await session.GetAsync(LedgerKinds.UsageEvents, candidate.OperationId, ct);
                 if (existing != null)
                 {
                     EnsureOwner(existing, candidate.UserId, candidate.ConsumingService);
@@ -110,10 +120,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                         await ExpireOperationAsync(session, existing, _time.GetUtcNow().UtcDateTime, ct);
                     SubscriptionLedgerMetrics.Duplicates.Add(1, new KeyValuePair<string, object>("operation", "authorize"), new KeyValuePair<string, object>("service", candidate.ConsumingService));
                     existing.AlreadyAuthorized = true;
-                    return ((SubscriptionUsageEvent)existing, await LoadAggregateAsync(session, candidate.UserId, existing.AuthorizedAtUtc, ct));
+                    return (existing, await LoadAggregateAsync(session, candidate.UserId, existing.AuthorizedAtUtc, ct));
                 }
 
-                var subscription = await Subscriptions.Find(session, x => x.UserId == candidate.UserId).FirstOrDefaultAsync(ct)
+                var subscription = await session.GetAsync(LedgerKinds.Subscriptions, candidate.UserId, ct)
                     ?? throw new SubscriptionUsageLimitException("SUBSCRIPTION_REQUIRED", "A valid OASIS subscription is required.", 402);
                 var authorizationTime = _time.GetUtcNow().UtcDateTime;
                 if (!subscription.IsActiveAt(authorizationTime))
@@ -123,9 +133,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     subscription, authorizationTime);
                 candidate.PlanId = subscription.PlanId; candidate.Karma = karma; candidate.AuthorizationPolicy = policy;
                 // This explicit version fence linearizes reservation authorization with concurrent
-                // Stripe/administrator subscription mutations, which also write this document.
+                // Stripe/administrator subscription mutations, which also write this record: the
+                // replace is checked against the revision read above.
                 subscription.AuthorizationVersion = checked(subscription.AuthorizationVersion + 1);
-                await Subscriptions.ReplaceOneAsync(session, x => x.UserId == candidate.UserId, subscription, cancellationToken: ct);
+                session.Replace(LedgerKinds.Subscriptions, subscription);
                 var aggregate = await LoadAggregateAsync(session, candidate.UserId, candidate.AuthorizedAtUtc, ct);
                 if (PaidOveragePricing.HasConsent(subscription) && !subscription.OveragePaymentBlocked)
                 {
@@ -161,10 +172,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 entry.ReservedCostDeltaUsd = candidate.ReservedCostUsd;
                 entry.ReservedOverageDeltaUsd = candidate.ReservedOverageUsd;
                 entry.ReservedAppRequestOverageDeltaUsd = candidate.ReservedAppRequestOverageUsd;
-                entry.PayloadJson = JsonSerializer.Serialize(candidate);
-                await _events.InsertOneAsync(session, UsageEventDocument.From(candidate), cancellationToken: ct);
+                // No payload copy: the operation holon written below is the full authorization record, so the audit row
+                // keeps only its balance deltas (a second copy of the event would be stored in the row and in the write receipt).
+                session.Insert(LedgerKinds.UsageEvents, candidate);
                 await ApplyDeltaAsync(session, candidate, entry, ct);
-                await _audit.InsertOneAsync(session, entry, cancellationToken: ct);
+                session.Insert(LedgerKinds.UsageAudit, entry);
                 return (candidate, await LoadAggregateAsync(session, candidate.UserId, candidate.AuthorizedAtUtc, ct));
             }, cancellationToken);
         }
@@ -177,7 +189,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return TransactAsync(async (session, ct) =>
             {
                 await EnsureOpeningBalanceAsync(session, ct);
-                var operation = await _events.Find(session, x => x.OperationId == request.OperationId).FirstOrDefaultAsync(ct)
+                var operation = await session.GetAsync(LedgerKinds.UsageEvents, request.OperationId, ct)
                     ?? throw new KeyNotFoundException("The usage authorization operation was not found.");
                 EnsureOwner(operation, userId, request.ConsumingService);
                 if (operation.Status is "settled" or PlatformSettled)
@@ -185,7 +197,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     if (operation.SettlementFingerprint != fingerprint)
                         throw new SubscriptionUsageConflictException("The operation id was already settled with a different payload.");
                     SubscriptionLedgerMetrics.Duplicates.Add(1, new KeyValuePair<string, object>("operation", "settle"), new KeyValuePair<string, object>("service", request.ConsumingService));
-                    return ((SubscriptionUsageEvent)operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), true);
+                    return (operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), true);
                 }
                 if (operation.Status is not ("executing" or "recovery-required" or PlatformExposed))
                     throw new SubscriptionUsageConflictException("The operation is not eligible for settlement.");
@@ -219,14 +231,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 foreach (var receipt in request.ProviderReceipts)
                 {
                     string receiptId = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { receipt.Provider, receipt.ProviderRequestId }))));
-                    var existingReceipt = await _receipts.Find(session, new BsonDocument("_id", receiptId)).FirstOrDefaultAsync(ct);
-                    if (existingReceipt != null && existingReceipt["OperationId"].AsString != operation.OperationId)
+                    var existingReceipt = await session.GetAsync(LedgerKinds.UsageReceipts, receiptId, ct);
+                    if (existingReceipt != null && existingReceipt.OperationId != operation.OperationId)
                         throw new SubscriptionUsageConflictException("Provider receipt was already attributed to another operation.");
-                    await _receipts.InsertOneAsync(session, new BsonDocument {
-                        { "_id", receiptId }, { "OperationId", operation.OperationId }, { "UserId", userId },
-                        { "ConsumingService", request.ConsumingService }, { "Provider", receipt.Provider },
-                        { "ProviderRequestId", receipt.ProviderRequestId }, { "OccurredAtUtc", now }
-                    }, cancellationToken: ct);
+                    // The receipt id is the record identity: a second claim of the same receipt is a create-only conflict.
+                    session.Insert(LedgerKinds.UsageReceipts, new UsageReceiptRecord {
+                        Id = receiptId, OperationId = operation.OperationId, UserId = userId,
+                        ConsumingService = request.ConsumingService, Provider = receipt.Provider,
+                        ProviderRequestId = receipt.ProviderRequestId, OccurredAtUtc = now
+                    });
                 }
                 operation.Status = platform ? PlatformSettled : "settled";
                 operation.Outcome = request.Outcome;
@@ -242,6 +255,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 operation.SettlementFingerprint = fingerprint;
                 operation.SettledAtUtc = now;
                 operation.ProviderReceiptsJson = JsonSerializer.Serialize(request.ProviderReceipts);
+<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
                 if (platform)
                     await ResolvePlatformExposureAsync(session, operation, request, now, ct);
                 else
@@ -253,6 +267,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);
                 await _audit.InsertOneAsync(session, entry, cancellationToken: ct);
                 return ((SubscriptionUsageEvent)operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), false);
+=======
+                if (operation.GrantId != null)
+                    await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, request.ActualCostUsd.Value, now, ct);
+                await ApplyDeltaAsync(session, operation, entry, ct);
+                session.Replace(LedgerKinds.UsageEvents, operation);
+                session.Insert(LedgerKinds.UsageAudit, entry);
+                return (operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), false);
+>>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
             }, cancellationToken);
         }
 
@@ -264,7 +286,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return TransactAsync(async (session, ct) =>
             {
                 await EnsureOpeningBalanceAsync(session, ct);
-                var operation = await _events.Find(session, x => x.OperationId == request.OperationId).FirstOrDefaultAsync(ct)
+                var operation = await session.GetAsync(LedgerKinds.UsageEvents, request.OperationId, ct)
                     ?? throw new KeyNotFoundException("The usage operation was not found.");
                 EnsureOwner(operation, request.UserId, request.ConsumingService);
                 if (operation.PooledAppId != null) BoundPoolSubject(operation);
@@ -272,11 +294,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     return new UsageStartResult { Started = true, AlreadyStarted = true, OperationId = operation.OperationId, Status = operation.Status };
                 if (operation.Status != "authorized" || operation.ExpiresAtUtc <= _time.GetUtcNow().UtcDateTime)
                     throw new SubscriptionUsageConflictException("The execution lease is unavailable or expired; provider execution is forbidden.");
+                // The execution mark is one revision-checked write of the operation itself. It moves no balance (every delta
+                // is zero), so it needs no audit row: the reconciler sums audit deltas and the state change is on the record.
                 operation.Status = "executing";
-                var entry = Audit(operation, "executing", _time.GetUtcNow().UtcDateTime, request.ConsumingService);
-                entry.PayloadJson = JsonSerializer.Serialize(request);
-                await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);
-                await _audit.InsertOneAsync(session, entry, cancellationToken: ct);
+                operation.ExecutionStartedAtUtc = _time.GetUtcNow().UtcDateTime;
+                session.Replace(LedgerKinds.UsageEvents, operation);
                 return new UsageStartResult { Started = true, AlreadyStarted = false, OperationId = operation.OperationId, Status = operation.Status };
             }, cancellationToken);
         }
@@ -286,23 +308,49 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public Task<SubscriptionUsageAggregate> GetAggregateForPeriodAsync(string userId, DateTime period, CancellationToken cancellationToken) =>
             TransactAsync((session, ct) => LoadAggregateAsync(session, userId, period, ct), cancellationToken);
 
-        public async Task<IReadOnlyList<SubscriptionUsageEvent>> GetEventsAsync(string userId, int limit, CancellationToken cancellationToken) =>
-            (await _events.Find(x => x.UserId == userId).SortByDescending(x => x.AuthorizedAtUtc).ThenByDescending(x => x.OperationId)
-                .Limit(Math.Clamp(limit, 1, 500)).ToListAsync(cancellationToken)).Cast<SubscriptionUsageEvent>().ToList();
+        public async Task<IReadOnlyList<SubscriptionUsageEvent>> GetEventsAsync(string userId, int limit, CancellationToken cancellationToken)
+        {
+            int take = Math.Clamp(limit, 1, 500);
+            return await ReadAsync((session, ct) => session.FindAsync(LedgerKinds.UsageEvents,
+                row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId,
+                q => q.OrderByDescending(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc))
+                    .ThenByDescending(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.OperationId)).Take(take),
+                take, track: false, token: ct), cancellationToken);
+        }
 
         public async Task<IReadOnlyList<SubscriptionUsageAuditEntry>> GetAuditAsync(string userId, string beforeId, int limit, CancellationToken cancellationToken)
         {
-            var f = Builders<SubscriptionUsageAuditEntry>.Filter;
-            var filter = f.Eq(x => x.UserId, userId);
-            if (!string.IsNullOrEmpty(beforeId))
+            int take = Math.Clamp(limit, 1, 500);
+            return await ReadAsync(async (session, ct) =>
             {
-                var cursor = await _audit.Find(x => x.Id == beforeId && x.UserId == userId).FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new ArgumentException("Audit cursor not found for this avatar.");
-                filter &= f.Lt(x => x.OccurredAtUtc, cursor.OccurredAtUtc) |
-                    (f.Eq(x => x.OccurredAtUtc, cursor.OccurredAtUtc) & f.Lt(x => x.Id, cursor.Id));
-            }
-            return await _audit.Find(filter).SortByDescending(x => x.OccurredAtUtc).ThenByDescending(x => x.Id)
-                .Limit(Math.Clamp(limit, 1, 500)).ToListAsync(cancellationToken);
+                var rows = new List<SubscriptionUsageAuditEntry>();
+                long? beforeTicks = null;
+                if (!string.IsNullOrEmpty(beforeId))
+                {
+                    var cursor = await session.GetAsync(LedgerKinds.UsageAudit, beforeId, ct);
+                    if (cursor == null || cursor.UserId != userId) throw new ArgumentException("Audit cursor not found for this avatar.");
+                    long cursorTicks = LedgerFields.Ticks(cursor.OccurredAtUtc);
+                    beforeTicks = cursorTicks;
+                    // Entries sharing the cursor's instant order by id (descending); read that small tie group exactly.
+                    var ties = await session.FindAsync(LedgerKinds.UsageAudit,
+                        row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId
+                            && CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc) == cursorTicks,
+                        null, LedgerSession.DefaultMaximumRows, false, ct);
+                    rows.AddRange(ties.Where(x => string.CompareOrdinal(x.Id, cursor.Id) < 0).OrderByDescending(x => x.Id, StringComparer.Ordinal));
+                }
+                if (rows.Count < take)
+                {
+                    int remaining = take - rows.Count;
+                    long older = beforeTicks ?? long.MaxValue;
+                    rows.AddRange(await session.FindAsync(LedgerKinds.UsageAudit,
+                        row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId
+                            && CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc) < older,
+                        q => q.OrderByDescending(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc))
+                            .ThenByDescending(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.Id)).Take(remaining),
+                        remaining, false, ct));
+                }
+                return (IReadOnlyList<SubscriptionUsageAuditEntry>)rows.Take(take).ToList();
+            }, cancellationToken);
         }
 
         public Task<SubscriptionUsageAuditEntry> CorrectAsync(string actor, UsageCorrectionRequest correction, CancellationToken cancellationToken)
@@ -326,18 +374,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             {
                 await EnsureOpeningBalanceAsync(session, ct);
                 string id = "correction:" + correction.CorrectionId;
-                var existing = await _audit.Find(session, x => x.Id == id).FirstOrDefaultAsync(ct);
+                var existing = await session.GetAsync(LedgerKinds.UsageAudit, id, ct);
                 if (existing != null)
                 {
                     if (existing.Actor != actor || existing.PayloadJson != payload)
                         throw new SubscriptionUsageConflictException("Correction id was reused by a different actor or payload.");
                     return existing;
                 }
-                var operation = await _events.Find(session, x => x.OperationId == correction.OperationId).FirstOrDefaultAsync(ct)
+                var operation = await session.GetAsync(LedgerKinds.UsageEvents, correction.OperationId, ct)
                     ?? throw new KeyNotFoundException("The usage operation was not found.");
                 if (operation.Status != "settled") throw new SubscriptionUsageConflictException("Only settled operations can receive financial corrections.");
                 // Check the operation balance, not only the global bucket balance, to prohibit over-refunds.
-                var previous = await _audit.Find(session, x => x.OperationId == operation.OperationId && x.Kind == "correction").ToListAsync(ct);
+                var previous = await session.FindAsync(LedgerKinds.UsageAudit, row =>
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.OperationId) == operation.OperationId
+                    && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Kind) == "correction", token: ct);
                 if (checked(operation.SettledCostUsd + previous.Sum(x => x.SettledCostDeltaUsd) + correction.CostDeltaUsd) < 0 ||
                     checked((operation.PromptTokens + operation.CompletionTokens) + previous.Sum(x => x.SettledUnitsDelta) + correction.UnitsDelta) < 0)
                     throw new SubscriptionUsageConflictException("Correction would make this operation's net usage or cost negative.");
@@ -366,22 +416,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 entry.PayloadJson = payload;
                 await ApplyOverageCorrectionAsync(session,operation,entry,ct);
                 await ApplyAppRequestChargeCorrectionAsync(session, operation, entry, previous, ct);
-                // Write-conflicts on shared buckets also serialize concurrent corrections to the same operation.
+                // Revision conflicts on shared buckets also serialize concurrent corrections to the same operation.
                 await ApplyDeltaAsync(session, operation, entry, ct);
-                await _audit.InsertOneAsync(session, entry, cancellationToken: ct);
+                session.Insert(LedgerKinds.UsageAudit, entry);
                 return entry;
             }, cancellationToken);
         }
 
         public async Task<int> ExpireAsync(DateTime now, int batchSize, CancellationToken cancellationToken)
         {
-            var due = await _events.Find(x => (x.Status == "authorized" || x.Status == "executing") && x.ExpiresAtUtc <= now)
-                .SortBy(x => x.ExpiresAtUtc).Limit(Math.Clamp(batchSize, 1, 1000)).ToListAsync(cancellationToken);
+            long nowTicks = LedgerFields.Ticks(now);
+            int take = Math.Clamp(batchSize, 1, 1000);
+            var due = await ReadAsync((session, ct) => session.FindAsync(LedgerKinds.UsageEvents,
+                row => (CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) == "authorized" || CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) == "executing")
+                    && CosmicQueryMetadata.Value<long>(row, LedgerKeys.ExpiresAtUtc) <= nowTicks,
+                q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.ExpiresAtUtc)).Take(take),
+                take, track: false, token: ct), cancellationToken);
             int expired = 0;
             foreach (var candidate in due)
                 expired += await TransactAsync(async (session, ct) =>
                 {
-                    var operation = await _events.Find(session, x => x.OperationId == candidate.OperationId).FirstOrDefaultAsync(ct);
+                    var operation = await session.GetAsync(LedgerKinds.UsageEvents, candidate.OperationId, ct);
                     if (operation == null || operation.Status is not ("authorized" or "executing") || operation.ExpiresAtUtc > now) return 0;
                     await ExpireOperationAsync(session, operation, now, ct);
                     return 1;
@@ -389,7 +444,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return expired;
         }
 
-        private async Task ExpireOperationAsync(IClientSessionHandle session, UsageEventDocument operation, DateTime now, CancellationToken ct)
+        private async Task ExpireOperationAsync(LedgerSession session, SubscriptionUsageEvent operation, DateTime now, CancellationToken ct)
         {
             bool executed = operation.Status == "executing";
             operation.Status = executed ? "recovery-required" : "expired";
@@ -407,12 +462,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 if (operation.GrantId != null)
                     await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), 0m, now, ct);
                 await ApplyDeltaAsync(session, operation, entry, ct);
-            }            entry.PayloadJson = JsonSerializer.Serialize(new { operation.OperationId, operation.ExpiresAtUtc });
-            await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);
-            await _audit.InsertOneAsync(session, entry, cancellationToken: ct);
+            }
+            entry.PayloadJson = JsonSerializer.Serialize(new { operation.OperationId, operation.ExpiresAtUtc });
+            session.Replace(LedgerKinds.UsageEvents, operation);
+            session.Insert(LedgerKinds.UsageAudit, entry);
         }
 
-        private async Task ApplyDeltaAsync(IClientSessionHandle session, SubscriptionUsageEvent operation, SubscriptionUsageAuditEntry delta, CancellationToken ct)
+        private async Task ApplyDeltaAsync(LedgerSession session, SubscriptionUsageEvent operation, SubscriptionUsageAuditEntry delta, CancellationToken ct)
         {
             var poolSubject = operation.PooledAppId == null ? null : BoundPoolSubject(operation);
             await ApplyDeltaToSubjectAsync(session, operation, delta, operation.UserId, true, ct);
@@ -424,37 +480,51 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         public static string PoolSubject(string appId) => "app:" + appId;
 
-        private async Task ApplyDeltaToSubjectAsync(IClientSessionHandle session, SubscriptionUsageEvent operation, SubscriptionUsageAuditEntry delta, string subject, bool avatar, CancellationToken ct)
+        private async Task ApplyDeltaToSubjectAsync(LedgerSession session, SubscriptionUsageEvent operation, SubscriptionUsageAuditEntry delta, string subject, bool avatar, CancellationToken ct)
         {
-            foreach (var type in new[] { "month", "day" })
-            {
-                var bucket = await LoadBucketAsync(session, subject, operation.AuthorizedAtUtc, type, ct);
-                if(avatar && type=="month" && delta.Kind=="settled")operation.SettledSequence=++bucket.SettlementSequence;
-                bucket.Requests = checked(bucket.Requests + delta.RequestsDelta);
-                bucket.ReservedUnits = checked(bucket.ReservedUnits + delta.ReservedUnitsDelta);
-                bucket.SettledUnits = checked(bucket.SettledUnits + delta.SettledUnitsDelta);
-                bucket.ReservedCostUsd = checked(bucket.ReservedCostUsd + delta.ReservedCostDeltaUsd);
-                bucket.SettledCostUsd = checked(bucket.SettledCostUsd + delta.SettledCostDeltaUsd);
-                bucket.ReservedOverageUsd = checked(bucket.ReservedOverageUsd + delta.ReservedOverageDeltaUsd);
-                bucket.SettledOverageUsd = checked(bucket.SettledOverageUsd + delta.SettledOverageDeltaUsd);
-                if (!avatar)
-                {
-                    bucket.ReservedAppRequestOverageUsd = checked(bucket.ReservedAppRequestOverageUsd + delta.ReservedAppRequestOverageDeltaUsd);
-                    bucket.SettledAppRequestOverageUsd = checked(bucket.SettledAppRequestOverageUsd + delta.SettledAppRequestOverageDeltaUsd);
-                }
-                if (bucket.Requests < 0 || bucket.ReservedUnits < 0 || bucket.SettledUnits < 0 || bucket.ReservedCostUsd < 0 || bucket.SettledCostUsd < 0 || bucket.ReservedOverageUsd < 0 || bucket.SettledOverageUsd < 0 || bucket.ReservedAppRequestOverageUsd < 0 || bucket.SettledAppRequestOverageUsd < 0)
-                    throw new InvalidOperationException("Usage bucket invariant violated. Reconcile ledger before accepting further writes.");
-                bucket.UpdatedAtUtc = delta.OccurredAtUtc;
-                await _buckets.ReplaceOneAsync(session, x => x.Id == bucket.Id, bucket, new ReplaceOptions { IsUpsert = true }, ct);
-            }
+            // One write moves the month and its day: the day counters live inside the month bucket.
+            var existing = await session.GetAsync(LedgerKinds.UsageBuckets, BucketId(subject, operation.AuthorizedAtUtc), ct);
+            var bucket = existing ?? NewBucket(subject, operation.AuthorizedAtUtc);
+            if (avatar && delta.Kind == "settled") operation.SettledSequence = ++bucket.SettlementSequence;
+            AddDelta(bucket, delta, avatar);
+            bucket.Days ??= new SortedDictionary<string, SubscriptionUsageDay>(StringComparer.Ordinal);
+            string dayKey = BucketPeriod(operation.AuthorizedAtUtc, "day");
+            if (!bucket.Days.TryGetValue(dayKey, out var day)) bucket.Days[dayKey] = day = new SubscriptionUsageDay();
+            AddDelta(day, delta, avatar);
+            // A bucket read here is replaced against the revision it was read at; a missing one is created create-only.
+            if (existing == null) session.Insert(LedgerKinds.UsageBuckets, bucket);
+            else session.Replace(LedgerKinds.UsageBuckets, bucket);
         }
 
-        private async Task<SubscriptionUsageAggregate> LoadAggregateAsync(IClientSessionHandle session, string userId, DateTime time, CancellationToken ct)
+        /// <summary>Adds one audit movement to a period's counters and refuses a result that would go negative.</summary>
+        private static void AddDelta(UsageCounters counters, SubscriptionUsageAuditEntry delta, bool avatar)
         {
-            var month = await LoadBucketAsync(session, userId, time, "month", ct);
-            var day = await LoadBucketAsync(session, userId, time, "day", ct);
+            counters.Requests = checked(counters.Requests + delta.RequestsDelta);
+            counters.ReservedUnits = checked(counters.ReservedUnits + delta.ReservedUnitsDelta);
+            counters.SettledUnits = checked(counters.SettledUnits + delta.SettledUnitsDelta);
+            counters.ReservedCostUsd = checked(counters.ReservedCostUsd + delta.ReservedCostDeltaUsd);
+            counters.SettledCostUsd = checked(counters.SettledCostUsd + delta.SettledCostDeltaUsd);
+            counters.ReservedOverageUsd = checked(counters.ReservedOverageUsd + delta.ReservedOverageDeltaUsd);
+            counters.SettledOverageUsd = checked(counters.SettledOverageUsd + delta.SettledOverageDeltaUsd);
+            if (!avatar)
+            {
+                counters.ReservedAppRequestOverageUsd = checked(counters.ReservedAppRequestOverageUsd + delta.ReservedAppRequestOverageDeltaUsd);
+                counters.SettledAppRequestOverageUsd = checked(counters.SettledAppRequestOverageUsd + delta.SettledAppRequestOverageDeltaUsd);
+            }
+            if (counters.Requests < 0 || counters.ReservedUnits < 0 || counters.SettledUnits < 0 || counters.ReservedCostUsd < 0 || counters.SettledCostUsd < 0 || counters.ReservedOverageUsd < 0 || counters.SettledOverageUsd < 0 || counters.ReservedAppRequestOverageUsd < 0 || counters.SettledAppRequestOverageUsd < 0)
+                throw new InvalidOperationException("Usage bucket invariant violated. Reconcile ledger before accepting further writes.");
+            counters.UpdatedAtUtc = delta.OccurredAtUtc;
+        }
+
+        private async Task<SubscriptionUsageAggregate> LoadAggregateAsync(LedgerSession session, string userId, DateTime time, CancellationToken ct)
+        {
+            var month = await LoadBucketAsync(session, userId, time, ct);
+            var dayKey = BucketPeriod(time, "day");
+            SubscriptionUsageDay day = null;
+            month.Days?.TryGetValue(dayKey, out day);
+            day ??= new SubscriptionUsageDay { UpdatedAtUtc = time };
             return new SubscriptionUsageAggregate {
-                Id = month.Id, UserId = userId, Month = month.Period, Day = day.Period,
+                Id = month.Id, UserId = userId, Month = month.Period, Day = dayKey,
                 MonthlyRequests = month.Requests, DailyCalls = day.Requests, DailyTokens = day.SettledUnits,
                 ReservedUnits = day.ReservedUnits, ReservedCostUsd = month.ReservedCostUsd, SettledCostUsd = month.SettledCostUsd,
                 ReservedOverageUsd = month.ReservedOverageUsd, SettledOverageUsd = month.SettledOverageUsd,
@@ -462,30 +532,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             };
         }
 
-        private async Task<SubscriptionUsageBucket> LoadBucketAsync(IClientSessionHandle session, string userId, DateTime date, string type, CancellationToken ct)
-        {
-            var period = date.ToString(type == "month" ? "yyyy-MM" : "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var id = userId + ":" + type + ":" + period;
-            return await _buckets.Find(session, x => x.Id == id).FirstOrDefaultAsync(ct)
-                ?? new SubscriptionUsageBucket { Id = id, UserId = userId, PeriodType = type, Period = period, UpdatedAtUtc = date };
-        }
+        /// <summary>The month bucket, or an empty detached one when it does not exist yet (reads never create records).</summary>
+        private async Task<SubscriptionUsageBucket> LoadBucketAsync(LedgerSession session, string userId, DateTime date, CancellationToken ct) =>
+            await session.GetAsync(LedgerKinds.UsageBuckets, BucketId(userId, date), ct) ?? NewBucket(userId, date);
 
-        private async Task<T> TransactAsync<T>(Func<IClientSessionHandle, CancellationToken, Task<T>> callback, CancellationToken ct,
+        private static string BucketPeriod(DateTime date, string type) => date.ToString(type == "month" ? "yyyy-MM" : "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        /// <summary>The identity of the stored month bucket of a subject: <c>subject:month:yyyy-MM</c>.</summary>
+        private static string BucketId(string userId, DateTime date) => userId + ":month:" + BucketPeriod(date, "month");
+        private static SubscriptionUsageBucket NewBucket(string userId, DateTime date) =>
+            new() { Id = BucketId(userId, date), UserId = userId, PeriodType = "month", Period = BucketPeriod(date, "month"), UpdatedAtUtc = date };
+
+        /// <summary>Runs one read-decide-write unit of work as a ledger transaction (see <see cref="LedgerStore.RunAsync{T}"/>),
+        /// recording the ledger metrics under the calling member's name.</summary>
+        private async Task<T> TransactAsync<T>(Func<LedgerSession, CancellationToken, Task<T>> callback, CancellationToken ct,
             [System.Runtime.CompilerServices.CallerMemberName] string operation = null)
         {
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             var operationTag = new KeyValuePair<string, object>("operation", operation);
             try
             {
-                for (int attempt = 0; ; attempt++)
-                {
-                    using var session = await _client.StartSessionAsync(cancellationToken: ct);
-                    try { return await session.WithTransactionAsync(callback, TransactionOptions, ct); }
-                    catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey && attempt < 2)
-                    { SubscriptionLedgerMetrics.RaceRetries.Add(1, operationTag); }
-                    catch (MongoCommandException ex) when (ex.Code == 11000 && attempt < 2)
-                    { SubscriptionLedgerMetrics.RaceRetries.Add(1, operationTag); }
-                }
+                return await _ledger.RunAsync(callback, ct, () => SubscriptionLedgerMetrics.RaceRetries.Add(1, operationTag));
             }
             catch (SubscriptionUsageLimitException ex)
             {
@@ -497,6 +563,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             { SubscriptionLedgerMetrics.Failures.Add(1, operationTag); throw; }
             finally { SubscriptionLedgerMetrics.Duration.Record(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, operationTag); }
         }
+
+        /// <summary>A read-only unit of work (nothing is written, so it is never retried for a conflict).</summary>
+        private Task<T> ReadAsync<T>(Func<LedgerSession, CancellationToken, Task<T>> read, CancellationToken ct) =>
+            _ledger.RunAsync(read, ct);
+
         private static SubscriptionUsageAuditEntry Audit(SubscriptionUsageEvent operation, string kind, DateTime now, string actor) => new() {
             Id = operation.OperationId + ":" + kind, OperationId = operation.OperationId, UserId = operation.UserId,
             ConsumingService = operation.ConsumingService, Kind = kind, Actor = actor, OccurredAtUtc = now,
@@ -549,12 +620,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 value.MeterCategory is not ("ai.tokens" or "api.request") || value.RequestedUnits < 0 || (value.MeterCategory == "ai.tokens" && value.RequestedUnits == 0) || value.ReservedCostUsd < 0 ||
                 value.Status != "authorized" || value.AuthorizedAtUtc.Kind != DateTimeKind.Utc || value.ExpiresAtUtc <= value.AuthorizedAtUtc)
                 throw new ArgumentException("Invalid usage authorization. UUIDs, service, fingerprint, endpoint, meter and positive expiry are required.");
-        }
-
-        private sealed class UsageEventDocument : SubscriptionUsageEvent
-        {
-            [BsonId] public ObjectId Id { get; set; }
-            public static UsageEventDocument From(SubscriptionUsageEvent value) => JsonSerializer.Deserialize<UsageEventDocument>(JsonSerializer.Serialize(value));
         }
     }
 }

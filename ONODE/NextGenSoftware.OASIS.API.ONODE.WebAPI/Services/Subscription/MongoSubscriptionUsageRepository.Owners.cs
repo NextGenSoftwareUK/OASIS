@@ -4,8 +4,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
@@ -24,7 +24,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     public sealed partial class MongoSubscriptionUsageRepository
     {
         public const int MaxAppOwners = 10;
-        private IMongoCollection<BsonDocument> NotificationSettingsCollection => _database.GetCollection<BsonDocument>("usage_notification_settings");
 
         /// <summary>Administrator: replace the owner avatars of an app account. Audited with the administrator and a reason.</summary>
         public Task<AppAccountRecord> SetAppOwnersAsync(string appId, IReadOnlyList<string> ownerAvatarIds, string actor, string reason, CancellationToken cancellationToken = default)
@@ -38,17 +37,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return TransactAsync(async (session, ct) =>
             {
                 var now = _time.GetUtcNow().UtcDateTime;
-                var account = await AppAccounts.Find(session, x => x.AppId == appId).FirstOrDefaultAsync(ct) ?? throw new KeyNotFoundException("The app account was not found.");
+                var account = await session.GetAsync(LedgerKinds.AppAccounts, appId, ct) ?? throw new KeyNotFoundException("The app account was not found.");
                 var previous = string.Join(",", account.OwnerAvatarIds ?? new List<string>());
                 foreach (var owner in owners.Except(account.OwnerAvatarIds ?? new List<string>(), StringComparer.Ordinal))
                     await FenceOpenAccountOwnershipAsync(session, owner, ct);
                 account.OwnerAvatarIds = owners; account.UpdatedAtUtc = now; account.UpdatedBy = actor; account.Reason = reason.Trim();
-                await AppAccounts.ReplaceOneAsync(session, x => x.AppId == appId, account, cancellationToken: ct);
-                await BillingAudit.InsertOneAsync(session, new BsonDocument
-                {
-                    { "_id", Guid.NewGuid().ToString() }, { "Kind", "app-account-owners-set" }, { "UserId", "app:" + appId }, { "OccurredAtUtc", now },
-                    { "PayloadJson", JsonSerializer.Serialize(new { AppId = appId, Owners = owners, PreviousOwners = previous, Actor = actor, Reason = reason.Trim() }) }
-                }, cancellationToken: ct);
+                session.Replace(LedgerKinds.AppAccounts, account);
+                session.Insert(LedgerKinds.BillingAudit, Evidence(Guid.NewGuid().ToString(), "app-account-owners-set", "app:" + appId, now,
+                    JsonSerializer.Serialize(new { AppId = appId, Owners = owners, PreviousOwners = previous, Actor = actor, Reason = reason.Trim() })));
                 return account.Redacted();
             }, cancellationToken);
         }
@@ -56,8 +52,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public async Task<IReadOnlyList<AppAccountRecord>> GetOwnedAppsAsync(string avatarId, CancellationToken cancellationToken = default)
         {
             if (!Guid.TryParse(avatarId, out var id)) return new List<AppAccountRecord>();
-            var d = id.ToString("D");
-            var rows = await AppAccounts.Find(x => x.OwnerAvatarIds.Contains(d)).SortBy(x => x.AppId).Limit(100).ToListAsync(cancellationToken);
+            var ownerKey = "|" + id.ToString("D") + "|";
+            var rows = await ReadAsync((session, ct) => session.FindAsync(LedgerKinds.AppAccounts,
+                row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.OwnerAvatarIds).Contains(ownerKey),
+                q => q.OrderBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.AppId)).Take(100), 100, track: false, token: ct), cancellationToken);
             return rows.ConvertAll(a => a.Redacted());
         }
 
@@ -65,44 +63,42 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         {
             if (!Guid.TryParse(avatarId, out var id) || string.IsNullOrWhiteSpace(appId)) return false;
             var d = id.ToString("D");
-            return await AppAccounts.Find(x => x.AppId == appId && x.OwnerAvatarIds.Contains(d)).AnyAsync(cancellationToken);
+            var account = await ReadAsync((session, ct) => session.GetAsync(LedgerKinds.AppAccounts, appId, ct), cancellationToken);
+            return account?.OwnerAvatarIds?.Contains(d, StringComparer.Ordinal) ?? false;
         }
 
         public async Task<AppAccountRecord> GetAppForOwnerAsync(string appId, string actor, bool administrator, CancellationToken cancellationToken = default)
         {
             AppAccountRules.ValidateAppId(appId);
-            var account = await AppAccounts.Find(x => x.AppId == appId).FirstOrDefaultAsync(cancellationToken);
+            var account = await ReadAsync((session, ct) => session.GetAsync(LedgerKinds.AppAccounts, appId, ct), cancellationToken);
             if (!administrator && !(account?.OwnerAvatarIds?.Contains(actor, StringComparer.OrdinalIgnoreCase) ?? false))
                 throw new UnauthorizedAccessException("Only an app owner or approved administrator may read these settings.");
             return account?.Redacted() ?? throw new KeyNotFoundException("The app account was not found.");
         }
 
         /// <summary>Records that a warning for this key (month and threshold) was emailed. True only for the first caller, so one warning is sent once.</summary>
-        public async Task<bool> TryMarkNotifiedAsync(string subject, string key, CancellationToken cancellationToken = default)
-        {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", subject) & Builders<BsonDocument>.Filter.Ne("notified", key);
-            try
+        public Task<bool> TryMarkNotifiedAsync(string subject, string key, CancellationToken cancellationToken = default) =>
+            TransactAsync(async (session, ct) =>
             {
-                var r = await NotificationSettingsCollection.UpdateOneAsync(filter, Builders<BsonDocument>.Update.Set("notified", key), new UpdateOptions { IsUpsert = true }, cancellationToken);
-                return r.ModifiedCount > 0 || r.UpsertedId != null;
-            }
-            catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey) { return false; }
-        }
+                var stored = await session.GetAsync(LedgerKinds.NotificationSettings, subject, ct);
+                if (stored != null && stored.Text("notified") == key) return false;
+                if (stored == null) stored = session.Insert(LedgerKinds.NotificationSettings, LedgerDocument.Create(subject, "usage-notification-settings"));
+                stored.Set("notified", key);
+                session.Replace(LedgerKinds.NotificationSettings, stored);
+                return true;
+            }, cancellationToken);
 
-        public async Task<UsageNotificationSettings> GetNotificationSettingsAsync(string subject, CancellationToken cancellationToken = default)
-        {
-            var d = await NotificationSettingsCollection.Find(new BsonDocument("_id", subject)).FirstOrDefaultAsync(cancellationToken);
-            return ReadNotificationSettings(subject, d);
-        }
+        public Task<UsageNotificationSettings> GetNotificationSettingsAsync(string subject, CancellationToken cancellationToken = default) =>
+            ReadAsync(async (session, ct) => ReadNotificationSettings(subject, await session.GetAsync(LedgerKinds.NotificationSettings, subject, ct)), cancellationToken);
 
-        private static UsageNotificationSettings ReadNotificationSettings(string subject, BsonDocument d)
+        private static UsageNotificationSettings ReadNotificationSettings(string subject, LedgerDocument d)
         {
             if (d == null) return null;
             return new UsageNotificationSettings
             {
-                Subject = subject, Thresholds = d.GetValue("thresholds", new BsonArray()).AsBsonArray.Select(v => v.ToInt32()).ToList(), EmailRequested = d.GetValue("email", true).AsBoolean,
-                WarningsOverride = d.GetValue("warn", BsonNull.Value).IsBsonNull ? (bool?)null : d["warn"].AsBoolean,
-                UpdatedAtUtc = d.GetValue("updated", DateTime.MinValue).ToUniversalTime(), UpdatedBy = d.GetValue("by", "").AsString
+                Subject = subject, Thresholds = d.Get<List<int>>("thresholds") ?? new List<int>(), EmailRequested = d.Bool("email", true),
+                WarningsOverride = d.Has("warn") ? d.Bool("warn") : null,
+                UpdatedAtUtc = d.Time("updated") ?? DateTime.MinValue, UpdatedBy = d.Text("by") ?? ""
             };
         }
 
@@ -115,17 +111,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return await TransactAsync(async (session, ct) =>
             {
                 var now = _time.GetUtcNow().UtcDateTime;
-                var before = ReadNotificationSettings(subject, await NotificationSettingsCollection
-                    .Find(session, new BsonDocument("_id", subject)).FirstOrDefaultAsync(ct));
-                await NotificationSettingsCollection.UpdateOneAsync(session, new BsonDocument("_id", subject), Builders<BsonDocument>.Update
-                    .Set("thresholds", new BsonArray(clean)).Set("email", emailRequested)
-                    .Set("warn", warningsOverride.HasValue ? (BsonValue)warningsOverride.Value : BsonNull.Value).Set("updated", now).Set("by", actor),
-                    new UpdateOptions { IsUpsert = true }, ct);
-                await BillingAudit.InsertOneAsync(session, new BsonDocument
-                {
-                    { "_id", Guid.NewGuid().ToString() }, { "Kind", "usage-notification-settings-changed" }, { "UserId", subject }, { "OccurredAtUtc", now },
-                    { "PayloadJson", JsonSerializer.Serialize(new { Subject = subject, Thresholds = clean, EmailRequested = emailRequested, PreviousThresholds = before?.Thresholds, WarningsOverride = warningsOverride, PreviousWarningsOverride = before?.WarningsOverride, Actor = actor }) }
-                }, cancellationToken: ct);
+                var stored = await session.GetAsync(LedgerKinds.NotificationSettings, subject, ct);
+                var before = ReadNotificationSettings(subject, stored);
+                if (stored == null) stored = session.Insert(LedgerKinds.NotificationSettings, LedgerDocument.Create(subject, "usage-notification-settings"));
+                stored.Set("thresholds", clean).Set("email", emailRequested).Set("warn", warningsOverride).Set("updated", now).Set("by", actor);
+                session.Replace(LedgerKinds.NotificationSettings, stored);
+                session.Insert(LedgerKinds.BillingAudit, Evidence(Guid.NewGuid().ToString(), "usage-notification-settings-changed", subject, now,
+                    JsonSerializer.Serialize(new { Subject = subject, Thresholds = clean, EmailRequested = emailRequested, PreviousThresholds = before?.Thresholds, WarningsOverride = warningsOverride, PreviousWarningsOverride = before?.WarningsOverride, Actor = actor })));
                 return new UsageNotificationSettings { Subject = subject, Thresholds = clean, EmailRequested = emailRequested, WarningsOverride = warningsOverride, UpdatedAtUtc = now, UpdatedBy = actor };
             }, cancellationToken);
         }
@@ -143,7 +135,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return TransactAsync(async (session, ct) =>
             {
                 var now = AppBillingConsent.CanonicalUtc(_time.GetUtcNow().UtcDateTime);
-                var account = await AppAccounts.Find(session, x => x.AppId == appId).FirstOrDefaultAsync(ct)
+                var account = await session.GetAsync(LedgerKinds.AppAccounts, appId, ct)
                     ?? throw new KeyNotFoundException("The app account was not found.");
                 var owner = account.OwnerAvatarIds?.Contains(actor, StringComparer.OrdinalIgnoreCase) ?? false;
                 if (!owner && (!administrator || request.Enabled))
@@ -157,16 +149,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     if (verifiedPayer == null || verifiedPayer.AvatarId != actor || verifiedPayer.VerifiedAtUtc.Kind != DateTimeKind.Utc ||
                         verifiedPayer.VerifiedAtUtc.Ticks % TimeSpan.TicksPerMillisecond != 0 || verifiedPayer.VerifiedAtUtc > now || now - verifiedPayer.VerifiedAtUtc > TimeSpan.FromMinutes(5))
                         throw new SubscriptionUsageConflictException("Fresh server-side payment verification is required.");
-                    var payer = await Subscriptions.Find(session, x => x.UserId == actor).FirstOrDefaultAsync(ct);
+                    var payer = await session.GetAsync(LedgerKinds.Subscriptions, actor, ct);
                     AppBillingConsent.RequirePaidPayer(payer, now);
                     if (payer.PlanId != verifiedPayer.PlanId || payer.AuthorizationVersion != verifiedPayer.AuthorizationVersion ||
                         payer.StripeCustomerId != verifiedPayer.CustomerId || payer.StripeSubscriptionId != verifiedPayer.SubscriptionId)
                         throw new SubscriptionUsageConflictException("The payer account changed during payment verification; review it again.");
-                    if (await OverageStatements.Find(session, x => x.UserId == "app:" + appId && x.PaymentFailed && x.State != "paid").AnyAsync(ct))
+                    string poolSubject = "app:" + appId;
+                    if (await session.AnyAsync(LedgerKinds.OverageStatements, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == poolSubject &&
+                        CosmicQueryMetadata.Value<bool>(row, LedgerKeys.PaymentFailed) == true && CosmicQueryMetadata.Value<string>(row, LedgerKeys.State) != "paid", ct))
                         throw new SubscriptionUsageConflictException("Resolve this app's failed payment before enabling additional usage.");
                     // This shared fence also participates in subscription/webhook/authorization mutations.
                     payer.AuthorizationVersion = checked(payer.AuthorizationVersion + 1);
-                    await Subscriptions.ReplaceOneAsync(session, x => x.UserId == actor, payer, cancellationToken: ct);
+                    session.Replace(LedgerKinds.Subscriptions, payer);
                     next = new AppPaygSettings
                     {
                         Enabled = true, MonthlyCapUsd = request.MonthlyCapUsd, PricingVersion = prices.Version,
@@ -180,12 +174,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 account.Payg = next;
                 account.AuthorizationVersion = checked(account.AuthorizationVersion + 1);
                 account.UpdatedAtUtc = now; account.UpdatedBy = actor;
-                await AppAccounts.ReplaceOneAsync(session, x => x.AppId == appId, account, cancellationToken: ct);
-                await BillingAudit.InsertOneAsync(session, new BsonDocument
-                {
-                    { "_id", request.Enabled ? AppConsentAuditId(next.ConsentId) : Guid.NewGuid().ToString() }, { "Kind", "app-payg-settings-changed" }, { "UserId", "app:" + appId }, { "OccurredAtUtc", now },
-                    { "PayloadJson", JsonSerializer.Serialize(new { AppId = appId, Previous = before, Settings = next, Actor = actor }) }
-                }, cancellationToken: ct);
+                session.Replace(LedgerKinds.AppAccounts, account);
+                session.Insert(LedgerKinds.BillingAudit, Evidence(request.Enabled ? AppConsentAuditId(next.ConsentId) : Guid.NewGuid().ToString(),
+                    "app-payg-settings-changed", "app:" + appId, now,
+                    JsonSerializer.Serialize(new { AppId = appId, Previous = before, Settings = next, Actor = actor })));
                 return account.Redacted();
             }, cancellationToken);
         }
@@ -199,18 +191,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return TransactAsync(async (session, ct) =>
             {
                 var now = _time.GetUtcNow().UtcDateTime;
-                var account = await AppAccounts.Find(session, x => x.AppId == appId).FirstOrDefaultAsync(ct) ?? throw new KeyNotFoundException("The app account was not found.");
+                var account = await session.GetAsync(LedgerKinds.AppAccounts, appId, ct) ?? throw new KeyNotFoundException("The app account was not found.");
                 if (!administrator && !(account.OwnerAvatarIds?.Contains(actor, StringComparer.OrdinalIgnoreCase) ?? false))
                     throw new UnauthorizedAccessException("Only an app owner or approved administrator may change these settings.");
                 var before = account.Overrides ?? new AppUsageOverrides();
                 account.Overrides = patch.Apply(account.Overrides);
                 account.UpdatedAtUtc = now; account.UpdatedBy = actor;
-                await AppAccounts.ReplaceOneAsync(session, x => x.AppId == appId, account, cancellationToken: ct);
-                await BillingAudit.InsertOneAsync(session, new BsonDocument
-                {
-                    { "_id", Guid.NewGuid().ToString() }, { "Kind", "app-usage-overrides-changed" }, { "UserId", "app:" + appId }, { "OccurredAtUtc", now },
-                    { "PayloadJson", JsonSerializer.Serialize(new { AppId = appId, Overrides = account.Overrides, Previous = before, Actor = actor }) }
-                }, cancellationToken: ct);
+                session.Replace(LedgerKinds.AppAccounts, account);
+                session.Insert(LedgerKinds.BillingAudit, Evidence(Guid.NewGuid().ToString(), "app-usage-overrides-changed", "app:" + appId, now,
+                    JsonSerializer.Serialize(new { AppId = appId, Overrides = account.Overrides, Previous = before, Actor = actor })));
                 return account.Redacted();
             }, cancellationToken);
         }

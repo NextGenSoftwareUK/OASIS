@@ -117,3 +117,9 @@ store delays the reply, and a failed settlement returns 503 `SETTLEMENT_PENDING`
 before the reply, save only the measured outcome on the durable queue; send the reply; then settle, with the settlement
 worker retrying. Nothing is lost or charged twice, and the allowance stays reserved until settled. It changes one thing
 callers can see: `X-OASIS-Usage-Settlement` would read `pending`, not `settled`.
+
+**Money core port, started 28 December 2026** (branch `holon-billing/money-core-port`, does not compile yet). The #651
+holon repository was merged three ways onto current code (base `7d394d8166`): areas 2 to 7 come across together, with
+conflicts in only a few places. Still to do: the remaining conflicts (checkout release, overage scope, the main
+repository), platform exposure (new since #651, still on raw collections), the callers outside `Services/Subscription`
+(Startup, admin and sandbox controllers, reconciliation) and the tests.
