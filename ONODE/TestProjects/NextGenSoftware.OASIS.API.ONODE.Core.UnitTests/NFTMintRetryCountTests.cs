@@ -28,9 +28,17 @@ public class NFTMintRetryCountTests
         public Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey,
             string requestFingerprint, bool retrySafe = false)
         {
-            OASISResult<bool> held = Month.Repeat(idempotencyKey, requestFingerprint) != null
-                ? Month.Resume(idempotencyKey, requestFingerprint, limit, Now)
-                : Month.Reserve(idempotencyKey, requestFingerprint, count, limit, Now);
+            (bool IsError, string ErrorCode, string Message) held;
+            if (Month.Repeat(idempotencyKey, requestFingerprint) != null)
+            {
+                OASISResult<bool> resumed = Month.Resume(idempotencyKey, requestFingerprint, limit, Now);
+                held = (resumed.IsError, resumed.ErrorCode, resumed.Message);
+            }
+            else
+            {
+                OASISResult<string> reserved = Month.Reserve(idempotencyKey, requestFingerprint, count, limit, Now);
+                held = (reserved.IsError, reserved.ErrorCode, reserved.Message);
+            }
             return Task.FromResult(held.IsError
                 ? new OASISResult<MintReserveOutcome> { IsError = true, ErrorCode = held.ErrorCode, Message = held.Message }
                 : new OASISResult<MintReserveOutcome>(new MintReserveOutcome(
