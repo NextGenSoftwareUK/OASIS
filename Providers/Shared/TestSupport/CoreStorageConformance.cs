@@ -249,13 +249,13 @@ public static class CoreStorageConformance
             var detail=await FreshDetail();
             var x=sync?p.AddKarmaToAvatar(detail,KarmaTypePositive.BeAHero,KarmaSourceType.IPhoneApp,marker,marker):await p.AddKarmaToAvatarAsync(detail,KarmaTypePositive.BeAHero,KarmaSourceType.IPhoneApp,marker,marker);
             Acknowledged(x,"karma acknowledgement");
-            // KarmaManager weighs BeAHero at 280 and BeingSelfish at 50.
-            Require((await FreshDetail()).Karma==x.Result.TotalKarma&&x.Result.TotalKarma==280,"stored karma after add"); });
+            // The points for a type are KarmaManager's alone; no number is passed here.
+            Require((await FreshDetail()).Karma==x.Result.TotalKarma&&x.Result.TotalKarma==NextGenSoftware.OASIS.API.Core.Managers.KarmaManager.GetKarmaForType(KarmaTypePositive.BeAHero),"stored karma after add"); });
         await Probe("RemoveKarmaFromAvatar",async()=> {
             var detail=await FreshDetail();var before=detail.Karma;
             var x=sync?p.RemoveKarmaFromAvatar(detail,KarmaTypeNegative.BeingSelfish,KarmaSourceType.IPhoneApp,marker,marker):await p.RemoveKarmaFromAvatarAsync(detail,KarmaTypeNegative.BeingSelfish,KarmaSourceType.IPhoneApp,marker,marker);
             Acknowledged(x,"karma acknowledgement");
-            var after=(await FreshDetail()).Karma;Require(after==x.Result.TotalKarma&&after==before-50,"stored karma after remove"); });
+            var after=(await FreshDetail()).Karma;Require(after==x.Result.TotalKarma&&after==before-NextGenSoftware.OASIS.API.Core.Managers.KarmaManager.GetKarmaForType(KarmaTypeNegative.BeingSelfish),"stored karma after remove"); });
 
         var extraNames=r.ExtraIds.Select((_,i)=>marker+"-extra"+i).ToArray();
         for(var i=0;i<r.ExtraIds.Length;i++)
