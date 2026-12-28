@@ -170,3 +170,5 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - The final anchoring run should then show 41 integration tests. It waits until the three changes are in Development.
   - More places that need deleted records are ready for the merge of OASIS#842 into OASIS#862, with tests, not compiled yet.
   - The five-store deleted-record test started on `a8f28e516d` (run `52276790504`).
+- **28 December 2026, 06:15.** **The first five-store run tested nothing: its test project did not compile.** Run `52276790504` stopped at one line in the avatar test, which called a method that no longer exists. Tess (Claude) had already corrected it. Their file went in unchanged, and run `52282112259` started on `75a7666f1d`. No result yet.
+  - Work on other branches was updated and merge-checked by reading only. None of it is compiled or tested.
