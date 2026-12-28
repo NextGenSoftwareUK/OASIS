@@ -17,6 +17,11 @@ public sealed class ActivityBadgeTests
         Assert.Equal(0,PetNest.SecretNest("park-0"));
         Assert.Equal(1,PetNest.SecretNest("park-7"));
         Assert.Equal(2,PetNest.SecretNest("park-17"));
+        Assert.True(PetNest.CanBringHome(2,true,6,3));
+        Assert.True(PetNest.CanBringHome(2,true,0,0));
+        Assert.False(PetNest.CanBringHome(1,true,6,3));
+        Assert.False(PetNest.CanBringHome(0,true,0,0));
+        Assert.True(PetNest.CanBringHome(1,true,5,3));
     }
 
     [Fact]
