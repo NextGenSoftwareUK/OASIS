@@ -41,13 +41,13 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         public long PerRecordDeliveryFromSequence { get; set; } = 0;
 
         /// <summary>
-        /// On (the default): while the main store is unavailable a replica serves a record, to its creator, when it was
+        /// Off (the default) until it is approved for live. On: while the main store is unavailable a replica serves a record, to its creator, when it was
         /// confirmed as caught up shortly before the outage, and the answer says it is from a copy. Off: the replica
         /// refuses every request. The rule covers stores in the
         /// replication set: a store taken out of replication must also be taken out of the failover list, or its old
         /// copy is used without these checks.
         /// </summary>
-        public bool ServeFromReplicaInOutage { get; set; } = true;
+        public bool ServeFromReplicaInOutage { get; set; } = false;
 
         /// <summary>Off (the default): a change made while the main store is unavailable is refused. On: a replica accepts
         /// it and queues it for the main store. The queue lives in the replica, so switch on only where the replica's
