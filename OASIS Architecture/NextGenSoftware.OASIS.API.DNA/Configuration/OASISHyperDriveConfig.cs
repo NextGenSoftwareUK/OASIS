@@ -53,10 +53,16 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         [Range(1, 3600)]
         public int ReplicaCaughtUpWindowSeconds { get; set; } = 60;
 
-        /// <summary>A replica file (one per host) whose delivery worker has not been seen for this many seconds is
-        /// retired: nothing more is queued for it and it is never marked complete again.</summary>
+        /// <summary>With <see cref="ReplicaFileSingleInstanceHost"/> on, a replica file that the same host has replaced is
+        /// retired once unseen for this many seconds: nothing more is queued for it and it is never marked complete again.
+        /// Being unseen alone never retires a file.</summary>
         [Range(60, 31536000)]
         public int ReplicaFileRetireAfterSeconds { get; set; } = 86400;
+
+        /// <summary>Declares that only one instance of this service runs under its ONET.InstanceId. Only then is a replica
+        /// file retired automatically, after that instance enrols another in its place and the old one has been unseen for
+        /// ReplicaFileRetireAfterSeconds. Leave false for any service that can run two or more replicas.</summary>
+        public bool ReplicaFileSingleInstanceHost { get; set; }
 
         /// <summary>Off (the default): a replica file added to a main store that already holds records stays incomplete.
         /// On: the host that owns the file copies the main store into it while running, and delivers nothing to it until

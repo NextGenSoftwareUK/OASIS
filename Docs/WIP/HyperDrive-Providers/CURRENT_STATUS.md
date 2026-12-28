@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-27 - `ReplicaFileSingleInstanceHost` (default false) added and wired, Warp (Claude). Set true only where one
+  instance runs under its `ONET.InstanceId`. OPEN: CI confirmation; DNA copies outside this repo (DNA session).
+
 - 2026-12-27 - Operator retirement; no automatic retirement by id alone, Warp (Claude). Two replicas may share an id, so
   automatic retirement is off until a single-instance declaration exists. `--cosmic-retire-replica-file [id [--apply
   operator]]` (run with the host DNA) lists or dry-runs an approval and, with `--apply`, stops new queueing only; refused
