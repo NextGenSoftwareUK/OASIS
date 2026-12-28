@@ -23,16 +23,18 @@ NOTES = [
     'MinIOOASIS: must still work, but the upstream project is archived ([repository](https://github.com/minio/minio)).',
     'Rollout order for group A once the adapter interface lands: PostgreSQL, PgVector, TimescaleDB, ValKey, Neo4j2, '
     'ArcadeDB, Qdrant, EdgeSQLite, LocalFile, MinIO. Neo4j is done with the first three native providers.',
+    'A provider that is safe only with a named setting (see "Survives a crash") must check that setting before it '
+    'claims it can take saves.',
 ]
 
 GROUPS = [
-    ('A', 'Atomic write, free, real engine in CI: write the adapter and pass the suite'),
+    ('A', 'Atomic write, crash safe, free, real engine in CI: write the adapter and pass the suite'),
     ('B', 'Atomic write, needs an account or has a free limit: adapter plus David\'s list'),
     ('C', 'Atomic write, paid only'),
-    ('D', 'Atomic write, cost or CI route not yet confirmed'),
+    ('D', 'Atomic write, but cost, CI route or crash safety not yet confirmed'),
     ('E', 'Public chain or content network: private data only encrypted and only with David\'s yes'),
     ('F', 'Only partly atomic: needs a design check against the interface'),
-    ('G', 'No atomic create or compare-and-swap: copy target only'),
+    ('G', 'Cannot safely take saves (no atomic write, or confirmed writes can be lost): refillable copies only'),
     ('H', 'Atomic write not yet established: read the official pages'),
     ('I', 'Reported unable to hold records: not applicable only once the linked page is checked'),
     ('J', 'Not a data store today (matrix role Non-storage): not applicable only with an official page'),
@@ -51,12 +53,14 @@ def group(role, fact):
     holds, cas, cost, ci = (word(fact.get(k)) for k in ('holds', 'cas', 'cost', 'ci'))
     if holds.startswith('no'):
         return 'I'
-    if cas.startswith('no'):
+    if cas.startswith('no') or word(fact.get('crash_safe')).startswith('no'):
         return 'G'
     if cas.startswith('partly'):
         return 'F'
     if not cas.startswith('yes'):
         return 'H'
+    if word(fact.get('crash_safe')).startswith('unverified'):
+        return 'D'
     if role in ('EVM', 'Non-EVM chain', 'IPFS/content-addressed'):
         return 'E'
     if cost.startswith('paid'):
@@ -94,6 +98,7 @@ def main():
         raise SystemExit(f'Current-state names not in the matrix: {unknown}')
     total = len(roles)
     groups = {key: sorted(n for n, r in roles.items() if group(r, facts[n]) == key) for key, _ in GROUPS}
+    shared = sum(word(facts[n].get('shared')) == 'shared' for n in groups['A'])
     checked = sum(bool(facts[n].get('checked')) for n in roles)
     out = [
         '# HyperDrive readiness, every provider', '',
@@ -119,6 +124,9 @@ def main():
     completeness = (DOCS.parents[1] / 'Devs' / 'Provider-Completeness-Matrix.md').read_text(encoding='utf-8')
     block = completeness.split('## Stub methods by provider', 1)[1].split('## N/A verdicts', 1)[0]
     basic = re.compile(r'(Save|Load|Delete)(Soft)?(Holon|AllHolons)|DeleteHolon')
+    out += ['## Group A by reach', '',
+            f'Shared by several services: {shared}/{len(groups["A"])}. The rest are tied to one machine: they can take '
+            'over for their own node only.', '']
     out += ['## Missing basic operations', '',
             'Data stores whose static audit still shows a stub for saving, loading or deleting holons. The revision '
             'check is missing from every provider except the three under "Taking over saves"; the new record-store '
@@ -129,13 +137,13 @@ def main():
             out.append(f'- {name} (group {group(roles[name], facts[name])}): {", ".join(stubs)}')
     out.append('')
     out += ['## Facts', '',
-            '| Provider | Group | Holds data | Atomic write | Transactions | Change feed | Durable | Cost | Real engine in CI |',
-            '|---|---|---|---|---|---|---|---|---|']
+            '| Provider | Group | Holds data | Atomic write | Transactions | Change feed | Durable | Cost | Real engine in CI | Survives a crash | Shared or one machine |',
+            '|---|---|---|---|---|---|---|---|---|---|---|']
     for key, _ in GROUPS:
         for n in groups[key]:
             f = facts[n]
             out.append('| ' + ' | '.join([n, key] + [cell(f, k) for k in (
-                'holds', 'cas', 'tx', 'feed', 'durable', 'cost', 'ci')]) + ' |')
+                'holds', 'cas', 'tx', 'feed', 'durable', 'cost', 'ci', 'crash_safe', 'shared')]) + ' |')
     (DOCS / 'HYPERDRIVE_READINESS.md').write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
     print({k: len(v) for k, v in groups.items()}, total)
 
