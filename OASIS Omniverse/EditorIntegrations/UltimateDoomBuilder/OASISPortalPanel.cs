@@ -43,8 +43,12 @@ namespace CodeImp.DoomBuilder.UDBScript
 		// All OASIS Omniverse game IDs the portal can point to
 		private static readonly string[] AllGames =
 		{
-			"ODOOM", "OQUAKE", "OQUAKE2", "OQUAKE2-RTX", "OQUAKE3",
-			"ODUKE3D", "ODUKE3D-RT", "OWOLF3D", "ODOOM3", "ODOOM3-BFG"
+			"ODOOM", "OQUAKE", "OURWORLD", "OBLOOD", "OBLOODFRESH",
+			"ODAGGERFALL", "ODOOM3", "ODOOM3-BFG", "ODOOM64", "ODUKE3D",
+			"ODUKE3D-RT", "OEXHUMED", "OHALFLIFE", "OHERETIC", "OHERETIC2",
+			"OHEXEN", "OHEXENII", "OMINECRAFT", "OMORROWIND", "OOPENARENA",
+			"OQUAKE2", "OQUAKE2-RTX", "OQUAKE3", "OQUAKE4", "ORTCW",
+			"OSHADOWWARRIOR", "OSHADOWWARRIOR-RT", "OSTRIFE", "OWOLF3D"
 		};
 
 		public OASISPortalPanel(BuilderPlug builderPlug)
@@ -58,6 +62,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 			SuspendLayout();
 			BackColor = SystemColors.Control;
 			Padding = new Padding(6);
+			AutoScroll = true;
 			MinimumSize = new Size(200, 260);
 			Size = new Size(260, 300);
 
@@ -102,7 +107,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 
 			lblSidecar = new Label
 			{
-				Text = "Destination saved to: oasis_{map}.json",
+				Text = "Destination file: oasis_{map}.json",
 				AutoSize = true,
 				Location = new Point(6, y),
 				MaximumSize = new Size(240, 0),
@@ -133,6 +138,29 @@ namespace CodeImp.DoomBuilder.UDBScript
 			Controls.Add(lblSidecar);
 			Controls.Add(lblHelp);
 
+			string lastMap = "";
+			string lastX = "0", lastY = "0", lastZ = "0";
+			comboDestGame.SelectedIndexChanged += (sender, args) =>
+			{
+				bool story = comboDestGame.SelectedItem as string == "OURWORLD";
+				if (story)
+				{
+					lastMap = txtDestMap.Text;
+					lastX = txtDestX.Text; lastY = txtDestY.Text; lastZ = txtDestZ.Text;
+					txtDestMap.Text = "rift";
+					txtDestX.Text = txtDestY.Text = txtDestZ.Text = "0";
+				}
+				else if (txtDestMap.ReadOnly)
+				{
+					txtDestMap.Text = lastMap;
+					txtDestX.Text = lastX; txtDestY.Text = lastY; txtDestZ.Text = lastZ;
+				}
+				txtDestMap.ReadOnly = txtDestX.ReadOnly = txtDestY.ReadOnly = txtDestZ.ReadOnly = story;
+				lblDestMap.Text = story ? "Our World story" : "Destination map (e.g. MAP01, e1m1)";
+				lblDestCoords.Text = story ? "Uses real location, no map warp" : "Spawn coords (leave 0 for map start):";
+				lblHelp.Text = story ? "Opens the Rift story on the same avatar. Quest rewards still require play."
+					: "Choose Place, then click the map. Check destination support in the target game.";
+			};
 			ResumeLayout(false);
 		}
 
@@ -150,6 +178,15 @@ namespace CodeImp.DoomBuilder.UDBScript
 			if (string.IsNullOrEmpty(destGame))
 			{
 				MessageBox.Show("Select a destination game.", "OASIS Portal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+				return;
+			}
+
+			// Keep this in sync with OGEngineClient HubFrameDriver.IsSafeMapName.
+			if (destMap.Length > 32 || (destMap.Length > 0 &&
+			    !System.Text.RegularExpressions.Regex.IsMatch(destMap, @"^[A-Za-z0-9_]+(/[A-Za-z0-9_]+)*$")))
+			{
+				MessageBox.Show("Use a map ID like MAP01 or e1m2 (up to 32 letters, numbers, underscores or folder separators). Leave it blank to stay on the current map.", "Check destination", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+				txtDestMap.Focus();
 				return;
 			}
 
@@ -180,9 +217,9 @@ namespace CodeImp.DoomBuilder.UDBScript
 		{
 			return double.TryParse(
 				string.IsNullOrWhiteSpace(text) ? "0" : text.Trim(),
-				System.Globalization.NumberStyles.Any,
+				System.Globalization.NumberStyles.Float,
 				System.Globalization.CultureInfo.InvariantCulture,
-				out value);
+				out value) && !double.IsNaN(value) && Math.Abs(value) <= float.MaxValue;
 		}
 	}
 }
