@@ -8,6 +8,8 @@ using NextGenSoftware.Holochain.HoloNET.Client.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.Synchronization;
 using NextGenSoftware.OASIS.Common;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests")]
+
 namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 {
     public partial class HoloOASIS
@@ -22,9 +24,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         internal static readonly SemaphoreSlim SourceChain = new(1, 1);
 
         /// <summary>The longest a write waits for its turn: longer than one stuck call, which HoloNET gives up on after 60 s.</summary>
-        internal static readonly TimeSpan SourceChainWait = TimeSpan.FromSeconds(90);
-        internal const string SourceChainBusy =
-            "Nothing was saved to HoloOASIS: earlier writes were still running after 90 seconds. Try again shortly.";
+        internal static TimeSpan SourceChainWait { get; set; } = TimeSpan.FromSeconds(90);    // shortened only by tests
+        internal static string SourceChainBusy =>
+            $"Nothing was saved to HoloOASIS: earlier writes were still running after {SourceChainWait.TotalSeconds:0.#} seconds. Try again shortly.";
 
         public string ReplicationTargetId => "HoloOASIS";
 

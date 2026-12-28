@@ -4,6 +4,11 @@ using Microsoft.Extensions.Configuration;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.Synchronization;
+using NextGenSoftware.OASIS.API.Providers.HoloOASIS;
+using NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories;
+using NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers;
 using BootLoader = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader;
 using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
@@ -136,6 +141,8 @@ public sealed class CqlHoloOasisOfflineConductorTests
                 provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "Saved at the same time" }, saveChildren: false));
             Assert.All(both, result => Assert.False(result.IsError, result.Message));
             await TimeSavesAsync();
+            await GivesUpWhenTheTurnNeverComesAsync();
+            await TimeABatchAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
 
@@ -178,6 +185,51 @@ public sealed class CqlHoloOasisOfflineConductorTests
             var together = (await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => SaveOne()))).Order().ToArray();
             Console.WriteLine($"[save timing] alone: median {alone[10]:F0} ms, slowest {alone[^1]:F0} ms; 50 at once: all done in {all.Elapsed.TotalMilliseconds:F0} ms, " +
                 $"median wait {together[25]:F0} ms, slowest {together[^1]:F0} ms");
+        }
+
+        // Another write holds the turn: all five write paths give up with the reason, and the next write then works.
+        async Task GivesUpWhenTheTurnNeverComesAsync()
+        {
+            var repository = new GenericRepository(provider.HoloNETClientAppAgent, useReflection: true);
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "Waits for its turn" };
+            var id = Guid.NewGuid().ToString("D");
+            var wait = CanonicalHoloOasis.SourceChainWait;
+            await CanonicalHoloOasis.SourceChain.WaitAsync();
+            try
+            {
+                CanonicalHoloOasis.SourceChainWait = TimeSpan.FromMilliseconds(200);
+                var messages = new[]
+                {
+                    (await repository.SaveAsync<IHolon>(HcObjectTypeEnum.Holon, holon)).Message,
+                    repository.Save<IHolon>(HcObjectTypeEnum.Holon, holon).Message,
+                    (await repository.DeleteAsync(HcObjectTypeEnum.Holon, "id", id)).Message,
+                    repository.Delete(HcObjectTypeEnum.Holon, "id", id).Message,
+                    (await provider.ApplyReplicatedMutationAsync(new HostedSyncFanOutItem
+                    {
+                        OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(), EntityType = "Holon",
+                        Kind = SyncOperationKind.Delete, VersionId = Guid.NewGuid(), PayloadJson = "{}"
+                    }, default)).Message
+                };
+                Assert.All(messages, message => Assert.Contains("earlier writes were still running", message));
+            }
+            finally
+            {
+                CanonicalHoloOasis.SourceChainWait = wait;
+                CanonicalHoloOasis.SourceChain.Release();
+            }
+            var next = await provider.SaveHolonAsync(holon, saveChildren: false);
+            Assert.False(next.IsError, next.Message);
+        }
+
+        // Fifty new holons in one zome call, to compare with the fifty single saves above. A measurement only.
+        async Task TimeABatchAsync()
+        {
+            var batch = Enumerable.Range(0, 50)
+                .Select(_ => (object)DataHelper.ConvertHolonToParamsObject(new Holon { Id = Guid.NewGuid(), Name = "Batch save" })).ToArray();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var response = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "save_all_holons", batch);
+            Console.WriteLine($"[save timing] 50 in one save_all_holons call: {clock.Elapsed.TotalMilliseconds:F0} ms");
+            Assert.False(response.IsError, response.Message);
         }
 
         async Task ActivateAsync()
