@@ -40,6 +40,17 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         /// </summary>
         public long PerRecordDeliveryFromSequence { get; set; } = 0;
 
+        /// <summary>
+        /// Off (the default): the replica access rule refuses every request while the main store is unavailable. Switch on
+        /// only once every service that writes to the main store queues every change.
+        /// </summary>
+        public bool ServeFromReplicaInOutage { get; set; } = false;
+
+        /// <summary>A replica decides access for someone other than a record's creator only while its last confirmation is
+        /// younger than this many seconds.</summary>
+        [Range(1, 3600)]
+        public int ReplicaCaughtUpWindowSeconds { get; set; } = 60;
+
         [Required]
         public string DefaultStrategy { get; set; } = "Auto";
 

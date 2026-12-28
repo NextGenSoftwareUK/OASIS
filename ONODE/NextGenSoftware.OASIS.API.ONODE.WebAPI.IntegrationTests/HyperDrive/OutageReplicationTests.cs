@@ -104,6 +104,18 @@ public sealed class OutageReplicationTests
                 Assert.Equal(toDelete.Name, await Name(sqlite, toDelete.Id));
             });
 
+            await Step("SQLite can queue for MongoDB and is marked caught up", async () =>
+            {
+                var storage = (await sqlite.CaptureStorageIdentityAsync()).Result;
+                var catalogue = (NextGenSoftware.OASIS.API.Core.Interfaces.IHolonReplicationDestinationCatalogue)
+                    sqlite.GetBoundHolonReplicationOutbox(storage).Result;
+                Assert.NotNull((await catalogue.ReadDestinationBindingAsync(mongo.ProviderType.Value)).Result);
+                var mark = (await sqlite.ReadCaughtUpMarkAsync(mongo.ProviderType.Value)).Result;
+                Assert.NotNull(mark);
+                Assert.Equal(storage.BindingFingerprint, mark.TargetBinding);
+                Assert.InRange(mark.ConfirmedAtUtc, DateTime.UtcNow.AddMinutes(-2), DateTime.UtcNow);
+            });
+
             Docker("stop");
             await Step("save succeeds while MongoDB is down", async () => during = await Save("saved in the outage"));
             await Step("delete succeeds while MongoDB is down", () => Delete(toDelete.Id));

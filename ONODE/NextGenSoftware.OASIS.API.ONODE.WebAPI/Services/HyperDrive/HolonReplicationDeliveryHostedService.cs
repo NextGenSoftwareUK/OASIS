@@ -35,6 +35,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         // Authorization context schema, not a claim of persisted endpoint binding.
         private static readonly Guid AuthorizationContextVersion = new Guid("e1d13ed7-2146-4f40-a799-c2bbbfd9113f");
         private readonly Dictionary<ProviderType,string> _routeContinuations=new Dictionary<ProviderType,string>();
+        private readonly HashSet<(ProviderType Source, ProviderType Target)> _approvedDestinations = new();
         private readonly string _workerId = $"replication:{Environment.MachineName}:{Guid.NewGuid():N}";
         private readonly SemaphoreSlim _committed = new SemaphoreSlim(0, 1);
 
@@ -127,12 +128,87 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         private bool IsAsleep(NextGenSoftware.OASIS.API.Core.Enums.ProviderType type)
             => type == NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS && Cql.HoloOasisOnDemand.Current != null && !_holoIsHeld;
 
+        private const int MaximumListedObligations = 1000;
+
+        /// <summary>This host's identity for each per-host store it may poll.</summary>
+        private async Task<Dictionary<ProviderType, CosmicStorageIdentity>> ReadOwnPerHostStoresAsync(ProviderManager manager,
+            CancellationToken cancellationToken)
+        {
+            var own = new Dictionary<ProviderType, CosmicStorageIdentity>();
+            foreach (var member in manager.GetAllRegisteredProviders().OfType<IOASISStorageProvider>().ToList())
+            {
+                var type = member.ProviderType.Value;
+                if (!HolonReplicationRoutes.IsPerHostStore(type) || member is not IBoundCommittedHolonReplicaStorageProvider
+                    || !ShouldPoll(member)) continue;
+                try
+                {
+                    own[type] = await HolonReplicationRouteBinding.CapturePinnedAsync(
+                        HolonReplicationRoutes.ResolveBindingProvider(manager, type), cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                catch (Exception cause) { _logger.LogWarning(cause, "Replication store {Store} on this host is unavailable.", type); }
+            }
+            return own;
+        }
+
+        /// <summary>Writes into each replica this host delivers to the time the source queue was read, with the records
+        /// still waiting or held for it.</summary>
+        private async Task ConfirmCaughtUpAsync(ProviderManager manager, ProviderType sourceType,
+            IHolonReplicationRouteInventoryOutbox inventory, IReadOnlyDictionary<ProviderType, CosmicStorageIdentity> own,
+            CancellationToken cancellationToken)
+        {
+            // With replication off, writes are not queued, so an empty queue says nothing about a replica.
+            if (!manager.IsAutoReplicationEnabled || inventory is not IHolonReplicationDestinationCatalogue catalogue
+                || inventory is not IHolonReplicationUnfinishedRecords queue) return;
+
+            foreach (var target in manager.GetProvidersThatAreAutoReplicating().Select(value => value.Value).Distinct())
+            {
+                if (target == sourceType || manager.GetStorageProvider(target) is not { } member || !ShouldPoll(member)) continue;
+                HolonReplicationRouteBinding route;
+                if (HolonReplicationRoutes.IsPerHostStore(target) && catalogue is IHolonReplicationDestinationSetCatalogue files)
+                {
+                    var approved = await files.ReadDestinationBindingsAsync(target, cancellationToken);
+                    route = approved.IsError || !own.TryGetValue(target, out var mine) ? null : approved.Result
+                        .FirstOrDefault(value => value.Route.TargetStorage.BindingFingerprint == mine.BindingFingerprint)?.Route;
+                }
+                else
+                {
+                    var approval = await catalogue.ReadDestinationBindingAsync(target, cancellationToken);
+                    route = approval.IsError ? null : approval.Result?.Route;
+                }
+                if (route == null) continue;
+                var resolved = manager.ResolveStorageProvider(target);
+                if (resolved.IsError || resolved.Result is not IHolonReplicaCaughtUpStore replica) continue;
+                // Taken before the queue is read: the age of the mark is the age of what was read.
+                var asOf = DateTime.UtcNow;
+                var unfinished = await queue.ReadUnfinishedRecordsAsync(route.TargetStorage, MaximumListedObligations, cancellationToken);
+                if (unfinished.IsError || unfinished.Result == null)
+                {
+                    _logger.LogWarning("Caught-up mark {Source} -> {Target} not confirmed: {Message}", sourceType, target, unfinished.Message);
+                    continue;
+                }
+                var marked = await replica.ConfirmCaughtUpAsync(route, asOf, unfinished.Result, cancellationToken);
+                if (marked.IsError)
+                    _logger.LogWarning("Caught-up mark {Source} -> {Target} not written: {Code} {Message}",
+                        sourceType, target, marked.ErrorCode, marked.Message);
+            }
+        }
+
         internal async Task DeliverAsync(CancellationToken cancellationToken)
         {
             using var holo = Cql.HoloOasisOnDemand.Current?.TryHold();
             _holoIsHeld = holo != null;
             var manager=_providers();
             HolonReplicationRoutes.UseAuthorizationBinding(manager,()=>_authorization.BindingIdentity);
+            var approvals = await HolonReplicationRoutes.ApproveDestinationsAsync(manager, _approvedDestinations,
+                type => manager.GetStorageProvider(type) is { } member ? ShouldPoll(member) : !IsAsleep(type), cancellationToken);
+            if (approvals.IsError) _logger.LogWarning("{Message}", approvals.Message);
+            var ownStores = await ReadOwnPerHostStoresAsync(manager, cancellationToken);
+            // Another host's file is that host's to deliver: claiming its obligation here would hold it.
+            bool BelongsToAnotherHost(HolonReplicationRouteBinding route)
+                => HolonReplicationRoutes.IsPerHostStore(route.TargetStorage.Authority)
+                    && (!ownStores.TryGetValue(route.TargetStorage.Authority, out var mine)
+                        || mine.BindingFingerprint != route.TargetStorage.BindingFingerprint);
             var storage=manager.GetAllRegisteredProviders().OfType<IOASISStorageProvider>().ToList();
             foreach(var source in storage.Where(provider=>provider is IHolonReplicationOutboxSource))
             {
@@ -190,6 +266,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     {
                         var legacy=head.TargetId.StartsWith("hyperdrive-target:",StringComparison.Ordinal);
                         if(!legacy && !head.TargetId.StartsWith("hyperdrive-target-v2:",StringComparison.Ordinal))continue;
+                        if(head.NativeRoute != null && BelongsToAnotherHost(head.NativeRoute))continue;
                         var held = head.State == HolonDeliveryState.ReconciliationRequired;
                         if (held && (legacy || !HolonDeliveryOrdering.MayPassHeldHead(head.Sequence, _perRecordFromSequence())))
                         {
@@ -215,7 +292,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                             await ReadOlderBindings();
                             if(!olderRoutes.TryGetValue(head.TargetId,out binding))
                             {
-                                if(!olderComplete)continue;
+                                // Without a stored descriptor, an unknown per-host target may be another host's file.
+                                if(!olderComplete || ownStores.Keys.Any(type=>head.TargetId.StartsWith("hyperdrive-target-v2:"+type+":",StringComparison.Ordinal)))continue;
                                 receiver=new ReconciliationTarget(head.TargetId,"COSMIC_REPLICATION_ROUTE_CHANGED");
                             }
                         }
@@ -247,6 +325,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     _routeContinuations[sourceType]=after;
                     if(after==null)break;
                 }
+                await ConfirmCaughtUpAsync(manager, sourceType, inventory, ownStores, cancellationToken);
             }
         }
     }
