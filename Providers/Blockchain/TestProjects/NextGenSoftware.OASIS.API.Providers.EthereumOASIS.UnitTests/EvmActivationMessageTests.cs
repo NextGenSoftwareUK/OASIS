@@ -18,7 +18,7 @@ public class EvmActivationMessageTests
     private static async Task AssertNamesTheSettingOnly(IOASISStorageProvider provider)
     {
         var logged = new List<string>();
-        void Capture(object sender, OASISErrorHandling.OASISErrorEventArgs e) => logged.Add($"{e.Reason} {e.Exception}");
+        void Capture(object sender, OASISErrorEventArgs e) => logged.Add($"{e.Reason} {e.Exception}");
         OASISErrorHandling.OnError += Capture;
         try
         {
