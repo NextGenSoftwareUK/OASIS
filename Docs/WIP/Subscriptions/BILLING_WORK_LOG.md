@@ -89,3 +89,8 @@ No further speed work.
 - Ported the lease ledger, the lease node, the database clock (Core e6e1abbb, MongoOASIS), the block settlement ledger kind, the reconciler change and the native tests onto `billing/settle-after-reply`. Not wired into request authorisation.
 - Not compiled or tested locally (no builds on this PC); CI not yet read.
 - Open: design answers from review, then request wiring and the size and growth measurement.
+
+## 28 December 2026: readers of the settlement header
+
+- Checked the local clones under `C:\Source` (excluding C#, Markdown and minified files) for code that depends on `X-OASIS-Usage-Settlement`. No SDK or portal match. Our-World `Scripts/Invoke-DevCompatibilityAudit.ps1` only records the value.
+- **To change with the billing release, not before** (production still sends `settled`): Web6Site `api.html` (header table) and `sdk.html` (example response) say `settled`; the new value on a normal reply is `pending`.

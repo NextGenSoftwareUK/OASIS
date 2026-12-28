@@ -129,3 +129,9 @@ grants, controllers and most tests brought across. Left before it can compile an
 `MongoUsageReconciler.cs` (its new exposure-aware checks, onto holons) and in five test files (`DelegatedGrantLedgerTests`,
 `LedgerTests`, `PaidOverageLedgerTests`, `PaidOverageStripeSandboxTests`, the protocol test project file); then the first
 CI compile.
+
+## Where this stands now (28 December 2026)
+
+The sections above are the history of the port. Current work is on branch `billing/settle-after-reply`, not `money-core` or
+`money-core-port`, and the "Left before it can compile" list is out of date. For what is built, what has and has not been
+compiled or tested, and what is open, read `BILLING_WORK_LOG.md`.
