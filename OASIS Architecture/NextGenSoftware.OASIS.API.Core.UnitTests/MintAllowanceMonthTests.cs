@@ -79,16 +79,18 @@ public sealed class MintAllowanceMonthTests
     }
 
     [Fact]
-    public void SettledOperationsAreDroppedAfterAWeekAndUnresolvedOnesNever()
+    public void SettledOperationsExpireAfterAWeekAndUnresolvedOnesNever()
     {
         var month = new MintAllowanceMonth();
         month.Reserve("done", "f", 1, 100, Now);
         month.Settle("done", 1, 0, "r", Now);
         month.Reserve("open", "f", 1, 100, Now);
         month.Prune(Now.AddDays(6));
-        month.Operations.Should().HaveCount(2);
+        month.Find("done").Should().NotBeNull();
         month.Prune(Now.AddDays(30));
-        month.Operations.Should().ContainSingle().Which.Key.Should().Be("open");
+        month.Find("done").Should().BeNull("past retention its key counts as new");
+        month.Find("open").Should().NotBeNull();
+        month.Operations.Should().HaveCount(2, "nothing is removed from the month");
         month.Used.Should().Be(1);
     }
 
