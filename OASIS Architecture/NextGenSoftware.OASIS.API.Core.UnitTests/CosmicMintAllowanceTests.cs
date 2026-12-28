@@ -315,4 +315,76 @@ public partial class CosmicTrackingTests
         refused.ErrorCode.Should().Be(MintAllowanceMonth.LimitReachedCode);
         nextMonth.Result.Reservation.Count.Should().Be(2);
     }
+
+    private static bool HasKeyRecord(CounterStore store)
+        => store.Records.Values.Any(record => record.Holon.MetaData.ContainsKey("mintKeyMonth"));
+
+    [Fact]
+    public async Task ARefusedKeyLeavesNoRecord()
+    {
+        var (manager, store) = CounterFixture(v2: false);
+
+        var refused = await manager.ReserveMintAsync(Guid.NewGuid(), MintMeter.Normal, 2, 1, "key-1", "same", Guid.NewGuid(), MintNow, retrySafe: true);
+
+        refused.ErrorCode.Should().Be(MintAllowanceMonth.LimitReachedCode);
+        HasKeyRecord(store).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AnOperationSavedBeforeKeyRecordsIsFoundJustAfterItsMonthAndKept()
+    {
+        var (manager, store) = CounterFixture(v2: false);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        // Saved as before: not marked journaled, no key record.
+        var first = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, MintNow);
+        await manager.SettleMintAsync(first.Result.Reservation, 1, 0, "nft-1", system, MintNow);
+        HasKeyRecord(store).Should().BeFalse();
+        var nextMonth = new DateTime(2027, 1, 3, 0, 0, 0, DateTimeKind.Utc);
+
+        var retry = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, nextMonth, retrySafe: true);
+        var muchLater = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, nextMonth.AddDays(90), retrySafe: true);
+
+        retry.Result.CompletedResult.Should().Be("nft-1");
+        muchLater.Result.CompletedResult.Should().Be("nft-1");
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, nextMonth)).Result.Left.Should().Be(7);
+    }
+
+    [Fact]
+    public async Task AStopBeforeTheKeyRecordIsWrittenIsMadeGoodByTheRetry()
+    {
+        var (manager, store) = CounterFixture(v2: false);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, MintNow, retrySafe: true);
+        foreach (var id in store.Records.Where(record => record.Value.Holon.MetaData.ContainsKey("mintKeyMonth")).Select(record => record.Key).ToList())
+            store.Records.Remove(id);
+
+        var retry = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, MintNow, retrySafe: true);
+
+        retry.Result.Reservation.Count.Should().Be(1);
+        HasKeyRecord(store).Should().BeTrue();
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, MintNow)).Result.Reserved.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task TwoAttemptsEitherSideOfMidnightAreHeldOnce()
+    {
+        var (manager, store) = CounterFixture(v2: false);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        var before = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+        var after = before.AddSeconds(2);
+        int writes = 0;
+        // The later attempt runs complete while the earlier one is writing its month.
+        store.BeforeWrite = () =>
+        {
+            if (Interlocked.Increment(ref writes) == 1)
+                manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, after, retrySafe: true)
+                    .GetAwaiter().GetResult().IsError.Should().BeFalse();
+            return writes;
+        };
+
+        await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, before, retrySafe: true);
+
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, before)).Result.Reserved.Should().Be(0);
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, after)).Result.Reserved.Should().Be(1);
+    }
 }
