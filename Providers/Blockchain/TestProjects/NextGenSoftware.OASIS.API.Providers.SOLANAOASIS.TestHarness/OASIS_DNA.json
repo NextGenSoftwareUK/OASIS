@@ -1,6 +1,6 @@
 {
   "SolanaOASIS": {
-    "ConnectionString": "https://api.devnet.solana.com",
+    "ConnectionString": "http://127.0.0.1:8899",
     "PrivateKey": "",
     "PublicKey": "8pBKg1JCoa2cFAB9Bu5nLStaHzRADJujLVyjKEfDgbKT"
   },
@@ -321,7 +321,7 @@
         "WalletMnemonicWords": "",
         "PrivateKey": "",
         "PublicKey": "",
-        "ConnectionString": "https://api.devnet.solana.com",
+        "ConnectionString": "http://127.0.0.1:8899",
         "NativeImportPrograms": ""
       },
       "CargoOASIS": {

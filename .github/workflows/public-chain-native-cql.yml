@@ -77,6 +77,7 @@ on:
       - ".github/workflows/public-chain-native-cql.yml"
       - "Scripts/TestHosts/start_solana_test_validator.sh"
       - "Scripts/TestHosts/solana_rpc_tls_proxy.py"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.IntegrationTests/SolanaVersionedFeeReadAcceptance.cs"
 
 permissions:
   contents: read
@@ -137,6 +138,18 @@ jobs:
         working-directory: OASIS
         shell: bash
         run: bash Scripts/TestHosts/start_solana_test_validator.sh
+      # Submits its own v0 and v1 transactions to that validator, then reads each fee back through the provider.
+      - name: Read versioned transaction fees from the local validator
+        if: matrix.chain == 'solana'
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          OASIS_SOLANA_READONLY_RPC_URL="$OASIS_SOLANA_LOCAL_RPC" dotnet test \
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.IntegrationTests \
+            -p:SolanaDirectProviderOnly=true --filter TestCategory=NativeFeeLocalValidator -m:2 -nr:false -p:UseSharedCompilation=false \
+            --results-directory "$RUNNER_TEMP/fees" --logger "trx;LogFileName=fees.trx" --logger "console;verbosity=normal"
+          grep -q 'total="3"[^>]*passed="3"' "$RUNNER_TEMP/fees/fees.trx"
       - name: Pin three public records and run the native catalogue test
         working-directory: OASIS
         shell: bash

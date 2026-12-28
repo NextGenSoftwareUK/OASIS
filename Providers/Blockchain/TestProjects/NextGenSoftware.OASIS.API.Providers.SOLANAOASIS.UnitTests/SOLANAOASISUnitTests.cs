@@ -15,7 +15,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests
         [TestInitialize]
         public void Setup()
         {
-            _provider = new SolanaOASIS("https://api.mainnet-beta.solana.com", "", "");
+            _provider = new SolanaOASIS("https://solana.invalid", "", "");
         }
 
         [TestMethod]

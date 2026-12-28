@@ -3,9 +3,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness;
 
 internal static class TestData
 {
-    public const string HostUri = "https://api.devnet.solana.com";
+    public const string HostUri = "http://127.0.0.1:8899";
 
-    // The devnet wallet comes from the environment, the same variables the local round-trip path and the
+    // The wallet comes from the environment, the same variables the local round-trip path and the
     // provider test-harness workflow use: SOLANA_PRIVATE_KEY (base58 64-byte secret key) and SOLANA_PUBLIC_KEY
     // (base58). No key is kept in source.
     public static PublicKey PublicKey => new(RequiredEnvironmentValue("SOLANA_PUBLIC_KEY"));
@@ -15,7 +15,7 @@ internal static class TestData
     {
         string value = Environment.GetEnvironmentVariable(name);
         if (string.IsNullOrWhiteSpace(value))
-            throw new InvalidOperationException($"Set {name} to the devnet test wallet before running the Solana test harness.");
+            throw new InvalidOperationException($"Set {name} to the local validator test wallet before running the Solana test harness.");
         return value;
     }
 }
