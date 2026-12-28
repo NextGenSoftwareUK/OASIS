@@ -54,8 +54,6 @@ public sealed class LedgerSession
         return holon == null ? null : Track(kind, holon).Value as T;
     }
 
-    /// <summary>The record with this key, or a new one from <paramref name="create"/> that is inserted (create-only) when the
-    /// unit of work commits. Use for upsert-style records such as usage buckets.</summary>
     /// <summary>
     /// Reads the records a unit of work is about to use in one query, instead of one query each. It changes nothing:
     /// each record is still asked for with <see cref="GetAsync{T}"/>, which then needs no further read.
@@ -75,6 +73,8 @@ public sealed class LedgerSession
             if (!preloaded.ContainsKey(id)) absent.Add(id);
     }
 
+    /// <summary>The record with this key, or a new one from <paramref name="create"/> that is inserted (create-only) when the
+    /// unit of work commits. Use for upsert-style records such as usage buckets.</summary>
     public async Task<T> GetOrCreateAsync<T>(LedgerKind<T> kind, string key, Func<T> create, CancellationToken token = default) where T : class
     {
         var existing = await GetAsync(kind, key, token);
