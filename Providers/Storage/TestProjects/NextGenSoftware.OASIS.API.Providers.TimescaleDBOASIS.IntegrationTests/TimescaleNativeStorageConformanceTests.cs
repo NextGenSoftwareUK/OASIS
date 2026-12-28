@@ -62,8 +62,10 @@ public sealed class TimescaleNativeStorageConformanceTests
         CollectionAssert.AreEquivalent(expectedIds, removed);
         foreach (var table in new[] { "oasis_holons", "oasis_avatars", "oasis_avatar_details" })
         {
-            await using var count = new NpgsqlCommand(// The shared karma leaderboard records stay: every karma award updates them.
-                $"SELECT EXISTS (SELECT 1 FROM {table} t WHERE position('_leaderboard:' in row_to_json(t)::text) = 0)", connection, transaction);
+            await using var count = new NpgsqlCommand(// Every karma award adds to the shared karma leaderboards, so those records, and only those, stay.
+                table != "oasis_holons" ? $"SELECT EXISTS (SELECT 1 FROM {table})" :
+                    "SELECT EXISTS (SELECT 1 FROM oasis_holons WHERE COALESCE(data_json::jsonb->>'Name', '') !~ "
+                    + "'^settings_avatar_00000000-0000-0000-0000-000000000000_leaderboard:Karma:[A-Za-z]+:[0-9]{8}$')", connection, transaction);
             Assert.AreEqual(false, await count.ExecuteScalarAsync(), $"Native table {table} must be empty.");
         }
         await transaction.CommitAsync();
