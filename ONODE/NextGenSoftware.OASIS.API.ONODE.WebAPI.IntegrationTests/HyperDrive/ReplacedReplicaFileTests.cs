@@ -49,34 +49,37 @@ public sealed class ReplacedReplicaFileTests
         Assert.Equal(0, await world.Approvals.CountDocumentsAsync(new BsonDocument("Retired", true)));
     }
 
-    [Fact]
+    [Theory]
     [Trait("Category", "Outage")]
-    public async Task AFreshFileAtTheSamePathTakesNewWritesWithSettingsOff()
+    [InlineData("node", true, 1)]
+    [InlineData("node", false, 0)]
+    [InlineData("", true, 0)]
+    public async Task AFreshFileAtTheSamePathTakesNewWrites(string hostId, bool single, int retired)
     {
         using var world = await World.StartAsync();
         var first = await world.OpenAsync("replica.db");
-        await world.Pass(first.Host, single: true);
+        await world.Pass(first.Host, host: hostId, single: single);
         var delivered = await world.Save(first.Host, "delivered to the old file");
-        await world.Pass(first.Host, single: true);
+        await world.Pass(first.Host, host: hostId, single: single);
         Assert.Equal(delivered.Name, await World.Name(first.File, delivered.Id));
         var queued = await world.Save(first.Host, "queued for the old file");
         var old = await world.Unfinished();
 
         await world.RemoveAsync(first.File, "replica.db");
         var second = await world.OpenAsync("replica.db");
-        await world.Pass(second.Host, single: true);
+        await world.Pass(second.Host, host: hostId, single: single);
         var written = await world.Save(second.Host, "written to the new file");
-        await world.Pass(second.Host, single: true);
+        await world.Pass(second.Host, host: hostId, single: single);
 
         Assert.Equal(written.Name, await World.Name(second.File, written.Id));
         Assert.Null(await World.Name(second.File, queued.Id));
         Assert.Equal(2, await world.Approvals.CountDocumentsAsync(new BsonDocument()));
         await world.AssertUntouched(old);
 
-        // The same host enrolled the new file in place of the old one, so the old one is retired.
+        // Retired only where a single-instance host with an id enrolled the new file in place of the old one.
         world.Clock.UtcNow += TimeSpan.FromDays(2);
-        await world.Pass(second.Host, single: true);
-        Assert.Equal(1, await world.Approvals.CountDocumentsAsync(new BsonDocument("Retired", true)));
+        await world.Pass(second.Host, host: hostId, single: single);
+        Assert.Equal(retired, await world.Approvals.CountDocumentsAsync(new BsonDocument("Retired", true)));
     }
 
     [Fact]
@@ -254,11 +257,10 @@ public sealed class ReplacedReplicaFileTests
             using var worker = new HolonReplicationDeliveryHostedService(
                 new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => manager, () => true, () => 1);
             worker.HostInstanceId = () => host;
-            worker.SingleInstanceHost = () => single;
             worker.Clock = Clock;
-            if (refill)
-                worker.RefillSettings = () => new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
-                    { ReplicaRefillEnabled = true, ReplicaRefillRecordsPerSecond = 10, ReplicaRefillRetrySeconds = 1 };
+            worker.RefillSettings = () => new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
+                { ReplicaRefillEnabled = refill, ReplicaRefillRecordsPerSecond = 10, ReplicaRefillRetrySeconds = 1,
+                  ReplicaFileSingleInstanceHost = single };
             await worker.DeliverAsync(CancellationToken.None);
             await worker.RefillIdleAsync();
         }

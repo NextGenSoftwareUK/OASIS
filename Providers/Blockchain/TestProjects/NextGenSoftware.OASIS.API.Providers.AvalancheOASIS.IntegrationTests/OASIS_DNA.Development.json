@@ -1000,6 +1000,7 @@
       "ServeFromReplicaInOutage": false,
       "ReplicaCaughtUpWindowSeconds": 60,
       "ReplicaFileRetireAfterSeconds": 86400,
+      "ReplicaFileSingleInstanceHost": false,
       "ReplicaRefillEnabled": false,
       "ReplicaRefillRecordsPerSecond": 5,
       "ReplicaRefillRetrySeconds": 3600,
