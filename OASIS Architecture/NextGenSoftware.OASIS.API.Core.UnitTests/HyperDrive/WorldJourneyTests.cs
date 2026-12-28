@@ -46,6 +46,37 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void JourneyHealingOnlyBoostsTheCastersSharedCooperativeEnergy()
+    {
+        var state=new WorldJourney();
+        Assert.Equal(0,HarmonyArenaManager.HealingTier(state));
+        foreach(var key in new[]{"5.0","5.1","16.2"})
+            Assert.True(state.Apply(key,state.Revision,Guid.NewGuid()));
+        Assert.Equal(1,HarmonyArenaManager.HealingTier(state));
+        Assert.True(state.Apply("16.3",state.Revision,Guid.NewGuid()));
+        Assert.Equal(2,HarmonyArenaManager.HealingTier(state));
+        foreach(var mode in new[]{"Rescue","Restore","Duel","Practice"})
+        for(int count=1;count<=4;count++)
+        foreach(var tier in new[]{1,2,999})
+        foreach(var energy in new[]{10,98,100})
+        {
+            var match=new HarmonyArenaManager.Match {Mode=mode,Begun=true,Energy=energy};
+            for(int i=0;i<count;i++) match.Players.Add(new HarmonyArenaManager.Side{
+                Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Water"},Role="Healer"});
+            int standard=HarmonyArenaManager.HealGain(match,0);
+            match.Players[0].TeamHealingTier=tier;
+            if(count>1 && mode!="Duel") Assert.Equal(standard,HarmonyArenaManager.HealGain(match,1));
+            int bonus=count<2 || mode=="Duel" || mode=="Practice" || tier>2 ? 0 : tier==1?4:4+2*(count-1);
+            int gain=HarmonyArenaManager.HealGain(match,0);
+            Assert.Equal(Math.Min(100-energy,standard+bonus),gain);
+            HarmonyArenaManager.Move(match,0,"Heal");
+            Assert.Equal(energy+gain,match.Energy);
+        }
+        Assert.True(state.Apply("refund/5.1",state.Revision,Guid.NewGuid()));
+        Assert.Equal(0,HarmonyArenaManager.HealingTier(state));
+    }
+
+    [Fact]
     public void HealPreviewMatchesTheWholeTurnEvenNearFullEnergy()
     {
         foreach(var mode in new[]{"Rescue","Restore","Practice","Duel"})
