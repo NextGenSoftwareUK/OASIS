@@ -101,6 +101,14 @@ jobs:
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" -c Release
           --filter "FullyQualifiedName~HolonsByIdsRealProviderTests|FullyQualifiedName~OwnerCheckRealProviderTests|FullyQualifiedName~DeletedRecordsRealProviderTests|FullyQualifiedName~MessagingSqliteTests" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=integration.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: A deleted clan is gone on every engine
+        if: ${{ !cancelled() }}
+        env:
+          MONGO_REPLICA_TEST_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+        run: >-
+          dotnet test "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests" -c Release
+          --filter "FullyQualifiedName~ClanDeleteTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=clans.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Neo4j integration test
         if: ${{ !cancelled() }}
         env:
@@ -141,7 +149,7 @@ jobs:
           import xml.etree.ElementTree as ET
           expected = {"unit": {"HolonsByIdsTests": 33, "OwnerCheckBatchReadTests": 9, "DeletedHolonTests": 14, "DeletedAvatarTests": 9},
                       "integration": {"HolonsByIdsRealProviderTests": 9, "OwnerCheckRealProviderTests": 3, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 15},
-                      "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
+                      "clans": {"ClanDeleteTests": 6}, "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
                       "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web5": {"DeletedRecordAnswerFilterTests": 5, "LocalPathProjectionTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
           # The whole Core unit suite holds five tests that need a store or network this job does not own. Any other skip fails.
           elsewhere = {"IdleSleepNativeQualificationTests.MongoGoesQuietWhileAsleepAndTheSameClientWorksAfterWaking",
