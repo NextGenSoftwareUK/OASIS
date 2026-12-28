@@ -16,7 +16,9 @@ services:
   oasis-api:
     build:
       context: ..
-      dockerfile: OASIS2/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Dockerfile
+      dockerfile: Docker/Dockerfile.web4
+      args:
+        - GITHUB_PAT=${GITHUB_PAT:-}
     ports:
       - "5000:8080"
     environment:
@@ -36,10 +38,15 @@ services:
   star-api:
     build:
       context: ..
-      dockerfile: "OASIS2/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/Dockerfile"
+      dockerfile: Docker/Dockerfile.web5
+      args:
+        - GITHUB_PAT=${GITHUB_PAT:-}
     ports:
       - "5001:8080"
     environment:
+      # WEB5 signs users in through WEB4: the WEB4 in this file, over the private Compose network.
+      - WEB4_API_BASE_URL=http://oasis-api:8080
+      - OASIS_ALLOW_HTTP_WEB4=true
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - OASIS_DNA_JSON=${OASIS_DNA_JSON}
@@ -58,7 +65,7 @@ services:
   # Repo: https://github.com/NextGenSoftwareUK/OPORTAL
   oportal:
     build:
-      context: ../OPORTAL
+      context: ../../OPORTAL
       dockerfile: Dockerfile
     ports:
       - "3000:80"
@@ -75,7 +82,7 @@ services:
   # Repo: https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library
   oasis-react-ui:
     build:
-      context: ../OASIS-React-UI-Component-Library
+      context: ../../OASIS-React-UI-Component-Library
       dockerfile: Dockerfile
     ports:
       - "3001:80"
@@ -92,7 +99,7 @@ services:
   # Repo: https://github.com/NextGenSoftwareUK/STARNET
   starnet-ui:
     build:
-      context: ../STARNET
+      context: ../../STARNET
       dockerfile: Dockerfile
     ports:
       - "3002:80"

@@ -139,13 +139,21 @@ POSTGRES_DB=oasis
 POSTGRES_USER=oasis
 POSTGRES_PASSWORD=oasis123
 
-# API URLs
-OASIS_API_URL=http://oasis-api:8080
-STAR_API_URL=http://star-api:8080
-
 # Environment
 ASPNETCORE_ENVIRONMENT=Production
 ```
+
+### Where WEB5 and WEB6 find WEB4
+WEB5 and WEB6 send sign-ins and tokens to WEB4, so set `WEB4_API_BASE_URL` to **your** WEB4. It must be an `https://` URL.
+On your own private network (such as the Compose network) plain HTTP also needs `OASIS_ALLOW_HTTP_WEB4=true`, which is off
+unless you set it. `Docker/docker-compose.yml` already sets both for `star-api`:
+```env
+WEB4_API_BASE_URL=http://oasis-api:8080
+OASIS_ALLOW_HTTP_WEB4=true
+```
+Never set it for an address that leaves your network.
+
+The browser front-ends in the Compose file are built from their own repositories and may still point at the public API.
 
 ### Custom Ports
 Modify `docker-compose.yml` to change ports:
