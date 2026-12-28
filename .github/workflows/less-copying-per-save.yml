@@ -12,6 +12,10 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    services:
+      mongo:
+        image: mongo:8.0.15
+        ports: ['127.0.0.1:27017:27017']
     steps:
       - uses: actions/checkout@v4
         with:
