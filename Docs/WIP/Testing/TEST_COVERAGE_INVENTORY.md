@@ -370,7 +370,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | SearchTariffContracts | `Scripts/TestHosts/SearchTariffContracts` | - | - | - |
 | UrbitContactsHttpHost | `Scripts/TestHosts/UrbitContactsHttpHost` | - | - | - |
 | Web7SignalPurge | `Scripts/Web7SignalPurge` | - | - | - |
-| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 16 | - | yes |
+| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 19 | - | yes |
 | NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | - | - |
 | NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | - | - | - |
 | NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 131 | 17 | - |
