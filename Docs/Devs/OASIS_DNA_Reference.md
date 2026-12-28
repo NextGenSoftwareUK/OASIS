@@ -204,7 +204,7 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 | `InactiveSyncDeviceRetentionDays` | `30` | Devices unseen for this period stop holding back compaction. Returning stale devices receive an authoritative snapshot before deltas resume. |
 | `DefaultStrategy` | `Auto` | How to pick a provider: `Auto`, `Performance`, `Cost`, `Geographic`, `RoundRobin`. |
 | `AutoFailoverEnabled` | `true` | HyperDrive-level failover (separate from StorageProviders failover). |
-| `AutoReplicationEnabled` | `true` | HyperDrive-level replication. |
+| `AutoReplicationEnabled` | `false` | HyperDrive-level replication. Off by default because a default install has no second store. |
 | `AutoLoadBalancingEnabled` | `true` | HyperDrive-level load balancing. |
 | `MaxRetryAttempts` | `3` | Retries per operation before giving up. |
 | `RequestTimeoutMs` | `5000` | Per-request timeout (5 sec). |
@@ -239,6 +239,35 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 | `"OASISHyperDrive2"` | Activates the v2 direct-provider routing pipeline. Keep this opt-in until the migration and release gates in `OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md` pass. |
 
 **Bearer token protocol.** The mode also selects how WEB4 validates `Authorization: Bearer` tokens. In `Legacy` the token Core issues is unbound: after the signature check the avatar is loaded from the token subject and must be active and not deleted. A Legacy token issued before the avatar's last password reset (the session revocation cutoff the reset writes) is refused, so a reset ends Legacy access tokens as well as refresh tokens; the check is to the whole second, the resolution of the token's `iat`. In `OASISHyperDrive2` tokens are bound to an access session (`oasis_sid`) that is validated at the issuing provider, and an unbound token is refused. Exactly one protocol applies for the configured mode. Every refused bearer (reason codes include `TOKEN_INVALID`, `TOKEN_NOT_SESSION_BOUND`, `AVATAR_NOT_ACTIVE`, `TOKEN_REVOKED` and `AVATAR_LOOKUP_UNAVAILABLE`) writes one Information log line (`Bearer refused: reason=... message=... path=... avatar=...`) without the token.
+
+---
+
+### A local install, and adding MongoDB
+
+In `OASISHyperDrive2` a feature that is switched on needs a non-empty list, or start-up is refused. The STARDNA and OAPP
+templates therefore start on SQLite alone, with no outside database:
+
+```json
+"OASISHyperDriveConfig": {
+  "AutoFailoverProviders": [ "SQLLiteDBOASIS" ],
+  "LoadBalancingProviders": [ "SQLLiteDBOASIS" ],
+  "AutoReplicationEnabled": false,
+  "AutoReplicationProviders": []
+}
+```
+
+To copy both ways with MongoDB, set `StorageProviders.MongoDBOASIS.ConnectionString` and `DBName`, then:
+
+```json
+"OASISHyperDriveConfig": {
+  "AutoFailoverProviders": [ "MongoDBOASIS", "SQLLiteDBOASIS" ],
+  "LoadBalancingProviders": [ "MongoDBOASIS" ],
+  "AutoReplicationEnabled": true,
+  "AutoReplicationProviders": [ "MongoDBOASIS", "SQLLiteDBOASIS" ]
+}
+```
+
+Also set the four `StorageProviders.AutoFailOverProvidersFor...` sign-in and account checks to `MongoDBOASIS`.
 
 ---
 
@@ -1681,7 +1710,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.InactiveSyncDeviceRetentionDays` | number | `30` |
 | `OASIS.OASISHyperDriveConfig.DefaultStrategy` | string | `"Auto"` |
 | `OASIS.OASISHyperDriveConfig.AutoFailoverEnabled` | bool | `true` |
-| `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `false` |
 | `OASIS.OASISHyperDriveConfig.AutoLoadBalancingEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.MaxRetryAttempts` | number | `3` |
 | `OASIS.OASISHyperDriveConfig.RequestTimeoutMs` | number | `5000` |
@@ -1698,9 +1727,9 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.MaxErrorRateThreshold` | number | `0.05` |
 | `OASIS.OASISHyperDriveConfig.MinUptimeThreshold` | number | `99.0` |
 | `OASIS.OASISHyperDriveConfig.EnabledProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `["SQLLiteDBOASIS"]` |
 | `OASIS.OASISHyperDriveConfig.AutoReplicationProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.LoadBalancingProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.LoadBalancingProviders` | list | `["SQLLiteDBOASIS"]` |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs` | section |  |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS` | section |  |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.ProviderType` | string | `"MongoDBOASIS"` |
