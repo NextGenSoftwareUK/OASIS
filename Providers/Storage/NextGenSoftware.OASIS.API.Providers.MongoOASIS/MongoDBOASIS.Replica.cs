@@ -58,7 +58,7 @@ public partial class MongoDBOASIS : IBoundCommittedHolonReplicaStorageProvider, 
         CommittedHolonReplicaRequest request, CancellationToken cancellationToken = default)
         => ApplyReplicaAsync(request, true, null, cancellationToken);
 
-    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaAsync(
+    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaWriteAsync(
         CommittedHolonReplicaRequest request, bool initialize, CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken)
     {
         try
@@ -70,7 +70,8 @@ public partial class MongoDBOASIS : IBoundCommittedHolonReplicaStorageProvider, 
             var plan = initialize ? CommittedHolonReplicaPlan.CreateInitialBaseline(request, Core.Enums.ProviderType.MongoDBOASIS)
                 : CommittedHolonReplicaPlan.Create(request, Core.Enums.ProviderType.MongoDBOASIS);
             return await SaveGraphsAtomicAsync(request.Roots, request.SaveChildren, request.Recursive,
-                request.MaxChildDepth, 0, plan, request.ActorId, cancellationToken, expectedStorage: expectedStorage).ConfigureAwait(false);
+                request.MaxChildDepth, 0, plan, request.ActorId, cancellationToken, expectedStorage: expectedStorage,
+                received: initialize ? null : request).ConfigureAwait(false);
         }
         catch (Exception cause)
         {

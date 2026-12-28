@@ -49,7 +49,7 @@ public partial class HolonRepository
         =>ExecuteAtomicHolonWrite(request,null,CancellationToken.None);
 
     private OASISResult<IEnumerable<IHolon>> ExecuteAtomicHolonWrite(ConditionalHolonWriteRequest request,
-        CommittedHolonReplicaRequest replicaRequest,CancellationToken token,HolonReplicationEnrollment enrollment=null,bool initialReplicaBaseline=false, CosmicStorageIdentity expectedStorage=null,ConditionalHolonPropertyWriteRequest propertyWrite=null,SqliteTransaction ambient=null,ConcreteConditionalObservation concreteObservation=null)
+        CommittedHolonReplicaRequest replicaRequest,CancellationToken token,HolonReplicationEnrollment enrollment=null,bool initialReplicaBaseline=false, CosmicStorageIdentity expectedStorage=null,ConditionalHolonPropertyWriteRequest propertyWrite=null,SqliteTransaction ambient=null,ConcreteConditionalObservation concreteObservation=null,Guid? replacesVersionId=null)
     {
         // An ambient transaction belongs to a unit-of-work owner: it opens, enlists, commits or rolls back.
         var owned=ambient==null;
@@ -96,6 +96,8 @@ public partial class HolonRepository
                     : failure is SqliteMigrationFenceException fence ? fence.Code
                     : failure is OperationCanceledException ? replicaRequest!=null ? "COSMIC_REPLICA_WRITE_CANCELLED":"COSMIC_CONDITIONAL_WRITE_CANCELLED"
                     : replicaRequest!=null && !admissionComplete && failure is ArgumentException ? "COSMIC_REPLICA_WRITE_INVALID"
+                    // Busy, locked, I/O error or cannot open: the replica file was not reached.
+                    : replicaRequest!=null && failure is SqliteException {SqliteErrorCode:5 or 6 or 10 or 14} ? "COSMIC_REPLICA_TARGET_UNREACHABLE"
                     : replicaRequest!=null ? "COSMIC_REPLICA_WRITE_FAILED":"COSMIC_CONDITIONAL_WRITE_FAILED",
                     uncertain ? "Reconcile the original durable operation receipt before another mutation.":"The atomic write did not commit.",
                     uncertain ? replicaRequest!=null ? new SqliteReplicaReconciliationException(replicaRequest.OperationId,replicaRequest.SourceId,failure)
@@ -288,7 +290,13 @@ public partial class HolonRepository
                 }
             }
             if(replica==null&&operation==ConditionalHolonOperation.Save)ValidateSaveLifecycle(graph.Models,persisted);
-            if(replica!=null)PrepareReplicaModels(connection,native,graph,persisted,replica,replicaConcrete);
+            if(replica!=null && PrepareReplicaModels(connection,native,graph,persisted,replica,replicaConcrete,replacesVersionId)
+                is { } heldAcknowledgement)
+            {
+                // Already held: acknowledged, and the uncommitted transaction is rolled back.
+                result=ConditionalSuccess(heldAcknowledgement,operation);
+                knownAcknowledgement=true;return result;
+            }
             var now = DateTime.UtcNow;
             var archiveRevisions=_versionControlEnabled();
             // Detach authoritative prior values before any model, history or native write changes.
