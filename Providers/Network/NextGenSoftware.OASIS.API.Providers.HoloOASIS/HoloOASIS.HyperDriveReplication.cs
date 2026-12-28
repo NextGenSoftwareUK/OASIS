@@ -1,5 +1,7 @@
 using NextGenSoftware.Holochain.HoloNET.Client;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -68,7 +70,13 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
                 cancellationToken.ThrowIfCancellationRequested();
                 // Before anything is sent: without a usable key this throws and the delivery fails.
-                var sealedPayload = SealPayload(item);
+                // The entry has an id only this node can work out, so nobody else can take it first and a retry finds it again.
+                var operationIds = HostedOperationIds(item.OperationId);
+                var operationId = operationIds[0];
+                var sealedPayload = SealPayload(item, operationId);
+                foreach (var earlier in operationIds.Skip(1))       // delivered before a key change
+                    if (await FindDeliveredAsync(item, earlier).ConfigureAwait(false) != null)
+                        return new OASISResult<bool>(true) { IsSaved = true, Message = "Holochain already holds this HyperDrive mutation." };
                 BeforeWrite?.Invoke(item.EntityId, item.Kind == SyncOperationKind.Delete);
                 ZomeFunctionCallBackEventArgs response;
                 if (!await SourceChain.WaitAsync(SourceChainWait, cancellationToken).ConfigureAwait(false))
@@ -78,7 +86,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                     response = await HoloNETClientAppAgent.CallZomeFunctionAsync(HYPERDRIVE_ZOME,
                         APPLY_HYPERDRIVE_MUTATION, new
                         {
-                            operation_id = item.OperationId.ToString("D"),
+                            operation_id = operationId.ToString("D"),
                             avatar_id = item.AvatarId.ToString("D"),
                             entity_id = item.EntityId.ToString("D"),
                             entity_type = item.EntityType,
@@ -96,11 +104,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 {
                     // Sealing gives different bytes each time, so the zome refuses a retry of a write whose reply was lost.
                     // The mutation it already holds settles whether that write was this one.
-                    var stored = await HoloNETClientAppAgent.CallZomeFunctionAsync(HYPERDRIVE_ZOME,
-                        GET_HYPERDRIVE_MUTATION, item.OperationId.ToString("D")).ConfigureAwait(false);
-                    if (stored is { IsError: false } && stored.Records?.Count == 1 &&
-                        ReceiptMatchesMutation(stored.Records[0], item))
-                        response = stored;
+                    response = await FindDeliveredAsync(item, operationId).ConfigureAwait(false) ?? response;
                 }
                 if (response == null || response.IsError)
                 {
@@ -111,7 +115,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                     return result;
                 }
                 var receipt = response.Records?.Count == 1 ? response.Records[0] : null;
-                if (!ReceiptMatchesMutation(receipt, item))
+                if (!ReceiptMatchesMutation(receipt, item, operationId))
                 {
                     OASISErrorHandling.HandleError(ref result,
                         "Holochain did not return the native receipt for the submitted mutation.");
@@ -133,14 +137,26 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             return result;
         }
 
-        private string SealPayload(HostedSyncFanOutItem item)
+        /// <summary>The ids an operation is stored under, one for each key this node holds, the current key's first.</summary>
+        internal IReadOnlyList<Guid> HostedOperationIds(Guid operationId) =>
+            Sealer().DerivedIds("Mutation", "operation_id", operationId);
+
+        private async Task<ZomeFunctionCallBackEventArgs> FindDeliveredAsync(HostedSyncFanOutItem item, Guid operationId)
+        {
+            var stored = await HoloNETClientAppAgent.CallZomeFunctionAsync(HYPERDRIVE_ZOME,
+                GET_HYPERDRIVE_MUTATION, operationId.ToString("D")).ConfigureAwait(false);
+            return stored is { IsError: false } && stored.Records?.Count == 1 &&
+                ReceiptMatchesMutation(stored.Records[0], item, operationId) ? stored : null;
+        }
+
+        private string SealPayload(HostedSyncFanOutItem item, Guid operationId)
         {
             if (item.PayloadJson == null)
                 return null;
-            return Sealer().Seal(PayloadRecordType(item), item.OperationId, "payload_json", item.PayloadJson);
+            return Sealer().Seal(PayloadRecordType(item), operationId, "payload_json", item.PayloadJson);
         }
 
-        private bool PayloadMatches(JsonElement entry, HostedSyncFanOutItem item)
+        private bool PayloadMatches(JsonElement entry, HostedSyncFanOutItem item, Guid operationId)
         {
             if (item.PayloadJson == null)
                 return ReceiptTextMatches(entry, "payload_json", null);
@@ -149,7 +165,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             try
             {
                 return string.Equals(item.PayloadJson, Sealer().Open(PayloadRecordType(item),
-                    item.OperationId, "payload_json", value.GetString()), StringComparison.Ordinal);
+                    operationId, "payload_json", value.GetString()), StringComparison.Ordinal);
             }
             catch (System.Security.Cryptography.CryptographicException) { return false; }
         }
@@ -159,7 +175,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         private Core.Security.SharedStoreSealer Sealer() =>
             new Core.Security.SharedStoreSealer("HoloOASIS", _oasisDNA?.OASIS?.Security?.HolonDataEncryption?.Rijndael256Key);
 
-        private bool ReceiptMatchesMutation(IRecord receipt, HostedSyncFanOutItem item)
+        private bool ReceiptMatchesMutation(IRecord receipt, HostedSyncFanOutItem item, Guid operationId)
         {
             if (string.IsNullOrWhiteSpace(receipt?.ActionHash) || receipt.Bytes is not { Length: > 0 })
                 return false;
@@ -171,14 +187,14 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 using var document = JsonDocument.Parse(MessagePackSerializer.ConvertToJson(receipt.Bytes, options));
                 var entry = document.RootElement;
                 return entry.ValueKind == JsonValueKind.Object &&
-                    ReceiptTextMatches(entry, "operation_id", item.OperationId.ToString("D")) &&
+                    ReceiptTextMatches(entry, "operation_id", operationId.ToString("D")) &&
                     ReceiptTextMatches(entry, "avatar_id", item.AvatarId.ToString("D")) &&
                     ReceiptTextMatches(entry, "entity_id", item.EntityId.ToString("D")) &&
                     ReceiptTextMatches(entry, "entity_type", item.EntityType) &&
                     ReceiptTextMatches(entry, "version_id", item.VersionId.ToString("D")) &&
                     entry.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.Number &&
                     kind.TryGetByte(out var operation) && operation == (byte)item.Kind &&
-                    PayloadMatches(entry, item);
+                    PayloadMatches(entry, item, operationId);
             }
             catch (MessagePackSerializationException) { return false; }
             catch (JsonException) { return false; }

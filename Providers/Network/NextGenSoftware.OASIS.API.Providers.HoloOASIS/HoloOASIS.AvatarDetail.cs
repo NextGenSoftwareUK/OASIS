@@ -44,16 +44,16 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
     {
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
-            return await _genericRepository.LoadAsync<IHolon>(HcObjectTypeEnum.Holon, "id", id.ToString(), ZOME_LOAD_HOLON_BY_ID_FUNCTION, version);
+            return await _holons.LoadAsync(id, version);
         }
 
         public override OASISResult<IHolon> LoadHolon(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
-            return _genericRepository.Load<IHolon>(HcObjectTypeEnum.Holon, "id", id.ToString(), ZOME_LOAD_HOLON_BY_ID_FUNCTION, version);
+            return Task.Run(() => _holons.LoadAsync(id, version)).GetAwaiter().GetResult();
         }
 
         public override Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-            => _genericRepository.LoadHolonByActionHashAsync(providerKey, version);
+            => _holons.LoadByActionHashAsync(providerKey, version);
 
         public override OASISResult<IHolon> LoadHolon(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => Task.Run(() => LoadHolonAsync(providerKey, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version)).GetAwaiter().GetResult();
@@ -108,7 +108,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
-            return await LoadNativeHolonCollectionAsync(ZOME_LOAD_HOLONS_FOR_PARENT_BY_ID_FUNCTION, id.ToString("D"), type, loadChildren, version);
+            return await _holons.LoadForParentAsync(id, type, loadChildren, version);
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -117,102 +117,18 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 curentChildDepth, continueOnError, loadChildrenFromProvider, version)).GetAwaiter().GetResult();
         }
 
-        private async Task<OASISResult<IEnumerable<IHolon>>> LoadNativeHolonCollectionAsync(
-            string function, object payload, HolonType type, bool loadChildren, int version, Func<IHolon, bool> filter = null)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            if (version != 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "This Holochain collection query supports current records.");
-                return result;
-            }
-
-            try
-            {
-                var response = await HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", function, payload, typeof(HcHolon));
-                if (response == null || response.IsError || response.Records == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, response?.Message ?? $"No records response from Holochain {function}.");
-                    return result;
-                }
-
-                // The zome returns linked actions oldest first. Resolve each identity
-                // before applying predicates so a historical value cannot match.
-                var current = new Dictionary<Guid, (HcHolon Entry, IRecord Record)>();
-                foreach (var record in response.Records)
-                {
-                    var entry = (object)record.EntryDataObject as HcHolon;
-                    // Read the identity from the entry itself, independently of the record envelope.
-                    object nativeId = null;
-                    var hasIdentity = record.EntryKeyValuePairs?.TryGetValue("id", out nativeId) == true;
-                    var parses = Guid.TryParse(nativeId as string, out var holonId);
-                    if (entry == null || string.IsNullOrWhiteSpace(record.ActionHash) ||
-                        !hasIdentity || !parses || holonId == Guid.Empty)
-                    {
-                        OASISErrorHandling.HandleError(ref result,
-                            $"Holochain {function} returned an invalid holon record or identity " +
-                            $"(entry type: {record.EntryDataObject?.GetType().Name ?? "none"}, " +
-                            $"action hash present: {!string.IsNullOrWhiteSpace(record.ActionHash)}, " +
-                            $"identity field present: {hasIdentity}, identity type: {nativeId?.GetType().Name ?? "none"}, " +
-                            $"identity parses as GUID: {parses}, identity is empty GUID: {parses && holonId == Guid.Empty}).");
-                        return result;
-                    }
-
-                    entry.Id = holonId;
-                    entry.ActionHash = record.ActionHash;
-                    current[entry.Id] = (entry, record);
-                }
-
-                var holons = new List<IHolon>();
-                foreach (var (entry, record) in current.Values)
-                {
-                    if (type != HolonType.All && entry.HolonType != type)
-                        continue;
-
-                    DataHelper.MapNativeHolonMetadata(record, entry);
-                    var holon = DataHelper.ConvertHcHolonToHolon(entry);
-                    if (filter != null && !filter(holon))
-                        continue;
-                    if (!loadChildren)
-                        holon.Children = new List<IHolon>();
-                    holons.Add(holon);
-                }
-
-                result.Result = holons;
-                result.IsLoaded = true;
-                result.LoadedCount = holons.Count;
-            }
-            catch (Exception error)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Holochain {function} collection read failed.", error);
-            }
-
-            return result;
-        }
-
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
-            return await _holonRepository.LoadHolonsAsync("holons", "holons_anchor", ZOME_LOAD_HOLONS_FOR_PARENT_BY_PROVIDER_KEY_FUNCTION, version, new Dictionary<string, string>()
-            {
-                ["loadChildren"] = loadChildren.ToString(),
-                ["recursive"] = recursive.ToString(),
-                ["maxChildDepth"] = maxChildDepth.ToString(),
-                ["continueOnError"] = continueOnError.ToString(),
-                ["loadChildrenFromProvider"] = loadChildrenFromProvider.ToString()
-            });
+            var parent = await _holons.LoadByActionHashAsync(providerKey, 0);
+            if (parent.Result != null && !parent.IsError)
+                return await _holons.LoadForParentAsync(parent.Result.Id, type, loadChildren, version);
+            return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = parent.ErrorCode, Message = parent.Message, Exception = parent.Exception };
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
-            //return _holonRepository.LoadHolons("holons", "holons_anchor", ZOME_LOAD_HOLONS_FOR_PARENT_BY_PROVIDER_KEY_FUNCTION, version, new { type, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider });
-            return _holonRepository.LoadHolons("holons", "holons_anchor", ZOME_LOAD_HOLONS_FOR_PARENT_BY_PROVIDER_KEY_FUNCTION, version, new Dictionary<string, string>()
-            {
-                ["loadChildren"] = loadChildren.ToString(),
-                ["recursive"] = recursive.ToString(),
-                ["maxChildDepth"] = maxChildDepth.ToString(),
-                ["continueOnError"] = continueOnError.ToString(),
-                ["loadChildrenFromProvider"] = loadChildrenFromProvider.ToString()
-            });
+            return Task.Run(() => LoadHolonsForParentAsync(providerKey, type, loadChildren, recursive, maxChildDepth,
+                curentChildDepth, continueOnError, loadChildrenFromProvider, version)).GetAwaiter().GetResult();
         }
 
         //public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentByCustomKeyAsync(string customKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -250,7 +166,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 return result;
             }
 
-            return await LoadNativeHolonCollectionAsync(ZOME_LOAD_ALL_HOLONS_FUNCTION, null, type, loadChildren, version,
+            return await _holons.LoadAllAsync(type, loadChildren, version,
                 holon => MetaMatches(holon, metaKey, metaValue));
         }
 
@@ -285,7 +201,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             bool Match(IHolon holon) => metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.Any
                 ? pairs.Any(pair => MetaMatches(holon, pair.Key, pair.Value))
                 : pairs.All(pair => MetaMatches(holon, pair.Key, pair.Value));
-            return await LoadNativeHolonCollectionAsync(ZOME_LOAD_ALL_HOLONS_FUNCTION, null, type, loadChildren, version, Match);
+            return await _holons.LoadAllAsync(type, loadChildren, version, Match);
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -297,7 +213,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
-            return await LoadNativeHolonCollectionAsync(ZOME_LOAD_ALL_HOLONS_FUNCTION, null, type, loadChildren, version);
+            return await _holons.LoadAllAsync(type, loadChildren, version);
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadAllHolons(HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -356,7 +272,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                     continue;
                 }
 
-                var saved = await _genericRepository.SaveAsync(HcObjectTypeEnum.Holon, record);
+                var saved = await _holons.SaveAsync(record);
                 if (saved.IsError)
                 {
                     failed.Add(record.Id);
@@ -429,12 +345,13 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey)
         {
-            return await _genericRepository.DeleteAsync(HcObjectTypeEnum.Holon, "providerKey (entryHash)", providerKey, ZOME_DELETE_HOLON_BY_PROVIDER_KEY_FUNCTION);
+            var found = await _holons.LoadByActionHashAsync(providerKey, 0);
+            return found.Result == null || found.IsError ? found : await DeleteHolonAsync(found.Result.Id);
         }
 
         public override OASISResult<IHolon> DeleteHolon(string providerKey)
         {
-            return _genericRepository.Delete(HcObjectTypeEnum.Holon, "providerKey (entryHash)", providerKey, ZOME_DELETE_HOLON_BY_PROVIDER_KEY_FUNCTION);
+            return Task.Run(() => DeleteHolonAsync(providerKey)).GetAwaiter().GetResult();
         }
 
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
@@ -556,7 +473,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                     }
                 }
 
-                return await LoadNativeHolonCollectionAsync(ZOME_LOAD_ALL_HOLONS_FUNCTION, null, HolonType.All,
+                return await _holons.LoadAllAsync(HolonType.All,
                     loadChildren: false, version: version, filter: holon => holon.CreatedByAvatarId == avatarId);
             }
             catch (Exception ex)
@@ -573,38 +490,21 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Holo provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
+            return await ExportForAvatarAsync(() => _avatars.LoadByUsernameAsync(avatarUsername, 0), version);
+        }
 
-                // Export all holons created by the avatar username from Holochain
-                var holons = await _holonRepository.LoadHolonsAsync("avatars", "avatars_anchor", ZOME_LOAD_HOLONS_FOR_PARENT_BY_PROVIDER_KEY_FUNCTION, version, new Dictionary<string, string>()
-                {
-                    ["loadChildren"] = true.ToString(),
-                    ["recursive"] = true.ToString(),
-                    ["maxChildDepth"] = 0.ToString(),
-                    ["continueOnError"] = true.ToString(),
-                    ["loadChildrenFromProvider"] = false.ToString()
-                });
-
-                result.Result = holons.Result;
-                result.IsError = false;
-                result.Message = $"Successfully exported {holons.Result?.Count() ?? 0} holons for avatar {avatarUsername} from Holochain";
-            }
-            catch (Exception ex)
+        private async Task<OASISResult<IEnumerable<IHolon>>> ExportForAvatarAsync(Func<Task<OASISResult<IAvatar>>> find, int version)
+        {
+            if (!IsProviderActivated)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error exporting avatar data by username from Holochain: {ex.Message}", ex);
+                var activated = await ActivateProviderAsync();
+                if (activated.IsError || !activated.Result)
+                    return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = activated.ErrorCode, Message = activated.Message };
             }
-            return result;
+            var avatar = await find();
+            return avatar.Result != null && !avatar.IsError
+                ? await ExportAllDataForAvatarByIdAsync(avatar.Result.Id, version)
+                : new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = avatar.ErrorCode, Message = avatar.Message, Exception = avatar.Exception };
         }
 
     }

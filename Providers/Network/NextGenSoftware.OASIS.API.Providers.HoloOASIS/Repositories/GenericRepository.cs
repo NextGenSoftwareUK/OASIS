@@ -24,140 +24,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             this.UseReflection = useReflection;
         }
 
-        public async Task<OASISResult<T>> LoadAsync<T>(HcObjectTypeEnum hcObjectType, string fieldName, string fieldValue, string zomeLoadFunctionName = "", int version = 0, Dictionary<string, string> customDataKeyValuePairs = null) where T : IHolonBase
-        {
-            OASISResult<T> result = new OASISResult<T>();
-
-            try
-            {
-                IHoloNETAuditEntryBase hcObject = null;
-
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        hcObject = new HcAvatar(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.AvatarDetail:
-                        hcObject = new HcAvatarDetail(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.Holon:
-                        hcObject = new HcHolon(HoloNETClientAppAgent);
-                        break;
-                }
-
-                if (hcObject != null)
-                {
-                    if (!string.IsNullOrEmpty(zomeLoadFunctionName))
-                        hcObject.ZomeLoadEntryFunction = zomeLoadFunctionName;
-
-                    if (fieldName == "id" && version == 0 && customDataKeyValuePairs == null)
-                        return await LoadNativeRecordAsync(hcObjectType, fieldName, fieldValue, fieldValue, hcObject, result);
-
-                    result = HandleLoadResponse(await hcObject.LoadByCustomFieldAsync(fieldValue, fieldName, customDataKeyValuePairs, UseReflection), hcObjectType, fieldName, fieldValue, hcObject, result, "LoadAsync");
-                }
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error loading {hcObjectType} with fieldName {fieldName} and fieldValue {fieldValue} in the LoadAsync method in the HoloOASIS Provider. Reason: {ex}.");
-            }
-
-            return result;
-        }
-
-        public OASISResult<T> Load<T>(HcObjectTypeEnum hcObjectType, string fieldName, string fieldValue, string zomeLoadFunctionName = "", int version = 0, Dictionary<string, string> customDataKeyValuePairs = null) where T : IHolonBase
-        {
-            if (fieldName == "id" && version == 0 && customDataKeyValuePairs == null)
-                return Task.Run(() => LoadAsync<T>(hcObjectType, fieldName, fieldValue, zomeLoadFunctionName))
-                    .GetAwaiter().GetResult();
-
-            OASISResult<T> result = new OASISResult<T>();
-
-            try
-            {
-                IHoloNETAuditEntryBase hcObject = null;
-
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        hcObject = new HcAvatar(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.AvatarDetail:
-                        hcObject = new HcAvatarDetail(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.Holon:
-                        hcObject = new HcHolon(HoloNETClientAppAgent);
-                        break;
-                }
-
-                if (hcObject != null)
-                {
-                    if (!string.IsNullOrEmpty(zomeLoadFunctionName))
-                        hcObject.ZomeLoadEntryFunction = zomeLoadFunctionName;
-
-                    var response = version == 0
-                        ? hcObject.LoadByCustomField(fieldValue, fieldName, customDataKeyValuePairs, UseReflection)
-                        : hcObject.LoadByCustomField(fieldValue, fieldName, version, customDataKeyValuePairs, UseReflection);
-                    result = HandleLoadResponse(response, hcObjectType, fieldName, fieldValue, hcObject, result, "Load");
-                }
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error loading {hcObjectType} with fieldName {fieldName} and fieldValue {fieldValue} in the Load method in the HoloOASIS Provider. Reason: {ex}.");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<IHolon>> LoadHolonByActionHashAsync(string providerKey, int version)
-        {
-            var result = new OASISResult<IHolon>();
-            var hash = HoloNETClientAppAgent.ConvertHoloHashToBytes(providerKey);
-            if (hash is not { Length: 39 } || hash[0] != 0x84 || hash[1] != 0x29 || hash[2] != 0x24)
-            {
-                OASISErrorHandling.HandleError(ref result, "The HoloOASIS holon provider key must be an action hash.");
-                return result;
-            }
-
-            result = await LoadNativeRecordAsync(HcObjectTypeEnum.Holon, "action hash", providerKey, hash,
-                new HcHolon(HoloNETClientAppAgent), result);
-            if (result.Result != null && version > 0 && result.Result.Version != version)
-                return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound,
-                    Message = "The action hash does not identify the requested holon version." };
-            return result;
-        }
-
-        private async Task<OASISResult<T>> LoadNativeRecordAsync<T>(HcObjectTypeEnum type, string fieldName, string value, object payload,
-            IHoloNETAuditEntryBase entry, OASISResult<T> result) where T : IHolonBase
-        {
-            var response = await HoloNETClientAppAgent.CallZomeFunctionAsync(entry.ZomeName,
-                entry.ZomeLoadEntryFunction, paramsObject: payload,
-                entryDataObjectTypeReturnedFromZome: entry.GetType());
-            if (response == null || response.IsError)
-                return HandleLoadResponse(response, type, fieldName, value, entry, result, nameof(LoadNativeRecordAsync));
-
-            if (response.ZomeReturnValue == null && response.Records.Count == 0)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Holochain {type} with {fieldName} {value} was not found.");
-                result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
-                return result;
-            }
-
-            if (response.Records.Count != 1 || !(response.Records[0].EntryDataObject is IHoloNETAuditEntryBase loaded) ||
-                string.IsNullOrWhiteSpace(response.Records[0].ActionHash))
-            {
-                OASISErrorHandling.HandleError(ref result, $"Holochain returned an invalid {type} record for {fieldName} {value}.");
-                return result;
-            }
-
-            loaded.ActionHash = response.Records[0].ActionHash;
-            loaded.EntryHash = response.Records[0].EntryHash;
-            return HandleLoadResponse(response, type, fieldName, value, loaded, result, nameof(LoadNativeRecordAsync));
-        }
-
         public async Task<OASISResult<T>> SaveAsync<T>(HcObjectTypeEnum hcObjectType, T holon, Dictionary<string, string> customDataKeyValuePairs = null) where T : IHolonBase
         {
             OASISResult<T> result = new OASISResult<T>();
@@ -192,6 +58,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
                 if (hcObjectType != HcObjectTypeEnum.Holon)
                     throw new InvalidOperationException("Avatars and avatar details are saved by SealedAccountRepository.");
+                if (Core.Security.SharedStoreSealer.MustSeal((IHolon)holon))
+                    throw new InvalidOperationException("A holon that is not public is saved by SealedHolonRepository.");
 
                 CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
 
@@ -283,6 +151,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
                 if (hcObjectType != HcObjectTypeEnum.Holon)
                     throw new InvalidOperationException("Avatars and avatar details are saved by SealedAccountRepository.");
+                if (Core.Security.SharedStoreSealer.MustSeal((IHolon)holon))
+                    throw new InvalidOperationException("A holon that is not public is saved by SealedHolonRepository.");
 
                 CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
 
@@ -432,28 +302,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 CanonicalHoloOasis.SourceChain.Release();
             }
-
-            return result;
-        }
-
-        private OASISResult<T> HandleLoadResponse<T>(ZomeFunctionCallBackEventArgs response, HcObjectTypeEnum hcObjectType, string fieldName, string fieldValue, IHoloNETAuditEntryBase hcObject, OASISResult<T> result, string methodName) where T : IHolonBase
-        {
-            if (response != null)
-            {
-                if (!response.IsError)
-                {
-                    result = DataHelper.ConvertHCResponseToOASISResult(response, hcObjectType, hcObject, result, UseReflection);
-                    if (result.Result != null)
-                    {
-                        result.IsLoaded = true;
-                        result.LoadedCount = 1;
-                    }
-                }
-                else
-                    OASISErrorHandling.HandleError(ref result, $"Error loading {hcObjectType} with {fieldName} {fieldValue} in the {methodName} method in the GenericRepository in the HoloOASIS Provider. Reason: {response.Message}");
-            }
-            else
-                OASISErrorHandling.HandleError(ref result, $"Error loading {hcObjectType} with {fieldName} {fieldValue} in the {methodName} method in the GenericRepository in the HoloOASIS Provider. Reason: Unknown.");
 
             return result;
         }

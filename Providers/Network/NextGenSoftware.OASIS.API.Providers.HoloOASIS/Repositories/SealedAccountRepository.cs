@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
-using MessagePack;
-using NextGenSoftware.Holochain.HoloNET.Client;
 using NextGenSoftware.Holochain.HoloNET.Client.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -14,7 +11,6 @@ using NextGenSoftware.OASIS.API.Core.Security;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers;
 using NextGenSoftware.OASIS.Common;
-using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 {
@@ -24,8 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
     /// </summary>
     internal sealed class SealedAccountRepository<T> where T : class, IHolonBase
     {
-        private const string Zome = "oasis";
-        private const string SealedField = "sealed_record";
+        private const string SealedField = SealedEntry.Field;
         internal const string Refused = "HOLO_ACCOUNT_REFUSED";
 
         private readonly IHoloNETClientAppAgent _client;
@@ -49,7 +44,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         internal async Task<OASISResult<T>> SaveAsync(T record)
         {
             var result = new OASISResult<T>();
-            var locked = false;
             try
             {
                 if (record == null) throw new ArgumentNullException(nameof(record));
@@ -66,17 +60,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                     [SealedField] = sealer.Seal(_type, record.Id, SealedField, Serialize(record))
                 };
 
-                locked = await CanonicalHoloOasis.SourceChain.WaitAsync(CanonicalHoloOasis.SourceChainWait).ConfigureAwait(false);
-                if (!locked) throw new TimeoutException(CanonicalHoloOasis.SourceChainBusy);
-                CanonicalHoloOasis.BeforeWrite?.Invoke(record.Id, false);
-                var response = await _client.CallZomeFunctionAsync(Zome, "create_entry_" + _function, paramsObject: entry).ConfigureAwait(false);
-                if (response == null || response.IsError)
-                    throw new IOException(response?.Message ?? "Holochain returned no response.");
-                if (response.Records?.Count != 1 || string.IsNullOrWhiteSpace(response.Records[0].ActionHash))
-                    throw new InvalidDataException("Holochain did not return an action hash.");
-
+                var actionHash = await SealedEntry.WriteAsync(_client, "create_entry_" + _function, record.Id, entry).ConfigureAwait(false);
                 record.ProviderUniqueStorageKey ??= new Dictionary<ProviderType, string>();
-                record.ProviderUniqueStorageKey[ProviderType.HoloOASIS] = response.Records[0].ActionHash;
+                record.ProviderUniqueStorageKey[ProviderType.HoloOASIS] = actionHash;
                 result.Result = record;
                 result.IsSaved = true;
                 result.SavedCount = 1;
@@ -84,10 +70,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             catch (Exception error)
             {
                 OASISErrorHandling.HandleError(ref result, $"HoloOASIS did not save {_type} {record?.Id}: {error.Message}", error);
-            }
-            finally
-            {
-                if (locked) CanonicalHoloOasis.SourceChain.Release();
             }
             return result;
         }
@@ -128,7 +110,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                         var opened = Open(sealer, record);
                         newest[opened.Id] = opened;     // the conductor returns linked actions oldest first
                     }
-                    catch (RefusedException) { }
+                    catch (SealedEntry.RefusedException) { }
                 }
                 result.Result = newest.Values.ToList();
                 result.IsLoaded = true;
@@ -161,7 +143,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"HoloOASIS could not load the {_type} with {what}: {error.Message}", error);
                 // Not "not found": the account may well exist, so another store has to answer.
-                if (error is RefusedException) result.ErrorCode = Refused;
+                if (error is SealedEntry.RefusedException) result.ErrorCode = Refused;
             }
             return result;
         }
@@ -170,7 +152,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         private async Task<T> FindAsync(SharedStoreSealer sealer, string field, string value, Func<T, string> read)
         {
             var wanted = Normalise(value);
-            RefusedException refused = null;
+            SealedEntry.RefusedException refused = null;
             foreach (var hash in Hashes(sealer, field, value))
             {
                 try
@@ -179,7 +161,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                     var newest = named == null ? null : await NewestAsync(sealer, named.Id).ConfigureAwait(false);
                     if (newest != null && Normalise(read(newest)) == wanted) return newest;
                 }
-                catch (RefusedException error) { refused = error; }
+                catch (SealedEntry.RefusedException error) { refused = error; }
             }
             return refused == null ? null : throw refused;
         }
@@ -187,7 +169,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         private async Task<T> NewestAsync(SharedStoreSealer sealer, Guid id)
         {
             var record = await ReadOneAsync(sealer, $"get_{_function}_by_id", id.ToString("D")).ConfigureAwait(false);
-            if (record != null && record.Id != id) throw new RefusedException("the record found is for another id.");
+            if (record != null && record.Id != id) throw new SealedEntry.RefusedException("the record found is for another id.");
             return record;
         }
 
@@ -198,39 +180,15 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             return records.Count == 0 ? null : Open(sealer, records[0]);
         }
 
-        private async Task<IList<IRecord>> CallAsync(string function, object value)
-        {
-            var response = await _client.CallZomeFunctionAsync(Zome, function, paramsObject: value).ConfigureAwait(false);
-            if (response == null || response.IsError)
-                throw new IOException(response?.Message ?? "Holochain returned no response.");
-            return response.Records?.Cast<IRecord>().ToList() ?? new List<IRecord>();
-        }
+        private Task<IList<IRecord>> CallAsync(string function, object value) => SealedEntry.CallAsync(_client, function, value);
 
         private T Open(SharedStoreSealer sealer, IRecord record)
         {
-            var own = _client.HoloNETDNA?.AgentPubKey;
-            if (string.IsNullOrWhiteSpace(own) || !string.Equals(record.Author, own, StringComparison.Ordinal))
-                throw new RefusedException("this node did not write the record found.");
-            if (record.Bytes is not { Length: > 0 } || string.IsNullOrWhiteSpace(record.ActionHash))
-                throw new InvalidDataException("Holochain returned an incomplete record.");
-
+            var (id, value) = SealedEntry.Read(record);
             T opened;
-            try
-            {
-                var options = MessagePackSerializerOptions.Standard.WithSecurity(MessagePackSecurity.UntrustedData);
-                using var entry = JsonDocument.Parse(MessagePackSerializer.ConvertToJson(record.Bytes, options));
-                if (!entry.RootElement.TryGetProperty("id", out var idText) || !Guid.TryParse(idText.GetString(), out var id) ||
-                    !entry.RootElement.TryGetProperty(SealedField, out var value) || value.ValueKind != JsonValueKind.String)
-                    throw new RefusedException("the record found is not sealed.");
-                opened = StoredRecordJson.DeserializeStored<T>(sealer.Open(_type, id, SealedField, value.GetString()));
-                if (opened == null || opened.Id != id) throw new RefusedException("the record found is for another id.");
-            }
-            catch (Exception error) when (error is CryptographicException || error is JsonException ||
-                error is MessagePackSerializationException || error is InvalidOperationException)
-            {
-                throw new RefusedException("the record found does not open here.", error);
-            }
-
+            try { opened = StoredRecordJson.DeserializeStored<T>(SealedEntry.Open(_client, sealer, _type, record, id, value)); }
+            catch (JsonException error) { throw new SealedEntry.RefusedException("the record found cannot be read.", error); }
+            if (opened == null || opened.Id != id) throw new SealedEntry.RefusedException("the record found is for another id.");
             opened.ProviderUniqueStorageKey ??= new Dictionary<ProviderType, string>();
             opened.ProviderUniqueStorageKey[ProviderType.HoloOASIS] = record.ActionHash;
             return opened;
@@ -253,10 +211,5 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
         // The same rule the other OASIS stores match usernames and emails by.
         private static string Normalise(string value) => value?.Trim().ToLowerInvariant();
-
-        private sealed class RefusedException : Exception
-        {
-            internal RefusedException(string message, Exception cause = null) : base(message, cause) { }
-        }
     }
 }

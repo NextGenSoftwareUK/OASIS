@@ -46,24 +46,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         private static string OASIS_HAPP_PATH => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "OASIS_hAPP", "oasis.happ"));
         private const string OASIS_HAPP_ROLE_NAME = "oasis";
         private const string ZOME_DELETE_AVATAR_BY_ID_FUNCTION = "delete_avatar_by_id";
-        private const string ZOME_DELETE_AVATAR_FUNCTION = "delete_entry_avatar";
-        private const string ZOME_LOAD_HOLON_BY_ID_FUNCTION = "get_holon_by_id";
-        private const string ZOME_LOAD_HOLON_BY_PROVIDER_KEY_FUNCTION = "get_holon_by_provider_key";
-        private const string ZOME_LOAD_HOLON_BY_CUSTOM_KEY_FUNCTION = "get_holon_by_custom_key";
-        private const string ZOME_LOAD_HOLON_BY_META_DATA_FUNCTION = "get_holon_by_meta_data";
-        private const string ZOME_LOAD_HOLONS_FOR_PARENT_BY_ID_FUNCTION = "get_holons_for_parent_by_id";
-        private const string ZOME_LOAD_HOLONS_FOR_PARENT_BY_PROVIDER_KEY_FUNCTION = "get_holons_for_parent_by_provider_key";
-        private const string ZOME_LOAD_HOLONS_FOR_PARENT_BY_CUSTOM_KEY_FUNCTION = "get_holons_for_parent_by_custom_key";
-        private const string ZOME_LOAD_HOLONS_FOR_PARENT_BY_META_DATA_FUNCTION = "get_holons_for_parent_by_meta_data";
-        private const string ZOME_LOAD_ALL_HOLONS_FUNCTION = "get_all_holons";
-        private const string ZOME_SAVE_ALL_HOLONS_FUNCTION = "save_all_holons";
         private const string ZOME_DELETE_HOLON_BY_ID_FUNCTION = "delete_holon_by_id";
-        private const string ZOME_DELETE_HOLON_FUNCTION = "delete_entry_holon";
-        private const string ZOME_DELETE_HOLON_BY_PROVIDER_KEY_FUNCTION = "delete_holon_by_provider_key";
-        private const string ZOME_DELETE_HOLON_BY_CUSTOM_KEY_FUNCTION = "delete_holon_by_custom_key";
-        private const string ZOME_DELETE_HOLON_BY_META_DATA_FUNCTION = "delete_holon_by_meta_data";
 
-        private HolonRepository _holonRepository = null;
         private GenericRepository _genericRepository = null;
         private string _holochainConductorAppAgentURI = "";
         private readonly HttpClient _httpClient = new HttpClient();
@@ -84,6 +68,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         public string HoloNetworkURI { get; private set; }
         public bool UseHoloNETORMReflection { get; private set; }
         private OASISDNA _oasisDNA;
+        private SealedHolonRepository _holons;
         private SealedAccountRepository<IAvatar> _avatars;
         private SealedAccountRepository<IAvatarDetail> _avatarDetails;
 
@@ -129,20 +114,20 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             this.ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.HoloOASIS);
             this.ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 
-            _holonRepository = new HolonRepository();
             _genericRepository = new GenericRepository(HoloNETClientAppAgent, this.UseHoloNETORMReflection);
-            BindAccounts();
+            BindRecords();
         }
 
         private void BindAppClient(IHoloNETClientAppAgent appClient)
         {
             HoloNETClientAppAgent = appClient ?? throw new ArgumentNullException(nameof(appClient));
             _genericRepository = new GenericRepository(HoloNETClientAppAgent, UseHoloNETORMReflection);
-            BindAccounts();
+            BindRecords();
         }
 
-        private void BindAccounts()
+        private void BindRecords()
         {
+            _holons = new SealedHolonRepository(HoloNETClientAppAgent, Sealer, _genericRepository);
             _avatars = new SealedAccountRepository<IAvatar>(HoloNETClientAppAgent, Sealer, "Avatar", "avatar",
                 avatar => avatar.Username, avatar => avatar.Email);
             _avatarDetails = new SealedAccountRepository<IAvatarDetail>(HoloNETClientAppAgent, Sealer, "AvatarDetail", "avatar_detail",

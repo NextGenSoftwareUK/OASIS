@@ -146,6 +146,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             await StoresTheSameWithEitherSettingAsync();
             await SealsReplicatedRecordsAsync();
             await SealsAccountsAsync();
+            await SealsHolonsAsync();
             await SavesWithoutOrmReflectionAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
@@ -456,6 +457,70 @@ public sealed class CqlHoloOasisOfflineConductorTests
             Assert.Null((await provider.LoadAvatarAsync(avatar.Id)).Result);
         }
 
+        // Everything not public, and system records whatever they are marked, is stored sealed and still found every way holons are.
+        async Task SealsHolonsAsync()
+        {
+            async Task<string> RawAsync(string function, object value)
+            {
+                var response = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", function, paramsObject: value);
+                Assert.False(response.IsError, response.Message);
+                return System.Text.Encoding.UTF8.GetString(Assert.Single(response.Records).Bytes);
+            }
+            static void Same(Guid id, NextGenSoftware.OASIS.Common.OASISResult<IEnumerable<IHolon>> found)
+            {
+                Assert.False(found.IsError, found.Message);
+                Assert.Equal(id, Assert.Single(found.Result).Id);
+            }
+
+            var parent = new Holon { Id = Guid.NewGuid(), Name = "Readable parent", IsPublic = true };
+            var child = new Holon { Id = Guid.NewGuid(), Name = "hidden-child", ParentHolonId = parent.Id, CreatedByAvatarId = Guid.NewGuid(),
+                MetaData = new Dictionary<string, object> { ["hidden-key"] = "hidden-value" } };
+            var system = new Holon { Id = Guid.NewGuid(), Name = "hidden-system", IsPublic = true, MetaData = new Dictionary<string, object> { ["HerzId"] = "hidden-herz" } };
+            parent.Children = new List<IHolon> { child };
+            var saved = await provider.SaveHolonAsync(parent);
+            Assert.True(saved.IsSaved && saved.SavedCount == 2, saved.Message);
+            Assert.True((await provider.SaveHolonAsync(system, saveChildren: false)).IsSaved);
+
+            Assert.Contains("Readable parent", await RawAsync("get_holon_by_id", parent.Id.ToString("D")));
+            foreach (var id in new[] { parent.Id, child.Id, system.Id })
+                Assert.DoesNotContain("hidden", await RawAsync("get_holon_by_id", id.ToString("D")));
+            Assert.DoesNotContain(parent.Id.ToString("D"), await RawAsync("get_holon_by_id", child.Id.ToString("D")));
+
+            Assert.Equal("hidden-system", (await provider.LoadHolonAsync(system.Id)).Result?.Name);
+            var key = child.ProviderUniqueStorageKey[ProviderType.HoloOASIS];
+            Assert.Equal("hidden-child", (await provider.LoadHolonAsync(key)).Result?.Name);
+            Same(child.Id, await provider.LoadHolonsForParentAsync(parent.Id));
+            Same(child.Id, await provider.LoadHolonsForParentAsync(parent.ProviderUniqueStorageKey[ProviderType.HoloOASIS]));
+            Same(child.Id, await provider.LoadHolonsByMetaDataAsync("hidden-key", "hidden-value"));
+            Same(child.Id, await provider.ExportAllDataForAvatarByIdAsync(child.CreatedByAvatarId));
+            var all = (await provider.ExportAllAsync()).Result.Select(holon => holon.Id).ToHashSet();
+            Assert.Superset(new HashSet<Guid> { parent.Id, child.Id, system.Id }, all);
+
+            // An entry that should be sealed and is not, and a sealed one put under another id, are refused and left out of lists.
+            var (plain, moved) = (Guid.NewGuid(), Guid.NewGuid());
+            await RawAsync("create_entry_holon", new { id = plain.ToString("D"), name = "Not sealed", is_public = false, holon_type = "Holon" });
+            var source = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_holon_by_id", child.Id.ToString("D"));
+            await RawAsync("create_entry_holon", new { id = moved.ToString("D"), sealed_record = source.Records[0].EntryKeyValuePairs["sealed_record"] });
+            foreach (var id in new[] { plain, moved })
+                Assert.Equal("HOLO_HOLON_REFUSED", (await provider.LoadHolonAsync(id)).ErrorCode);
+            var listed = await provider.LoadAllHolonsAsync();
+            Assert.False(listed.IsError, listed.Message);
+            Assert.DoesNotContain(listed.Result, holon => holon.Id == plain || holon.Id == moved);
+
+            // Made public and private again: always the newest, from every lookup.
+            child.IsPublic = true; child.Name = "Now readable";
+            Assert.True((await provider.SaveHolonAsync(child, saveChildren: false)).IsSaved);
+            Assert.Equal("Now readable", Assert.Single((await provider.LoadHolonsForParentAsync(parent.Id)).Result).Name);
+            child.IsPublic = false; child.Name = "hidden-again";
+            Assert.True((await provider.SaveHolonAsync(child, saveChildren: false)).IsSaved);
+            Assert.Equal("hidden-again", Assert.Single((await provider.LoadHolonsForParentAsync(parent.Id)).Result).Name);
+            Assert.Equal("hidden-again", (await provider.LoadHolonAsync(child.Id)).Result?.Name);
+
+            var deleted = await provider.DeleteHolonAsync(child.ProviderUniqueStorageKey[ProviderType.HoloOASIS]);
+            Assert.True(deleted.IsDeleted, deleted.Message);
+            Assert.Equal(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound, (await provider.LoadHolonAsync(child.Id)).ErrorCode);
+        }
+
         // A retry whose reply was lost is recognised, a different record under the same operation is refused, and without a
         // usable key the delivery fails before anything is sent.
         async Task SealsReplicatedRecordsAsync()
@@ -471,7 +536,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
                 Assert.True(!applied.IsError && applied.IsSaved, $"attempt {attempt}: {applied.Message}");
             }
 
-            var stored = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", item.OperationId.ToString("D"));
+            var stored = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", provider.HostedOperationIds(item.OperationId)[0].ToString("D"));
             Assert.False(stored.IsError, stored.Message);
             var entry = System.Text.Encoding.UTF8.GetString(Assert.Single(stored.Records).Bytes);
             Assert.DoesNotContain("sealed-check", entry);
@@ -495,7 +560,10 @@ public sealed class CqlHoloOasisOfflineConductorTests
                 var refused = await provider.ApplyReplicatedMutationAsync(item, default);
                 Assert.True(refused.IsError && !refused.IsSaved, "A delivery succeeded without an encryption key.");
                 Assert.Contains("encryption key", refused.Message);
-                var absent = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", item.OperationId.ToString("D"));
+                var unsaved = await provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "No key" }, saveChildren: false);
+                Assert.True(unsaved.IsError && !unsaved.IsSaved, "A private holon was saved without an encryption key.");
+                Assert.Contains("encryption key", unsaved.Message);
+                var absent = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", provider.HostedOperationIds(item.OperationId)[0].ToString("D"));
                 Assert.True(absent.Records == null || absent.Records.Count == 0, "The refused record was sent.");
             }
             finally

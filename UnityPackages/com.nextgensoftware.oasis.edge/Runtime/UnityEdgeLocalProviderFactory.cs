@@ -9,6 +9,8 @@ namespace NextGenSoftware.OASIS.Edge.Unity
         public byte[] AppBundle { get; set; }
         public string InstalledAppId { get; set; } = "oasis";
         public string NetworkSeed { get; set; }
+        /// <summary>Set only when NetworkSeed is a secret of this user's own. Otherwise record contents wait on the device.</summary>
+        public bool PrivateNetwork { get; set; }
         public string BootstrapUrl { get; set; }
         public string RelayUrl { get; set; }
     }

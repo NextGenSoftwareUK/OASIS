@@ -16,7 +16,7 @@ public sealed class HoloEdgeMutationRepositoryTests
     public async Task ApplyLocalMutation_MapsExactHappWireContract()
     {
         var client = new RecordingClient();
-        var repository = new HoloEdgeMutationRepository(client);
+        var repository = new HoloEdgeMutationRepository(client, privateNetwork: true);
         var operation = NewOperation(SyncOperationKind.Upsert, "{\"name\":\"tree\"}");
 
         var result = await repository.ApplyLocalMutationAsync(operation, default);
@@ -37,7 +37,7 @@ public sealed class HoloEdgeMutationRepositoryTests
     public async Task Delete_SendsNullPayloadAndDeleteKind()
     {
         var client = new RecordingClient();
-        var repository = new HoloEdgeMutationRepository(client);
+        var repository = new HoloEdgeMutationRepository(client, privateNetwork: true);
 
         var result = await repository.ApplyLocalMutationAsync(
             NewOperation(SyncOperationKind.Delete, "must-not-leak"), default);
@@ -51,7 +51,7 @@ public sealed class HoloEdgeMutationRepositoryTests
     public async Task Command_IsRejectedWithoutCallingHolochain()
     {
         var client = new RecordingClient();
-        var repository = new HoloEdgeMutationRepository(client);
+        var repository = new HoloEdgeMutationRepository(client, privateNetwork: true);
 
         var result = await repository.ApplyLocalMutationAsync(
             NewOperation(SyncOperationKind.Command, "{}"), default);
@@ -65,7 +65,7 @@ public sealed class HoloEdgeMutationRepositoryTests
     public async Task InvalidMutation_IsRejectedBeforeDispatch()
     {
         var client = new RecordingClient();
-        var repository = new HoloEdgeMutationRepository(client);
+        var repository = new HoloEdgeMutationRepository(client, privateNetwork: true);
         var operation = NewOperation(SyncOperationKind.Upsert, "{}");
         operation.OperationId = Guid.Empty;
 
@@ -79,13 +79,30 @@ public sealed class HoloEdgeMutationRepositoryTests
     public async Task ClientFailure_IsReturnedWithoutASecondDispatch()
     {
         var client = new RecordingClient { Result = Error("HC_UNAVAILABLE") };
-        var repository = new HoloEdgeMutationRepository(client);
+        var repository = new HoloEdgeMutationRepository(client, privateNetwork: true);
 
         var result = await repository.ApplyLocalMutationAsync(
             NewOperation(SyncOperationKind.Upsert, "{}"), default);
 
         result.ErrorCode.Should().Be("HC_UNAVAILABLE");
         client.CallCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task OnASharedNetwork_ContentsStayOnTheDeviceAndDeletesStillGo()
+    {
+        var client = new RecordingClient();
+        var repository = new HoloEdgeMutationRepository(client);
+
+        var held = await repository.ApplyLocalMutationAsync(NewOperation(SyncOperationKind.Upsert, "{\"name\":\"tree\"}"), default);
+
+        held.IsError.Should().BeTrue();
+        held.ErrorCode.Should().Be("HOLO_EDGE_SEALING_KEY_REQUIRED");
+        client.CallCount.Should().Be(0);
+
+        var deleted = await repository.ApplyLocalMutationAsync(NewOperation(SyncOperationKind.Delete, "must-not-leak"), default);
+        deleted.IsError.Should().BeFalse();
+        client.Payload!["payload_json"].Should().BeNull();
     }
 
     private static SyncOperation NewOperation(SyncOperationKind kind, string payload) => new()

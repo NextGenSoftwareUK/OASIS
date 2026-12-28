@@ -40,7 +40,7 @@ public sealed class CqlHoloOasisConductorTests
         Assert.True(Uri.TryCreate(adminEndpoint, UriKind.Absolute, out var endpoint) && endpoint.IsLoopback,
             "A dedicated loopback conductor is required.");
         var admin = new FixtureAdmin(adminEndpoint!);
-        var writer = new CanonicalHoloOasis(admin, null, useHoloNetwork: false);
+        var writer = new CanonicalHoloOasis(admin, null, CreateFixtureDna(endpoint!), useHoloNetwork: false);
         HoloOasisReadSource? reader = null;
         CanonicalHoloOasis? bootProvider = null;
         try

@@ -48,6 +48,7 @@ namespace NextGenSoftware.OASIS.Edge.Unity.Holochain
                         AppBundle = options.AppBundle,
                         InstalledAppId = string.IsNullOrWhiteSpace(options.InstalledAppId) ? "oasis" : options.InstalledAppId,
                         NetworkSeed = options.NetworkSeed,
+                        PrivateNetwork = options.PrivateNetwork,
                         BootstrapUrl = string.IsNullOrWhiteSpace(options.BootstrapUrl)
                             ? "https://dev-test-bootstrap2.holochain.org" : options.BootstrapUrl,
                         RelayUrl = string.IsNullOrWhiteSpace(options.RelayUrl)

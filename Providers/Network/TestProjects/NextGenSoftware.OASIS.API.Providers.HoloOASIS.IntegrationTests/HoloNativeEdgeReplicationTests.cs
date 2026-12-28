@@ -61,7 +61,7 @@ public sealed class HoloNativeEdgeReplicationTests
             agentKey = dna.AgentPubKey;
             Assert.False(string.IsNullOrWhiteSpace(dnaHash));
             Assert.False(string.IsNullOrWhiteSpace(agentKey));
-            var repository = new HoloEdgeMutationRepository(new HoloNetEdgeAppClient(provider.HoloNETClientAppAgent));
+            var repository = new HoloEdgeMutationRepository(new HoloNetEdgeAppClient(provider.HoloNETClientAppAgent), privateNetwork: true);
             var applied = await repository.ApplyLocalMutationAsync(mutation, CancellationToken.None);
             Assert.True(!applied.IsError && applied.IsSaved, applied.Message);
             originalHash = await ReadMutationHashAsync(provider, mutation);
@@ -69,12 +69,15 @@ public sealed class HoloNativeEdgeReplicationTests
             {
                 OperationId = mutation.OperationId,
                 AvatarId = mutation.AvatarId,
-                EntityId = mutation.EntityId,
+                EntityId = Guid.NewGuid(),
                 EntityType = mutation.EntityType,
                 VersionId = mutation.VersionId,
                 Kind = mutation.Kind,
                 PayloadJson = mutation.PayloadJson
             };
+            // The node keeps its delivery under an id of its own, so the device's entry with the same operation id is no obstacle.
+            var hosted = await provider.ApplyReplicatedMutationAsync(hostedItem, CancellationToken.None);
+            Assert.True(!hosted.IsError && hosted.IsSaved, hosted.Message);
             if (coordinatorWasm != null)
             {
                 // The predecessor returns its old record for conflicting replays.
@@ -99,9 +102,8 @@ public sealed class HoloNativeEdgeReplicationTests
             Assert.True(!replay.IsError && replay.IsSaved, replay.Message);
             Assert.Equal(originalHash, await ReadMutationHashAsync(provider, mutation));
 
-            // The node accepts only a payload it sealed itself.
             var hostedReplay = await provider.ApplyReplicatedMutationAsync(hostedItem, CancellationToken.None);
-            Assert.True(hostedReplay.IsError && !hostedReplay.IsSaved, "A payload this node did not seal was accepted.");
+            Assert.True(!hostedReplay.IsError && hostedReplay.IsSaved, hostedReplay.Message);
             Assert.Equal(originalHash, await ReadMutationHashAsync(provider, mutation));
 
             mutation.VersionId = Guid.NewGuid();
@@ -158,7 +160,7 @@ public sealed class HoloNativeEdgeReplicationTests
             Assert.Equal(receipt.DnaHash, provider.HoloNETClientAppAgent.HoloNETDNA.DnaHash);
             Assert.Equal(receipt.AgentKey, provider.HoloNETClientAppAgent.HoloNETDNA.AgentPubKey);
             Assert.Equal(receipt.ActionHash, await ReadMutationHashAsync(provider, receipt.ConflictingMutation));
-            var repository = new HoloEdgeMutationRepository(new HoloNetEdgeAppClient(provider.HoloNETClientAppAgent));
+            var repository = new HoloEdgeMutationRepository(new HoloNetEdgeAppClient(provider.HoloNETClientAppAgent), privateNetwork: true);
             var conflict = await repository.ApplyLocalMutationAsync(receipt.ConflictingMutation, CancellationToken.None);
             Assert.True(conflict.IsError);
             Assert.False(conflict.IsSaved);

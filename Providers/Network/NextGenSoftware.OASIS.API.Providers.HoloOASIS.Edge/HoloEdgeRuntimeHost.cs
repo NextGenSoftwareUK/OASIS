@@ -41,6 +41,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge
             {
                 ThrowIfDisposed();
                 if (_started) return Error("HOLO_EDGE_ALREADY_STARTED", "The Holo Edge host is already started.");
+                if (_options.PrivateNetwork && string.IsNullOrWhiteSpace(_options.NetworkSeed))
+                    return Error("HOLO_EDGE_PRIVATE_SEED_REQUIRED",
+                        "A private network needs a network seed of its own. Without one, anyone with the hApp can join.");
                 var session = await _bridge.StartAndSetupAsync(_options, cancellationToken).ConfigureAwait(false);
                 if (session == null || session.IsError || session.Result == null)
                     return Error(session?.ErrorCode ?? "HOLO_EDGE_START_FAILED", session?.Message ?? "The conductor returned no session.");
@@ -57,7 +60,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge
                     return Error(client?.ErrorCode ?? "HOLO_EDGE_CONNECT_FAILED", client?.Message ?? "The app interface did not connect.");
                 }
                 _client = client.Result;
-                Repository = new HoloEdgeMutationRepository(_client);
+                Repository = new HoloEdgeMutationRepository(_client, privateNetwork: _options.PrivateNetwork);
                 return new OASISResult<HoloEdgeMutationRepository>(Repository);
             }
             finally { _transitionLock.Release(); }

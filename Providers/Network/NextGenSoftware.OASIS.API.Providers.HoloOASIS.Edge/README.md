@@ -53,3 +53,12 @@ Target-framework compatibility is not proof that every native dependency or exte
 
 Published NuGet versions are immutable. Updated documentation ships with a new unpublished package version after checked promotion and publication. This metadata-backed guide does not replace product-specific API examples or claim unverified platform tests.
 
+
+## Shared and private networks
+
+Everyone on a Holochain network can read what is published there. So the contents of a record are sent only when the host sets
+`HolochainAndroidRuntimeOptions.PrivateNetwork = true`. Set it only when `NetworkSeed` is a secret of this user's own, so nobody
+else can join. `StartAsync` returns `HOLO_EDGE_PRIVATE_SEED_REQUIRED` when the setting is on and there is no seed.
+
+On any other network (the default), an upsert returns `HOLO_EDGE_SEALING_KEY_REQUIRED` without calling Holochain, and stays in
+the device's SQLite queue. Deletes are still sent, because they carry ids and no contents.

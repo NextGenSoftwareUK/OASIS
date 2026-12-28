@@ -112,4 +112,29 @@ public class SharedStoreSealerTests
         SharedStoreSealer.Derive(key, "seal/StoreA").Should().Equal(HKDF.DeriveKey(HashAlgorithmName.SHA256, key, 32,
             info: System.Text.Encoding.UTF8.GetBytes("oasis/shared-store/v1/seal/StoreA")));
     }
+
+    [Fact]
+    public void OnlyPublicHolonsThatAreNotSystemRecordsMayStayReadable()
+    {
+        Assert.True(SharedStoreSealer.MustSeal(new NextGenSoftware.OASIS.API.Core.Holons.Holon()));
+        Assert.False(SharedStoreSealer.MustSeal(new NextGenSoftware.OASIS.API.Core.Holons.Holon { IsPublic = true }));
+        Assert.True(SharedStoreSealer.MustSeal(new NextGenSoftware.OASIS.API.Core.Holons.Holon
+            { IsPublic = true, MetaData = new System.Collections.Generic.Dictionary<string, object> { ["HerzId"] = "x" } }));
+        Assert.Throws<ArgumentNullException>(() => SharedStoreSealer.MustSeal(null));
+    }
+
+    [Fact]
+    public void AnIdAlwaysGivesTheSameDerivedIdsAndEachKeyItsOwn()
+    {
+        static string Key() => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        var (first, second, id) = (Key(), Key(), Guid.NewGuid());
+        var before = new SharedStoreSealer("Test", first).DerivedIds("Mutation", "operation_id", id);
+        var after = new SharedStoreSealer("Test", second, new[] { first }).DerivedIds("Mutation", "operation_id", id);
+
+        Assert.Equal(before[0], new SharedStoreSealer("Test", first).DerivedIds("Mutation", "operation_id", id)[0]);
+        Assert.NotEqual(id, before[0]);
+        Assert.Equal(2, after.Count);
+        Assert.NotEqual(before[0], after[0]);
+        Assert.Equal(before[0], after[1]);
+    }
 }

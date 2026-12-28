@@ -48,32 +48,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Holo provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Export all holons created by the avatar email from Holochain
-                // Fallback: load all and filter by CreatedByEmail
-                var allHolonsEmailResult = await _holonRepository.LoadHolonsAsync("holons", "holons_anchor", ZOME_LOAD_ALL_HOLONS_FUNCTION, version);
-                var holons = new OASISResult<IEnumerable<IHolon>> { Result = allHolonsEmailResult.Result?.Where(h => string.Equals(h.MetaData != null && h.MetaData.ContainsKey("CreatedByEmail") ? h.MetaData["CreatedByEmail"]?.ToString() : null, avatarEmailAddress, StringComparison.OrdinalIgnoreCase)) };
-                result.Result = holons.Result;
-                result.IsError = false;
-                result.Message = $"Successfully exported {holons.Result?.Count() ?? 0} holons for avatar {avatarEmailAddress} from Holochain";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error exporting avatar data by email from Holochain: {ex.Message}", ex);
-            }
-            return result;
+            return await ExportForAvatarAsync(() => _avatars.LoadByEmailAsync(avatarEmailAddress, 0), version);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0)
@@ -83,38 +58,13 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            try
+            if (!IsProviderActivated)
             {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Holo provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Export all holons from Holochain
-                var holons = await _holonRepository.LoadHolonsAsync("holons", "holons_anchor", ZOME_LOAD_ALL_HOLONS_FUNCTION, version, new Dictionary<string, string>()
-                {
-                    ["loadChildren"] = true.ToString(),
-                    ["recursive"] = true.ToString(),
-                    ["maxChildDepth"] = 0.ToString(),
-                    ["continueOnError"] = true.ToString(),
-                    ["loadChildrenFromProvider"] = false.ToString()
-                });
-
-                result.Result = holons.Result;
-                result.IsError = false;
-                result.Message = $"Successfully exported {holons.Result?.Count() ?? 0} holons from Holochain";
+                var activated = await ActivateProviderAsync();
+                if (activated.IsError || !activated.Result)
+                    return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = activated.ErrorCode, Message = activated.Message };
             }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error exporting all data from Holochain: {ex.Message}", ex);
-            }
-            return result;
+            return await _holons.LoadAllAsync(HolonType.All, loadChildren: true, version: version);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0)

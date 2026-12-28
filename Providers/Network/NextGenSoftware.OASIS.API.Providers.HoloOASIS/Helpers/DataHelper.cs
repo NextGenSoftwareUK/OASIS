@@ -1,6 +1,7 @@
 using System;
 using System.Text.Json;
 using System.Collections.Generic;
+using System.Linq;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -373,7 +374,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             //hcHolon.AllChildren = holon.AllChildren;
             hcHolon.HolonType = holon.HolonType;
             hcHolon.ChildIdListCache = holon.ChildIdListCache;
-            hcHolon.Children = holon.Children;
+            hcHolon.Children = ReadableChildren(holon.Children);
             hcHolon.CreatedOASISType = holon.CreatedOASISType;
             hcHolon.CreatedProviderType = holon.CreatedProviderType;
             //hcHolon.CustomKey = holon.CustomKey;
@@ -409,6 +410,17 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             hcHolon.SubDimensionLevel = holon.SubDimensionLevel;
 
             return hcHolon;
+        }
+
+        /// <summary>
+        /// The children a readable holon may carry inside it: none that must be sealed, and none holding one that must be.
+        /// Those are saved as entries of their own.
+        /// </summary>
+        internal static IList<IHolon> ReadableChildren(IList<IHolon> children)
+        {
+            return children?.Where(child => child != null && Readable(child)).ToList();
+            static bool Readable(IHolon holon) => !Core.Security.SharedStoreSealer.MustSeal(holon) &&
+                (holon.Children == null || holon.Children.All(child => child != null && Readable(child)));
         }
 
         public static IHolon ConvertHcHolonToHolon(IHcHolon hcHolon)
@@ -500,7 +512,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
                 meta_data = Json(holon.MetaData),
                 created_provider_type = holon.CreatedProviderType?.ToString(),
                 created_oasis_type = holon.CreatedOASISType?.ToString(),
-                children = Json(holon.Children),
+                children = Json(ReadableChildren(holon.Children)),
                 nodes = Json(holon.Nodes),
                 child_id_list_cache = holon.ChildIdListCache ?? "",
                 all_child_id_list_cache = holon.AllChildIdListCache ?? "",

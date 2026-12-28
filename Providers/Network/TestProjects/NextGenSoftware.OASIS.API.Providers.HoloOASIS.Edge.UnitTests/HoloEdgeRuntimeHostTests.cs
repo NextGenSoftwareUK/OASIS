@@ -82,6 +82,19 @@ public sealed class HoloEdgeRuntimeHostTests
         await host.DisposeAsync();
     }
 
+    [Theory, InlineData(null, "HOLO_EDGE_PRIVATE_SEED_REQUIRED"), InlineData("a seed of the user's own", null)]
+    public async Task APrivateNetworkNeedsASeedOfItsOwn(string? seed, string? expected)
+    {
+        var options = Options();
+        options.PrivateNetwork = true;
+        options.NetworkSeed = seed;
+        var host = new HoloEdgeRuntimeHost(new Bridge(), options, new Factory());
+
+        (await host.StartAsync()).ErrorCode.Should().Be(expected);
+
+        await host.DisposeAsync();
+    }
+
     private static HolochainAndroidRuntimeOptions Options() => new()
     {
         AppBundle = new byte[] { 1 }, InstalledAppId = "oasis"

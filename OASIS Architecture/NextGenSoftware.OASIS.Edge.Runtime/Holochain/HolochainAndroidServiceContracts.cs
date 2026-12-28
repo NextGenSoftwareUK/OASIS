@@ -11,6 +11,12 @@ namespace NextGenSoftware.OASIS.Edge.Runtime.Holochain
         public byte[] AppBundle { get; set; }
         public string InstalledAppId { get; set; } = "oasis";
         public string NetworkSeed { get; set; }
+
+        /// <summary>
+        /// Set only when <see cref="NetworkSeed"/> is a secret of this user's own, so nobody else can join the network. Record
+        /// contents are sent readable only then; on any other network they wait on the device.
+        /// </summary>
+        public bool PrivateNetwork { get; set; }
         public string BootstrapUrl { get; set; } = "https://dev-test-bootstrap2.holochain.org";
         public string RelayUrl { get; set; } = "https://use1-1.relay.n0.iroh-canary.iroh.link./";
 

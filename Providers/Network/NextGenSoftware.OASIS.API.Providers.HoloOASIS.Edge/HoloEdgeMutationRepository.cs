@@ -16,19 +16,26 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge
         IHyperDriveLocalReplicationTarget
     {
         public const string DefaultZome = "oasis";
+        public const string SealingKeyRequired = "HOLO_EDGE_SEALING_KEY_REQUIRED";
         public const string ApplyMutationFunction = "apply_hyperdrive_mutation";
         private IHoloEdgeAppClient _client;
         private readonly string _zome;
+        private readonly bool _privateNetwork;
         private readonly SemaphoreSlim _clientGate = new SemaphoreSlim(1, 1);
 
         public string ReplicationTargetId => "HoloOASIS.Edge";
         public string LocalReplicationTargetId => ReplicationTargetId;
 
-        public HoloEdgeMutationRepository(IHoloEdgeAppClient client, string zome = DefaultZome)
+        /// <param name="privateNetwork">
+        /// True only when the host knows that nobody except this user can join the conductor's network. Otherwise a record's
+        /// contents are not sent, because everyone on the network could read them.
+        /// </param>
+        public HoloEdgeMutationRepository(IHoloEdgeAppClient client, string zome = DefaultZome, bool privateNetwork = false)
         {
             _client = client ?? throw new ArgumentNullException(nameof(client));
             if (string.IsNullOrWhiteSpace(zome)) throw new ArgumentException("A Holochain zome is required.", nameof(zome));
             _zome = zome;
+            _privateNetwork = privateNetwork;
         }
 
         public Task<OASISResult<bool>> ApplyReplicatedMutationAsync(HostedSyncFanOutItem item,
@@ -49,6 +56,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge
         {
             var error = Validate(operationId, avatarId, entityId, entityType, kind, versionId, payloadJson);
             if (error != null) return error;
+            // Decided here, without a call, so the queued record simply waits until it can be sent sealed.
+            if (kind == SyncOperationKind.Upsert && !_privateNetwork)
+                return Error(SealingKeyRequired,
+                    "This record stays on the device: the Holochain network is shared, and there is no key yet to encrypt it with.");
 
             IReadOnlyDictionary<string, object> payload = new Dictionary<string, object>
             {
