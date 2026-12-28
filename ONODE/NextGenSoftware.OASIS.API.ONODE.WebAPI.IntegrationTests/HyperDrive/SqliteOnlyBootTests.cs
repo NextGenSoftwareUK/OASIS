@@ -26,9 +26,9 @@ public sealed class SqliteOnlyBootTests
     [Trait("Category", "SqliteOnly")]
     public async Task BootsFromASqliteOnlyDnaAndSavesLoadsAndDeletes()
     {
+        var previousPath = OASISDNAManager.OASISDNAPath;
+        var previousDna = OASISDNAManager.OASISDNA;
         var folder = Directory.CreateTempSubdirectory("oasis-sqlite-only-").FullName;
-        // The boot points the whole process at this test's DNA file, which is deleted below. Later tests start from the original.
-        var (originalPath, originalDna) = (OASISDNAManager.OASISDNAPath, OASISDNAManager.OASISDNA);
         try
         {
             var path = Path.Combine(folder, "OASIS_DNA.json");
@@ -72,10 +72,18 @@ public sealed class SqliteOnlyBootTests
         }
         finally
         {
-            await Boot.ShutdownOASISAsync();
-            (OASISDNAManager.OASISDNAPath, OASISDNAManager.OASISDNA) = (originalPath, originalDna);
-            SqliteConnection.ClearAllPools();
-            Directory.Delete(folder, recursive: true);
+            try
+            {
+                await Boot.ShutdownOASISAsync();
+            }
+            finally
+            {
+                // Later WebApplicationFactory hosts share these statics and reload the path.
+                OASISDNAManager.OASISDNAPath = previousPath;
+                OASISDNAManager.OASISDNA = previousDna;
+                SqliteConnection.ClearAllPools();
+                Directory.Delete(folder, recursive: true);
+            }
         }
     }
 

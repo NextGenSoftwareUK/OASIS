@@ -3,6 +3,19 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 public sealed class GardenGeometryTests
 {
     [Theory]
+    [InlineData("sport","table_tennis","Table Tennis")]
+    [InlineData("sport","rugby_union","Rugby")]
+    [InlineData("sport","archery","Sports")]
+    [InlineData("sport","yoga","Yoga")]
+    [InlineData("amenity","cafe","Cafe")]
+    [InlineData("leisure","fitness_centre","Gym")]
+    public void ActivityVenuesKeepTheirIdentity(string field,string value,string category)
+    {
+        var json="{\"elements\":[{\"type\":\"node\",\"id\":1,\"lat\":51,\"lon\":1,\"tags\":{\""+field+"\":\""+value+"\"}}]}";
+        Assert.Equal(category,Assert.Single(WorldscapePlaceCatalogue.Parse(json,"All")).Category);
+    }
+
+    [Theory]
     [InlineData(null, "https://overpass-api.de/api/interpreter")]
     [InlineData("http://overpass/api/interpreter", "http://overpass/api/interpreter")]
     public void OverpassEndpointSelectsAnExplicitInterpreter(string configured, string expected)

@@ -125,6 +125,7 @@ fi
 echo ""
 echo "[OQuake] Installing..."
 if [[ -d "$QUAKE_SRC" ]]; then
+  cp -f "$OQUAKE_CODE/oquake_echo_gate.qc" "$QUAKE_SRC/" || exit 1
   echo "[OQuake] Installing integration into QuakeC tree..."
   cp -f "$OQUAKE_CODE/oquake_ogengine_integration.c" "$QUAKE_SRC/"
   cp -f "$OQUAKE_CODE/oquake_ogengine_integration.h" "$QUAKE_SRC/"

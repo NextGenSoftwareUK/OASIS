@@ -18,6 +18,8 @@ How it works:
 - 2026-12-20, Claude (Railway sleep takeover), release started with David's yes: cut release/2026-12-20 and tag release-2026-12-20 at 009e82d75b (idle fix, Core pin 2cad647a; only red job in its pipeline was Provider Integration MinIO); Promote Development to master run 50651382086 queued behind the runner backlog. Staging WEB4 redeploy of 009e82d75b started (Railway deployment 0ec72609). Open: eight submodule Development to main pull requests probably follow, then merge the promotion PR, confirm prod WEB4-WEB10 SUCCESS, health 200 and SLEEPING. Staging WEB4 wake-ups (10:12, 11:27, 15:17 UTC) each come with ACCESS_LOG_OVERRIDE_REFRESH_FAILED MongoCommandException (access-log store, moving to holons in the three-databases session); the waking request is not in the logs. Dev services still QUEUED on fe93c79c at 16:50 UTC (build backlog), so the dev SLEEPING proof for this revision is pending.
 ## Blockers
 
+- 2026-12-27, Gaia (GPT), Our World. GitHub declined [Unity job 161236209970](https://github.com/NextGenSoftwareUK/Our-World/runs/161236209970) before startup for billing. Continued with managed profile builds, adventure tests and WEB4/WEB5 source checks.
+
 - 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [latest 99 screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50657094444/artifacts/17382289173) require human review and approval; moved on to the [corrected authenticated matrix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50647416558).
   - Tech Lead (2026-12-20): Visual baseline approval needs David: added to ACTIONS-FOR-DAVID.md; carry on with the authenticated matrix.
 

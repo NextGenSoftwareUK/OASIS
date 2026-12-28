@@ -74,6 +74,7 @@ if not exist "%VKQUAKE_SRC%\Quake\pr_ext.c" (echo vkQuake source not found or in
 echo.
 echo [OQuake] Installing...
 if exist "%QUAKE_SRC%" (
+    copy /Y "%OQUAKE_CODE%oquake_echo_gate.qc" "%QUAKE_SRC%\" >nul || exit /b 1
     copy /Y "%OQUAKE_CODE%oquake_ogengine_integration.c" "%QUAKE_SRC%\" >nul
     copy /Y "%OQUAKE_CODE%oquake_ogengine_integration.h" "%QUAKE_SRC%\" >nul
     copy /Y "%OQUAKE_CODE%oquake_version.h" "%QUAKE_SRC%\" >nul
