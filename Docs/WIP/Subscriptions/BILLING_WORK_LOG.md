@@ -83,3 +83,9 @@ No further speed work.
 
 - Main line build fix (93c8c5f29f): unused security ledger kinds removed, name-only ledger kind completed. CI run 52398280798 dispatched, not read yet.
 - BILL-1: the old lease branch is not merged (two separate ledger ports). Lease sizing rules and their tests ported; the rest waits for review of BILLING_BLOCK_LEASE_PORT.md (the usage outbox now writes on every request, so leased requests must skip it).
+
+## 28 December 2026: block lease ledger ported (BILL-1)
+
+- Ported the lease ledger, the lease node, the database clock (Core e6e1abbb, MongoOASIS), the block settlement ledger kind, the reconciler change and the native tests onto `billing/settle-after-reply`. Not wired into request authorisation.
+- Not compiled or tested locally (no builds on this PC); CI not yet read.
+- Open: design answers from review, then request wiring and the size and growth measurement.

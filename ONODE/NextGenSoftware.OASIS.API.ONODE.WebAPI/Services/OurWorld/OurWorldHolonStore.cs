@@ -110,6 +110,9 @@ public sealed class OurWorldHolonStore
     private OurWorldHolonStore(Func<Context> create) { context = new SuccessOnlyLazy<Context>(create); }
 
     public Guid Actor => Current.Actor;
+    /// <summary>The clock of the database this store writes to; a provider without one cannot host shared leases.</summary>
+    public IStorageServerClockProvider ServerClock => Current.Provider as IStorageServerClockProvider
+        ?? throw new HolonStoreException("OURWORLD_SERVER_CLOCK_UNSUPPORTED", "The current storage provider cannot report its database time.");
     public HolonManager Manager => Current.Manager;
     /// <summary>The pinned native authority every read and write of this store addresses.</summary>
     public NextGenSoftware.OASIS.API.Core.Enums.ProviderType Authority => Current.Provider.QueryProviderType;
