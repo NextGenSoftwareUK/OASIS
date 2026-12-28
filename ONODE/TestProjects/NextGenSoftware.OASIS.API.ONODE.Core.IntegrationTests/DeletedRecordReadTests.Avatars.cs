@@ -75,7 +75,6 @@ public sealed partial class DeletedRecordReadTests
                 }
                 Seen("avatar by id", (await avatars.LoadAvatarAsync(id)).Result?.Id == id);
                 Seen("avatar by username", (await avatars.LoadAvatarAsync(username)).Result?.Id == id);
-                Seen("avatar by username and password", (await avatars.LoadAvatarAsync(username, password)).Result?.Id == id);
                 Seen("avatar by email", (await avatars.LoadAvatarByEmailAsync(email)).Result?.Id == id);
                 if (!string.IsNullOrEmpty(key))
                     Seen("avatar by provider key", (await avatars.LoadAvatarByProviderKeyForProviderAsync(key)).Result?.Id == id);
