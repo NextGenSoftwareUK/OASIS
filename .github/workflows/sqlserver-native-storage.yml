@@ -102,7 +102,7 @@ jobs:
           SQL
             for mode in async sync; do
               report="$reports/$mode/report.json"
-              jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47) and (.BatchIds | length == 2)' "$report" >/dev/null
+              jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50) and (.BatchIds | length == 2)' "$report" >/dev/null
               jq -er '.OwnerId as $owner | [.RootId, .ChildId, .ImportId, .BatchIds[]][] |
                 [., $owner] | if all(.[]; test("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"))
                 then "INSERT INTO @owned VALUES (\u0027\(.[0])\u0027, \u0027\(.[1])\u0027);" else error("Invalid fixture identity") end' "$report"

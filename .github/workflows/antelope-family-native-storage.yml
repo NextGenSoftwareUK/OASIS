@@ -166,7 +166,7 @@ jobs:
           if not expected <= passed:
               raise SystemExit(f"Missing native lifecycle passes: {sorted(expected - passed)}")
           PY
-          jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47)' \
+          jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' \
             "$fixture/results/core-storage.json" >/dev/null
           for table in avatar avatardetail holon; do
             "${cli[@]}" get table "$OASIS_ANTELOPE_ACCOUNT" "$OASIS_ANTELOPE_ACCOUNT" "$table" \

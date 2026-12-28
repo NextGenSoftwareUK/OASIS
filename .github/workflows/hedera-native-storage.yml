@@ -113,6 +113,6 @@ jobs:
               dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstHieroConsensus" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native Hedera storage verification failed." }
             }'
-          jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47)' \
+          jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' \
             "$fixture/core-storage-$OASIS_HEDERA_LOCAL_MODE.json" >/dev/null
           echo "Verified native Hedera $OASIS_HEDERA_LOCAL_MODE storage and independently empty contract keys."

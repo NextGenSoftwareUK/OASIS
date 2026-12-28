@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.Providers.TestSupport;
 public static class CoreStorageConformance
 {
     public const string Suite = "core-storage-v3";
-    public const int ChecksPerMode = 47;
+    public const int ChecksPerMode = 50;
     // A private identity prevents provider exception text/data from becoming report diagnostics.
     private static readonly object ContractDiagnosticKey = new();
     public sealed class Report
@@ -222,6 +222,11 @@ public static class CoreStorageConformance
             Require(ids.SetEquals(owned),"search returns exactly the matching holons"); });
 
         // Karma goes through KarmaManager, which works on the current storage provider.
+        // Every provider says "not found" the same way, or the managers treat the answer as inconclusive.
+        await Probe("MissingAvatar",async()=> { var id=Guid.NewGuid();NotFound(sync?p.LoadAvatar(id):await p.LoadAvatarAsync(id)); });
+        await Probe("MissingAvatarDetail",async()=> { var id=Guid.NewGuid();NotFound(sync?p.LoadAvatarDetail(id):await p.LoadAvatarDetailAsync(id)); });
+        await Probe("MissingHolon",async()=> { var id=Guid.NewGuid();NotFound(sync?p.LoadHolon(id):await p.LoadHolonAsync(id)); });
+
         await Probe("karma-provider-selection",async()=> {
             // KarmaManager's managers need a loaded DNA; a test host has none, so supply defaults.
             ProviderManager.Instance.OASISDNA??=new NextGenSoftware.OASIS.API.DNA.OASISDNA { OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS() };
@@ -285,6 +290,8 @@ public static class CoreStorageConformance
     // Argument errors name only a parameter and a method, never stored data.
     private static string Where(Exception error)=>error is not ArgumentException argument?"":
         $" ({argument.ParamName} at {string.Join(" < ",(error.StackTrace??"").Split('\n').Take(4).Select(x=>x.Trim().Split('(')[0]))})";
+    // IsError may be either way (Core accepts both); the code is required and no exception is allowed.
+    private static void NotFound<T>(OASISResult<T> x) where T:class=>Require(x!=null&&x.Result==null&&x.ErrorCode==OASISResultErrorCodes.RecordNotFound&&x.Exception==null,"missing record carries the RecordNotFound code");
     private static void Absent<T>(OASISResult<T> x) where T:class=>Require(x.Result==null&&!x.IsLoaded&&x.LoadedCount==0&&(!x.IsError||x.ErrorCode==OASISResultErrorCodes.RecordNotFound),"independent absence; transport failure is not proof");
     private static void Require(bool value,string contract)
     {

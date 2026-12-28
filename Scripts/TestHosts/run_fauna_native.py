@@ -80,7 +80,7 @@ def run(native_data=False):
         return 0
     for mode in ('async','sync'):
         report=json.loads((owned/(mode+'.json')).read_text())
-        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=47:raise RuntimeError('Native suite receipt incomplete.')
+        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=50:raise RuntimeError('Native suite receipt incomplete.')
     counts=query(endpoint,key,'{avatars:oasis_avatars.all().count(),details:oasis_avatar_details.all().count(),holons:oasis_holons.all().count()}')
     if counts!={'avatars':0,'details':0,'holons':0}:raise RuntimeError('Independent native fixture collections not empty.')
     (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'image':IMAGE,'nativeCounts':counts,'done':52,'total':52,'hosted':False},indent=2))

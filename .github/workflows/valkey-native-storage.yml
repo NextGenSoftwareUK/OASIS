@@ -87,6 +87,6 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Valkey native storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47)' "$fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$fixture/$mode.json" >/dev/null
           done
           [[ "$(docker exec "$container" valkey-cli --raw dbsize)" == 0 ]]

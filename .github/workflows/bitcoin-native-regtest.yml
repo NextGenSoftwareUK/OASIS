@@ -124,6 +124,6 @@ jobs:
           export OASIS_NATIVE_STORAGE_FIXTURE="$storage_fixture"
           dotnet test 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests' -p:NativeStorageConformance=true             --filter 'FullyQualifiedName~BitcoinNativeStorageConformanceTests' -m:2 -nr:false -p:UseSharedCompilation=false --logger 'console;verbosity=detailed'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47)' "$storage_fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$storage_fixture/$mode.json" >/dev/null
           done
           rm -rf -- "${storage_fixture:?}"

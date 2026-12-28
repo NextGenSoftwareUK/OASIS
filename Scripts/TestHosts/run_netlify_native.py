@@ -84,7 +84,7 @@ def run(native_data_only=False):
             return 0
         for mode in ('async','sync'):
             report=json.loads((owned/(mode+'.json')).read_text());identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
-            if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=47 or not identity['providerKeyRoundTrip']:raise RuntimeError('Incomplete native suite or key receipt.')
+            if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=50 or not identity['providerKeyRoundTrip']:raise RuntimeError('Incomplete native suite or key receipt.')
         remaining=[p for p in (owned/'native-blobs').rglob('*') if p.is_file()]
         if remaining:raise RuntimeError('Independent official filesystem retains blobs or metadata.')
         (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'officialPackage':'@netlify/blobs','version':VERSION,'npmIntegrity':locked['integrity'],'packageLockSha256':hashlib.sha256(lock).hexdigest(),'nativeDataAndMetadataFiles':len(remaining),'done':52,'total':52,'providerKeyModes':2,'hosted':False,'transport':'official-uncached-runtime','apiTransportAccepted':False,'scope':'Official unmodified filesystem-backed Netlify development runtime transport, not managed global consistency/IAM/durability or API-prefix qualification.'},indent=2))

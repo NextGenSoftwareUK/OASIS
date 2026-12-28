@@ -92,7 +92,7 @@ rootCoord: { dmlChannelNum: 4 }
     for mode in ('async','sync'):
         report=json.loads((owned/('oasis_storage_'+mode+'.json')).read_text())
         identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
-        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=47:raise RuntimeError('Native suite receipt incomplete.')
+        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=50:raise RuntimeError('Native suite receipt incomplete.')
         if not identity['providerKeyRoundTrip'] or not identity['innerMilvusKeyAbsent'] or identity['remainingNativeRows']!=0:raise RuntimeError('Native identity/cleanup receipt incomplete.')
     remaining={collection:len(native('entities/query',{'collectionName':collection,'filter':'id != ""','outputFields':['id'],'consistencyLevel':'Strong','limit':1})) for collection in ('oasis_avatars','oasis_avatar_details','oasis_holons')}
     if any(remaining.values()):raise RuntimeError('Independent native collections are not empty.')

@@ -1,6 +1,6 @@
 name: Group A two-provider conformance
 
-# Trial run of the 47-check core storage suite (all 37 storage operations) on two very different engines before it
+# Trial run of the 50-check core storage suite (all 37 storage operations) on two very different engines before it
 # is run on every group A provider. Run it by pushing a commit without the CI skip marker to work/atlas-group-a-run.
 
 on:
@@ -60,7 +60,7 @@ jobs:
               docker rm -fv "$container" || status=1
             fi
             for report in TestResults/ProviderConformanceCurrent/PostgreSQLOASIS/*/report.json; do
-              if [[ -f "$report" ]]; then jq -c '{provider:.Provider,sync:.Synchronous,passed:(.Passed|length),of:47,failed:.Failed,stoppedAt:.CurrentCase,contract:.FailureContract}' "$report" || status=1; fi
+              if [[ -f "$report" ]]; then jq -c '{provider:.Provider,sync:.Synchronous,passed:(.Passed|length),of:50,failed:.Failed,stoppedAt:.CurrentCase,contract:.FailureContract}' "$report" || status=1; fi
             done
             rm -rf TestResults/ProviderConformanceCurrent/PostgreSQLOASIS
             exit "$status"
@@ -123,7 +123,7 @@ jobs:
               docker rm -fv "$container" || status=1
             fi
             for report in TestResults/ProviderConformanceCurrent/RedisOASIS/*/report.json; do
-              if [[ -f "$report" ]]; then jq -c '{provider:.Provider,sync:.Synchronous,passed:(.Passed|length),of:47,failed:.Failed,stoppedAt:.CurrentCase,contract:.FailureContract}' "$report" || status=1; fi
+              if [[ -f "$report" ]]; then jq -c '{provider:.Provider,sync:.Synchronous,passed:(.Passed|length),of:50,failed:.Failed,stoppedAt:.CurrentCase,contract:.FailureContract}' "$report" || status=1; fi
             done
             rm -rf TestResults/ProviderConformanceCurrent/RedisOASIS
             exit "$status"

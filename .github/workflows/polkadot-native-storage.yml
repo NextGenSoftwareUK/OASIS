@@ -186,7 +186,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Native Polkadot storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 47)' \
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' \
               "$OASIS_POLKADOT_RECORD_EVIDENCE/core-storage-$mode.report.json" >/dev/null
             echo "$mode: 26 native checks, finalized original receipts and empty storage verified."
           done

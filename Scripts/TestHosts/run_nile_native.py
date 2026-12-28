@@ -80,7 +80,7 @@ def run(protocol=False):
     for mode in ('async','sync'):
         report=json.loads((owned/(mode+'.json')).read_text())
         identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
-        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=47:raise RuntimeError('Native suite receipt incomplete.')
+        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=50:raise RuntimeError('Native suite receipt incomplete.')
         if not identity['providerKeyRoundTrip'] or identity['ownedTombstonesRemoved']!=5 or not identity['nativeCurrentTablesEmpty']:raise RuntimeError('Native identity/cleanup receipt incomplete.')
         sql='SELECT (SELECT count(*) FROM oasis_avatars)::text || chr(44) || (SELECT count(*) FROM oasis_avatar_details)::text || chr(44) || (SELECT count(*) FROM oasis_holons)::text'
         observed=check(['docker','exec','-e','PGPASSWORD',owner,'psql','-h','127.0.0.1','-U',username,'-d','test','-v','ON_ERROR_STOP=1','-At','-c',sql],env=native_env)

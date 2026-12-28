@@ -61,7 +61,7 @@ def run():
     for mode in ('async','sync'):
         report=json.loads((owned/(mode+'.json')).read_text())
         identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
-        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=47:raise RuntimeError('Native suite receipt incomplete.')
+        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=50:raise RuntimeError('Native suite receipt incomplete.')
         if not identity['providerKeyRoundTrip']:raise RuntimeError('Native provider-key receipt incomplete.')
     native_data=json.loads((owned/'native-data.json').read_text())
     if native_data!={'passed':1,'applicationKeysRemoved':True}:raise RuntimeError('Native data acceptance receipt incomplete.')
