@@ -189,3 +189,8 @@ Watch transaction latency/contention, oldest unresolved execution, outbox attemp
 ## Delegated allowance (internal)
 
 `POST /api/subscription/usage/allowance-delegated` with `{ "grantId", "consumingService" }` returns `{ "planId", "remainingBudgetUsd" }` so a consuming service can size an unattended reservation before `usage/authorize-delegated`. Service identity only (`X-OASIS-Service`, `X-OASIS-Service-Key`); a user token is not accepted. The grant must be active (not revoked or expired) and belong to that service. `remainingBudgetUsd` is the smallest of the grant per-operation cap, the grant remaining monthly budget and the avatar remaining monthly budget. Nothing is reserved. It is internal, so it has no SDK method, MCP tool, Postman request, gRPC method or GraphQL field (`Scripts/api_surface_allowlist.json`).
+
+## Release step: switching settlement back on
+
+1. In the live DNA set `OASIS.SubscriptionConfig.PlatformExposure.SettlementChargesFromUtc` to the switch-on time (UTC) and deploy WEB4 first. Without it, `USAGE_SETTLEMENT_DATE_NOT_SET` is logged and late charges are the platform's cost.
+2. Only then set `OASIS_PAUSE_USAGE_SETTLEMENT` false, one service at a time.
