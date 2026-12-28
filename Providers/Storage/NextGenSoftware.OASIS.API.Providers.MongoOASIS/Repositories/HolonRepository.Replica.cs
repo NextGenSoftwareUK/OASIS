@@ -70,7 +70,7 @@ public partial class HolonRepository
                 // A record this replica has never seen arrives whole, so a later version is copied as its first one.
                 // A live record, or any retained write of it here, is this store's own lineage and stays a conflict.
                 // (A baseline has already proved that above.)
-                if (current != null) conflicts.Add(row.HolonId);
+                if (current != null || row.Version != 1 && plan.Operation==ConditionalHolonOperation.HardDelete) conflicts.Add(row.HolonId);
                 else if (!plan.IsInitialBaseline && row.Version != 1)
                     await AssertNoRetainedReceiptsAsync(session, new[] { row.HolonId }, cancellation).ConfigureAwait(false);
                 previous.Add(row.HolonId, null); continue;

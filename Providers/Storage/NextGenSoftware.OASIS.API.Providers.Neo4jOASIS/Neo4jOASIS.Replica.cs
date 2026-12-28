@@ -156,7 +156,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             {
                 // A record this replica has never seen arrives whole, so a later version is copied as its first one.
                 // A live record, or retained history or receipts of it here, stays a conflict.
-                if(current!=null)conflicts.Add(item.Id);
+                if(current!=null || item.Version!=1 && plan.Operation==ConditionalHolonOperation.HardDelete)conflicts.Add(item.Id);
                 else if(!plan.IsInitialBaseline && item.Version!=1)unseen.Add(item.Id);
                 previous.Add(item.Id,null);continue;
             }

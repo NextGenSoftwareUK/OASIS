@@ -71,7 +71,7 @@ public partial class HolonRepository
                     previous.Parameters.AddWithValue("$id",model.Id);
                     if(current!=null || previous.ExecuteScalar()!=null)conflicts.Add(model.Id);
                 }
-                else if(current!=null)conflicts.Add(model.Id);
+                else if(current!=null || model.Version!=1 && plan.Operation==ConditionalHolonOperation.HardDelete)conflicts.Add(model.Id);
                 prior.Add(model.Id,null);continue;
             }
             if(plan.IsInitialBaseline){conflicts.Add(model.Id);continue;}
