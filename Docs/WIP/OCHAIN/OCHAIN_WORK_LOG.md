@@ -210,3 +210,8 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 ### 28 December 2026, account deletion reruns (Olly (Claude))
 - Account deletion ([OASIS#884](https://github.com/NextGenSoftwareUK/OASIS/pull/884)): all three reruns pass on `9fe3fbe41b`: the unit and account deletion suites (`52327426048`: Core unit 6578 passed and 5 skipped, account deletion 15/15), IPFS (`52327426077`) and the Polygon and Arbitrum failover (`52327426071`).
 - Store workflows: 16/18 pass. PlanetScale and ScyllaDB wait for the "not found" lookup fix (Atlas), then rerun.
+
+
+### 28 December 2026, SQLite deletion test (Olly (Claude))
+- Account deletion ([OASIS#884](https://github.com/NextGenSoftwareUK/OASIS/pull/884)): one SQLite test still expected an account without a detail to refuse deletion. It is updated on `5ec4872648` and has not been run yet.
+- Store workflows: still 16/18.
