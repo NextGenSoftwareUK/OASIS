@@ -189,7 +189,9 @@ public class WorldJourneyTests
             for(int i=0;i<2;i++) match.Players.Add(new HarmonyArenaManager.Side{
                 Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Fire"},Evolutions=new[]{path},Role=role});
             int gain=HarmonyArenaManager.HealGain(match,1);
-            Assert.InRange(gain,Math.Min(5,100-energy),100-energy);
+            int baseGain=mode=="Duel"?15:5;
+            int roleBonus=(mode is "Rescue" or "Restore") && role=="Healer"?8:0;
+            Assert.Equal(Math.Min(100-energy,baseGain+roleBonus+(path=="Solar"?5:0)),gain);
             HarmonyArenaManager.Move(match,1,"Heal");
             Assert.Equal(energy+gain,mode=="Duel"?match.Target:match.Energy);
             Assert.Equal(energy,mode=="Duel"?match.Energy:match.Target);
@@ -1448,8 +1450,9 @@ public class WorldJourneyTests
         HarmonyArenaManager.Move(m,0,"Begin");
         HarmonyArenaManager.Move(m,0,"Guard");
         Assert.Equal(90,m.Target);
+        Assert.Equal(13,HarmonyArenaManager.HealGain(m,1)); // 5 base and the advertised +8 Healer bonus
         HarmonyArenaManager.Move(m,1,"Heal");
-        Assert.Equal(67,m.Energy);
+        Assert.Equal(73,m.Energy);
         m.Mode="Duel";
         HarmonyArenaManager.Move(m,0,"Guard");
         Assert.Equal(85,m.Target);
