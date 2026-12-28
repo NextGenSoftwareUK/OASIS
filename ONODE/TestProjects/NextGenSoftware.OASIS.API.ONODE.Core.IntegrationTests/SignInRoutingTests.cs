@@ -98,7 +98,7 @@ public sealed class SignInRoutingTests : IDisposable
         OASISRequestContext.CurrentAvatarId = Guid.NewGuid();
         var saved = await _provider.SaveAvatarAsync(new Avatar
         {
-            Id = Guid.NewGuid(), Username = name, Email = name + "@example.test", Name = name,
+            Id = Guid.NewGuid(), Username = name, Email = name + "@example.test",
             Password = PasswordEncryptionHelper.HashPassword(Password, dna.OASIS.Security.AvatarPassword),
             AvatarType = new EnumValue<AvatarType>(AvatarType.User), Verified = DateTime.UtcNow, AcceptTerms = true
         });
