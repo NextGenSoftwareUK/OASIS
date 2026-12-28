@@ -2315,6 +2315,13 @@ What passed:
    - The retry (attempt 2) failed with COSMIC_REPLICA_STORAGE_BINDING_MISMATCH: "The native receiver does not match the enrolled storage identity." Seq 4-20 (9 entries) are Pending behind it.
    - MISMATCH is deliberately not re-armable, and --cosmic-repair-baseline covers only lineage conflicts. No supported tool releases it. Do not re-arm again.
    - Needs a code investigation: the route's enrolled target fingerprint versus the /data/OASISSQLLiteDB.db CosmicReplicationStoreIdentity row.
+   - Investigated 27 December (Warp (Claude), from code; nothing run on production). The held route is approved for the
+     old `/app/OASISSQLLiteDB.db`; `/data/OASISSQLLiteDB.db` has a different identity, so the mismatch is correct and
+     permanent. Fix: two-way replication stage 1 (`work/warp-two-way`) approves SQLite per file, so the current file
+     registers itself without changing the held entries; the refill (`ReplicaRefillEnabled`) then brings it up to date
+     from MongoDB. Not proven yet: stage 1 and its upgrade test must pass first. No saves are being refused (Tech Lead,
+     live logs). WEB6-WEB10 have no permanent disk, so their SQLite file is new on each deploy.
+   - Your steps, once stage 1 is green: add the Atlas smoke secret, approve the deploy, and approve the refill separately.
    - Dev is separate and unchanged: v2 ...4982 is held at 543 (AUTHORIZATION_DENIED, 333 behind), and v1 SQLite is held at 535 (LINEAGE_CONFLICT). The dev current route ...2461 is drained.
 
 3. Test records are still on production and dev, because the sandbox sweep is broken.
