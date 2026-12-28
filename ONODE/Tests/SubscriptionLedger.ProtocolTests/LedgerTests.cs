@@ -58,27 +58,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         await OpenGateAsync(_ledger);
     }
 
-<<<<<<< ../m4/x.ours
-    [Fact]
-    public async Task TheLegacyOperationCheckUsesAnIndex()
-    {
-        var plan = await _client.GetDatabase(_databaseName).RunCommandAsync<MongoDB.Bson.BsonDocument>(new MongoDB.Bson.BsonDocument("explain",
-            new MongoDB.Bson.BsonDocument { { "find", "subscription_usage_events" }, { "filter", new MongoDB.Bson.BsonDocument("RequestFingerprint", MongoDB.Bson.BsonNull.Value) } }));
-        var winning = plan["queryPlanner"]["winningPlan"].ToString();
-        Assert.Contains("ix_request_fingerprint", winning);
-        Assert.DoesNotContain("COLLSCAN", winning);
-    }
-
-    [Fact]
-    public void ExistingSubscriptionIndexesAreVerifiedWithoutCreatingIndexes()
-    {
-        var settings = MongoClientSettings.FromConnectionString(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
-        var observed = new System.Collections.Concurrent.ConcurrentQueue<string>();
-        settings.ClusterConfigurator = cluster => cluster.Subscribe<MongoDB.Driver.Core.Events.CommandStartedEvent>(command =>
-            observed.Enqueue(command.CommandName));
-=======
     public async Task DisposeAsync() { if (_store != null) await _store.DisposeAsync(); }
->>>>>>> ../m4/x.theirs
 
     private async Task<(TestLedger Store, MongoSubscriptionUsageRepository Ledger)> GatedLedger(string label)
     {

@@ -68,8 +68,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Equal(.25m, after.MonthSettledCostUsd);
     }
 
-<<<<<<< ../m4/x.ours
-    [Fact]
+    [OurWorldNativeFact]
     public async Task SettlementChargesTheGrantWhatTheProviderBilledEvenWhenItOverranTheReservation()
     {
         var grant = await Grant(budget: 5m, perOperation: .5m);
@@ -84,7 +83,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Equal(.9m, after.MonthSettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ReleasingAnExpiredReservationTakesBackExactlyWhatItReserved()
     {
         var grant = await Grant(budget: 5m, perOperation: .5m);
@@ -98,10 +97,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Equal(0m, (await _ledger.GetGrantAsync(grant.GrantId, default)).MonthReservedCostUsd);
     }
 
-    [Fact]
-=======
     [OurWorldNativeFact]
->>>>>>> ../m4/x.theirs
     public async Task MonthlyBudgetCountsReservedAndSettledExposure()
     {
         var grant = await Grant(budget: 1m, perOperation: .5m);

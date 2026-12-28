@@ -1,17 +1,18 @@
-using MongoDB.Bson;
-using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
 using Xunit;
+using static SubscriptionLedger.ProtocolTests.LedgerTestSupport;
 
 namespace SubscriptionLedger.ProtocolTests;
 
 /// <summary>Unknown-outcome holds leave the user's budget after a period and become platform exposure.</summary>
 public sealed class PlatformExposureTests : IAsyncLifetime
 {
-    private readonly string _databaseName = "exposure_tests_" + Guid.NewGuid().ToString("N");
-    private MongoClient _client;
+    private TestLedger _store;
     private MongoSubscriptionUsageRepository _ledger;
     private readonly LedgerClock _clock = new();
     private readonly string _user = Guid.NewGuid().ToString("D");
@@ -20,16 +21,14 @@ public sealed class PlatformExposureTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        string uri = Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        if (string.IsNullOrWhiteSpace(uri)) throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set; integration coverage is never silently skipped.");
-        _client = new MongoClient(uri);
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy);
-        var inventory = await _ledger.GetMigrationInventoryAsync(default);
-        await _ledger.ImportOpeningBalanceAsync("test-admin", new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "test-admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) }, default);
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").InsertOneAsync(
-            new BsonDocument { { "_id", _user }, { "PlanId", "enterprise" }, { "Status", "active" } });
+        // Without the replica set every test here is skipped by OurWorldNativeFact, and CI fails a run with skips.
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(OurWorldNativeFactAttribute.Variable))) return;
+        _store = await TestLedger.Create("exposure_tests");
+        _ledger = new MongoSubscriptionUsageRepository(_store.Store, "exposure-tests", _clock, _policy);
+        await OpenGateAsync(_ledger);
+        await _store.Insert(LedgerKinds.Subscriptions, new SubscriptionRecord { UserId = _user, PlanId = "enterprise", Status = "active" });
     }
-    public Task DisposeAsync() => _client == null ? Task.CompletedTask : _client.DropDatabaseAsync(_databaseName);
+    public async Task DisposeAsync() { if (_store != null) await _store.DisposeAsync(); }
 
     private sealed class BudgetPolicy : ISubscriptionUsagePolicyProvider
     {
@@ -71,7 +70,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
 
     private Task<SubscriptionUsageAggregate> Usage(SubscriptionUsageEvent op) => _ledger.GetAggregateForPeriodAsync(_user, op.AuthorizedAtUtc, default);
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task HoldMovesOnlyAfterThePeriodAndLeavesBudgetAndGrant()
     {
         await Scan();
@@ -93,11 +92,11 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         var month = Assert.Single((await _ledger.GetPlatformExposureAsync(_rules, 12, default)).Months);
         Assert.Equal(.4m, month.ExposureUsd);
         Assert.Equal(.4m, month.UnresolvedHeldUsd);
-        var record = await _client.GetDatabase(_databaseName).GetCollection<PlatformExposureRecord>("subscription_platform_exposure").Find(x => x.OperationId == op.OperationId).SingleAsync();
+        var record = await _store.Get(LedgerKinds.PlatformExposures, op.OperationId);
         Assert.Null(record.ActualCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ThePeriodIsConfigurable()
     {
         _rules.UnknownOutcomeHoldHours = 1;
@@ -109,7 +108,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(Scan);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task LateEvidenceIsRecordedOnThePlatformAndNeverChargesTheUser()
     {
         await Scan();
@@ -130,7 +129,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(0m, month.UnresolvedHeldUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task AboveTheMonthlyCapTheHoldStaysAndIsFlaggedOnce()
     {
         await Scan();
@@ -151,7 +150,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(.2m, (await Usage(flagged)).SettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task APlanWithNoBudgetHasItsOwnCapNeitherZeroNorUnlimited()
     {
         _policy.Budget = 0m; // Enterprise: 0 means unlimited.
@@ -165,7 +164,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(1, scan.Flagged);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConcurrentScansCannotPassTheCap()
     {
         await Scan();
@@ -176,7 +175,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(4, scans.Sum(x => x.Flagged));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task TheMoveAndALateSettlementRaceToExactlyOneOutcome()
     {
         _rules.UnlimitedPlanMonthlyUserCapUsd = 100m;
@@ -199,7 +198,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(.1m * statuses.Count(x => x == "platform-settled"), platform);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task TheCapAndTheReportFollowTheMonthTheUsageWasAuthorizedIn()
     {
         _clock.Now = new DateTime(2026, 11, 30, 22, 0, 0, DateTimeKind.Utc);
@@ -218,7 +217,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(0m, (await Usage(december)).ReservedCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task HoldsThatPredateThePolicyAreOnlyReportedUntilApplied()
     {
         var op = await StuckHold();
@@ -236,7 +235,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(1, (await Scan()).Moved);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task PassingTheMonthlyThresholdIsReportedToTheWorker()
     {
         _rules.MonthlyAlertThresholdUsd = .5m;

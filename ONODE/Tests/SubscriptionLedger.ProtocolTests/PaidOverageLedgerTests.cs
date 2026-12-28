@@ -49,21 +49,18 @@ public sealed class PaidOverageLedgerTests : IAsyncLifetime
         Assert.True((await _ledger.SettleAsync(_user,request,default)).AlreadySettled);
         return settled.Aggregate;
     }
-<<<<<<< ../m4/x.ours
-    private Task Block() => _client.GetDatabase(_dbName).GetCollection<SubscriptionRecord>("subscription_records")
-        .UpdateOneAsync(x=>x.UserId==_user,Builders<SubscriptionRecord>.Update.Set(x=>x.OveragePaymentBlocked,true));
-    private async Task<SubscriptionRecord> Stored()=>await _client.GetDatabase(_dbName).GetCollection<SubscriptionRecord>("subscription_records").Find(x=>x.UserId==_user).FirstAsync();
-    [Fact]
+    private Task Block()=>_store.Update(LedgerKinds.Subscriptions,_user,x=>x.OveragePaymentBlocked=true);
+    private Task<SubscriptionRecord> Stored()=>_store.Get(LedgerKinds.Subscriptions,_user);
+    [OurWorldNativeFact]
     public async Task ChoosingTheFreePlanKeepsTheOveragePaymentBlock()
     {
         await Block();
         // Free can only be chosen once the paid subscription has ended.
-        await _client.GetDatabase(_dbName).GetCollection<SubscriptionRecord>("subscription_records")
-            .UpdateOneAsync(x=>x.UserId==_user,Builders<SubscriptionRecord>.Update.Set(x=>x.Status,"canceled"));
+        await _store.Update(LedgerKinds.Subscriptions,_user,x=>x.Status="canceled");
         await _ledger.SaveSubscriptionAsync(new SubscriptionRecord{UserId=_user,PlanId="free",Status="active"});
         Assert.True((await Stored()).OveragePaymentBlocked);
     }
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConsentIsRefusedWhileTheOveragePaymentIsBlocked()
     {
         await Block();
@@ -71,7 +68,7 @@ public sealed class PaidOverageLedgerTests : IAsyncLifetime
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(()=>_ledger.SetPaidOverageConsentAsync(_user,
             PersonalBillingPayerSnapshot.AfterVerification(record,_clock.Now),_pricing.Version,_pricing.PricingSha256,2,default));
     }
-    [Fact]
+    [OurWorldNativeFact]
     public async Task AReleasedCheckoutNoLongerBlocksTheAccount()
     {
         string operation=await _ledger.BeginCheckoutAsync(_user,"silver",default);
@@ -79,10 +76,8 @@ public sealed class PaidOverageLedgerTests : IAsyncLifetime
         await _ledger.ReleaseCheckoutAsync(_user,operation,default);
         Assert.DoesNotContain(await _ledger.GetPendingCheckoutsAsync(_user,default),x=>x.OperationId==operation);
     }
-    [Fact]
-=======
+
     [OurWorldNativeFact]
->>>>>>> ../m4/x.theirs
     public async Task ConsentBypassesIncludedQuotasButOnlySuccessfulExtraRequestsAreBilled()
     {
         await Consent();await Finish(await Authorize());await Finish(await Authorize());
