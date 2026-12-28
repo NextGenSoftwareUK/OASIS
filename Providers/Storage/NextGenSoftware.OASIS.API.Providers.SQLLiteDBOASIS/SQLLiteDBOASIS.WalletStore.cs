@@ -11,6 +11,8 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Entities;
+using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context;
+using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Repositories;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
@@ -28,21 +30,24 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
                     throw new ArgumentException("Every batch wallet requires an explicit avatar owner.");
                 var groups = wallets.SelectMany(entry => entry.Value.Select(wallet => new { Provider = entry.Key, Wallet = wallet }))
                     .GroupBy(entry => entry.Wallet.AvatarId).ToList();
-                await using var transaction = await _appDataContext.Database.BeginTransactionAsync();
+                // One context for the whole batch: the owner checks, reads and writes share its transaction.
+                await using var context = NewContext();
+                await using var transaction = await context.Database.BeginTransactionAsync();
+                var owners = new AvatarRepository(context);
                 foreach (var group in groups)
                 {
-                    var owner = await _avatarRepository.LoadAvatarAsync(group.Key);
+                    var owner = await owners.LoadAvatarAsync(group.Key);
                     if (owner.IsError) { result.IsError = true; result.Exception = owner.Exception; result.ErrorCode = owner.ErrorCode; result.Message = owner.Message; return result; }
                     if (owner.Result == null) throw new ArgumentException("Batch wallet owner does not exist.");
                 }
                 foreach (var group in groups)
                 {
-                    var current = await ReadLocalWalletsAsync(group.Key);
+                    var current = await ReadLocalWalletsAsync(context, group.Key);
                     foreach (var provider in group.GroupBy(entry => entry.Provider))
                         current[provider.Key] = provider.Select(entry => entry.Wallet).ToList();
                     affected.Add(group.Key.ToString());
                     persistenceEntered = true;
-                    var saved = await StoreLocalWalletsAsync(group.Key, current);
+                    var saved = await StoreLocalWalletsAsync(context, group.Key, current);
                     if (saved.IsError) { result = saved; return result; }
                 }
                 await transaction.CommitAsync();
@@ -55,33 +60,17 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
                 result.Result = false; result.IsSaved = false;
                 result.IsError = true; result.Exception = exception; result.Message = "Owned wallet batch failed.";
             }
-            finally
-            {
-                try
-                {
-                    foreach (var entry in _appDataContext.ChangeTracker.Entries<AvatarWalletStore>().Where(entry => affected.Contains(entry.Entity.AvatarId)).ToList())
-                        entry.State = EntityState.Detached;
-                }
-                catch (Exception cleanup)
-                {
-                    var cause = result.Exception == null ? cleanup : new AggregateException("SQLite wallet batch cleanup also failed.", result.Exception, cleanup);
-                    if (result.Result)
-                    {
-                        result.IsWarning = true; result.WarningCount++;
-                        result.Exception = cause; result.Message = "Wallet batch committed but tracker cleanup failed.";
-                    }
-                    else
-                    {
-                        result.IsError = true;
-                        result.Exception = persistenceEntered ? new SqliteMutationReconciliationException(affected.Select(Guid.Parse), cause) : cause;
-                        result.Message = "Wallet batch failed and tracker cleanup also failed.";
-                    }
-                }
-            }
             return result;
         }
 
         private async Task<OASISResult<bool>> StoreLocalWalletsAsync(Guid avatarId,
+            Dictionary<ProviderType, List<IProviderWallet>> wallets)
+        {
+            await using var context = NewContext();
+            return await StoreLocalWalletsAsync(context, avatarId, wallets);
+        }
+
+        private async Task<OASISResult<bool>> StoreLocalWalletsAsync(DataContext context, Guid avatarId,
             Dictionary<ProviderType, List<IProviderWallet>> wallets)
         {
             var result = new OASISResult<bool>();
@@ -101,22 +90,20 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
                     || (entry.Wallet.ProviderType != NextGenSoftware.OASIS.API.Core.Enums.ProviderType.Default && entry.Wallet.ProviderType != entry.Provider)))
                     throw new ArgumentException("Wallet provider types must match their dictionary provider.");
                 var json = StoredRecordJson.SerializeInput(wallets);
-                row = await _appDataContext.AvatarWalletStores.SingleOrDefaultAsync(value => value.AvatarId == avatarId.ToString());
+                row = await context.AvatarWalletStores.SingleOrDefaultAsync(value => value.AvatarId == avatarId.ToString());
                 if (row == null)
                 {
                     row = new AvatarWalletStore { AvatarId = avatarId.ToString() };
-                    _appDataContext.AvatarWalletStores.Add(row);
+                    context.AvatarWalletStores.Add(row);
                 }
                 row.WalletsJson = json;
                 persistenceEntered = true;
-                await _appDataContext.SaveChangesAsync();
+                await context.SaveChangesAsync();
                 result.Result = true;
                 result.IsSaved = true;
             }
             catch (Exception exception)
             {
-                try { if (row != null) _appDataContext.Entry(row).State = EntityState.Detached; }
-                catch (Exception cleanup) { exception = new AggregateException("SQLite wallet failure cleanup also failed.", exception, cleanup); }
                 if (persistenceEntered) exception = new SqliteMutationReconciliationException(avatarId, exception);
                 result.IsError = true;
                 result.Exception = exception;
@@ -127,7 +114,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
 
         private async Task<Dictionary<ProviderType, List<IProviderWallet>>> ReadLocalWalletsAsync(Guid avatarId)
         {
-            var row = await _appDataContext.AvatarWalletStores.AsNoTracking()
+            await using var context = NewContext();
+            return await ReadLocalWalletsAsync(context, avatarId);
+        }
+
+        private async Task<Dictionary<ProviderType, List<IProviderWallet>>> ReadLocalWalletsAsync(DataContext context, Guid avatarId)
+        {
+            var row = await context.AvatarWalletStores.AsNoTracking()
                 .SingleOrDefaultAsync(value => value.AvatarId == avatarId.ToString());
             var result = new Dictionary<ProviderType, List<IProviderWallet>>();
             if (row == null) return result;
