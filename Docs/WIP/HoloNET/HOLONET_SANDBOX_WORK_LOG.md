@@ -302,3 +302,12 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - Guard: nothing is written to the shared conductor while a HyperDrive list in force names HoloOASIS. Teaching records cannot be overwritten. The state marker is locked.
 - Found by test: two saves at once collided on the Holochain source chain and one was lost. Writes now go one at a time.
 - Signing and conductor 19/19 (run 52247938828), offline conductor 8/8 (run 52247937034). With the reviewer and Tech Lead; live port waits for the live WEB4 commit.
+
+## 28 December 2026 - what the live port needs (not started: the Tech Lead names the commit)
+
+Wait for the collections, lists and X-5 releases, then on that commit cherry-pick, in order:
+
+1. 4167cb0251, 94c40d7123, 76181bad86, e17ca9e809 (the keep-data change, already ported onto c9fb4fc885; branch fix/holo-keep-data-live).
+2. 6aba53ab56, 177e227b5f (guard, review fixes, one write at a time; branch fix/holo-guard-and-review).
+
+Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopmentConductorTests, CqlHoloOasisOfflineConductorTests (live keeps the kept-record test in DevelopmentConductorTests, so move those asserts there), HoloNETSandboxController, Program.cs, HoloOasisDevelopmentConductor, HoloOasisOnDemand, HoloOASIS.HyperDriveReplication.cs, GenericRepository.cs and the provider README. Then signing and the conductor test green, the reviewer, and David's yes. Any rollback after release must keep this change.
