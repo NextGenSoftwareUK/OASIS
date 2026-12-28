@@ -381,20 +381,25 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
     [Theory]
     [InlineData(ProviderType.MongoDBOASIS)]
     [InlineData(ProviderType.SQLLiteDBOASIS)]
-    public async Task SavingADeletedHolonAgainContinuesItsHistory(ProviderType provider)
+    public async Task ASaveOfADeletedHolonContinuesItsHistory(ProviderType provider)
     {
         var manager = _stores.Manager(provider, On());
-        var holon = New("restored"); await SaveAsync(manager, holon);
+        var holon = New("removed"); await SaveAsync(manager, holon);
         var removed = await manager.DeleteHolonAsync(holon.Id, _avatar, softDelete: true);
         Assert.False(removed.IsError, removed.Message);
         Assert.Null((await manager.LoadHolonAsync(holon.Id, loadChildren: false)).Result);
 
-        var stored = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
-        stored.DeletedDate = DateTime.MinValue; stored.DeletedByAvatarId = Guid.Empty;
-        await SaveAsync(manager, stored);
+        // The stores refuse a save that clears the deletion, so this keeps it. The caller's copy has no stamp: the link comes from the stored record.
+        var copy = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        Assert.True(copy.MetaData.Remove(OChainStamp.MetadataKey));
+        copy.MetaData.Remove(OChainStamp.WindowKey);
+        copy.Name = "corrected " + Guid.NewGuid().ToString("N");
+        await SaveAsync(manager, copy);
 
-        var restored = await LoadAsync(manager, holon.Id);
-        Assert.True(OChainStamp.TryRead(restored.MetaData, out var stamp));
+        var stored = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        Assert.Equal(copy.Name, stored.Name);
+        Assert.NotEqual(DateTime.MinValue, stored.DeletedDate);
+        Assert.True(OChainStamp.TryRead(stored.MetaData, out var stamp));
         Assert.Equal(3, stamp.Sequence);
         var verified = await VerifyAsync(manager, holon.Id);
         Assert.True(verified.Status == OChainStatus.Consistent, verified.Message);
