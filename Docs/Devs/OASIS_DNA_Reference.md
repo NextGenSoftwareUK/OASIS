@@ -202,6 +202,16 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 | `EnableSyncHistoryCompaction` | `true` | Runs the hosted retention-watermark compactor when hosted sync is enabled. Startup fails if the authoritative provider lacks the maintenance contract. |
 | `SyncHistoryCompactionIntervalMinutes` | `60` | Interval between hosted change-feed compaction passes (1–10,080 minutes). |
 | `InactiveSyncDeviceRetentionDays` | `30` | Devices unseen for this period stop holding back compaction. Returning stale devices receive an authoritative snapshot before deltas resume. |
+| `PerRecordDeliveryFromSequence` | `0` | Off at 0. Above 0, unrelated records pass a held replication delivery, only on routes whose first unfinished delivery has this sequence or a later one. Set it above every existing sequence so earlier held deliveries, and all behind them, stay put. |
+| `ServeFromReplicaInOutage` | `false` | When off, a store in the replication set other than the main store refuses every holon request. When on, it serves and takes changes for a record's creator only, and only when confirmed as caught up. The main store is the first in `AutoFailOverProviders`. The check covers stores in the replication set only: a store taken out of replication must also be taken out of the failover list, or its old copy is used unchecked. |
+| `ReplicaCaughtUpWindowSeconds` | `60` | Not used at present. Kept for when removals can be refused on a replica. |
+| `ReplicaFileRetireAfterSeconds` | `86400` | A per-host replica file unseen for this long may be retired, but only for a service declared single-instance, when the same host (`ONET.InstanceId`) has since enrolled another file in its place. The declaration is `ReplicaFileSingleInstanceHost`. Otherwise files are kept, writes still queue for them and a warning is logged. Remove one that is gone for good with `--cosmic-retire-replica-file`. |
+| `ReplicaFileSingleInstanceHost` | `false` | Declares that only one instance of this service runs under its `ONET.InstanceId`. Only then is a replica file retired automatically, after that instance enrols another in its place and the old one has been unseen for `ReplicaFileRetireAfterSeconds`. Leave false for any service that can run two or more replicas. |
+| `ReplicaRefillEnabled` | `false` | When on, the host that owns an incomplete replica file copies the main store (MongoDB) into it while running, including an empty file after a deploy. Nothing is delivered to the file until it is complete, for up to 10,000 waiting deliveries or 24 hours; past either, delivery resumes and the file stays incomplete. It is complete only when every main-store record was read and no unqueued write happened during the run (one restarts the run). An older record that no delivery is waiting to change is brought up to date. Any other record that differs or was skipped, with no waiting delivery of its current version, is listed as not verified and the file does not serve it (up to 1,000; more leaves the file incomplete). A record that cannot be copied (for example with no committed revision) is logged and leaves the file incomplete. Switching this off resumes delivery to it. A record deleted at the source has nothing to copy; if it is later restored, its delivery is held. |
+| `ReplicaRefillRecordsPerSecond` | `5` | Most records a refill reads from the main store each second (1 to 50). |
+| `ReplicaRefillRetrySeconds` | `3600` | Wait before a refill that could not verify every record starts again. |
+
+**Records only on a copy.** A refill logs and lists them, and the copy never serves them. Copying them back to MongoDB is a separate step, run in a shell on the host that owns the file: `--cosmic-refill-copy-back request.json`, with `OASIS_DNA_JSON` set. First run with `"Apply": false` to list them in `MissingIds`; any of them may have been deleted on MongoDB, so check each, then run with `"Apply": true` and the checked ids in `ConfirmedIds`. Request fields: `OperatorId`, `SourceStoreIdentity` (MongoDB), `TargetStoreIdentity` (the SQLite file), `Apply`, `Limit` (1 to 1000), `RecordsPerSecond` (1 to 50), `After` (the printed `LastId` of the previous run), `ConfirmedIds`. It never replaces anything on MongoDB. Every record copied back is an unqueued write on MongoDB: it marks every host's file incomplete and restarts any fill in progress, so copy all the records back in one run.
 | `DefaultStrategy` | `Auto` | How to pick a provider: `Auto`, `Performance`, `Cost`, `Geographic`, `RoundRobin`. |
 | `AutoFailoverEnabled` | `true` | HyperDrive-level failover (separate from StorageProviders failover). |
 | `AutoReplicationEnabled` | `false` | HyperDrive-level replication. Off by default because a default install has no second store. |
@@ -507,7 +517,7 @@ ONET is the OASIS peer-to-peer network that allows ONODE instances to discover a
 | `ONETApiKey` | `""` | 🔒 | Secret a caller sends as `X-ONET-API-Key` on `POST /api/v1/onet/nodes/register`. With it a caller may register a node key and a `NodeAddress` (which this server connects to and enrols as a peer). Empty means no caller can present a key. Set a strong random value on bootstrap servers. Never returned by `GET /api/v1/onet/config`. |
 | `AllowOpenNodeRegistration` | `false` | 🔒 | When `true`, any caller may register a node public key without a `NodeAddress`, so community nodes can sign their peer-exchange requests. When `false`, registration needs `ONETApiKey` or a Wizard. A `NodeAddress` always needs `ONETApiKey` or a Wizard; it must be a public host, it is resolved once and the resolved address is used, the node must answer there with the key matching its id (otherwise nothing is registered), and the reply never says why a connection failed. Each caller address may register at most 8 nodes and the route accepts 4096 in total per process. |
 | `BootstrapApiKey` | `""` | 🔒 | Sent as `X-ONET-API-Key` when this node registers with each of `BootstrapServers` (their `ONETApiKey`). Only with it does this node send `AdvertisedAddress`; without it the node registers its key only and shares its address through signed ONET peer exchange. Never returned by `GET /api/v1/onet/config`. |
-| `InstanceId` | `""` | ✅ | Stable id of this deployment, used to persist the ONET identity and peers through the storage provider. Falls back to `RAILWAY_SERVICE_ID`. |
+| `InstanceId` | `""` | ✅ | Stable id of this deployment, used to persist the ONET identity and peers through the storage provider. Falls back to `RAILWAY_SERVICE_ID`. Give each host or replica its own value. |
 | `EnableHyperDriveSyncHost` | `false` | 🔧 | Hosts authenticated HyperDrive v3 synchronization over ONET. Enable only when the default provider implements the hosted sync and durable peer-binding contracts. |
 | `RemotelyAdvertisedProviderTypes` | `[]` | 🔒 | Explicit allow-list of `ProviderType` names eligible for signed ONET capability advertisements. A listed provider is emitted only while registered and activated, and is suppressed when HyperDrive measurements exceed the health error-rate policy; empty advertises no provider routing capability. |
 | `CapabilityRegistryNodeIds` | `[]` | 🔒 | Authenticated peer ONET node IDs from which a Full ONODE pulls independently signed capability leases. This node's own `NodeId` is invalid because the quorum counts peer responses only. Empty disables server-to-server registry reconciliation. |
@@ -753,7 +763,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 
 <!-- dna-key-index:begin (generated by Scripts/check_dna_key_sync.py --write-doc; do not edit by hand) -->
 
-1194 keys. Type `section` is an object holding the keys below it.
+1202 keys. Type `section` is an object holding the keys below it.
 
 | Key | Type | Default |
 |---|---|---|
@@ -1728,6 +1738,14 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.EnableSyncHistoryCompaction` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.SyncHistoryCompactionIntervalMinutes` | number | `60` |
 | `OASIS.OASISHyperDriveConfig.InactiveSyncDeviceRetentionDays` | number | `30` |
+| `OASIS.OASISHyperDriveConfig.PerRecordDeliveryFromSequence` | number | `0` |
+| `OASIS.OASISHyperDriveConfig.ServeFromReplicaInOutage` | bool | `false` |
+| `OASIS.OASISHyperDriveConfig.ReplicaCaughtUpWindowSeconds` | number | `60` |
+| `OASIS.OASISHyperDriveConfig.ReplicaFileRetireAfterSeconds` | number | `86400` |
+| `OASIS.OASISHyperDriveConfig.ReplicaFileSingleInstanceHost` | bool | `false` |
+| `OASIS.OASISHyperDriveConfig.ReplicaRefillEnabled` | bool | `false` |
+| `OASIS.OASISHyperDriveConfig.ReplicaRefillRecordsPerSecond` | number | `5` |
+| `OASIS.OASISHyperDriveConfig.ReplicaRefillRetrySeconds` | number | `3600` |
 | `OASIS.OASISHyperDriveConfig.DefaultStrategy` | string | `"Auto"` |
 | `OASIS.OASISHyperDriveConfig.AutoFailoverEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `true` |

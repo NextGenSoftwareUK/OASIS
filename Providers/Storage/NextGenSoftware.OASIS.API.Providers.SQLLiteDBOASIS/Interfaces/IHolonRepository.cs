@@ -25,6 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Interfaces
             CosmicStorageIdentity expectedStorage, System.Threading.CancellationToken cancellationToken);
         OASISResult<IEnumerable<IHolon>> ApplyCommittedHolonReplica(CommittedHolonReplicaRequest request,System.Threading.CancellationToken cancellationToken);
         OASISResult<IEnumerable<IHolon>> InitializeCommittedHolonReplica(CommittedHolonReplicaRequest request,System.Threading.CancellationToken cancellationToken,CosmicStorageIdentity expectedStorage=null);
+        OASISResult<IEnumerable<IHolon>> RefreshCommittedHolonReplica(CommittedHolonReplicaRequest request,CosmicStorageIdentity expectedStorage,System.Guid replacesVersionId,System.Threading.CancellationToken cancellationToken);
         Task<OASISResult<HolonReplicaInitializationOutcome>> ReadReplicaInitializationOutcomeAsync(CommittedHolonReplicaRequest original,System.Threading.CancellationToken cancellationToken,CosmicStorageIdentity expectedStorage=null);
         OASISResult<IHolon> LoadHolon(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0);
 

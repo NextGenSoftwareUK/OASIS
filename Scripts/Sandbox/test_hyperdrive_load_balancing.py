@@ -75,8 +75,8 @@ class RouteEvidenceTests(unittest.TestCase):
 
     def test_round_robin_requires_the_response_to_name_the_requested_strategy(self):
         expected = {"id": "owned", "name": "Coffee", "version": 1, "createdByAvatarId": "actor"}
-        route = {"RequestedProvider": "Default", "InitialProvider": "SQLLiteDBOASIS",
-                 "ServingProvider": "SQLLiteDBOASIS", "Succeeded": True, "RequestedStrategy": "RoundRobin"}
+        route = {"RequestedProvider": "Default", "InitialProvider": "MongoDBOASIS",
+                 "ServingProvider": "MongoDBOASIS", "Succeeded": True, "RequestedStrategy": "RoundRobin"}
         response = {"result": expected, "metaData": {"hyperDriveRoute": json.dumps(route)}}
         self.assertEqual(gate.verify_response(response, expected, "Default", strategy="RoundRobin"), route)
         with self.assertRaises(ValueError):
@@ -86,6 +86,18 @@ class RouteEvidenceTests(unittest.TestCase):
                 gate.verify_response(
                     {**response, "result": {**expected, "version": invalid_version}},
                     expected, "Default", strategy="RoundRobin")
+
+    def test_a_copy_may_not_serve_and_a_named_copy_must_refuse(self):
+        expected = {"id": "owned", "name": "Coffee", "version": 1, "createdByAvatarId": "actor"}
+        route = {"RequestedProvider": "Default", "InitialProvider": "SQLLiteDBOASIS",
+                 "ServingProvider": "SQLLiteDBOASIS", "Succeeded": True, "RequestedStrategy": "Auto"}
+        with self.assertRaises(ValueError):
+            gate.verify_response({"result": expected, "metaData": {"hyperDriveRoute": json.dumps(route)}},
+                                 expected, "Default")
+        with patch.object(gate.flow, "call", side_effect=RuntimeError("HTTP acceptance failed: 400/HYPERDRIVE_REPLICA_REFUSED")):
+            self.assertEqual("HYPERDRIVE_REPLICA_REFUSED", gate.expect_refused_copy("token", "owned", "Neo4jOASIS"))
+        with patch.object(gate.flow, "call", return_value={"result": expected}), self.assertRaises(RuntimeError):
+            gate.expect_refused_copy("token", "owned", "Neo4jOASIS")
 
     def test_default_read_with_failover_disabled_cannot_change_serving_provider(self):
         expected = {"id": "owned", "name": "Coffee", "version": 1, "createdByAvatarId": "actor"}

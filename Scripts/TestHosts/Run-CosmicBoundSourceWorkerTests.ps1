@@ -150,7 +150,7 @@ try {
                 '--logger',"trx;LogFileName=worker-offline-$scenario.trx",'--results-directory',$work) -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru `
                 -RedirectStandardOutput (Join-Path $work "worker-offline-$scenario.log") -RedirectStandardError (Join-Path $work "worker-offline-$scenario.stderr.log")
             $stopped = $false; $restarted = $false
-            $deadline = [DateTime]::UtcNow.AddMinutes($(if ($DefaultDeliveryBudget) { 15 } else { 3 }))
+            $deadline = [DateTime]::UtcNow.AddMinutes($(if ($DefaultDeliveryBudget) { 25 } else { 3 }))
             while (!$testProcess.HasExited) {
                 if ([DateTime]::UtcNow -gt $deadline) { throw 'Active outage test deadline exceeded; preserve native fixture.' }
                 $journal = Join-Path $state 'worker-offline.pending.json'

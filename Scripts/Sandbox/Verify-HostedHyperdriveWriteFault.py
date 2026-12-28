@@ -1,7 +1,9 @@
 """Prove conditional create-only writes do not change authority after an offline error.
 
 Uses an explicitly selected, durable demo cohort. Unique IDs/operation keys are recorded before
-one save per authority. Unknown writes are never retried. Restore owned faults even
+one save per authority. With serving from a copy off, a copy named as authority is refused whether
+or not it is offline, so the offline case is proven by the main store; the copies prove that naming
+one, with failover on, writes nowhere. Unknown writes are never retried. Restore owned faults even
 on failure; preserve any unexpected records for investigation and normal expiry.
 """
 from pathlib import Path
@@ -15,12 +17,16 @@ spec = importlib.util.spec_from_file_location("failover", ROOT / "Scripts/Sandbo
 failover = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(failover)
 flow = failover.flow
+MAIN = "MongoDBOASIS"
 SAFE_REJECTIONS = {"HYPERDRIVE_PROVIDER_OFFLINE", "COSMIC_WRITE_OWNERSHIP_LOOKUP_FAILED"}
+# A copy named as write authority is refused its ownership lookup, faulted or not.
+COPY_REJECTIONS = {"COSMIC_WRITE_OWNERSHIP_LOOKUP_FAILED"}
 
 
-def rejected(outcome):
+def rejected(outcome, provider):
     return (outcome.get("isError") is True and outcome.get("isSaved") is False
-        and outcome.get("errorCode") in SAFE_REJECTIONS and outcome.get("returnedId") is None)
+        and outcome.get("errorCode") in (SAFE_REJECTIONS if provider == MAIN else COPY_REJECTIONS)
+        and outcome.get("returnedId") is None)
 
 
 def main():
@@ -75,7 +81,7 @@ def main():
         prior = state / (prefix + ".response.json")
         if prior.exists():
             outcome = json.loads(prior.read_text())
-            if not rejected(outcome) or not (state / (prefix + ".restored.json")).exists():
+            if not rejected(outcome, provider) or not (state / (prefix + ".restored.json")).exists():
                 raise RuntimeError("Existing outcome is not an acknowledged safe rejection/restoration; do not resume.")
             results.append({"provider": provider, "id": record["id"], "errorCode": outcome["errorCode"],
                 "isSaved": False, "reconciledAfterRestore": True})
@@ -99,7 +105,7 @@ def main():
                 "isError": saved.get("isError"), "isSaved": saved.get("isSaved"),
                 "errorCode": saved.get("errorCode"), "returnedId": (saved.get("result") or {}).get("id")}).encode())
             if not rejected({"isError": saved.get("isError"), "isSaved": saved.get("isSaved"),
-                    "errorCode": saved.get("errorCode"), "returnedId": (saved.get("result") or {}).get("id")}):
+                    "errorCode": saved.get("errorCode"), "returnedId": (saved.get("result") or {}).get("id")}, provider):
                 raise RuntimeError("Offline conditional authority was not explicitly rejected; preserve outcome for investigation.")
             if provider not in flow.call("sandbox/faults", token, method="GET")["result"]:
                 raise RuntimeError("Fault expired during save; acceptance unproven.")

@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using Microsoft.Data.Sqlite;
+using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -38,26 +39,51 @@ public partial class HolonRepository
         =>request==null ? ConditionalError("COSMIC_REPLICA_WRITE_INVALID","A committed source snapshot is required.")
             :ExecuteAtomicHolonWrite(null,request,token,initialReplicaBaseline:true,expectedStorage:expectedStorage);
 
-    private void PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
-        Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete)
+    /// <summary>A first copy written over a record still held at <paramref name="replacesVersionId"/>.</summary>
+    public OASISResult<IEnumerable<IHolon>> RefreshCommittedHolonReplica(CommittedHolonReplicaRequest request,
+        CosmicStorageIdentity expectedStorage,Guid replacesVersionId,CancellationToken token)
     {
-        var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();
+        ArgumentNullException.ThrowIfNull(expectedStorage);
+        return request==null || replacesVersionId==Guid.Empty
+            ? ConditionalError("COSMIC_REPLICA_WRITE_INVALID","A committed source snapshot and the replaced version are required.")
+            : ExecuteAtomicHolonWrite(null,request,token,initialReplicaBaseline:true,expectedStorage:expectedStorage,
+                replacesVersionId:replacesVersionId);
+    }
+
+    /// <summary>Returns the acknowledged roots, with the models left as delivered, when every record is already
+    /// held exactly as delivered; otherwise prepares the models for writing and returns null.</summary>
+    private List<IHolon> PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
+        Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete,
+        Guid? replacesVersionId=null)
+    {
+        var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();var held=new Dictionary<Guid,IHolon>();
         if(plan.IsInitialBaseline)
         {
             using var formats=connection.CreateCommand();formats.Transaction=native;
             formats.CommandText="SELECT 1 FROM CosmicWriteReceipt WHERE CASE WHEN json_type(ResultJson,'$.graph')='text' "
-                +"THEN json_type(json_extract(ResultJson,'$.graph'),'$.nodes') ELSE json_type(ResultJson,'$.nodes') END IS NOT 'array' LIMIT 1";
+                +"THEN json_type(json_extract(ResultJson,'$.graph'),'$.nodes') ELSE json_type(ResultJson,'$.nodes') END IS NOT 'array' "
+                +"AND json_extract(ResultJson,'$.kind') IS NOT '"+ConditionalHolonUnitOfWorkRequest.ReceiptKind+"' LIMIT 1";
             if(formats.ExecuteScalar()!=null)throw new InvalidDataException("Unrecognized retained receipts cannot establish replica target absence.");
         }
         foreach(var model in graph.Models)
         {
             persisted.TryGetValue(model.Id,out var current);
+            if(replacesVersionId.HasValue)
+            {
+                if(current==null || current.VersionId!=replacesVersionId.Value || current.Version>=model.Version
+                    || HasUnfinishedChange(connection,native,model.Id,plan.SourceAuthority))conflicts.Add(model.Id);
+                prior.Add(model.Id,current==null ? null:GetHolonFromEntity(current));continue;
+            }
             using var command=connection.CreateCommand();command.Transaction=native;
             command.CommandText="SELECT SourceId,SourceAuthority,SnapshotJson,SnapshotDigest,ProviderRevisionId,HardDeleted FROM CosmicReplicaHead WHERE HolonId=$id";
             command.Parameters.AddWithValue("$id",model.Id);
             using var reader=command.ExecuteReader();
+            // A change made on a copy is accepted when it was based on exactly the version held here now.
+            var basedOnCurrent=!plan.IsInitialBaseline && current!=null && current.VersionId!=Guid.Empty
+                && model.PreviousVersionId==current.VersionId && model.Version-1==current.Version;
             if(!reader.Read())
             {
+                if(basedOnCurrent){prior.Add(model.Id,GetHolonFromEntity(current));continue;}
                 if(plan.IsInitialBaseline)
                 {
                     reader.Close();
@@ -84,11 +110,21 @@ public partial class HolonRepository
                 || hardDeleted is not 0 and not 1)
                 throw new InvalidDataException("Committed replica head snapshot/revision is inconsistent.");
             prior.Add(model.Id,current==null ? stored:GetHolonFromEntity(current));
+            if(plan.Operation!=ConditionalHolonOperation.HardDelete && hardDeleted==0
+                && reader.GetString(0)==plan.SourceId && reader.GetString(1)==plan.SourceAuthority.ToString()
+                && current!=null && current.VersionId==model.VersionId && current.Version==model.Version
+                && stored.VersionId==model.VersionId && stored.Version==model.Version && current.ProviderRevisionId==revision)
+                held.Add(stored.Id,stored);
+            // The same version under a different revision was rewritten here without a new version: never taken over.
+            if(basedOnCurrent && !(current.VersionId==stored.VersionId && current.ProviderRevisionId!=revision))continue;
             if(reader.GetString(0)!=plan.SourceId || reader.GetString(1)!=plan.SourceAuthority.ToString()
                 || model.PreviousVersionId!=stored.VersionId || model.Version-1!=stored.Version
                 || (hardDeleted==1 ? current!=null : current==null || current.VersionId!=stored.VersionId
                     || current.Version!=stored.Version || current.ProviderRevisionId!=revision))conflicts.Add(model.Id);
         }
+        // Different content under the held VersionId is not acknowledged; those records are among the conflicts.
+        if(graph.Models.Count!=0 && held.Count==graph.Models.Count && plan.AcknowledgeHeld(held) is { } acknowledged)
+            return acknowledged;
         if(conflicts.Count!=0)throw new SqliteReplicaConflictException(conflicts);
         for(var index=0;index<graph.Models.Count;index++)
         {
@@ -106,6 +142,25 @@ public partial class HolonRepository
                 StampCapturedConcreteValues(record, prepared, route, concrete.Catalog);
             graph.Models[index]=prepared;
         }
+        return null;
+    }
+
+    /// <summary>Whether this store still has a change of its own to this record to pass back. Read in the writing
+    /// transaction, so a change made after a refill batch started is seen.</summary>
+    private static bool HasUnfinishedChange(SqliteConnection connection,SqliteTransaction native,string id,ProviderType destination)
+    {
+        using var command=connection.CreateCommand();command.Transaction=native;
+        var prefix="hyperdrive-target-v2:"+destination+":";
+        command.CommandText="SELECT TargetId,PayloadJson FROM CosmicHolonOutbox WHERE DeliveryState<>'Completed' "
+            +"AND (TargetId=$unbound OR substr(TargetId,1,length($prefix))=$prefix COLLATE BINARY) AND instr(PayloadJson,$id)>0";
+        command.Parameters.AddWithValue("$unbound",HolonReplicationRoutes.TargetId(destination));
+        command.Parameters.AddWithValue("$prefix",prefix);
+        command.Parameters.AddWithValue("$id",id);
+        using var rows=command.ExecuteReader();
+        // The text match only narrows the rows read; a record is listed when the delivery writes it.
+        while(rows.Read())
+            if(HolonDeliveryOrdering.Records(rows.GetString(1),rows.GetString(0)).Contains(Guid.Parse(id)))return true;
+        return false;
     }
 
     private static void WriteReplicaHeads(SqliteConnection connection,SqliteTransaction native,IEnumerable<IHolon> roots,CommittedHolonReplicaPlan plan)

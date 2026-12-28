@@ -149,4 +149,5 @@
     <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../../Shared/TestSupport/UnseenReplicaRecordScenario.cs" Link="TestSupport/UnseenReplicaRecordScenario.cs" /></ItemGroup>
 </Project>

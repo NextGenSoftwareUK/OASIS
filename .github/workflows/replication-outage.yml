@@ -1,0 +1,101 @@
+name: Replication through a MongoDB outage
+
+on:
+  push:
+    branches: [work/warp-two-way]
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: replication-outage-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  outage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start MongoDB
+        run: |
+          set -euo pipefail
+          docker run -d --name outage-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for attempt in {1..60}; do
+            if docker exec outage-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q '^1$'; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec outage-mongo mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+      - name: Stop MongoDB mid-run and compare the stores
+        working-directory: OASIS
+        env:
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=2000'
+          OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=Outage|Category=ReplicaRefillCost" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
+          grep -q 'REFILL_COST|RF-3|' "$RUNNER_TEMP/outage.log"
+          grep -q 'REFILL_COST|RF-10|' "$RUNNER_TEMP/outage.log"
+      - name: Retire one replica file approval with the operator command
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=2000'
+        run: dotnet run --project ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.ReplicaRetire.TestHarness -m:2 -nr:false
+      - name: Boot and use a node with a single SQLite store
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=SqliteOnly" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
+          grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
+      - name: Copy engine and copy-back unit tests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          status=0
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.UnitTests \
+            --filter "FullyQualifiedName~SqliteConcurrentOperationTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
+          dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
+            --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
+            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests|FullyQualifiedName~ReplicaRetireFileCommandTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests \
+            --filter "FullyQualifiedName~MongoClientTimeoutTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
+          exit "$status"
+      - name: Core unit tests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none

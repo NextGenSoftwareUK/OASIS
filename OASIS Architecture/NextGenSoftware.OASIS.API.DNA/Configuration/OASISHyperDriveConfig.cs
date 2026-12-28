@@ -33,6 +33,50 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         [Range(1, 3650)]
         public int InactiveSyncDeviceRetentionDays { get; set; } = 30;
 
+        /// <summary>
+        /// Off at 0 (the default): a replication route whose first unfinished delivery is held stays stopped. Above 0,
+        /// unrelated records pass a held delivery, but only on routes whose first unfinished delivery has this sequence or
+        /// a later one. Set it above every existing sequence so deliveries held before it, and all behind them, stay put.
+        /// </summary>
+        public long PerRecordDeliveryFromSequence { get; set; } = 0;
+
+        /// <summary>
+        /// Off (the default): the replica access rule refuses every request while the main store is unavailable. Switch on
+        /// only once every service that writes to the main store queues every change. The rule covers stores in the
+        /// replication set: a store taken out of replication must also be taken out of the failover list, or its old
+        /// copy is used without these checks.
+        /// </summary>
+        public bool ServeFromReplicaInOutage { get; set; } = false;
+
+        /// <summary>Not used at present: a replica serves a record only to its creator. Kept for when removals can be
+        /// refused on a replica, to limit how old its last confirmation may be for anyone else.</summary>
+        [Range(1, 3600)]
+        public int ReplicaCaughtUpWindowSeconds { get; set; } = 60;
+
+        /// <summary>With <see cref="ReplicaFileSingleInstanceHost"/> on, a replica file that the same host has replaced is
+        /// retired once unseen for this many seconds: nothing more is queued for it and it is never marked complete again.
+        /// Being unseen alone never retires a file.</summary>
+        [Range(60, 31536000)]
+        public int ReplicaFileRetireAfterSeconds { get; set; } = 86400;
+
+        /// <summary>Declares that only one instance of this service runs under its ONET.InstanceId. Only then is a replica
+        /// file retired automatically, after that instance enrols another in its place and the old one has been unseen for
+        /// ReplicaFileRetireAfterSeconds. Leave false for any service that can run two or more replicas.</summary>
+        public bool ReplicaFileSingleInstanceHost { get; set; }
+
+        /// <summary>Off (the default): a replica file added to a main store that already holds records stays incomplete.
+        /// On: the host that owns the file copies the main store into it while running, and delivers nothing to it until
+        /// it is complete. If it cannot be completed, deliveries to it stay queued; switching this off resumes them.</summary>
+        public bool ReplicaRefillEnabled { get; set; } = false;
+
+        /// <summary>Records a refill reads from the main store each second at most.</summary>
+        [Range(1, 50)]
+        public int ReplicaRefillRecordsPerSecond { get; set; } = 5;
+
+        /// <summary>How long a refill that could not verify every record waits before it goes through them again.</summary>
+        [Range(1, 604800)]
+        public int ReplicaRefillRetrySeconds { get; set; } = 3600;
+
         [Required]
         public string DefaultStrategy { get; set; } = "Auto";
 

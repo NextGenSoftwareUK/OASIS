@@ -19,6 +19,8 @@ STATE = ROOT / 'LocalState/COSMIC/HostedSandboxCqlCurrent'
 RESULTS = ROOT / 'TestResults/Web4SandboxCqlCurrent'
 BASE = 'https://dev.api.web4.oasisomniverse.one/api/'
 PROVIDERS = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
+# Serving from a copy is off (the default), so a load naming any other store is refused; its own queries prove it.
+MAIN = 'MongoDBOASIS'
 
 
 def protected_token(value, *, decrypt=False):
@@ -131,10 +133,11 @@ def meta(key, value):
 def query_cases(tag):
     # Five queries per provider, plus federation and three saves:19 owner calls.
     # AND/OR shares the metadata case instead of consuming another free-quota slot.
+    # The first case returns all three saves, so it also proves each store holds every record.
     own = [meta('demoTag', tag)]
     return [
-        ('metadata-and-or', own, ['Espresso', 'Flat White'], {'any_of': [meta('category', 'coffee'),
-            {'field': 'Name', 'scalar': 'String', 'operator': 'Equal', 'value': 'No matching name'}]}),
+        ('metadata-and-or', own, ['Espresso', 'Flat White', 'Tea'], {'any_of': [meta('category', 'coffee'),
+            {'field': 'Name', 'scalar': 'String', 'operator': 'Equal', 'value': 'Tea'}]}),
         ('name', own + [{'field': 'Name', 'scalar': 'String', 'operator': 'Equal', 'value': 'Espresso'}], ['Espresso'], {}),
         ('description', own + [{'field': 'Description', 'scalar': 'String', 'operator': 'Contains', 'value': 'coffee'}], ['Espresso', 'Flat White'], {}),
         ('paging', own, ['Flat White'], {'skip': 1, 'take': 1}),
@@ -257,7 +260,7 @@ def main():
     deadline = time.monotonic() + 45
     while True:
         missing = []
-        for provider in PROVIDERS:
+        for provider in (MAIN,):
             for record in journal['records']:
                 status, result = call('data/load-holon', body={'id': record['id'], 'providerType': provider,
                     'autoFailOverMode': 'OFF', 'autoLoadBalanceMode': 'OFF', 'loadChildren': False}, token=actor)
@@ -272,15 +275,34 @@ def main():
         assert time.monotonic() < deadline, 'Replication did not produce all exact copies within the observation deadline.'
         time.sleep(1)
 
-    def check(label, token, provider, filters, expected, *, any_of=None, skip=0, take=10, scalar=False):
+    for provider in PROVIDERS:
+        if provider == MAIN:
+            continue
+        status, result = call('data/load-holon', body={'id': journal['records'][0]['id'], 'providerType': provider,
+            'autoFailOverMode': 'OFF', 'autoLoadBalanceMode': 'OFF', 'loadChildren': False}, token=actor)
+        assert (result.get('isError') and result.get('errorCode') == 'HYPERDRIVE_REPLICA_REFUSED'
+                and not result.get('result')), 'A named copy must refuse a load while serving from a copy is off.'
+
+    def check(label, token, provider, filters, expected, *, any_of=None, skip=0, take=10, scalar=False,
+              records=None, wait_until=None):
         body = {'provider': provider, 'filters': filters, 'orderBy': 'Name', 'skip': skip}
         path = 'data/query-cql/scalar' if scalar else 'data/query-cql'
         body.update({'operation': 'LongCount'} if scalar else {'take': take, 'includeMetadata': True})
         if any_of:
             body['anyOf'] = any_of
-        status, result = call(path, body=body, token=token)
-        payload = result.get('result') or {}
-        actual = str(payload.get('value')) if scalar else sorted(row['name'] for row in payload.get('rows', []))
+        while True:
+            status, result = call(path, body=body, token=token)
+            payload = result.get('result') or {}
+            actual = str(payload.get('value')) if scalar else sorted(row['name'] for row in payload.get('rows', []))
+            # Replication is asynchronous: read again, a few times at most, never save again.
+            if wait_until is None or actual == expected or time.monotonic() >= wait_until:
+                break
+            time.sleep(15)
+        if records is not None and actual == expected:
+            found = sorted((row['name'], row['id'], row['createdByAvatarId']) for row in payload['rows'])
+            owned = sorted((record['name'], record['id'], journal['avatars'][0]['id']) for record in records)
+            if found != owned:
+                actual = 'records differ in identity or owner'
         if status != 200 or result.get('isError') or actual != expected:
             report['failures'].append({'label': label, 'provider': provider, 'status': status,
                 'errorCode': result.get('errorCode'), 'expected': expected, 'actual': actual})
@@ -288,6 +310,8 @@ def main():
     own = [meta('demoTag', tag)]
     for provider in PROVIDERS:
         for label, filters, expected, arguments in query_cases(tag):
+            if label == 'metadata-and-or':
+                arguments = dict(arguments, records=journal['records'], wait_until=time.monotonic() + 45)
             check(label, actor, provider, filters, expected, **arguments)
 
     status, result = call('data/query-cql/federation', body={'scope': 'Named', 'providers': PROVIDERS,

@@ -1,6 +1,8 @@
 """Read-only live gate for response-owned routing; never infer from shared status.
 
 Requires an explicitly selected acknowledged cohort and deployed route metadata.
+Serving from a copy is off (the default): only MongoDB serves, balancing never moves a read to a copy, and a
+named copy is refused.
 Durable expected-record evidence lives beside the protected session, not TestResults.
 No accounts, saves, faults or settings changes. A completed gate is not replayed.
 """
@@ -19,6 +21,7 @@ spec = importlib.util.spec_from_file_location("flow", ROOT / "Scripts/Sandbox/Ve
 flow = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(flow)
 PROVIDERS = {"MongoDBOASIS", "SQLLiteDBOASIS", "Neo4jOASIS"}
+MAIN = "MongoDBOASIS"
 
 
 def verify_response(response, expected, requested, *, providers=PROVIDERS, strategy="Auto"):
@@ -36,7 +39,21 @@ def verify_response(response, expected, requested, *, providers=PROVIDERS, strat
         raise ValueError("Response-owned route does not match this request and enrolled sources.")
     if requested != "Default" and (route["InitialProvider"] != requested or route["ServingProvider"] != requested):
         raise ValueError("An explicit provider read selected a different provider.")
+    if route["ServingProvider"] != MAIN:
+        raise ValueError("A copy served a read while serving from a copy is off.")
     return route
+
+
+def expect_refused_copy(token, identity, provider):
+    """A named copy, with failover off, must refuse the load."""
+    try:
+        flow.call("data/load-holon", token, {"id": identity, "providerType": provider,
+            "autoLoadBalanceMode": "OFF", "autoFailOverMode": "OFF", "loadChildren": False})
+    except RuntimeError as error:
+        if "/HYPERDRIVE_REPLICA_REFUSED" not in str(error):
+            raise
+        return "HYPERDRIVE_REPLICA_REFUSED"
+    raise RuntimeError("A named copy answered while serving from a copy is off.")
 
 
 
@@ -113,8 +130,8 @@ def verify_round_robin(state, revision, peer="SQLLiteDBOASIS"):
                                            "strategy": route["RequestedStrategy"]}).encode())
     if serving_deployment() != deployment:
         raise RuntimeError("The reviewed WEB4 deployment changed during the RoundRobin reads.")
-    if selected != Counter({provider: 3 for provider in providers}):
-        raise RuntimeError(f"Expected three reads from each provider. Observed serving order: {serving_order}.")
+    if selected != Counter({MAIN: 6}):
+        raise RuntimeError(f"Expected every read from the main store. Observed serving order: {serving_order}.")
     evidence = {"deployment": deployment, "revision": revision, "servingCounts": dict(selected),
                 "servingOrder": serving_order, "strategy": "RoundRobin", "newSaves": 0}
     flow.write_new(acknowledgement, json.dumps(evidence).encode())
@@ -157,6 +174,11 @@ def main():
     # Explicit provider reads prove precedence with balancing disabled. Default
     # reads enable actual selection. No synthetic timings or global last-state used.
     for requested in [*sorted(PROVIDERS), *("Default" for _ in range(6))]:
+        if requested not in (MAIN, "Default"):
+            code = expect_refused_copy(token, expected["id"], requested)
+            observed.append({"requested": requested, "refused": code, "id": expected["id"]})
+            flow.verification.write(report, {"reads": observed, "newSaves": 0, "browserAcceptance": False})
+            continue
         response = flow.call("data/load-holon", token, {"id": expected["id"], "providerType": requested,
             "autoLoadBalanceMode": "ON" if requested == "Default" else "OFF",
             "autoFailOverMode": "OFF", "loadChildren": False})
@@ -164,8 +186,7 @@ def main():
         observed.append({"requested": requested, "route": route, "id": response["result"]["id"]})
         flow.verification.write(report, {"reads": observed, "newSaves": 0, "browserAcceptance": False})
     selected = {row["route"]["ServingProvider"] for row in observed if row["requested"] == "Default"}
-    # Auto ranks providers by score. Repeated selection is valid when one provider
-    # remains highest ranked. Distribution requires a separate RoundRobin gate.
+    # Every Default read was verified above as served by the main store.
     flow.write_new(acknowledgement, json.dumps({"reads": len(observed), "strategy": "Auto", "automaticProviders": sorted(selected), "newSaves": 0}).encode())
     print(json.dumps({"reads": len(observed), "automaticProviders": sorted(selected), "newSaves": 0, "browserAcceptance": False}))
 

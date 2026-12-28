@@ -61,6 +61,7 @@ class HostedDemoProtocolTests(unittest.TestCase):
             self.assertEqual('fixture-tag', filters[0]['value'])
         names = {case[0] for case in cases}
         self.assertEqual({'metadata-and-or', 'name', 'description', 'paging', 'count'}, names)
+        self.assertEqual(['Espresso', 'Flat White', 'Tea'], cases[0][2])
         self.assertEqual(2, len(cases[0][3]['any_of']))
         self.assertEqual('2', cases[-1][2])
         self.assertTrue(cases[-1][3]['scalar'])

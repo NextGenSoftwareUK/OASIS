@@ -75,16 +75,29 @@ class RoutingFixtureTests(unittest.TestCase):
     def test_exact_private_replicas_are_required_before_fixture_publication(self):
         with patch.object(setup.flow, "call", side_effect=self.saved):
             intent, ack = setup.save_once(self.state, OWNER, "controlled-token")
-        def load(route, token, body):
+        row = {**ack["expected"], "description": intent["holon"]["description"], "isPublic": False}
+        def read(route, token, body):
+            if route == "data/query-cql":
+                return {"result": {"rows": [row]}}
             self.assertEqual(body["autoFailOverMode"], "OFF")
             self.assertEqual(body["autoLoadBalanceMode"], "OFF")
-            return {"result": {**ack["expected"], "description": intent["holon"]["description"], "isPublic": False}}
-        with patch.object(setup.flow, "call", side_effect=load) as request:
+            if body["providerType"] != setup.gate.MAIN:
+                raise RuntimeError("HTTP acceptance failed: 200/HYPERDRIVE_REPLICA_REFUSED")
+            return {"result": row}
+        with patch.object(setup.flow, "call", side_effect=read) as request:
             result = setup.verify_replicas(intent, ack, "controlled-token")
             self.assertEqual({r["provider"] for r in result}, setup.gate.PROVIDERS)
-            self.assertEqual(request.call_count, 3)
+            self.assertEqual(request.call_count, 5)
         with patch.object(setup.flow, "call", return_value={"result": {**ack["expected"], "isPublic": True}}):
             with self.assertRaises(RuntimeError): setup.verify_replicas(intent, ack, "controlled-token")
+
+    def test_a_copy_that_answers_a_named_load_fails_the_baseline(self):
+        with patch.object(setup.flow, "call", side_effect=self.saved):
+            intent, ack = setup.save_once(self.state, OWNER, "controlled-token")
+        row = {**ack["expected"], "description": intent["holon"]["description"], "isPublic": False}
+        with patch.object(setup.flow, "call", return_value={"result": row}):
+            with self.assertRaises(RuntimeError):
+                setup.verify_replicas(intent, ack, "controlled-token", {"SQLLiteDBOASIS"})
 
     def test_interrupted_replica_check_resumes_only_reads_and_publishes_durable_proof(self):
         (self.state / "owner.acknowledged.json").write_text(json.dumps({"id": OWNER}))
@@ -96,12 +109,15 @@ class RoutingFixtureTests(unittest.TestCase):
             if route == "data/save-holon":
                 saves.append(body["operationId"])
                 return self.saved(route, token, body, **kwargs)
-            if route != "data/load-holon": raise AssertionError(route)
+            if route not in ("data/load-holon", "data/query-cql"): raise AssertionError(route)
             ack = json.loads((self.state / "record-save.acknowledged.json").read_text())
             intent = json.loads((self.state / "record-save.intent.json").read_text())
-            if missing and body["providerType"] == "SQLLiteDBOASIS":
-                return {"result": None}
-            return {"result": {**ack["expected"], "description": intent["holon"]["description"], "isPublic": False}}
+            row = {**ack["expected"], "description": intent["holon"]["description"], "isPublic": False}
+            if route == "data/query-cql":
+                return {"result": {"rows": [] if missing and body["provider"] == "SQLLiteDBOASIS" else [row]}}
+            if body["providerType"] != setup.gate.MAIN:
+                raise RuntimeError("HTTP acceptance failed: 200/HYPERDRIVE_REPLICA_REFUSED")
+            return {"result": row}
         with patch.object(setup.flow, "session", return_value=({"id": OWNER}, "controlled-token")), \
                 patch.object(setup.flow, "call", side_effect=request):
             with self.assertRaises(RuntimeError): setup.prepare(self.state)
@@ -129,16 +145,22 @@ class RoutingFixtureTests(unittest.TestCase):
                 return {"result": []}
             if route == "data/save-holon":
                 return self.saved(route, token, body, **kwargs)
-            self.assertEqual(route, "data/load-holon")
-            providers.append(body["providerType"])
             ack = json.loads((self.state / "record-save.acknowledged.json").read_text())
             intent = json.loads((self.state / "record-save.intent.json").read_text())
-            return {"result": {**ack["expected"], "description": intent["holon"]["description"], "isPublic": False}}
+            row = {**ack["expected"], "description": intent["holon"]["description"], "isPublic": False}
+            if route == "data/query-cql":
+                providers.append(("query", body["provider"]))
+                return {"result": {"rows": [row]}}
+            self.assertEqual(route, "data/load-holon")
+            providers.append(("load", body["providerType"]))
+            if body["providerType"] != setup.gate.MAIN:
+                raise RuntimeError("HTTP acceptance failed: 200/HYPERDRIVE_REPLICA_REFUSED")
+            return {"result": row}
 
         with patch.object(setup.flow, "session", return_value=({"id": OWNER}, "controlled-token")), \
                 patch.object(setup.flow, "call", side_effect=request):
             self.assertEqual(setup.prepare(self.state, "Neo4jOASIS")["replicas"], 2)
-        self.assertEqual(providers, ["MongoDBOASIS", "Neo4jOASIS"])
+        self.assertEqual(providers, [("load", "MongoDBOASIS"), ("load", "Neo4jOASIS"), ("query", "Neo4jOASIS")])
         self.assertTrue((self.state / "routing-record-Neo4jOASIS.acknowledged.json").is_file())
         self.assertFalse((self.state / "routing-record.acknowledged.json").exists())
 

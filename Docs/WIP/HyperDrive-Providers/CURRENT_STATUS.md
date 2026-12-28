@@ -1,5 +1,42 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 - Stage 1 green, Warp (Claude). Run 52219382863 (2d893bbbc6): 43/43 outage steps, unit, lifecycle and
+  retire-command tests pass; this closes the "CI confirmation" items below. Providers run 52219410084: 43/43 pass, the
+  Neo4j outage read returned nothing; a282261900 makes it report why. On PR #854, connection-string timeouts are no
+  longer overwritten (29a3b1ad06, retry workflow passed). OPEN: Neo4j read; Atlas smoke test; David's deploy approval.
+
+- 2026-12-27 - `ReplicaFileSingleInstanceHost` (default false) added and wired, Warp (Claude). Set true only where one
+  instance runs under its `ONET.InstanceId`. OPEN: CI confirmation; DNA copies outside this repo (DNA session).
+
+- 2026-12-27 - Operator retirement; no automatic retirement by id alone, Warp (Claude). Two replicas may share an id, so
+  automatic retirement is off until a single-instance declaration exists. `--cosmic-retire-replica-file [id [--apply
+  operator]]` (run with the host DNA) lists or dry-runs an approval and, with `--apply`, stops new queueing only; refused
+  for a file seen in 24 h; audit on the approval. OPEN: CI confirmation; the DNA setting.
+
+- 2026-12-27 - Retirement needs proof of replacement, Warp (Claude). Time unseen no longer retires a replica file: a host
+  switched off for days must catch up in full. Only a later file of the same declared host (`ONET.InstanceId`) does. With
+  no id, and for pre-upgrade approvals, the file is kept and a warning logged. This replaces the retirement in the entry
+  below. OPEN: CI confirmation; set `ONET.InstanceId` per host; queued rows for unproven files grow until then.
+
+- 2026-12-27 - Replaced replica file, Warp (Claude). An approval recorded before files were tracked had no file in its
+  key, so it was never retired and every write queued for that file for good. It now moves to its file's key with a
+  fresh grace period; its deliveries are kept when it is retired. New ReplacedReplicaFileTests covers this and a fresh
+  file at the same path (settings off). OPEN: CI confirmation; Atlas smoke test before deploying the Mongo change.
+
+- 2026-12-27 - SQLite shared context, Warp (Claude). The SQLite provider served every request and background delivery
+  from one database context, which allows one operation at a time. Each operation now gets its own context and
+  repository; a wallet batch keeps one context for its transaction.
+  - Seen as "A second operation was started on this context instance" in the refill step of the outage test.
+  - Inferred, not proven, for the other failure of that step (a record missing from the copy, its delivery attempted once
+    with COSMIC_REPLICA_WRITE_FAILED): the same collision failed the delivery and its retry was not yet due when the
+    stores were compared. The test now prints the delivery's error message to settle it if it recurs.
+  - New SqliteConcurrentOperationTests runs in the replication outage workflow. OPEN: CI confirmation.
+
+- 2026-12-25 - CI fixes for PR 854 and work/warp-two-way, Warp (Claude). Two test faults and two workflow faults, no product change.
+  - The outage test queued its earlier-rule retry for "now", which the outbox rejects; it now uses a later time.
+  - An encrypted-storage test searched Base64 ciphertext for "Tea", which can occur by chance; the names now contain spaces.
+  - The two replication workflows now have concurrency groups. OPEN: CI confirmation.
+
 - 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
   - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
   - Convex: `ghcr.io/get-convex/convex-backend` now denies pulls; the image moved to `ghcr.io/convex/convex-backend`
@@ -799,3 +836,7 @@ Open: six providers not ready for hosted sync; the backfill command runs only in
   (`work/warp-compile`). No more providers until the shared base passes on LocalFile.
 - Next for accounts, after compile fixes: outage sign-up created on the main store later, profile changes merged,
   queue entry written with the change, outage test through the real endpoints.
+## 25 December 2026: outage workflow failures on work/warp-two-way - Warp (Claude)
+
+- Job timeout: the MongoDB provider replaced the connection string's serverSelectionTimeoutMS with 10 s, so the test store meant to give up in 100 ms took 10 s for each of several hundred attempts. A timeout named in the connection string is now kept; unit test added. The workflow dotnet test calls now have a hang timeout.
+- Refill step "requests read and save on the file while it is refilled": cause still open. The assertion now names the record, both stores' values, its deliveries and the file approval; the next run is needed.

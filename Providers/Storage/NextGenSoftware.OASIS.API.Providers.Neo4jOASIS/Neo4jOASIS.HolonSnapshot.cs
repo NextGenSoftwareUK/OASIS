@@ -227,6 +227,12 @@ public partial class Neo4jOASIS
                         await ValidateReplicaStorageBindingAsync(transaction, conditional).ConfigureAwait(false);
                         await NeoHolonMigrationFence.AssertUnfencedAsync(transaction, conditional.Plan.Nodes.Select(n => n.Snapshot.Id), conditional.Cancellation).ConfigureAwait(false);
                         var replay = await ReadConditionalReceiptAsync(transaction,conditional).ConfigureAwait(false);
+                        if (replay == null)
+                        {
+                            staged = await PrepareConditionalHolonsAsync(transaction,staged,conditional,archiveVersions).ConfigureAwait(false);
+                            replay = conditional.HeldAcknowledgement;
+                        }
+                        // An outcome that already stands, by receipt or because the delivery is already held.
                         if (replay != null)
                         {
                             result=SetConditionalAcknowledgement(replay,conditional);
@@ -234,7 +240,6 @@ public partial class Neo4jOASIS
                             await transaction.RollbackAsync().ConfigureAwait(false);}
                             else conditional.AmbientReplayed=true;
                         }
-                        else staged = await PrepareConditionalHolonsAsync(transaction,staged,conditional,archiveVersions).ConfigureAwait(false);
                     }
                     if(!state.KnownCommitted && conditional?.AmbientReplayed!=true)
                     {

@@ -106,6 +106,23 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
         }
         Fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(intent).ToString(Formatting.None))));
     }
+    /// <summary>The acknowledgement of a delivery the receiver already holds in full, built from the delivered records
+    /// and the provider revisions of the receiver's validated head snapshots. Nothing is written. Returns null when a
+    /// held snapshot's content differs from the delivery; the receiver then refuses it as a conflict.</summary>
+    public List<IHolon> AcknowledgeHeld(IReadOnlyDictionary<Guid,IHolon> heldSnapshots)
+    {
+        try { foreach(var node in Nodes)ValidateAcknowledgedRecord(heldSnapshots[node.Snapshot.Id]); }
+        catch(InvalidDataException) { return null; }
+        var records=Nodes.ToDictionary(node=>node.Snapshot.Id,node=>(IHolon)StoredRecordJson.Project<Holon>(node.Snapshot));
+        foreach(var pair in records)
+        {
+            CosmicConcurrency.SetProviderRevisionId(pair.Value,Authority,
+                CosmicConcurrency.GetProviderRevisionId(heldSnapshots[pair.Key],Authority)!.Value);
+            pair.Value.IsNewHolon=false;
+            pair.Value.Children=ChildIds[pair.Key].Select(id=>records[id]).ToList();
+        }
+        return RootIds.Select(id=>records[id]).ToList();
+    }
     /// <summary>Descriptor-bearing transport requires its declared native receiver; unbound apply is forbidden.</summary>
     public static void ValidateNativeDestination(CommittedHolonReplicaRequest request,CosmicStorageIdentity expectedStorage)
     {
