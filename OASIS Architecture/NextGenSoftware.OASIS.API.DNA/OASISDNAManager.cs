@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.Utilities;
 using NextGenSoftware.OASIS.Common;
 
@@ -84,6 +85,7 @@ namespace NextGenSoftware.OASIS.API.DNA
                         {
                             string json = r.ReadToEnd();
                             OASISDNA = JsonConvert.DeserializeObject<OASISDNA>(json);
+                            string upgraded = KeepStoresOfUnnamedMode(json, OASISDNA);
 
                             if (!TryValidateRuntimeConfiguration(OASISDNA, out string hyperDriveError))
                             {
@@ -136,6 +138,8 @@ namespace NextGenSoftware.OASIS.API.DNA
                         //    OASISDNA.OASIS.Email.SmtpPass = GetSystemOASISDNA().Result.OASIS.Email.SmtpPass;
 
                             result.Result = OASISDNA;
+                            if (upgraded != null)
+                                OASISErrorHandling.HandleWarning(ref result, upgraded);
                             RecordLastResolvedOasisDnaPath(effectivePath);
                         }
                     }
@@ -188,6 +192,7 @@ namespace NextGenSoftware.OASIS.API.DNA
                         {
                             string json = await r.ReadToEndAsync();
                             OASISDNA = JsonConvert.DeserializeObject<OASISDNA>(json);
+                            string upgraded = KeepStoresOfUnnamedMode(json, OASISDNA);
                             if (!TryValidateRuntimeConfiguration(OASISDNA, out string hyperDriveError))
                             {
                                 OASISDNA = null;
@@ -195,6 +200,8 @@ namespace NextGenSoftware.OASIS.API.DNA
                                 return result;
                             }
                             result.Result = OASISDNA;
+                            if (upgraded != null)
+                                OASISErrorHandling.HandleWarning(ref result, upgraded);
                             RecordLastResolvedOasisDnaPath(effectivePath);
                         }
                     }
@@ -208,6 +215,68 @@ namespace NextGenSoftware.OASIS.API.DNA
             return result;
         }
 
+        /// <summary>A DNA file from before <c>HyperDriveMode</c> existed (or with it empty) ran on the lists under
+        /// <c>StorageProviders</c>. Each V2 list it does not set takes the old list and its switch, so an upgraded
+        /// install keeps the same main store and data. Returns what was carried over, or null.</summary>
+        private static readonly string[] SignInStores = { "MongoDBOASIS", "LocalFileOASIS", "SQLLiteDBOASIS" };
+
+        private static string KeepStoresOfUnnamedMode(string json, OASISDNA dna)
+        {
+            if (dna?.OASIS?.StorageProviders == null)
+                return null;
+
+            var oasis = JObject.Parse(json).GetValue("OASIS", StringComparison.OrdinalIgnoreCase) as JObject;
+            if (oasis == null || !string.IsNullOrWhiteSpace((string)oasis.GetValue("HyperDriveMode", StringComparison.OrdinalIgnoreCase)))
+                return null;
+
+            var written = oasis.GetValue("OASISHyperDriveConfig", StringComparison.OrdinalIgnoreCase) as JObject;
+            bool Missing(string list) =>
+                !(written?.GetValue(list, StringComparison.OrdinalIgnoreCase) is JArray entries) || entries.Count == 0;
+            static List<string> Split(string list) => (list ?? string.Empty)
+                .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+
+            var old = dna.OASIS.StorageProviders;
+            var config = dna.OASIS.OASISHyperDriveConfig ??= new OASISHyperDriveConfig();
+            dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
+            string mainStore = null;
+
+            var failover = Split(old.AutoFailOverProviders);
+            if (failover.Count > 0 && Missing(nameof(config.AutoFailoverProviders)))
+            {
+                config.AutoFailoverProviders = failover;
+                config.AutoFailoverEnabled = old.AutoFailOverEnabled;
+                mainStore = failover[0];
+            }
+
+            var loadBalance = Split(old.AutoLoadBalanceProviders);
+            if (loadBalance.Count > 0 && Missing(nameof(config.LoadBalancingProviders)))
+            {
+                config.LoadBalancingProviders = loadBalance;
+                config.AutoLoadBalancingEnabled = old.AutoLoadBalanceEnabled;
+            }
+
+            var replication = Split(old.AutoReplicationProviders);
+            if (replication.Count > 0 && Missing(nameof(config.AutoReplicationProviders)))
+            {
+                config.AutoReplicationProviders = replication;
+                config.AutoReplicationEnabled = old.AutoReplicationEnabled;
+            }
+
+            // Under HyperDrive V2 a sign-in session is only written to a store named for avatar sign-in. Name the
+            // database stores the install can be writing to, and keep what the file already names. Other stores in the
+            // failover list are not places to keep accounts, so they are never added.
+            if (config.AutoFailoverProviders?.Count > 0)
+                old.AutoFailOverProvidersForAvatarLogin = string.Join(", ", config.AutoFailoverProviders
+                    .Where((store, index) => SignInStores.Contains(store, StringComparer.OrdinalIgnoreCase)
+                        || (index == 0 && string.Equals(store, "Neo4jOASIS", StringComparison.OrdinalIgnoreCase)))
+                    .Union(Split(old.AutoFailOverProvidersForAvatarLogin), StringComparer.OrdinalIgnoreCase));
+
+            return mainStore == null
+                ? null
+                : $"The OASIS DNA file names no HyperDriveMode, so it now runs {HyperDriveModes.V2} with its existing provider lists. Main store: {mainStore}.";
+        }
+
         private static bool TryValidateRuntimeConfiguration(OASISDNA dna, out string error)
         {
             error = null;
@@ -218,7 +287,7 @@ namespace NextGenSoftware.OASIS.API.DNA
             }
 
             if (string.IsNullOrWhiteSpace(dna.OASIS.HyperDriveMode))
-                dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
+                dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
 
             if (dna.OASIS.HyperDriveMode != HyperDriveModes.Legacy &&
                 dna.OASIS.HyperDriveMode != HyperDriveModes.V2)

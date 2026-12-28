@@ -167,7 +167,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription
                 NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = new NextGenSoftware.OASIS.API.DNA.OASISDNA
                 {
                     OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-                    {
+                    { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy,
                         SubscriptionConfig = new NextGenSoftware.OASIS.API.DNA.SubscriptionConfig
                         { Stripe = new NextGenSoftware.OASIS.API.DNA.StripeSettings() }
                     }

@@ -332,7 +332,7 @@ public sealed class RegisterVerificationTokenTests
         provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail value) =>
             new OASISResult<IAvatarDetail>(value) { IsSaved = true });
 
-        var dna = new OASISDNA();
+        var dna = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
         dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
         dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         dna.OASIS.Security ??= new SecuritySettings();

@@ -25,7 +25,7 @@ public sealed class ShareControllerSharedWithMeTests
         var folder = Directory.CreateTempSubdirectory("oasis-shared-with-me-");
         try
         {
-            var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders = new StorageProviderSettings() } };
+            var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, StorageProviders = new StorageProviderSettings() } };
             var store = new LocalFileOASIS(storageDirectory: folder.FullName);
             Assert.False((await store.ActivateProviderAsync()).IsError);
             var providers = new ProviderManager(null, dna)

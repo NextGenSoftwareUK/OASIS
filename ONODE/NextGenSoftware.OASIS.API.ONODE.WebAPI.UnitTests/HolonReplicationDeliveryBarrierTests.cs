@@ -33,7 +33,7 @@ public sealed class HolonReplicationDeliveryBarrierTests
             .Returns(new OASISResult<IHolonReplicationRouteInventoryOutbox>(outbox.Object));
 
         var target = Storage(ProviderType.SQLLiteDBOASIS, false);
-        var providers = new ProviderManager(null, new OASISDNA());
+        var providers = new ProviderManager(null, new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } });
         providers.RegisterProvider(source.Object);
         providers.RegisterProvider(target.Object);
         var log = new Mock<ILogger<HolonReplicationDeliveryHostedService>>();

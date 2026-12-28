@@ -3,10 +3,14 @@ name: Shipped DNA templates boot
 on:
   push:
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader*/**'
       - 'STAR ODK'
+      - '**/OASIS_DNA*.json'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/SqliteOnlyBootTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/LocalFileMainStoreTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/TemplateSignInTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Middleware/JwtMiddleware.cs'
       - '.github/workflows/shipped-dna-boot.yml'
 
 permissions:
@@ -67,7 +71,7 @@ jobs:
         working-directory: OASIS
         env:
           DNA: ${{ matrix.dna }}
-        run: timeout 600 dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness" -c Release -- --shipped-dna "$DNA"
+        run: timeout 600 dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness" -c Release -- --shipped-dna "$DNA" SQLLiteDBOASIS
 
   defaults:
     name: Typed HyperDrive defaults
@@ -104,6 +108,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Test the DNA loading rules
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.DNA.UnitTests" -c Release
       - name: Test the typed defaults
         working-directory: OASIS
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" -c Release --filter "FullyQualifiedName~DefaultHyperDrivePolicyTests"
@@ -116,3 +123,179 @@ jobs:
             --filter "Category=SqliteOnly" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
           grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
+      - name: Sign up, sign in and use a node whose only store is LocalFile
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=LocalFileMain" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/local-file.log"
+          grep -q 'Passed LocalFileMainStoreTests' "$RUNNER_TEMP/local-file.log"
+      - name: Sign in from the shipped template and make a signed-in call
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=TemplateSignIn" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/template-sign-in.log"
+          grep -q 'Passed TemplateSignInTests' "$RUNNER_TEMP/template-sign-in.log"
+
+  every-copy:
+    name: Every DNA copy, ${{ matrix.main }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # No database at all: each copy must fail over to SQLite. With MongoDB on localhost: it stays the main store.
+          - main: SQLLiteDBOASIS
+            mongo: ''
+          - main: MongoDBOASIS
+            mongo: 'mongo:7'
+    services:
+      mongo:
+        image: ${{ matrix.mongo }}
+        ports:
+          - 27017:27017
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Boot every copy whose first V2 failover entry is MongoDB
+        working-directory: OASIS
+        env:
+          MAIN: ${{ matrix.main }}
+        run: |
+          project="OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness"
+          dotnet build "$project" -c Release
+          failed=0; total=0
+          while IFS= read -r dna; do
+            grep -qE '"AutoFailoverProviders"[[:space:]]*:[[:space:]]*\[[[:space:]]*"MongoDBOASIS"' "$dna" || continue
+            total=$((total+1))
+            # A copy with no MongoDB address cannot use one, so it runs on SQLite either way.
+            expected="$MAIN"
+            if tr -d '\r\n' < "$dna" | grep -qE '"MongoDBOASIS"[[:space:]]*:[[:space:]]*\{[^}]*"ConnectionString"[[:space:]]*:[[:space:]]*""'; then expected=SQLLiteDBOASIS; fi
+            # Where LocalFile is listed ahead of SQLite it takes over when MongoDB cannot be used.
+            if [ "$expected" = SQLLiteDBOASIS ] && grep -qE '"AutoFailoverProviders"[^]]*"LocalFileOASIS"' "$dna"; then expected=LocalFileOASIS; fi
+            if timeout 600 dotnet run --no-build --project "$project" -c Release -- --shipped-dna "$dna" "$expected" > boot.log 2>&1; then
+              echo "OK   $dna"
+            else
+              failed=$((failed+1)); echo "FAIL $dna"; grep -E 'Boot:|Error Occured|Exception' boot.log | head -5
+            fi
+          done < <(git ls-files --recurse-submodules | grep -E 'OASIS_DNA[^/]*\.json$')
+          echo "$failed of $total failed on $MAIN"
+          test "$total" -gt 0 && test "$failed" -eq 0
+
+  upgrade:
+    name: Data survives the upgrade, ${{ matrix.main }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - main: LocalFileOASIS
+            mongo: ''
+          - main: MongoDBOASIS
+            mongo: 'mongo:7'
+    services:
+      mongo:
+        image: ${{ matrix.mongo }}
+        ports:
+          - 27017:27017
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Save on the old settings, read on the new ones
+        working-directory: OASIS
+        env:
+          MAIN: ${{ matrix.main }}
+        run: |
+          set -euo pipefail
+          project="$PWD/OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness"
+          old="$project/Fixtures/before-v2-template.json"
+          new="$PWD/STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/Default/OASIS_DNA.json"
+          dotnet build "$project" -c Release
+          run() { timeout 600 dotnet run --no-build --project "$project" -c Release -- "$@"; }
+          work="$RUNNER_TEMP/upgrade"
+          # An install with no MongoDB names its own store where the old template named MongoDB.
+          if [ "$MAIN" != MongoDBOASIS ]; then
+            jq --arg main "$MAIN" '.OASIS.StorageProviders |= with_entries(if (.value | type) == "string" then .value |= gsub("MongoDBOASIS"; $main) else . end)' "$old" > "$RUNNER_TEMP/old.json"
+            old="$RUNNER_TEMP/old.json"
+          fi
+          run --seed "$old" "$work" "$MAIN"
+          # An existing file from before HyperDriveMode was written.
+          jq 'del(.OASIS.HyperDriveMode, .OASIS.OASISHyperDriveConfig)' "$work/OASIS_DNA.json" > "$RUNNER_TEMP/no-mode.json"
+          run --verify "$RUNNER_TEMP/no-mode.json" "$work" "$MAIN"
+          # The file shipped today in place of the old one.
+          if [ "$MAIN" = MongoDBOASIS ]; then
+            run --verify "$new" "$work" "$MAIN"
+          else
+            # As shipped it names MongoDB, which this install does not have: data is found, sessions cannot be listed.
+            run --verify "$new" "$work" "$MAIN" sessions-unreadable
+            # With MongoDB taken out of the provider lists, everything works.
+            jq --arg main "$MAIN" 'def drop: map(select(. != "MongoDBOASIS"));
+              .OASIS.StorageProviders |= with_entries(if (.value | type) == "string" and (.value | contains("MongoDBOASIS"))
+                then .value |= (split(",") | map(gsub("^ +| +$"; "")) | drop | if length == 0 then [$main] else . end | join(", "))
+                else . end)
+              | .OASIS.OASISHyperDriveConfig |= walk(if type == "array" then drop else . end)' "$new" > "$RUNNER_TEMP/new-without-mongo.json"
+            run --verify "$RUNNER_TEMP/new-without-mongo.json" "$work" "$MAIN"
+          fi

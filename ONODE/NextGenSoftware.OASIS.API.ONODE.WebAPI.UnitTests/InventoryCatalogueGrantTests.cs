@@ -88,7 +88,7 @@ public sealed class InventoryCatalogueGrantTests
     public async Task AHostedCatalogueGrantWithItsOwnFieldsIsRejectedBeforeProviderAccess()
     {
         var provider = new Mock<IOASISStorageProvider>();
-        var dna = new OASISDNA();
+        var dna = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
         dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
         var command = new HostedSyncCommandItem
         {

@@ -32,7 +32,7 @@ public class AdmittedStorageBootTests
         var booted=typeof(Boot).GetProperty(nameof(Boot.IsOASISBooted))!;
         var booting=typeof(Boot).GetProperty(nameof(Boot.IsOASISBooting))!;
         var previousBooted=booted.GetValue(null);var previousBooting=booting.GetValue(null);
-        var dna=new OASISDNA();dna.OASIS.HyperDriveMode=v2?HyperDriveModes.V2:HyperDriveModes.Legacy;
+        var dna=new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };dna.OASIS.HyperDriveMode=v2?HyperDriveModes.V2:HyperDriveModes.Legacy;
         dna.OASIS.Logging=new LoggingSettings{LogToConsole=false,LogToFile=false};dna.OASIS.ErrorHandling=new ErrorHandlingSettings();
         dna.OASIS.Security=new SecuritySettings{SecretKey=key?new string('t',64):null};
         dna.OASIS.OASISHyperDriveConfig=new(){EnabledProviders=new(){"LocalFileOASIS"},AutoFailoverProviders=new(){"LocalFileOASIS"},AutoReplicationProviders=new(){"LocalFileOASIS"},LoadBalancingProviders=new(){"LocalFileOASIS"}};

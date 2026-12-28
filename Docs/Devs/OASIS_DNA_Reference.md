@@ -193,7 +193,7 @@ Configure `OASIS.StorageProviders.DynamoDBOASIS` to enroll the DynamoDB provider
 
 The HyperDrive is the intelligent multi-provider orchestration layer — it sits above the raw `StorageProviders` config and applies scoring-based provider selection.
 
-> **Note:** `HyperDriveMode` defaults to `"Legacy"`, which uses the older manager-specific provider paths. The only other valid value is `"OASISHyperDrive2"`. DNA loading rejects unknown values instead of silently selecting a different runtime.
+> **Note:** `HyperDriveMode` defaults to `"OASISHyperDrive2"` (since 14 December 2026). WEB4 sign-in needs it: JwtMiddleware accepts only session-bound tokens, which are issued and validated only in V2. The only other valid value is `"Legacy"`, which uses the older manager-specific provider paths. **Legacy does not work with sign-in on the releases deployed today** (`master`, 28 December 2026): every signed-in call is refused, so do not set it. DNA loading rejects unknown values instead of silently selecting a different runtime.
 
 | Setting | Status | Description |
 |---|---|---|
@@ -235,8 +235,8 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 
 | Value | Effect |
 |---|---|
-| `"Legacy"` | **Current setting.** Uses the StorageProviders auto-failover/load-balance logic. HyperDrive config above is ignored. |
-| `"OASISHyperDrive2"` | Activates the v2 direct-provider routing pipeline. Keep this opt-in until the migration and release gates in `OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md` pass. |
+| `"OASISHyperDrive2"` | **Default** (class, empty value and every shipped DNA copy). The v2 direct-provider routing pipeline, and the only mode that issues the session-bound tokens WEB4 requires. `DNATests.DefaultHyperDriveMode_IsV2_SoSessionBoundSignInWorks` fails if the default changes. |
+| `"Legacy"` | Uses the StorageProviders auto-failover/load-balance logic; HyperDrive config above is ignored. On releases deployed today (`master`, 28 December 2026) every signed-in WEB4 call returns 401 in this mode; builds from `Development` accept its unbound tokens (see below). `TemplateSignInTests` signs in from the shipped template and makes a signed-in call. |
 
 **Bearer token protocol.** The mode also selects how WEB4 validates `Authorization: Bearer` tokens. In `Legacy` the token Core issues is unbound: after the signature check the avatar is loaded from the token subject and must be active and not deleted. A Legacy token issued before the avatar's last password reset (the session revocation cutoff the reset writes) is refused, so a reset ends Legacy access tokens as well as refresh tokens; the check is to the whole second, the resolution of the token's `iat`. In `OASISHyperDrive2` tokens are bound to an access session (`oasis_sid`) that is validated at the issuing provider, and an unbound token is refused. Exactly one protocol applies for the configured mode. Every refused bearer (reason codes include `TOKEN_INVALID`, `TOKEN_NOT_SESSION_BOUND`, `AVATAR_NOT_ACTIVE`, `TOKEN_REVOKED` and `AVATAR_LOOKUP_UNAVAILABLE`) writes one Information log line (`Bearer refused: reason=... message=... path=... avatar=...`) without the token.
 
@@ -270,6 +270,10 @@ To copy both ways with MongoDB, set `StorageProviders.MongoDBOASIS.ConnectionStr
 Also set the four `StorageProviders.AutoFailOverProvidersFor...` sign-in and account checks to `MongoDBOASIS`.
 
 ---
+
+**Upgrading a file that has no `HyperDriveMode`** (or an empty one): it runs V2, and each of `OASISHyperDriveConfig.AutoFailoverProviders`, `LoadBalancingProviders` and `AutoReplicationProviders` that the file does not set takes the matching `StorageProviders` list and its on/off switch. The install therefore keeps the same main store and data. The load logs the main store. Sign-in sessions are written only to stores named in `StorageProviders.AutoFailOverProvidersForAvatarLogin`, so the upgrade adds `MongoDBOASIS`, `LocalFileOASIS` and `SQLLiteDBOASIS` from the failover list (and `Neo4jOASIS` when it is the main store) to what the file already names. An install without MongoDB should remove `MongoDBOASIS` from its provider lists; otherwise listing sessions fails there. A file that names `Legacy` or `OASISHyperDrive2` is not changed.
+
+**Stores in the shipped files:** the V2 lists (`OASISHyperDriveConfig`) fail over across `MongoDBOASIS` and `SQLLiteDBOASIS` and replicate to the same two: a store that can take over must also receive copies. `LocalFileOASIS` is left out of V2 failover until it is shown to send copies back; the `StorageProviders` lists still name it, and upgrading an older file keeps the stores that file names. The C# typed default is one SQLite store with replication off, as there is nothing to replicate to.
 
 ## ReplicationRules
 
@@ -659,7 +663,7 @@ Checkout creates a Stripe Checkout session; Stripe's `checkout.session.completed
 | 🟡 Medium | `RemoveOldRefreshTokensAfterXDays: 0` — refresh tokens never purged, will accumulate in DB |
 | 🟡 Medium | `DataPermissions` framework is wired but all permission lists are empty — no field/holon restrictions enforced |
 | 🟡 Medium | Solana keys differ between LIVE and DEV backups — verify which is the canonical live keypair |
-| 🟠 Low | `HyperDriveMode: Legacy` — the full intelligent HyperDrive is built but not activated |
+| ✅ Done | `HyperDriveMode` defaults to `OASISHyperDrive2` (14 December 2026) |
 | 🟠 Low | `EnableFAHRN: false` and `EnableHolonicBraid: false` — powerful features ready but off |
 | 🟠 Low | `SettingsLookupHolonId` is all zeros — DNA-from-network feature not yet wired |
 | 🟠 Low | Ethereum/Arbitrum/Rootstock/Polygon all use shared test private keys — need separate mainnet keys before going live on those chains |
@@ -946,7 +950,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.StorageProviders.AutoReplicationProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASI...` |
 | `OASIS.StorageProviders.AutoLoadBalanceProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASI...` |
 | `OASIS.StorageProviders.AutoFailOverProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, LocalFileOASIS, SQLLiteDBOA...` |
-| `OASIS.StorageProviders.AutoFailOverProvidersForAvatarLogin` | string | `"MongoDBOASIS"` |
+| `OASIS.StorageProviders.AutoFailOverProvidersForAvatarLogin` | string | `"MongoDBOASIS, LocalFileOASIS, SQLLiteDBOASIS"` |
 | `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfEmailAlreadyInUse` | string | `"MongoDBOASIS"` |
 | `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfUsernameAlreadyInUse` | string | `"MongoDBOASIS"` |
 | `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfOASISSystemAccountExists` | string | `"MongoDBOASIS"` |
@@ -1437,7 +1441,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.StorageProviders.SOLIDOASIS.ClientSecretEnvironmentVariable` | string | `"OASIS_SOLID_CLIENT_SECRET"` |
 | `OASIS.StorageProviders.SOLIDOASIS.BearerTokenEnvironmentVariable` | string | `"OASIS_SOLID_BEARER_TOKEN"` |
 | `OASIS.StorageProviders.SOLIDOASIS.ConnectionString` | string | `""` |
-| `OASIS.HyperDriveMode` | string | `"Legacy"` |
+| `OASIS.HyperDriveMode` | string | `"OASISHyperDrive2"` |
 | `OASIS.ReplicationRules` | section |  |
 | `OASIS.ReplicationRules.Mode` | string | `"Auto"` |
 | `OASIS.ReplicationRules.IsEnabled` | bool | `true` |
@@ -1495,7 +1499,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.FailoverRules.EscalationRules` | list | `[]` |
 | `OASIS.SubscriptionConfig` | section |  |
 | `OASIS.SubscriptionConfig.AllowedReturnOrigins` | list | `["https://oasisomniverse.one", "https://www.oasisomnivers...` |
-| `OASIS.SubscriptionConfig.PlanType` | string | `"Free"` |
+| `OASIS.SubscriptionConfig.PlanType` | string | `""` |
 | `OASIS.SubscriptionConfig.MaxReplicationsPerMonth` | number | `100` |
 | `OASIS.SubscriptionConfig.MaxFailoversPerMonth` | number | `10` |
 | `OASIS.SubscriptionConfig.MaxRequestsPerMonth` | number | `1000` |
@@ -1696,7 +1700,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.Web6.LeelaAI` | section |  |
 | `OASIS.Web6.LeelaAI.BaseUrl` | string | `"https://namozyqyvwf62hqxpzujt7e5hq0njhge.lambda-url.eu-w...` |
 | `OASIS.Web6.Web4BaseUrl` | string | `"https://api.oasisomniverse.one"` |
-| `OASIS.Web6.Web5BaseUrl` | string | `"https://api.star.oasisomniverse.one"` |
+| `OASIS.Web6.Web5BaseUrl` | string | `""` in the shipped templates. WEB5 address WEB6 reads quests from when `WEB5_API_BASE_URL` is unset; set your own. Empty means quests are left out of avatar context. (The C# default is still the live address until every environment sets its own.) |
 | `OASIS.Web6.Web6BaseUrl` | string | `"https://api.web6.oasisomniverse.one"` |
 | `OASIS.Web6.InjectAvatarContext` | bool | `false` |
 | `OASIS.Web6.SelfRegisterAsOrchestrator` | bool | `true` |
@@ -1737,7 +1741,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.DefaultStrategy` | string | `"Auto"` |
 | `OASIS.OASISHyperDriveConfig.AutoFailoverEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `true` |
-| `OASIS.OASISHyperDriveConfig.AutoLoadBalancingEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.AutoLoadBalancingEnabled` | bool | `false` |
 | `OASIS.OASISHyperDriveConfig.MaxRetryAttempts` | number | `3` |
 | `OASIS.OASISHyperDriveConfig.RequestTimeoutMs` | number | `5000` |
 | `OASIS.OASISHyperDriveConfig.HealthCheckIntervalMs` | number | `30000` |
@@ -1753,8 +1757,8 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OASISHyperDriveConfig.MaxErrorRateThreshold` | number | `0.05` |
 | `OASIS.OASISHyperDriveConfig.MinUptimeThreshold` | number | `99.0` |
 | `OASIS.OASISHyperDriveConfig.EnabledProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `[]` |
-| `OASIS.OASISHyperDriveConfig.AutoReplicationProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `["MongoDBOASIS", "LocalFileOASIS", "SQLLiteDBOASIS"]` |
+| `OASIS.OASISHyperDriveConfig.AutoReplicationProviders` | list | `["MongoDBOASIS", "SQLLiteDBOASIS"]` |
 | `OASIS.OASISHyperDriveConfig.LoadBalancingProviders` | list | `[]` |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs` | section |  |
 | `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS` | section |  |

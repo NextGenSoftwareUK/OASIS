@@ -242,7 +242,7 @@
       "AvatarLoginTimeoutSeconds": 10,
       "ActivateProviderTimeOutSeconds": 10,
       "DectivateProviderTimeOutSeconds": 10,
-      "AutoFailOverProvidersForAvatarLogin": "MongoDBOASIS",
+      "AutoFailOverProvidersForAvatarLogin": "MongoDBOASIS, SQLLiteDBOASIS",
       "AutoFailOverProvidersForCheckIfEmailAlreadyInUse": "MongoDBOASIS",
       "AutoFailOverProvidersForCheckIfUsernameAlreadyInUse": "MongoDBOASIS",
       "AutoFailOverProvidersForCheckIfOASISSystemAccountExists": "MongoDBOASIS",
@@ -702,7 +702,7 @@
         "ConnectionString": ""
       }
     },
-  "HyperDriveMode": "Legacy",
+  "HyperDriveMode": "OASISHyperDrive2",
   "ReplicationRules": {
     "Mode": "Auto",
     "IsEnabled": true,
@@ -774,7 +774,7 @@
       "https://oportal.oasisomniverse.one",
       "https://oasisweb4.one"
     ],
-    "PlanType": "Free",
+    "PlanType": "",
     "MaxReplicationsPerMonth": 100,
     "MaxFailoversPerMonth": 10,
     "MaxRequestsPerMonth": 1000,
@@ -996,7 +996,7 @@
       "BaseUrl": "https://namozyqyvwf62hqxpzujt7e5hq0njhge.lambda-url.eu-west-1.on.aws/"
     },
     "Web4BaseUrl": "https://api.oasisomniverse.one",
-    "Web5BaseUrl": "https://api.star.oasisomniverse.one",
+    "Web5BaseUrl": "",
     "InjectAvatarContext": false,
     "SelfRegisterAsOrchestrator": true,
     "DefaultMonthlyBudgetUSD": 0,
@@ -1040,7 +1040,7 @@
     "DefaultStrategy": "Auto",
     "AutoFailoverEnabled": true,
     "AutoReplicationEnabled": true,
-    "AutoLoadBalancingEnabled": true,
+    "AutoLoadBalancingEnabled": false,
     "MaxRetryAttempts": 3,
     "RequestTimeoutMs": 5000,
     "HealthCheckIntervalMs": 30000,
@@ -1056,8 +1056,8 @@
     "MaxErrorRateThreshold": 0.05,
     "MinUptimeThreshold": 99,
     "EnabledProviders": [],
-    "AutoFailoverProviders": [],
-    "AutoReplicationProviders": [],
+    "AutoFailoverProviders": ["MongoDBOASIS", "SQLLiteDBOASIS"],
+    "AutoReplicationProviders": ["MongoDBOASIS", "SQLLiteDBOASIS"],
     "LoadBalancingProviders": [],
     "ProviderConfigs": {
       "MongoDBOASIS": {

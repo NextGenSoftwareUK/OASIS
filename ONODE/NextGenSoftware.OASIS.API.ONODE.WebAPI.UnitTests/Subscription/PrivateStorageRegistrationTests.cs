@@ -25,7 +25,7 @@ public class PrivateStorageRegistrationTests
         {
             if (prior != null) manager.UnRegisterProvider(type);
             Boot.OASISDNA = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-                { StorageProviders = new StorageProviderSettings() } };
+                { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, StorageProviders = new StorageProviderSettings() } };
             var blockHashes = new[] { "0x" + 1.ToString("x64") };
             var catalogue = System.Text.Json.JsonSerializer.Serialize(new
             {
@@ -81,7 +81,7 @@ public class PrivateStorageRegistrationTests
             var settings=new StorageProviderSettings();
             settings.CosmosBlockChainOASIS=new CosmosBlockChainOASISProviderSettings { RpcEndpoint="http://127.0.0.1:1",StorageEncryptionKeyEnvironmentVariable=originalName };
             settings.SuiOASIS=new SuiOASISProviderSettings { RpcEndpoint="http://127.0.0.1:1",StorageEncryptionKeyEnvironmentVariable=originalName };
-            Boot.OASISDNA=new OASISDNA { OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders=settings } };
+            Boot.OASISDNA=new OASISDNA { OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, StorageProviders=settings } };
             var method=typeof(Boot).GetMethod("RegisterProviderInternal",BindingFlags.NonPublic|BindingFlags.Static)!;
             var registered=(OASISResult<IOASISStorageProvider>)method.Invoke(null,new object?[]{type,null,false,null})!;
             Assert.False(registered.IsError,registered.Message);created=registered.Result;Assert.NotNull(created);

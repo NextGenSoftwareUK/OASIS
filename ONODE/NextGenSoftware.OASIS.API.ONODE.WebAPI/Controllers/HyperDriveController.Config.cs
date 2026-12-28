@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     Result = config,
                     Message = "HyperDrive configuration retrieved successfully."
                 };
-                result.MetaData["effectiveMode"] = OASISDNAManager.OASISDNA?.OASIS?.HyperDriveMode ?? HyperDriveModes.Legacy;
+                result.MetaData["effectiveMode"] = OASISDNAManager.OASISDNA?.OASIS?.HyperDriveMode ?? HyperDriveModes.V2;
                 result.MetaData["effectiveConfigurationSource"] = _providerManager.EffectiveHyperDriveConfigurationSource;
                 result.MetaData["effectiveConfigurationAppliedUtc"] =
                     _providerManager.EffectiveHyperDriveConfigurationAppliedUtc.ToString("O");
@@ -64,7 +64,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             try
             {
                 var dna = OASISDNAManager.OASISDNA.OASIS;
-                var mode = dna?.HyperDriveMode ?? "Legacy";
+                var mode = dna?.HyperDriveMode ?? HyperDriveModes.V2;
                 var result = new OASISResult<string> { Result = mode, Message = "HyperDrive mode retrieved." };
                 result.MetaData["effectiveConfigurationSource"] = _providerManager.EffectiveHyperDriveConfigurationSource;
                 result.MetaData["effectiveConfigurationAppliedUtc"] =

@@ -56,7 +56,7 @@ public class JwtMiddlewareTokenProtocolTests
             provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync(() =>
                 LoadFails ? new OASISResult<IAvatar> { IsError = true, Message = "store down" }
                           : new OASISResult<IAvatar>(Avatar));
-            var dna = new OASISDNA();
+            var dna = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
             dna.OASIS.HyperDriveMode = mode;
             dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
             dna.OASIS.Security ??= new SecuritySettings();

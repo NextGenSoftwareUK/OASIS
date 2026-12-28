@@ -12,7 +12,7 @@ public class CqlIpfsHostedExamplesTests
     public async Task ShippingDependenciesCanParseTheNativeAcknowledgedCidSelectionBeforeAnyIo()
     {
         var provider = new NextGenSoftware.OASIS.API.Providers.IPFSOASIS.IPFSOASIS(new OASISDNA
-            { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders = new StorageProviderSettings
+            { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, StorageProviders = new StorageProviderSettings
                 { IPFSOASIS = new IPFSOASISSettings { ConnectionString = "http://127.0.0.1:1" } } } }) { EnableCqlCidKeySets = true };
         var keys = new[] { "QmWjVxGF3RrAGEJSMdJyPnPSwVG6iGt6eUW21DxuU8PMqz", "QmUWJZDunZAVtYhQNFq9QU6P6KEGMpycHpDAbkZ5vv58g6", "QmbTA4mFzsvECPbjV5DPVu1eD4veDPn5SZUCYY8hqu1gqm" };
         var query = CosmicQuery<NextGenSoftware.OASIS.API.Core.Holons.Holon>.Create(CosmicQueryScope.Named(ProviderType.IPFSOASIS).Result)
@@ -46,7 +46,7 @@ public class CqlIpfsHostedExamplesTests
         }
         var config = CqlHostedQueryExamples.FromJson(JsonSerializer.Serialize(new Dictionary<string, object> { ["IPFSOASIS"] = examples }));
         var provider = new NextGenSoftware.OASIS.API.Providers.IPFSOASIS.IPFSOASIS(new OASISDNA
-            { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders = new StorageProviderSettings
+            { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, StorageProviders = new StorageProviderSettings
                 { IPFSOASIS = new IPFSOASISSettings { ConnectionString = "http://127.0.0.1:1" } } } }) { EnableCqlCidKeySets = enabled };
         if (!enabled)
             Assert.Throws<ArgumentException>(() => config.For(ProviderType.IPFSOASIS, provider.QueryCapabilities));

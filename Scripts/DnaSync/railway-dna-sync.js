@@ -77,7 +77,8 @@ for (const service of selected) {
   if (v.OASIS_DNA_JSON === undefined) throw new Error(`${service}: OASIS_DNA_JSON is not set`);
   const oldNames = partNames(v);
   const before = dnaOf(v);
-  const { text, added } = merge(before, tpl, {}, { compact: true });
+  // A hosted DNA that lacks PlanType must not receive the template's plan: a plan limits which providers are used.
+  const { text, added } = merge(before, tpl, { '/OASIS/SubscriptionConfig/PlanType': '' }, { compact: true });
   verify(service, before, text);
   const parts = split(text);
   console.log(`${ENV} ${service.padEnd(22)} +${String(added.length).padStart(3)} keys, ${before.length} -> ${text.length} chars, ${parts.length} part(s)` +

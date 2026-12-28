@@ -18,7 +18,7 @@ public class HolonSealPolicyTests
     {
         var d = new HolonSealSettings();
         Assert.False(d.Enabled); Assert.Equal("", d.Key); Assert.Equal("k1", d.KeyId); Assert.Empty(d.RetiredKeys);
-        Assert.False(new OASISDNA().OASIS.HolonSeal.Enabled);
+        Assert.False((new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } }).OASIS.HolonSeal.Enabled);
         Assert.Null(new AppUsageOverrides().SealedHistoryEnabled);
     }
 

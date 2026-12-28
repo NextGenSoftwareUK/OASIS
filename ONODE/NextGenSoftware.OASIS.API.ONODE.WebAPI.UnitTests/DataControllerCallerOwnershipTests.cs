@@ -56,7 +56,7 @@ public sealed class DataControllerCallerOwnershipTests
         var previousDna = Boot.OASISDNA;
         var folder = Directory.CreateTempSubdirectory("oasis-data-owner-");
         var caller = Guid.NewGuid();
-        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders = new StorageProviderSettings() } };
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, StorageProviders = new StorageProviderSettings() } };
         var store = new FlakyLookupStore(folder.FullName);
         try
         {
