@@ -186,6 +186,7 @@ internal static class MongoDestinationBindings
         var prefix = "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target.Authority)) + ":";
         var id = Key(source, target.Authority) + ":" + target.BindingFingerprint;
         var now = DateTime.UtcNow;
+        await TrackLegacyApprovalAsync(approvals, session, source, target.Authority, now, token).ConfigureAwait(false);
         var own = await approvals.Find(session, new BsonDocument("_id", id)).SingleOrDefaultAsync(token).ConfigureAwait(false);
         if (own != null && !own.GetValue("Retired", false).ToBoolean())
             await approvals.UpdateOneAsync(session, new BsonDocument("_id", id),
@@ -206,7 +207,8 @@ internal static class MongoDestinationBindings
             cancellationToken: token).ConfigureAwait(false);
         // Nothing waiting for a retired file can ever be used, and each row holds a full copy. Only rows never
         // started are removed; a held delivery is left for its operator.
-        var closed = new BsonArray(retiring.Where(row => row.Contains("RecordJson") && row.Contains("RecordDigest"))
+        var closed = new BsonArray(retiring.Where(row => row.Contains("RecordJson") && row.Contains("RecordDigest")
+                && !row.GetValue("KeepsRows", false).ToBoolean())
             .Select(row => HolonDestinationBindingRecord.Read(row["RecordJson"].AsString, row["RecordDigest"].AsString,
                 source, target.Authority).Route.TargetId));
         if (closed.Count > 0)
@@ -216,6 +218,23 @@ internal static class MongoDestinationBindings
         if (own == null) return HolonReplicaFileState.Unfilled;
         if (own.GetValue("Retired", false).ToBoolean()) return HolonReplicaFileState.Retired;
         return own.GetValue("Filled", false).ToBoolean() ? HolonReplicaFileState.Filled : HolonReplicaFileState.Unfilled;
+    }
+
+    /// <summary>An approval recorded before files were tracked has no file in its key, so it is never retired and every
+    /// write queues for that file for good. It moves to its file's key, incomplete, with a fresh grace period. Its
+    /// deliveries are kept when it is retired.</summary>
+    private static async Task TrackLegacyApprovalAsync(IMongoCollection<BsonDocument> approvals, IClientSessionHandle session,
+        CosmicStorageIdentity source, ProviderType target, DateTime now, CancellationToken token)
+    {
+        var legacy = new BsonDocument("_id", Key(source, target));
+        var row = await approvals.Find(session, legacy).SingleOrDefaultAsync(token).ConfigureAwait(false);
+        if (row == null) return;
+        var file = HolonDestinationBindingRecord.Read(row["RecordJson"].AsString, row["RecordDigest"].AsString,
+            source, target).Route.TargetStorage;
+        await approvals.InsertOneAsync(session, new BsonDocument { { "_id", FileId(source, file) },
+                { "RecordJson", row["RecordJson"] }, { "RecordDigest", row["RecordDigest"] }, { "Filled", false },
+                { "LastSeenUtcTicks", now.Ticks }, { "KeepsRows", true } }, cancellationToken: token).ConfigureAwait(false);
+        await approvals.DeleteOneAsync(session, legacy, cancellationToken: token).ConfigureAwait(false);
     }
 
     internal static async Task<(HolonReplicationDestinationBinding Binding, bool Recorded)> ReadAsync(
