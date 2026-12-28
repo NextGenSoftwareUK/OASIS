@@ -30,9 +30,7 @@ public static class LedgerHistory
     public static readonly IReadOnlySet<string> CurrentOnlyKinds = new HashSet<string>(StringComparer.Ordinal)
     {
         "subscription_usage_buckets",       // counters and the block leases held on them
-        "subscription_usage_grant_buckets", // counters
-        "AvatarMfaChallenges",              // short-lived sign-in challenges
-        "AvatarMfa"                         // old versions would keep old secrets; every change is recorded in AvatarMfaEvents
+        "subscription_usage_grant_buckets"  // counters
     };
 }
 

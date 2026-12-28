@@ -34,7 +34,7 @@ public sealed class LedgerStoredShapeTests
         kinds.Should().Contain(x => x.Name == "subscription_usage_events");
 
         kinds.Where(x => (bool)x.GetType().GetProperty("KeepsOnlyCurrentVersion").GetValue(x)).Select(x => x.Name).Distinct()
-            .Should().BeSubsetOf(new[] { "subscription_usage_buckets", "subscription_usage_grant_buckets", "AvatarMfaChallenges", "AvatarMfa" });
+            .Should().BeSubsetOf(new[] { "subscription_usage_buckets", "subscription_usage_grant_buckets" });
     }
 
     [Fact]

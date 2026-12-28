@@ -1,3 +1,4 @@
+using System;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
@@ -80,4 +81,5 @@ public static partial class LedgerKinds
 internal sealed record LedgerKindName(string Name) : ILedgerKind
 {
     public string HolonKind => LedgerKind<object>.HolonKindPrefix + Name;
+    Guid ILedgerKind.IdOf(string naturalKey) => new LedgerKind<object>(Name, _ => naturalKey).IdOf(naturalKey);
 }
