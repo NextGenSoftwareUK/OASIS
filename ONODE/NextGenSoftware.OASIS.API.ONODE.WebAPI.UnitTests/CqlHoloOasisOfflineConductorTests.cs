@@ -113,10 +113,9 @@ public sealed class CqlHoloOasisOfflineConductorTests
             HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
         var record = new Holon { Id = Guid.NewGuid(), Name = "Kept across restarts" };
         var conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
-        var boot = await BootLoader.BootOASISForAdmittedStorageAsync(
-            CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464")));
-        Assert.True(boot.Result && !boot.IsError, boot.Message);
-        var provider = Assert.IsType<CanonicalHoloOasis>(ProviderManager.Instance.GetStorageProvider(ProviderType.HoloOASIS));
+        // Built directly: booting OASIS can happen only once in a test process, and other tests here need that boot.
+        var provider = new CanonicalHoloOasis("ws://127.0.0.1:65464",
+            CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464")), useLocalNode: true, useHoloNetwork: false);
         var now = DateTime.UtcNow;
         using var onDemand = new HoloOasisOnDemand(token => conductor.StartAndProvisionAsync(configuration, token),
             async () =>
