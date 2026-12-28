@@ -9,7 +9,7 @@ Detail: `Docs/WIP/COSMIC ORM/GPT_SANDBOX_TRACK_9_LEDGER.md`.
 
 ## Next
 1. Read run 52380258445. If the queued copy still does not arrive, correct the Failover note on the page.
-2. Import and ordinary save: wait for Warp's copy fix on Development (asked, no reply yet).
+2. Import and ordinary save: wait for Warp's copy fix on Development. Warp, 28 December: written, not compiled, no PR or date; needs reviewer point PF-1, a rebase after 842 and a test run. Timing is the Tech Lead's call.
 3. After PR 842 merges (open and conflicting on 28 December): merge Development into `work/track9-claude` and submodules (338 commits behind), rebuild the API image, run again with its SHA.
 4. Merge order: #844 with Core#94; #683 with Core#102, WEB6#85, then Web4Site#5.
 5. Later: layout, three sizes, Firefox/WebKit, baselines, gallery, UI_GALLERIES.md row. Then remove the Web4Site worktree.
