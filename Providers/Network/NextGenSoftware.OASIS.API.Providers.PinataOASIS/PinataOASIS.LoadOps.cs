@@ -424,42 +424,42 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                 await EnsureActivatedForPinataAsync(result);
                 if (result.IsError) return result;
 
-                // Find avatar pin by scanning pinned avatar JSONs (reliable across Pinata query syntax changes)
-                var pins = await _pinataService.GetFilesAsync();
-                foreach (var pin in pins)
+                // The account, its detail and older saved copies all carry this id, so every one is removed.
+                var matches = new List<string>();
+                foreach (var pin in await _pinataService.GetFilesAsync())
                 {
                     if (string.IsNullOrWhiteSpace(pin?.IpfsPinHash)) continue;
 
+                    // A file that cannot be read may be the account, so a failed read fails the delete.
+                    var content = await _pinataService.GetFileContentAsync(pin.IpfsPinHash);
                     try
                     {
-                        var content = await _pinataService.GetFileContentAsync(pin.IpfsPinHash);
-                        if (string.IsNullOrWhiteSpace(content)) continue;
-
-                        var avatar = JsonConvert.DeserializeObject<Avatar>(content);
-                        if (avatar != null && avatar.Id == id)
-                        {
-                            var unpinOk = await _pinataService.UnpinFileAsync(pin.IpfsPinHash);
-                            if (!unpinOk)
-                            {
-                                OASISErrorHandling.HandleError(ref result, $"Failed to unpin avatar {id} from Pinata.");
-                                return result;
-                            }
-
-                            result.Result = true;
-                            result.IsDeleted = true;
-                            result.DeletedCount = 1;
-                            result.IsError = false;
-                            result.Message = "Avatar unpinned (deleted) from Pinata successfully.";
-                            return result;
-                        }
+                        if (JsonConvert.DeserializeObject<Avatar>(content)?.Id == id)
+                            matches.Add(pin.IpfsPinHash);
                     }
-                    catch
+                    catch (JsonException)
                     {
-                        // ignore non-avatar pins
+                        // Not a record of ours.
                     }
                 }
 
-                OASISErrorHandling.HandleError(ref result, $"Avatar with ID {id} not found in Pinata.");
+                if (matches.Count == 0)
+                {
+                    OASISErrorHandling.HandleError(ref result, $"Avatar with ID {id} not found in Pinata.");
+                    return result;
+                }
+
+                foreach (var hash in matches)
+                    if (!await _pinataService.UnpinFileAsync(hash))
+                    {
+                        OASISErrorHandling.HandleError(ref result, $"Failed to unpin avatar {id} from Pinata.");
+                        return result;
+                    }
+
+                result.Result = true;
+                result.IsDeleted = true;
+                result.DeletedCount = 1;
+                result.Message = "Avatar unpinned (deleted) from Pinata successfully.";
             }
             catch (Exception ex)
             {
@@ -732,32 +732,27 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
             }
         }
 
+        // Both reads throw when Pinata cannot answer: an empty answer would read as "no such record".
         public async Task<List<PinataPin>> GetFilesAsync()
         {
-            try
+            const int pageSize = 1000;
+            var pins = new List<PinataPin>();
+            while (true)
             {
-                var response = await _httpClient.GetAsync($"{_apiUrl}/data/pinList");
-                var content = await response.Content.ReadAsStringAsync();
-                var pinList = JsonConvert.DeserializeObject<PinataPinListResponse>(content);
-                return pinList?.Rows ?? new List<PinataPin>();
-            }
-            catch
-            {
-                return new List<PinataPin>();
+                using var response = await _httpClient.GetAsync($"{_apiUrl}/data/pinList?status=pinned&pageLimit={pageSize}&pageOffset={pins.Count}");
+                response.EnsureSuccessStatusCode();
+                var page = JsonConvert.DeserializeObject<PinataPinListResponse>(await response.Content.ReadAsStringAsync())?.Rows
+                    ?? throw new InvalidOperationException("Pinata returned no pin list.");
+                pins.AddRange(page);
+                if (page.Count < pageSize) return pins;
             }
         }
 
         public async Task<string> GetFileContentAsync(string hash)
         {
-            try
-            {
-                var response = await _httpClient.GetAsync($"{_gatewayUrl}/ipfs/{hash}");
-                return await response.Content.ReadAsStringAsync();
-            }
-            catch
-            {
-                return string.Empty;
-            }
+            using var response = await _httpClient.GetAsync($"{_gatewayUrl}/ipfs/{hash}");
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync();
         }
 
         public async Task<PinataPinResponse> PinFileAsync(string filePath)

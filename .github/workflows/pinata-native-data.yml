@@ -9,6 +9,9 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/NextGenSoftware.OASIS.API.Providers.PinataOASIS.csproj'
       - '.github/workflows/pinata-native-data.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/PinataNativeBlockReader.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/PinataOASIS.LoadOps.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/PinataOASIS.cs'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/PinataAccountDeleteTests.cs'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/PinataNativeBlockImportTests.cs'
 permissions:
   contents: read
@@ -68,6 +71,6 @@ jobs:
           }
           trap cleanup EXIT
           dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests \
-            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~PinataNativeBlockImportTests" --results-directory "$fixture/results" \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~PinataNativeBlockImportTests|FullyQualifiedName~PinataAccountDeleteTests" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=pinata.trx"
-          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/pinata.trx"
+          grep -q 'total="3"[^>]*passed="3"' "$fixture/results/pinata.trx"

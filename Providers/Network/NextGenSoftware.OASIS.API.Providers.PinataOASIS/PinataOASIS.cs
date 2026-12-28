@@ -26,6 +26,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
 
     public class PinataPin
     {
+        [Newtonsoft.Json.JsonProperty("ipfs_pin_hash")] // Pinata's name in the pin list.
         public string IpfsPinHash { get; set; }
         public string Name { get; set; }
         public Dictionary<string, object> Metadata { get; set; }
