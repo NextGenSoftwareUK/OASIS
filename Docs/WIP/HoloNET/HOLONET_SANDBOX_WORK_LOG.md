@@ -323,3 +323,9 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 
 - The zome has save_all_holons(Vec<Holon>) already; HoloOASIS does not call it (one call per holon). It creates only, and succeeds or fails as a whole. HyperDrive filling uses apply_hyperdrive_mutation, one item per call, which would need a batch zome function and a new DNA hash. The time saved is not measured.
 - Development gets 7dd58f1f after #842 and the reviewer. Live port waits for the Tech Lead's base commit: 9ba9e8de99 then 239228fbb3 release first, then Warp's delivery release. HoloOASIS joins no live list until Warp traces the V2 outbox.
+
+## 28 December 2026 - correction: older lists do name HoloOASIS
+
+- Correction to any note here that says live lists do not name HoloOASIS. The V2 lists and the four AutoFailOverProvidersFor lists do not; the older StorageProviders failover, load-balance, local failover and replication lists (replication off) do, on dev, staging and live for WEB4, WEB5 and WEB6 (Tech Lead read).
+- 7dd58f1f waits for #842 and for Warp to trace whether anything still reads the older lists with V2 on.
+- Warp: on live a plain save copies inline today, so it would wait for a HoloOASIS copy. The V2 outbox is not yet traced.
