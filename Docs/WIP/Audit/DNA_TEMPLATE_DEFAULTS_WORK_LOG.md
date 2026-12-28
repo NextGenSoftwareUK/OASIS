@@ -76,3 +76,7 @@ On 7ee4a12338 the OCHAIN anchor harness and 24 WEB4 unit tests failed: each buil
 ## 28 December 2026: V2 failover list, Warp rule (batch 8 builder, Claude)
 
 - LocalFileOASIS removed from OASISHyperDriveConfig.AutoFailoverProviders in the shipped copies (it was not replicated to). Failover and replication are now MongoDB and SQLite. StorageProviders lists and the upgrade of older files are unchanged. Not run.
+
+## 28 December 2026: merged Development with PR 883 (batch 8 builder, Claude)
+
+- Merged 5a6ebe460c (BlockscoutOASIS DNA block) with no conflicts. Nothing had compiled it; this run does.

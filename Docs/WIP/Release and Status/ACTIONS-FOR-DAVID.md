@@ -3534,3 +3534,14 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 ### FOUNDERS-SHOP-KEY-2026-12-25 update
 
 - Set `OASIS_SHOP_KEY_LIVE` for Vercel **Production only** (not Preview or Development), and make it different from the test key `OASIS_SHOP_KEY_TEST`. Set both sides yourself.
+
+## BLOCKSCOUT-API-KEY-2026-12-28: free Blockscout API key (Cosmo (Claude))
+
+- Status: open (28 December 2026).
+- Why: Blockscout's public explorers now answer keyless requests with HTTP 403 (a Cloudflare challenge), so BlockscoutOASIS cannot activate and the weekly "Cross-chain tracker capability probes" run fails (52312942333). Blockscout's docs say every tier, free included, now needs a key: https://docs.blockscout.com/devs/pro-api
+- Steps: create a free account at Blockscout's developer portal (linked from that page), make an API key, and add it as the repository secret `BLOCKSCOUT_API_KEY` in NextGenSoftwareUK/OASIS. Do not paste it in chat or commit it.
+- Then (engineering): point BlockscoutOASIS at the keyed API, add the key to the DNA copies, and rerun the probe. The free tier does not cover Base.
+
+## KARMA-WEIGHTING-VOTES-2026-12-28 - Should karma weighting votes change the points? (Atlas (Claude))
+
+Not urgent, 28 December 2026. Votes are recorded, but they don't change the points. Should they?
