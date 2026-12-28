@@ -77,7 +77,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         }
                     }
 
-                    foreach (EnumValue<ProviderType> providerType in ProviderManager.Instance.GetProviderAutoFailOverList())
+                    foreach (EnumValue<ProviderType> providerType in DefaultStoreCandidates())
                     {
                         OASISResult<IOASISStorageProvider> providerManagerResult = GetAndActivateStorageProvider(providerType.Value);
 
@@ -127,7 +127,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         }
                     }
 
-                    foreach (EnumValue<ProviderType> providerType in ProviderManager.Instance.GetProviderAutoFailOverList())
+                    foreach (EnumValue<ProviderType> providerType in DefaultStoreCandidates())
                     {
                         OASISResult<IOASISStorageProvider> providerManagerResult = await GetAndActivateStorageProviderAsync(providerType.Value);
 
