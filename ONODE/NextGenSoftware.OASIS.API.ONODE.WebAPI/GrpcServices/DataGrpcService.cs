@@ -47,8 +47,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
 
                 await ActivateProviderIfSpecifiedAsync(request.ProviderType, request.SetGlobally);
 
-                var holon = MapToHolon(request.Holon);
+                IHolon holon = MapToHolon(request.Holon);
                 var manager = CreateHolonManager();
+
+                if (holon.Id != Guid.Empty)
+                {
+                    var stored = await manager.LoadHolonAsync(holon.Id, loadChildren: false, allowMissing: true);
+                    if (stored.Result != null)
+                        holon = SentHolonFields.Apply(stored.Result, request.Holon.Name, request.Holon.Description,
+                            request.Holon.HolonType, holon.ParentHolonId, request.Holon.IsActive);
+                    else if (stored.IsError && stored.ErrorCode != OASISResultErrorCodes.RecordNotFound)
+                        return new HolonResponse { IsError = true, Message = stored.Message };
+                }
 
                 // SaveHolonAsync(IHolon holon, bool saveChildren, bool recursive, int maxChildDepth, bool continueOnError, bool saveChildrenOnProvider, ProviderType)
                 var result = await manager.SaveHolonAsync(holon,
