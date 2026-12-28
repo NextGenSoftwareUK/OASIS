@@ -40,3 +40,11 @@ e5719c14379355164c3704fb44b0e978bb036679:Scripts/CI/chains/hedera.sh:generic-api
 # Exact Git commit pins for the owned WEB4 test images. Sandy (GPT)
 7f8e0800b96ee06dbd5f6cc1dbadc775d4167848:.github/workflows/qualify-urbit-http-host.yml:generic-api-key:165
 8e561378d2863a784d4846a58d6a8f3a0d0d33b1:.github/workflows/qualify-web4-sandbox-browser.yml:generic-api-key:17
+# Reward tests: fixture keys and a metadata key name, not secrets. Atlas (Claude)
+2bafe47c53a389a715ed05067f9dede95973a600:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/RewardOperation.cs:generic-api-key:14
+2bfe2ff14d02e43bca6879ea13f5b201947fd536:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/RewardRouteTests.cs:generic-api-key:62
+5d6d452cb42dbe404493a08ce1bffed9066df0c5:Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.UnitTests/MongoInventoryLedgerTests.cs:generic-api-key:20
+62f19d7a88f3e930f8af4583c2025ffcb547006d:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/RewardRouteTests.cs:generic-api-key:62
+66124c3989b2efbf6e2cefaea365adfe8a4d4f47:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/RewardRouteTests.cs:generic-api-key:62
+3acc58f45942c42c47c0939c1d6f5552b909f45a:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/RewardRouteTests.cs:generic-api-key:62
+d7883536b497380a9b1a2d638321b3d0cb739cd8:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/RewardRouteTests.cs:generic-api-key:62
