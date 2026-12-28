@@ -52,6 +52,23 @@ if (args.Length == 4 && args[0] is "--seed" or "--verify")
     var listed = await holons.LoadAllHolonsAsync(avatarId: ids[0]);
     if (listed.IsError || !listed.Result.Any(h => h.Id == ids[1])) return Fail($"list records: {listed.Message}");
 
+    // The upgraded install must still write new records and change old ones, and V2 must list and end its sessions.
+    var added = await holons.SaveHolonAsync(new Holon { Name = "added" }, ids[0]);
+    if (added.IsError) return Fail($"save new record: {added.Message}");
+    loaded.Result.Description = args[0];
+    var changed = await holons.SaveHolonAsync(loaded.Result, ids[0]);
+    if (changed.IsError) return Fail($"change record: {changed.Message}");
+    var reread = await holons.LoadHolonAsync(ids[1], loadChildren: false);
+    if (reread.IsError || reread.Result?.Description != args[0]) return Fail($"reload changed record: {reread.Message}");
+
+    if (NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA.OASIS.HyperDriveMode == NextGenSoftware.OASIS.API.DNA.HyperDriveModes.V2)
+    {
+        var sessions = await avatars.GetAvatarSessionsAsync(ids[0]);
+        if (sessions.IsError) return Fail($"list sessions: {sessions.Message}");
+        var signedOut = await avatars.LogoutAllAvatarSessionsAsync(ids[0]);
+        if (signedOut.IsError || !signedOut.Result) return Fail($"sign out everywhere: {signedOut.Message}");
+    }
+
     Console.WriteLine($"{args[0]} ok on {main}");
     await Boot.ShutdownOASISAsync();
     return 0;

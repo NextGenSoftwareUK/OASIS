@@ -218,6 +218,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>A DNA file from before <c>HyperDriveMode</c> existed (or with it empty) ran on the lists under
         /// <c>StorageProviders</c>. Each V2 list it does not set takes the old list and its switch, so an upgraded
         /// install keeps the same main store and data. Returns what was carried over, or null.</summary>
+        private static readonly string[] SignInStores = { "MongoDBOASIS", "LocalFileOASIS", "SQLLiteDBOASIS" };
+
         private static string KeepStoresOfUnnamedMode(string json, OASISDNA dna)
         {
             if (dna?.OASIS?.StorageProviders == null)
@@ -261,10 +263,13 @@ namespace NextGenSoftware.OASIS.API.DNA
                 config.AutoReplicationEnabled = old.AutoReplicationEnabled;
             }
 
-            // Under HyperDrive V2 a sign-in session is only written to a store named for avatar sign-in, so every store
-            // the install can be writing to has to be named there.
+            // Under HyperDrive V2 a sign-in session is only written to a store named for avatar sign-in. Name the
+            // database stores the install can be writing to, and keep what the file already names. Other stores in the
+            // failover list are not places to keep accounts, so they are never added.
             if (config.AutoFailoverProviders?.Count > 0)
                 old.AutoFailOverProvidersForAvatarLogin = string.Join(", ", config.AutoFailoverProviders
+                    .Where((store, index) => SignInStores.Contains(store, StringComparer.OrdinalIgnoreCase)
+                        || (index == 0 && string.Equals(store, "Neo4jOASIS", StringComparison.OrdinalIgnoreCase)))
                     .Union(Split(old.AutoFailOverProvidersForAvatarLogin), StringComparer.OrdinalIgnoreCase));
 
             return mainStore == null

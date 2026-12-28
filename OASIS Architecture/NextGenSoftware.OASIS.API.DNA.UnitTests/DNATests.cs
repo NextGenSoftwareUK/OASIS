@@ -46,6 +46,19 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
         }
 
         [Theory]
+        [InlineData("MongoDBOASIS, ArbitrumOASIS, LocalFileOASIS, SQLLiteDBOASIS, Neo4jOASIS, IPFSOASIS, PinataOASIS, HoloOASIS, SolanaOASIS, TelosOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
+            "MongoDBOASIS", "MongoDBOASIS, LocalFileOASIS, SQLLiteDBOASIS")]
+        [InlineData("Neo4jOASIS, ArbitrumOASIS, SQLLiteDBOASIS", "MongoDBOASIS", "Neo4jOASIS, SQLLiteDBOASIS, MongoDBOASIS")]
+        [InlineData("MongoDBOASIS, Neo4jOASIS, IPFSOASIS", "MongoDBOASIS", "MongoDBOASIS")]
+        public void UpgradedSignInListNamesOnlyDatabaseStores(string failover, string signIn, string expected)
+        {
+            var oasis = Load($"\"StorageProviders\":{{\"AutoFailOverEnabled\":true,\"AutoFailOverProviders\":\"{failover}\"," +
+                $"\"AutoFailOverProvidersForAvatarLogin\":\"{signIn}\"}}").OASIS;
+
+            oasis.StorageProviders.AutoFailOverProvidersForAvatarLogin.Should().Be(expected);
+        }
+
+        [Theory]
         [InlineData(HyperDriveModes.Legacy)]
         [InlineData(HyperDriveModes.V2)]
         public void FileThatNamesAHyperDriveModeKeepsItsOwnV2Lists(string mode)
