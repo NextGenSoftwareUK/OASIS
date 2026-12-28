@@ -54,3 +54,6 @@
   another, so sign-in was refused under HyperDrive V2. Every copy now names each failover store there, and the upgrade
   translation adds them for files with no HyperDriveMode. Also seen, not changed: under explicit Legacy settings, verifying
   an email fails when a store in the failover list is unreachable.
+- 28 December (later): after review, the upgrade translation adds only database stores to the sign-in list. The upgrade
+  check now also saves and changes records, lists sessions and signs out everywhere. Development merged in (Core branch
+  933db1604e, STAR ODK branch d29d952627). Open: review of the difference, then the boot checks and one full run.
