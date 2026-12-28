@@ -60,11 +60,11 @@ jobs:
           export PATH="$PATH:$HOME/.dotnet/tools"
           dotnet-trace collect --profile dotnet-sampled-thread-time -o benchmark-results/cpu.nettrace --show-child-io -- \
             dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced --blocks 4 --block-size 150 --warmup 50 > benchmark-results/traced.log 2>&1 || true
-          dotnet-trace report benchmark-results/cpu.nettrace topN -n 60 | tee benchmark-results/cpu-exclusive.txt
-          dotnet-trace report benchmark-results/cpu.nettrace topN -n 80 --inclusive | tee benchmark-results/cpu-inclusive.txt
+          dotnet-trace convert benchmark-results/cpu.nettrace --format Speedscope -o benchmark-results/cpu
+          python3 Scripts/Benchmarks/summarize_cpu_trace.py benchmark-results/cpu.speedscope.json 50 | tee benchmark-results/cpu-busy.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 2.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 3.
