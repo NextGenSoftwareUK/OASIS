@@ -5,7 +5,7 @@
 
 ## What Is WEB6?
 
-WEB6 is OASIS's unified AI gateway — a single API key that gives you access to **98 integrated AI providers (27 billable today, 123 priced models)**, with intelligent routing, multi-agent reasoning, and privacy-first options built in.
+WEB6 is OASIS's unified AI gateway — a single API key that gives you access to **98 integrated AI providers (49 billable today, 517 priced models)**, with intelligent routing, multi-agent reasoning, and privacy-first options built in.
 
 Think of it like OpenRouter, but with three key differences:
 1. **You own your infrastructure** — no third-party middleman, no data leaving your control
