@@ -37,6 +37,7 @@ public sealed class StartWithMainStoreDownTests
         storage.MongoDBOASIS.DBName = "start_" + Guid.NewGuid().ToString("N");
         var sqlite = Path.Combine(Directory.CreateTempSubdirectory("start-").FullName, "stand-in.db");
         storage.SQLLiteDBOASIS.ConnectionString = $"Data Source={sqlite};Pooling=False";
+        dna.OASIS.OASISHyperDriveConfig.WaitForMainStore = "On";
 
         void Docker(string command)
         {
