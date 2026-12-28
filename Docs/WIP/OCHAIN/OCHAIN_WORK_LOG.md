@@ -194,3 +194,9 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - Turso saves accounts with capitalised property names, but my change wrote the deletion time as a second, lower-case property. It now updates the name the record already uses, including in older lower-case records. The other six stores were checked and are right.
   - The shared check now requires each value to be stored exactly once.
   - The queue restarts on the fixed commit: 18 runs. 0/18 so far.
+
+### 28 December 2026, 08:40: account saves check the stored record first (Olly (Claude))
+
+- Written for every store: one check in Core, plus the stores that check in their own write. Tests are written for LocalFile, SQLite, MongoDB, Neo4j and PostgreSQL.
+- Not compiled or run yet. It is not on the branch: how it is tested is waiting on the Tech Lead.
+- The 18 store runs on `49cf5bda44`: 3/18 finished, all green (Turso, SQL Server, PocketBase). Supabase is running.
