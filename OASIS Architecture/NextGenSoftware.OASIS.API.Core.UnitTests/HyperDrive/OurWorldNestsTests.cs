@@ -1159,12 +1159,14 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
+        bool refuseBook=false;
         bool refuseProjection=false;
         bool injectConcurrentFind=false;
         bool injectConcurrentCare=false;
         MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
         MessagingQueryProviderDouble.AttachConditionalStore(provider,stored,
-            row=>refuseProjection && row.MetaData?.ContainsKey("entries")==true ? "Simulated lost event projection" : null);
+            row=>refuseBook && row.MetaData?.ContainsKey("fern")==true ? "Offline story book" :
+                refuseProjection && row.MetaData?.ContainsKey("entries")==true ? "Simulated lost event projection" : null);
         Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
         OASISResult<IHolon> Read(Guid id)
         {
@@ -1226,8 +1228,21 @@ public sealed partial class HyperDriveProviderExecutionTests
         rescued.FernRescued=true;
         Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
         Assert.False(await CrossTimeManager.HasFernMemoryAsync(settings,witness));
+        var firstGate=Guid.NewGuid();
+        int Credits()=>stored.Values.Sum(row=>row.MetaData?.Keys.Count(key=>key.StartsWith("dino_"))??0);
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,firstGate));
+        Assert.Equal(0,Credits());
         rescued.GuideAtRescue=true;
-        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId));
+        refuseBook=true;
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,firstGate));
+        Assert.Equal(1,Credits());
+        refuseBook=false;
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,firstGate));
+        Assert.Equal(1,Credits());
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,Guid.NewGuid()));
+        Assert.Equal(2,Credits());
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId,firstGate));
+        Assert.Equal(3,Credits());
         Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
         Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
         Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,Guid.NewGuid()));
