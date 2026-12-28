@@ -486,7 +486,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
                 holon_type = avatar.HolonType,
                 all_child_id_list_cache = avatar.AllChildIdListCache,
                 child_id_list_cache = avatar.ChildIdListCache,
-                children = avatar.Children, //JsonSerializer.Serialize(avatar.Children), //TODO: We may need to serialize a few of these props if they are not supported...
                 created_oasis_type = avatar.CreatedOASISType,
                 created_provider_type = avatar.CreatedProviderType,
                 //custom_key = avatar.CustomKey,
@@ -724,7 +723,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
                 holon_type = holon.HolonType,
                 all_child_id_list_cache = holon.AllChildIdListCache,
                 child_id_list_cache = holon.ChildIdListCache,
-                children = holon.Children, //JsonSerializer.Serialize(holon.Children), //TODO: We may need to serialize a few of these props if they are not supported...
                 created_oasis_type = holon.CreatedOASISType,
                 created_provider_type = holon.CreatedProviderType,
                 //custom_key = holon.CustomKey,
@@ -739,7 +737,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
                 version = holon.Version,
                 version_id = holon.VersionId,
                 dimension_level = holon.DimensionLevel,
-                nodes = holon.Nodes,
                 parentCelestialBodyId = holon.ParentCelestialBodyId,
                 parentCelestialSpaceId = holon.ParentCelestialSpaceId,
                 parentDimensionId = holon.ParentDimensionId,
