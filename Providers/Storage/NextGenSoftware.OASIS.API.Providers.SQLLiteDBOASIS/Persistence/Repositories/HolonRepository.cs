@@ -607,10 +607,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             if (tracked != null)
             {
                 _dbContext.Entry(tracked).CurrentValues.SetValues(holon);
-                // A full tracked payload may equal its previous CLR values while
-                // the physical canonical row is only a locator. Write all
-                // columns before the native payload move, not just EF deltas.
-                if(capturedFullPrevious!=null)_dbContext.Entry(tracked).State=EntityState.Modified;
+                // A save replaces the whole row. The stored row can differ from the values this context last
+                // wrote (another process changed it, or it is only a locator), so write every column and
+                // not just the differences from what is remembered.
+                _dbContext.Entry(tracked).State=EntityState.Modified;
                 return tracked;
             }
             _dbContext.Holons.Update(holon);
