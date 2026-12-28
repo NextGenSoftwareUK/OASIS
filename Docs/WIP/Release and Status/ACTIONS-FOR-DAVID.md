@@ -2625,7 +2625,7 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 
 ## Add the Atlas smoke-test secret
 
-- Status: open, 29 November 2026. You approved the small Atlas smoke test.
+- Status: CLOSED, 28 December 2026. David dropped this test; MongoDB changes are checked on dev instead. No secret is needed. The steps below are kept for history only.
 - Step 1, MongoDB Atlas > Database Access > Add New Database User: password user, e.g. `ci-smoke`, with only the
   built-in role `readWrite` on the database `oasis_ci_smoke` (specific privilege, no cluster-wide role). `readWrite` is
   needed because activating the provider creates its indexes in that database.
