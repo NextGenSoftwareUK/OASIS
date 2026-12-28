@@ -1666,6 +1666,7 @@ public class WorldJourneyTests
         var receipt=EggsManager.CelebrateTeam(session,team,now,out bool changed);
         Assert.True(changed);
         Assert.Contains("+35 XP",receipt);
+        Assert.Contains("level 100!",receipt);
         Assert.Equal(100,team[0].Level);
         Assert.Equal(receipt,EggsManager.CelebrateTeam(session,team,now,out changed));
         Assert.False(changed);
@@ -1675,6 +1676,27 @@ public class WorldJourneyTests
         Assert.Contains("+25 XP",EggsManager.CelebrateTeam(Guid.NewGuid(),team,now.AddDays(1),out changed));
         Assert.True(changed);
         Assert.Equal(2,team[0].Progress.Friendship);
+    }
+
+    [Fact]
+    public void CelebrationReportsOnlyRealLevelUpsAndRetainsThemOnRetry()
+    {
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var session=Guid.NewGuid();
+        var team=new[]{new Pet{Level=1,Experience=75},new Pet{Level=9,Experience=899}};
+        var receipt=EggsManager.CelebrateTeam(session,team,now,out bool changed);
+        Assert.Contains("2 pets leveled up!",receipt);
+        team[0].Level=3;
+        team[0].Experience=200;
+        Assert.Equal(receipt,EggsManager.CelebrateTeam(session,team,now,out changed));
+        Assert.False(changed);
+        var next=EggsManager.CelebrateTeam(Guid.NewGuid(),team,now.AddDays(1),out changed);
+        Assert.DoesNotContain("level",next);
+        var max=new[]{new Pet{Level=100,Experience=9900}};
+        var full=EggsManager.CelebrateTeam(Guid.NewGuid(),max,now,out changed);
+        Assert.Contains("+1 friendship",full);
+        Assert.DoesNotContain("XP",full);
+        Assert.DoesNotContain("level",full);
     }
 
     [Fact]
