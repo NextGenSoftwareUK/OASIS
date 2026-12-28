@@ -193,7 +193,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
 
                 //If it is configured to not use Reflection then we would do it like this passing in our own params object.
-                if (!UseReflection)
+                // An avatar detail is always mapped by the ORM: its many nested fields have no hand-written payload, so this is
+                // what makes it save the same with the setting on or off.
+                if (!UseReflection && hcObjectType != HcObjectTypeEnum.AvatarDetail)
                 {
                     switch (hcObjectType)
                     {
@@ -202,10 +204,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                             response = await hcObject.SaveAsync(DataHelper.ConvertAvatarToParamsObject((IAvatar)holon),
                                 addAuditInfoToParams: false, addVersionToParams: false, addUniqueGuidIdToParams: false,
                                 addIsActiveFlagToParams: false);
-                            break;
-
-                        case HcObjectTypeEnum.AvatarDetail:
-                            response = await hcObject.SaveAsync(DataHelper.ConvertAvatarDetailToParamsObject((IAvatarDetail)holon));
                             break;
 
                         case HcObjectTypeEnum.Holon:
@@ -283,7 +281,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
 
                 //If it is configured to not use Reflection then we would do it like this passing in our own params object.
-                if (!UseReflection)
+                // An avatar detail is always mapped by the ORM: its many nested fields have no hand-written payload, so this is
+                // what makes it save the same with the setting on or off.
+                if (!UseReflection && hcObjectType != HcObjectTypeEnum.AvatarDetail)
                 {
                     switch (hcObjectType)
                     {
@@ -291,10 +291,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                             response = hcObject.Save(DataHelper.ConvertAvatarToParamsObject((IAvatar)holon),
                                 addAuditInfoToParams: false, addVersionToParams: false, addUniqueGuidIdToParams: false,
                                 addIsActiveFlagToParams: false);
-                            break;
-
-                        case HcObjectTypeEnum.AvatarDetail:
-                            response = hcObject.Save(DataHelper.ConvertAvatarDetailToParamsObject((IAvatarDetail)holon));
                             break;
 
                         case HcObjectTypeEnum.Holon:

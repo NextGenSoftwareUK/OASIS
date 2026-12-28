@@ -20,20 +20,27 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
         private static Guid ParseGuidOrEmpty(string value) => Guid.TryParse(value, out Guid parsed) ? parsed : Guid.Empty;
         public static bool UseReflection { get; set; }
 
-        internal static void MapNativeHolonMetadata(IRecord record, IHcHolon holon)
+        internal static void MapNativeHolonMetadata(IRecord record, IHcHolon holon) =>
+            MapNativeMetadata(record, value => holon.MetaData = value, value => holon.ProviderMetaData = value);
+
+        // The HoloNET scalar mapper cannot preserve MessagePack maps, so both dictionaries are read from the record itself.
+        private static void MapNativeMetadata(IRecord record, Action<Dictionary<string, object>> setMetaData,
+            Action<Dictionary<ProviderType, Dictionary<string, string>>> setProviderMetaData)
         {
-            // The HoloNET scalar mapper cannot preserve MessagePack maps.
             var options = MessagePack.MessagePackSerializerOptions.Standard.WithSecurity(MessagePack.MessagePackSecurity.UntrustedData);
             using var entry = JsonDocument.Parse(MessagePack.MessagePackSerializer.ConvertToJson(record.Bytes, options));
-            if (!entry.RootElement.TryGetProperty("meta_data", out var metadata) || metadata.ValueKind == JsonValueKind.Null)
-            {
-                holon.MetaData = null;
-                return;
-            }
+            setMetaData(Read<Dictionary<string, object>>("meta_data"));
+            setProviderMetaData(Read<Dictionary<ProviderType, Dictionary<string, string>>>("provider_meta_data"));
 
             // HoloNET ORM encodes dictionaries as JSON strings in its zome payload.
-            var json = metadata.ValueKind == JsonValueKind.String ? metadata.GetString() : metadata.GetRawText();
-            holon.MetaData = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
+            T Read<T>(string name) where T : class
+            {
+                if (!entry.RootElement.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+                    return null;
+
+                var json = value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText();
+                return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<T>(json);
+            }
         }
 
         public static IHcAvatar ConvertAvatarToHoloOASISAvatar(IAvatar avatar, IHcAvatar hcAvatar)
@@ -348,73 +355,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             return avatarDetail;
         }
 
-        public static dynamic ConvertAvatarDetailToParamsObject(IAvatarDetail avatar)
-        {
-            return new
-            {
-                id = avatar.Id.ToString(),
-                username = avatar.Username,
-                email = avatar.Email,
-                name = avatar.Name,
-                description = avatar.Description,
-                created_by = avatar.CreatedByAvatarId.ToString(),
-                created_date = avatar.CreatedDate.ToString(),
-                modified_by = avatar.ModifiedByAvatarId.ToString(),
-                modified_date = avatar.ModifiedDate.ToString(),
-                deleted_by = avatar.DeletedByAvatarId.ToString(),
-                deleted_date = avatar.DeletedDate,
-                holon_type = avatar.HolonType,
-                all_child_id_list_cache = avatar.AllChildIdListCache,
-                child_id_list_cache = avatar.ChildIdListCache,
-                created_oasis_type = avatar.CreatedOASISType,
-                created_provider_type = avatar.CreatedProviderType,
-                //custom_key = avatar.CustomKey,
-                is_active = avatar.IsActive,
-                meta_data = avatar.MetaData,
-                parent_holon_id = avatar.ParentHolonId,
-                previous_version_id = avatar.PreviousVersionId,
-                previous_version_provider_unique_storage_key = avatar.PreviousVersionProviderUniqueStorageKey,
-                provider_meta_data = avatar.ProviderMetaData,
-                provider_unique_storage_key = avatar.ProviderUniqueStorageKey,
-                version = avatar.Version,
-                version_id = avatar.VersionId,
-                achievements = avatar.Achievements,
-                address = avatar.Address,
-                attributes = avatar.Attributes,
-                aura = avatar.Aura,
-                chakras = avatar.Chakras,
-                country = avatar.Country,
-                county = avatar.County,
-                dimensionLevelIds = avatar.DimensionLevelIds,
-                dimensionLevels = avatar.DimensionLevel,
-                dob = avatar.DOB,
-                favourite_colour = avatar.FavouriteColour,
-                geneKeys = avatar.GeneKeys,
-                gifts = avatar.Gifts,
-                heart_rate_data = avatar.HeartRateData,
-                humanDesign = avatar.HumanDesign,
-                inventory = avatar.Inventory,
-                karma = avatar.Karma,
-                karma_akashic_records = avatar.KarmaAkashicRecords,
-                landline = avatar.Landline,
-                mobile = avatar.Mobile,
-                model3D = avatar.Model3D,
-                omniverse = avatar.Omniverse,
-                portrait = avatar.Portrait,
-                postcode = avatar.Postcode,
-                skills = avatar.Skills,
-                spells = avatar.Spells,
-                star_cli_colour = avatar.STARCLIColour,
-                stats = avatar.Stats,
-                super_powers = avatar.SuperPowers,
-                town = avatar.Town,
-                uma_json = avatar.UmaJson,
-                xp = avatar.XP,
-                active_quest_id = avatar.ActiveQuestId?.ToString(),
-                active_objective_id = avatar.ActiveObjectiveId?.ToString()
-            };
-        }
-
         public static IHcHolon ConvertHolonToHoloOASISHolon(IHolon holon, IHcHolon hcHolon)
         {
             hcHolon.Id = holon.Id;
@@ -622,11 +562,15 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             switch (hcObjectType)
             {
                 case HcObjectTypeEnum.Avatar:
-                    result.Result = (T)ConvertHcAvatarToAvatar((IHcAvatar)hcObject);
+                    var avatar = (IHcAvatar)hcObject;
+                    MapNativeMetadata(response.Records[0], value => avatar.MetaData = value, value => avatar.ProviderMetaData = value);
+                    result.Result = (T)ConvertHcAvatarToAvatar(avatar);
                     break;
 
                 case HcObjectTypeEnum.AvatarDetail:
-                    result.Result = (T)ConvertHcAvatarDetailToAvatarDetail((IHcAvatarDetail)hcObject);
+                    var detail = (IHcAvatarDetail)hcObject;
+                    MapNativeMetadata(response.Records[0], value => detail.MetaData = value, value => detail.ProviderMetaData = value);
+                    result.Result = (T)ConvertHcAvatarDetailToAvatarDetail(detail);
                     break;
 
                 case HcObjectTypeEnum.Holon:
