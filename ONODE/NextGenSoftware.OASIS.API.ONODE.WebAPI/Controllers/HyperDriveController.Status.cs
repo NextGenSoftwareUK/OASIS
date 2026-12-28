@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 var config = _configManager.GetConfiguration();
                 var registeredProviders = _providerManager.GetAllRegisteredProviders();
-                var mode = OASISDNAManager.OASISDNA?.OASIS?.HyperDriveMode ?? HyperDriveModes.Legacy;
+                var mode = OASISDNAManager.OASISDNA?.OASIS?.HyperDriveMode ?? HyperDriveModes.V2;
                 var status = new HyperDriveStatus
                 {
                     Mode = mode,
