@@ -40,6 +40,26 @@ public sealed class ProfileTests
 #endif
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InvitationPreviewsNeverSendVisitOrPetDetails(bool web5)
+    {
+        var client=new OGEngineWorldClient<string>((path,body,star,token)=>Task.FromResult(body));
+        var id=Guid.NewGuid();
+        var op=Guid.NewGuid();
+        var privateId=Guid.NewGuid();
+        using var gate=JsonDocument.Parse(await client.Gate(id,op,0,"Preview",privateId,web5));
+        Assert.False(gate.RootElement.TryGetProperty("visitId",out _));
+        Assert.Equal(id,gate.RootElement.GetProperty("sessionId").GetGuid());
+#if EXPECT_OUR_WORLD
+        using var arena=JsonDocument.Parse(await client.Arena(id,op,0,"Preview",new[]{privateId},web5));
+        Assert.False(arena.RootElement.TryGetProperty("team",out _));
+        using var join=JsonDocument.Parse(await client.Arena(id,op,0,"Join",new[]{privateId},web5));
+        Assert.Equal(privateId,join.RootElement.GetProperty("team")[0].GetGuid());
+#endif
+    }
+
     [Fact]
     public void SharedGamesKeepCampaignAndCompetitionWithoutOptionalWorldActions()
     {
@@ -48,7 +68,7 @@ public sealed class ProfileTests
             "PairLabSeat", "RescueCup", "JoinClanCup", "Adventures", "WeeklyCombatSprint", "WeeklyKarmaLeague" })
             Assert.True(client.GetMethod(method) != null, method);
         foreach (var method in new[] { "MyEggs", "DiscoverEgg", "IncubateEgg", "HatchEgg",
-            "PetSpecies", "NatureJournal", "LearnHabitat", "LocalForecast", "NearbySpecies" })
+            "Arena", "Care", "PetSpecies", "NatureJournal", "LearnHabitat", "LocalForecast", "NearbySpecies" })
         {
 #if EXPECT_OUR_WORLD
             Assert.True(client.GetMethod(method) != null, method);
