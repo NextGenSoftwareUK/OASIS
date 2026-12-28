@@ -11,6 +11,33 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void SecretNestMatchesMapAndNeverRollsOnMissingPlace()
+    {
+        Assert.Equal(0,PetNest.SecretNest(null));
+        Assert.Equal(0,PetNest.SecretNest("park-0"));
+        Assert.Equal(1,PetNest.SecretNest("park-7"));
+        Assert.Equal(2,PetNest.SecretNest("park-17"));
+    }
+
+    [Fact]
+    public void FieldFindsCountDistinctPlantsGatesAndSpotsWithoutCountingLoveOrReplays()
+    {
+        var plant=Guid.NewGuid();
+        KarmaTransaction Credit(string verb)=>new(){Id=Guid.NewGuid(),RelatedEntityId=plant,
+            Description="Our World | Gardening | "+verb+" Oak",SourceType=NextGenSoftware.OASIS.API.Core.Enums.KarmaSourceType.Game,Amount=50};
+        var id=Guid.NewGuid().ToString("N");
+        var progress=new Dictionary<string,int>();
+        var result=KarmaManager.FieldBadges(new[]{Credit("Watered"),Credit("Watered"),Credit("Planted"),Credit("Gave love to")},
+            new[]{"spot_"+id,"spot_"+id,"dino_"+id,"spot_bad","_versionStamp"},5,progress).ToArray();
+        Assert.Equal(30,progress.Count);
+        Assert.Equal(1,progress["field.water.5"]);
+        Assert.Equal(1,progress["field.spot.5"]);
+        Assert.Equal(1,progress["field.dino.5"]);
+        Assert.Equal(6,result.Length);
+        Assert.Empty(KarmaManager.FieldBadges(new[]{Credit("Gave love to")},Array.Empty<string>(),0));
+    }
+
+    [Fact]
     public async Task ArenaTimeoutDoesNotSkipOtherBoardsOrCup()
     {
         var writes=new List<Season>();

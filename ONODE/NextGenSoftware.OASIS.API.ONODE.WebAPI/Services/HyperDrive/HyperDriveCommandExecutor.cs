@@ -274,6 +274,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             RejectIfError(applied == null || applied.IsError || applied.Result == null,
                 applied?.ErrorCode ?? "GEOHOTSPOT_TRIGGER_REJECTED",
                 applied?.Message ?? "The GeoHotSpot trigger returned no authoritative result.");
+            await NextGenSoftware.OASIS.API.Core.Managers.CrossTimeManager.RecordHotSpotAsync(command.AvatarId,command.EntityId);
             return applied.Result;
         }
 
