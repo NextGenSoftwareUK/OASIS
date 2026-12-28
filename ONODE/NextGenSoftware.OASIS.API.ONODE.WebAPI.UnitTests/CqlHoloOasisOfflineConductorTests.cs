@@ -530,7 +530,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             var dna = CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464"));
             dna.OASIS.StorageProviders.HoloOASIS ??= new();
             change?.Invoke(dna);
-            var opened = new CanonicalHoloOasis(null, app, dna, useHoloNetwork: false);
+            var opened = new CanonicalHoloOasis(null, Assert.IsType<NextGenSoftware.Holochain.HoloNET.Client.HoloNETClientAppAgent>(app), dna, useHoloNetwork: false);
             var activated = await opened.ActivateProviderAsync();
             Assert.True(activated.Result && !activated.IsError, activated.Message);
             return opened;
