@@ -547,7 +547,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton(provider => new Services.Subscription.HolonBootstrapAuthority(
                 provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
             services.AddSingleton<Services.Subscription.AccountClosureAdmissionService>();
-            // One-off move of the old billing records into holons; off unless David turns it on for the release.
             services.AddSingleton<Services.Subscription.ISubscriptionUsageRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.ISubscriptionBillingRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IUsageSeriesSource>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
