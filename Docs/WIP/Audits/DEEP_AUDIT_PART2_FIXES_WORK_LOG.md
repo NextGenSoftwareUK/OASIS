@@ -284,3 +284,5 @@ Replaces the 24 December "Left" table. Numbers are report numbers.
 **2026-12-25 12:26 UTC.** Browser tests pass on GitHub for oasisweb4.com#10, including the password-change message. Oportal-Old#1 is still queued after an hour. OPORTAL-JS#22 shows no browser test run (private repo; Actions billing).
 
 **2026-12-25 14:26 UTC.** Browser tests now pass on GitHub for Oportal-Old#1 too, including the password-change message. Its Vercel preview still fails (cause not read).
+
+**2026-12-28 00:50 UTC.** PR 831 is merged. Brought `Development` into 802 (b0e8825eac) and 804 (d77a20bb4f); CI results pending. 833 (retarget to Development) and 805 (based on the reward branch) conflict on submodule pins and are still to do.
