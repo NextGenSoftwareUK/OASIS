@@ -55,7 +55,7 @@ public partial class SolanaOASIS
         {
             var health = await _rpcClient.GetHealthAsync().WaitAsync(TimeSpan.FromSeconds(10));
             if (!health.WasSuccessful || !string.Equals(health.Result, "ok", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"Solana RPC health check failed: {health.Reason ?? health.RawRpcResponse}. ");
+                throw new InvalidOperationException("Solana RPC health check failed.");
 
             _solanaRepository = new SolanaRepository(_oasisSolanaAccount, _rpcClient, null, signature => _transactionReader(signature, default));
             _solanaService = new SolanaService(_oasisSolanaAccount, _rpcClient, _solanaRepository, _storageProviderType);
@@ -68,8 +68,9 @@ public partial class SolanaOASIS
             _solanaRepository = null;
             _solanaService = null;
             IsProviderActivated = false;
+            // The endpoint's address and its reply can carry a key, so neither is reported or logged.
             OASISErrorHandling.HandleError(ref result,
-                $"Unknown Error Occured In SolanaOASIS Provider in ActivateProviderAsync. Reason: {e}", e);
+                $"SolanaOASIS could not be activated: the ConnectionString endpoint did not pass its health check ({e.GetType().Name}).");
         }
 
         return result;
