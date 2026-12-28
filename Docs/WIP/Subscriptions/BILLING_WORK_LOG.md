@@ -78,3 +78,8 @@ No further speed work.
 - Store failover: one-page design sent to the Tech Lead and reviewer. Not built.
 - Test run 52341458705 stopped at an outdated metering check; fixed. New run 52380461937, not read yet.
 - Outage usage charges: written on a local branch against the takeover interface, not wired in or compiled.
+
+## 28 December 2026, billing builder
+
+- Main line build fix (93c8c5f29f): unused security ledger kinds removed, name-only ledger kind completed. CI run 52398280798 dispatched, not read yet.
+- BILL-1: the old lease branch is not merged (two separate ledger ports). Lease sizing rules and their tests ported; the rest waits for review of BILLING_BLOCK_LEASE_PORT.md (the usage outbox now writes on every request, so leased requests must skip it).
