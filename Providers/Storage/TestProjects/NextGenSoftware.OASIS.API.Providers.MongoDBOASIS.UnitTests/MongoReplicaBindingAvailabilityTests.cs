@@ -29,13 +29,16 @@ public sealed class MongoReplicaBindingAvailabilityTests
     [DataRow("recovering", "COSMIC_REPLICA_WRITE_FAILED", "COSMIC_REPLICA_TARGET_UNREACHABLE")]
     [DataRow("not-primary", "COSMIC_REPLICA_WRITE_INVALID", "COSMIC_REPLICA_TARGET_UNREACHABLE")]
     [DataRow("refused", "COSMIC_REPLICA_WRITE_FAILED", "COSMIC_REPLICA_WRITE_FAILED")]
+    [DataRow("not-primary", "COSMIC_CONCURRENT_WRITE", "COSMIC_REPLICA_TARGET_UNREACHABLE")]
+    [DataRow("recovering", "COSMIC_CONCURRENT_WRITE", "COSMIC_REPLICA_TARGET_UNREACHABLE")]
+    [DataRow("conflict", "COSMIC_CONCURRENT_WRITE", "COSMIC_CONCURRENT_WRITE")]
     [DataRow("uncertain", "COSMIC_WRITE_RECONCILIATION_REQUIRED", "COSMIC_WRITE_RECONCILIATION_REQUIRED")]
     [DataRow("uncertain", "COSMIC_REPLICA_WRITE_FAILED", "COSMIC_REPLICA_WRITE_FAILED")]
     public void WriteMetByAnElectionIsUnreachable(string failure, string code, string expected)
     {
         var connection = new ConnectionId(new ServerId(new ClusterId(), new DnsEndPoint("127.0.0.1", 1)));
         var command = new BsonDocument("insert", "Holon");
-        var answer = new BsonDocument { { "ok", 0 }, { "code", 1 } };
+        var answer = new BsonDocument { { "ok", 0 }, { "code", failure == "conflict" ? 112 : 1 } };
         Exception cause = failure switch
         {
             "not-primary" => new MongoNotPrimaryException(connection, command, answer),
@@ -44,6 +47,8 @@ public sealed class MongoReplicaBindingAvailabilityTests
                 new MongoNotPrimaryException(connection, command, answer)),
             _ => new MongoCommandException(connection, "failed", command, answer)
         };
+        // The server labels both a real conflict and an election inside a transaction this way.
+        if (cause is MongoException labelled) labelled.AddErrorLabel("TransientTransactionError");
 
         var result = MongoDBOASIS.ClassifyReplicaWrite(new OASISResult<IEnumerable<IHolon>>
             { IsError = true, ErrorCode = code, Exception = new AggregateException(cause) });

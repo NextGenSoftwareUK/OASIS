@@ -110,7 +110,7 @@ public sealed class HolonOutboxDispatcher
             // Only a delivery first attempted under this rule carries that count. One already waiting with earlier
             // attempts and no count keeps the rule it was queued under: every attempt counts, so nothing is sent
             // that would otherwise have been held. A null count means that older rule.
-            int? refusals=null;var heldAsInvalidBinding=false;
+            int? refusals=null;
             if(!succeeded && !reconcile)
             {
                 int? recorded=0;
@@ -121,17 +121,15 @@ public sealed class HolonOutboxDispatcher
                     if(previous==null || previous.IsError || previous.Result==null)
                         return Failed(previous?.ErrorCode ?? "COSMIC_OUTBOX_INSPECT_FAILED",previous?.Message ?? "The delivery could not be read.",
                             Combine(applied?.Exception,previous?.Exception));
-                    recorded=Refusals(previous.Result.Message);
+                    // No stored error: the earlier attempt was cut off before it had an outcome, so nothing failed yet.
+                    recorded=string.IsNullOrEmpty(previous.Result.ErrorCode) ? 0:Refusals(previous.Result.Message);
                 }
                 if(recorded.HasValue)refusals=recorded.Value+(IsUnreachable(applied) ? 0:1);
-                // Providers used to report a receiver that could not be asked about its identity as an invalid
-                // binding, which is held at once. A delivery queued under that rule is still held that way.
-                else if(applied?.ErrorCode=="COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE")heldAsInvalidBinding=reconcile=true;
             }
             var exhausted=!succeeded && !reconcile && (refusals ?? claim.AttemptCount)>=_maximumAttempts;
             var outcome=succeeded ? HolonDeliveryOutcome.Completed
                 :reconcile || exhausted ? HolonDeliveryOutcome.ReconciliationRequired:HolonDeliveryOutcome.Retry;
-            var code=succeeded ? null:heldAsInvalidBinding ? "COSMIC_REPLICA_STORAGE_BINDING_INVALID":string.IsNullOrWhiteSpace(applied?.ErrorCode) ? "COSMIC_OUTBOX_TARGET_NOT_APPLIED":applied.ErrorCode;
+            var code=succeeded ? null:string.IsNullOrWhiteSpace(applied?.ErrorCode) ? "COSMIC_OUTBOX_TARGET_NOT_APPLIED":applied.ErrorCode;
             var message=succeeded ? null:applied?.Message ?? "The target did not durably acknowledge the operation.";
             if(exhausted)message="Attempt limit reached. "+message;
             var tally=refusals.HasValue ? " [refused="+refusals.Value.ToString(CultureInfo.InvariantCulture)+"]":"";

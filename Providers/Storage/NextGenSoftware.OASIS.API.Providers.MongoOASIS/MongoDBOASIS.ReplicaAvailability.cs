@@ -21,7 +21,10 @@ public partial class MongoDBOASIS
     /// <summary>A write met by an election or a step-down was not refused: the store could not take it. An uncertain commit keeps its own outcome.</summary>
     internal static OASISResult<IEnumerable<IHolon>> ClassifyReplicaWrite(OASISResult<IEnumerable<IHolon>> result)
     {
-        if (result is { IsError: true, ErrorCode: "COSMIC_REPLICA_WRITE_FAILED" or "COSMIC_REPLICA_WRITE_INVALID" }
+        // An election during a write in a transaction is labelled like a write conflict, so it arrives as
+        // COSMIC_CONCURRENT_WRITE; only an election exception below tells it from a real conflict.
+        if (result is { IsError: true, ErrorCode: "COSMIC_REPLICA_WRITE_FAILED" or "COSMIC_REPLICA_WRITE_INVALID"
+                or "COSMIC_CONCURRENT_WRITE" }
             && !NativeMutationReconciliation.IsRequired(result.Exception) && CouldNotBeWritten(result.Exception))
             result.ErrorCode = "COSMIC_REPLICA_TARGET_UNREACHABLE";
         return result;
