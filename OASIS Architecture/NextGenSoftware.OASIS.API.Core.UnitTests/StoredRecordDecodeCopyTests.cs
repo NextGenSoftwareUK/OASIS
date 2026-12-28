@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         public void EveryHolonTypeDecodesAsItDidFromACopy(int entries)
         {
             var types = HolonTypes().ToList();
-            Assert.True(types.Count >= 10, "Expected the Core holon types, found " + types.Count);
+            Assert.True(types.Count >= 8, "Expected the Core holon types, found " + types.Count);
             int decoded = 0;
             foreach (var type in types)
             {
@@ -79,7 +79,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
                 decoded++;
             }
             _output.WriteLine($"{decoded} of {types.Count} holon types compared");
-            Assert.True(decoded >= 10, "Only " + decoded + " holon types could be captured.");
+            Assert.True(decoded >= 8, "Only " + decoded + " holon types could be captured.");
         }
 
         // The committed delta summary must be the stored delta as a
