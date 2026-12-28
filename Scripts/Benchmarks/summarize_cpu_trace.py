@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Where managed CPU time goes, from a dotnet-trace speedscope file.
 
-Counts only samples whose leaf is CPU_TIME, so threads that are waiting do not hide the work.
+Counts only samples whose leaf is CPU_TIME, and leaves out waits the sampler reports as CPU (an idle finalizer or
+thread pool thread), so threads that are waiting do not hide the work. For the most expensive frames it also names the
+nearest OASIS or MongoDB caller.
 Usage: summarize_cpu_trace.py <file.speedscope.json> [rows]
 """
 import json
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
+
+IDLE = ("GC.RunFinalizers", "LowLevelLifoSemaphore.Wait", "LowLevelLifoSemaphore.WaitNative", "WaitHandle.WaitOne",
+        "Monitor.Wait(", "ManualResetEventSlim.Wait", "MaintenanceExecutingContext.Wait")
+OURS = ("NextGenSoftware", "MongoDB")
 
 
 def main():
@@ -15,11 +21,24 @@ def main():
         trace = json.load(handle)
     names = [frame["name"] for frame in trace["shared"]["frames"]]
     inclusive, self_time, total = Counter(), Counter(), 0.0
+    callers, blocked, idle = defaultdict(Counter), Counter(), 0.0
+
+    def nearest(stack):
+        return next((names[i] for i in reversed(stack) if any(word in names[i].split("!")[0] for word in OURS)), "(none of ours)")
 
     def add(stack, weight):
-        nonlocal total
+        nonlocal total, idle
         if weight <= 0 or not stack or names[stack[-1]] != "CPU_TIME":
             return
+        top = names[stack[-2]] if len(stack) > 1 else ""
+        if any(word in top for word in IDLE):
+            idle += weight
+            # A wait with our own code under it is a blocked thread, not an idle one.
+            if nearest(stack[:-1]) != "(none of ours)":
+                blocked[nearest(stack[:-1])] += weight
+            return
+        if len(stack) > 1:
+            callers[top][nearest(stack[:-1])] += weight
         total += weight
         if len(stack) > 1:
             self_time[names[stack[-2]]] += weight
@@ -46,6 +65,14 @@ def main():
         print(f"\n{title} (% of {total:.0f} ms CPU)")
         for name, weight in [item for item in counter.most_common() if only in item[0]][:rows]:
             print(f"{100 * weight / total:6.1f}  {name[:220]}")
+    print(f"\nNearest OASIS or MongoDB caller of the most expensive frames (% of CPU)")
+    for name, weight in self_time.most_common(8):
+        print(f"{100 * weight / total:6.1f}  {name[:160]}")
+        for caller, part in callers[name].most_common(5):
+            print(f"        {100 * part / total:5.1f}  {caller[:220]}")
+    print(f"\nBlocked in our code (ms of thread time; idle and blocked together were {idle:.0f} ms)")
+    for name, weight in blocked.most_common(15):
+        print(f"{weight:9.0f}  {name[:220]}")
 
 
 if __name__ == "__main__":

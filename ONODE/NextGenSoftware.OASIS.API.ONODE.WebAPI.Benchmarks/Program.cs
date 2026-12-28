@@ -56,7 +56,17 @@ public static class Program
             var raw = await RawSide.Create(client, rawDatabase, users);
             var holon = await HolonSide.Create(uri, holonDatabase, users);
             var lean = await HolonSide.Create(uri, leanDatabase, users, lean: true);
+            // --only raw|holon|lean traces one side on its own, so its CPU and allocations are not mixed with the others'.
+            string only = StringArg(args, "--only", "");
             var sides = new ISide[] { raw, holon, lean };
+            if (only.Length > 0)
+            {
+                var one = only == "raw" ? (ISide)raw : only == "holon" ? holon : lean;
+                foreach (var atOnce in new[] { 1, Users })
+                    for (int done = 0; done < blocks * perBlock; done += atOnce)
+                        await Task.WhenAll(Enumerable.Range(done, atOnce).Select(i => one.Charge(users[i % Users])));
+                return 0;
+            }
             foreach (var side in sides)
                 for (int i = 0; i < warmup; i++) await side.Charge(users[i % Users]);
 
@@ -151,14 +161,26 @@ public static class Program
                 var at = row["ts"].ToUniversalTime();
                 var server = row.GetValue("millis", 0).ToDouble();
                 var command = row.TryGetValue("command", out var c) && c.IsBsonDocument ? c.AsBsonDocument : new BsonDocument();
-                text.AppendLine(string.Format(CultureInfo.InvariantCulture, "  {0,6:F0} client {1,4:F0} server {2,3:F0} {3} {4} {5} {6} {7}",
+                text.AppendLine(string.Format(CultureInfo.InvariantCulture, "  {0,6:F0} client {1,4:F0} server {2,3:F0} {3} {4} {5} {6} {7} {8}",
                     (at - first).TotalMilliseconds, Math.Max(0, (at - previous).TotalMilliseconds - server), server,
                     command.Contains("autocommit") ? "*" : " ", row.GetValue("op", "").AsString, row.GetValue("ns", "").AsString.Split('.', 2).Last(),
-                    command.ElementCount > 0 ? command.GetElement(0).Name : "", row.GetValue("planSummary", "").AsString));
+                    command.ElementCount > 0 ? command.GetElement(0).Name : "", row.GetValue("planSummary", "").AsString, Asked(command)));
                 previous = at;
             }
         }
         return text.ToString();
+    }
+
+    /// <summary>What a command asked for (its filter or pipeline), so each read can be told apart.</summary>
+    private static string Asked(BsonDocument command)
+    {
+        foreach (var name in new[] { "filter", "pipeline", "q", "query" })
+            if (command.TryGetValue(name, out var value))
+            {
+                var asked = value.ToString();
+                return asked.Length > 260 ? asked[..260] + "..." : asked;
+            }
+        return "";
     }
 
     private static string Target(BsonDocument row) =>

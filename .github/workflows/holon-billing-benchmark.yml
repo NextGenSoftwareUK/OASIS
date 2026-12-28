@@ -58,13 +58,16 @@ jobs:
         run: |
           dotnet tool install --global dotnet-trace
           export PATH="$PATH:$HOME/.dotnet/tools"
-          dotnet-trace collect --profile dotnet-sampled-thread-time -o benchmark-results/cpu.nettrace --show-child-io -- \
-            dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced --blocks 4 --block-size 150 --warmup 50 > benchmark-results/traced.log 2>&1 || true
-          dotnet-trace convert benchmark-results/cpu.nettrace --format Speedscope -o benchmark-results/cpu
-          python3 Scripts/Benchmarks/summarize_cpu_trace.py benchmark-results/cpu.speedscope.json 50 | tee benchmark-results/cpu-busy.txt
+          for side in lean raw; do
+            dotnet-trace collect --profile dotnet-sampled-thread-time -o benchmark-results/$side.nettrace --show-child-io -- \
+              dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-$side --only $side --blocks 4 --block-size 150 --warmup 50 > benchmark-results/traced-$side.log 2>&1 || true
+            dotnet-trace convert benchmark-results/$side.nettrace --format Speedscope -o benchmark-results/$side
+            echo "===== CPU, $side only ====="
+            python3 Scripts/Benchmarks/summarize_cpu_trace.py benchmark-results/$side.speedscope.json 40 | tee benchmark-results/cpu-$side.txt
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 4.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 5.
