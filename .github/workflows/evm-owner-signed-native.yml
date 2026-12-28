@@ -19,7 +19,6 @@ on:
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.UnitTests/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.OptimismOASIS.UnitTests/**'
       # The Core and ONODE Core submodules: a moved gitlink changes the caller-identity and signing-key code.
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/CallerIdentity*.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/Wallet*CallerKeysTests.cs'

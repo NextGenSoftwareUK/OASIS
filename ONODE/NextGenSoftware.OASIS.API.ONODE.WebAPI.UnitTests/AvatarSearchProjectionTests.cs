@@ -53,6 +53,8 @@ public sealed class AvatarSearchProjectionTests
         var shared = ProviderManager.Instance;
         var previousDna = Boot.OASISDNA;
         var previousProvider = shared.CurrentStorageProvider;
+        // Another test may have left its own SQLite provider in the shared registry; this collection runs alone, so clear the slot.
+        NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.UnRegisterProvider(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS);
         Assert.True(shared.RegisterProvider(provider.Object));
         try
         {

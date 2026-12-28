@@ -9,6 +9,7 @@ import runpy
 import socket
 import subprocess
 import time
+from owned_process import open_links
 
 args = argparse.ArgumentParser()
 args.add_argument("--serve", action="store_true")
@@ -64,7 +65,7 @@ with (STATE / "environment.lock").open("a") as lock:
                     raise RuntimeError("Owned Mongo exited before readiness; inspect native log")
                 inodes = listen_inodes()
                 if inodes:
-                    owned = {os.readlink(path) for path in Path(f"/proc/{process.pid}/fd").iterdir()}
+                    owned = open_links(process.pid)
                     assert len(inodes) == 1 and "socket:[" + inodes[0] + "]" in owned, "Listener owner differs"
                     break
                 if time.monotonic() >= deadline:

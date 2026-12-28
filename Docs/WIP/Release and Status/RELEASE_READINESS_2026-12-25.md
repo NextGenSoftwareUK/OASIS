@@ -3,6 +3,14 @@
 Prepared 24 December by reading GitHub, the repository and production's non-secret settings. Nothing was built,
 tested or changed. One look at GitHub per pull request; states move, so recheck a pull request before merging it.
 
+## Rule before any release from Development
+
+Development does not yet contain all production changes; merge the release back first. No production release
+from Development until `merge/release-to-development-unbuilt` is in it.
+
+Also check before that release: `UniqueAvatarNames` on all 7 API services in production and staging (False on
+24 December).
+
 ## Merge order
 
 1. **Checks that block everything else:** [709](https://github.com/NextGenSoftwareUK/OASIS/pull/709) (Security Scan,
@@ -306,3 +314,5 @@ Also differing:
 **A. Ready apart from known failures (1)**
 
 [14](https://github.com/NextGenSoftwareUK/ONODEManager/pull/14)
+
+- The nightly pin full run (PR 824, `pin-full-run.yml`) only starts on its schedule once that file is on master; until then Tess (Claude) starts it by hand after a shared pin change (not before PR 831 is merged).

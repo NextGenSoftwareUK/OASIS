@@ -451,6 +451,8 @@ public sealed class WalletKeyTransportTests
         var folder = Directory.CreateTempSubdirectory("oasis-wallet-transport-");
         try
         {
+            // Another test may have left its own SQLite provider in the shared registry; this collection runs alone, so clear the slot.
+            NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.UnRegisterProvider(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS);
             using var provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "wallets.db")};Pooling=False");
             var activated = await provider.ActivateProviderAsync();
             Assert.False(activated.IsError, activated.Message);
@@ -528,6 +530,11 @@ public sealed class WalletKeyTransportTests
             {
                 await app.StopAsync();
                 await provider.DeActivateProviderAsync();
+                // Managers built without a provider manager register this instance in the shared one; leaving it there
+                // makes every later test that brings its own SQLite provider fail.
+                var shared = ProviderManager.Instance;
+                if (ReferenceEquals(shared.GetStorageProvider(ProviderType.SQLLiteDBOASIS), provider))
+                    shared.UnRegisterProvider(provider);
             }
         }
         finally

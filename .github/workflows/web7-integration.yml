@@ -5,12 +5,28 @@ name: WEB7 integration tests
 on:
   pull_request:
     branches: [ Development, master ]
+    # Everything the tested projects build from: the hosts boot OASIS, so that includes every provider.
     paths: &paths
       - 'WEB7/**'
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Scripts/Web7SignalPurge/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'  # submodule pin
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'  # submodule pin
+      - 'HoloNET-ORM'  # submodule pin
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Contracts/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Common/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Contracts/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.ONET/**'
+      - 'OASIS Architecture/HostMiddleware/**'
+      - 'External Libs/net-ipfs-*/**'
+      - 'Providers/**'
+      - '!Providers/**/TestProjects/**'
       - '.github/workflows/web7-integration.yml'
+  # A work branch is tested by its pull request; pushes run it only on the shared branches.
   push:
+    branches: [ Development, master, 'release/**' ]
     paths: *paths
   workflow_dispatch:
 
