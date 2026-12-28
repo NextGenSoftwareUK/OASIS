@@ -97,6 +97,29 @@ public partial class CosmicTrackingTests
         return other;
     }
 
+    /// <summary>The attempt is recorded, the node fails over before the mint is known to have happened, and the request is retried.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMintAttemptIsFoundAgainAfterAFailoverAndIsNeverTreatedAsNewWhileItsStoreIsDown(bool v2)
+    {
+        var (manager, store, providers) = CounterStoreFixture(v2);
+        Guid id = Guid.NewGuid(), avatar = Guid.NewGuid();
+        (await manager.UpdateMintRecordAsync<bool>(id, avatar, _ => new OASISResult<SystemRecordDecision<bool>>(SystemRecordDecision<bool>.Write(
+            new Holon { Id = id, ParentHolonId = avatar, MetaData = new Dictionary<string, object> { ["signature"] = "signed-once" } }, true)))).IsError.Should().BeFalse();
+        var other = FailOverTo(providers, null);
+        Task<OASISResult<string>> Retry() => manager.UpdateMintRecordAsync<string>(id, avatar, stored =>
+            new OASISResult<SystemRecordDecision<string>>(SystemRecordDecision<string>.Keep(stored?.MetaData["signature"]?.ToString())));
+
+        (await Retry()).Result.Should().Be("signed-once");
+        store.Down = true;
+        var down = await Retry();
+
+        down.IsError.Should().BeTrue();
+        down.Message.Should().Be(HolonManager.MintStoreUnavailableMessage);
+        other.Verify(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, It.IsAny<bool>(), 0, true, false, 0), Times.Never);
+    }
+
     [Fact]
     public async Task OnV2TheCountSitsOnTheFirstStoreOfTheV2List()
     {

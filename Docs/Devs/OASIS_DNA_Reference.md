@@ -320,7 +320,7 @@ Controls billing tiers, quotas, and payment integration for OPORTAL subscribers.
 
 | Setting | Current Value | Status | Description |
 |---|---|---|---|
-| *(monthly mint count)* | | ✅ | Kept on the first store of the failover list in force (`OASISHyperDriveConfig.AutoFailoverProviders` on V2, else `StorageProviders.AutoFailOverProviders`); mints are refused while it cannot be reached. **Do not change that first store mid-month** (the count would restart) until provider takeover carries the count over. |
+| *(monthly mint count)* | | ✅ | Kept, with each Solana mint's attempt journal, on the first store of the failover list in force (`OASISHyperDriveConfig.AutoFailoverProviders` on V2, else `StorageProviders.AutoFailOverProviders`); mints are refused while it cannot be reached. **Do not change that first store mid-month** (the count would restart) until provider takeover carries the count over. |
 | `EnforceLocalQuota` | `false` | ✅ | Explicit opt-in for the legacy node-local HyperDrive counter. Leave false for hosted APIs, which must use authenticated subscription authority; the local counter has no avatar/subscription identity and must not be used as a shared hosted quota. |
 | `PlanType` | `null` | ✅ | The active plan for this node/instance. Null = Free. Set dynamically per avatar by the SubscriptionService. |
 | `MaxReplicationsPerMonth` | `100` | ✅ | How many cross-provider replications the free plan allows per month. |
