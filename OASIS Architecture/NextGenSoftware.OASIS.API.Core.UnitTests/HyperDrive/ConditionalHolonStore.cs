@@ -96,6 +96,9 @@ internal sealed class ConditionalHolonStore
                 Conflicts++;
                 return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = CosmicConcurrencyException.Code, Message = "The record changed." };
             }
+            // Like MongoDB, a stored record keeps its first creator.
+            if (_rows.TryGetValue(holon.Id, out var first))
+                holon.CreatedByAvatarId = StoredRecordJson.Deserialize<Holon>(first.Json).CreatedByAvatarId;
             var revision = Guid.NewGuid();
             _rows[holon.Id] = (StoredRecordJson.Serialize(holon), revision);
             CosmicConcurrency.SetProviderRevisionId(holon, request.Write.Authority, revision);

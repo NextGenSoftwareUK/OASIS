@@ -18,6 +18,10 @@ public sealed class GeoNftCollectionConcurrencyTests
 
     private static (AvatarManager Manager, Mock<IOASISStorageProvider> Provider) Instance(
         ConditionalHolonStore store, bool conditionalWrites, params AvatarDetail[] avatars)
+        => Instance(store, conditionalWrites, HyperDriveModes.Legacy, avatars);
+
+    private static (AvatarManager Manager, Mock<IOASISStorageProvider> Provider) Instance(
+        ConditionalHolonStore store, bool conditionalWrites, string mode, params AvatarDetail[] avatars)
     {
         var provider = store.NewProvider(ProviderType.MongoDBOASIS, "geonft-collection", conditionalWrites);
         foreach (var avatar in avatars)
@@ -28,7 +32,8 @@ public sealed class GeoNftCollectionConcurrencyTests
         provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()))
             .ReturnsAsync((IAvatarDetail saved) => new OASISResult<IAvatarDetail>(saved));
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
-            HyperDriveMode = HyperDriveModes.Legacy,
+            HyperDriveMode = mode,
+            Security = new SecuritySettings { RecordIdKey = "unit-test-record-id-key" },
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 5 } } };
         return (new AvatarManager(provider.Object, dna, new ProviderManager(null, dna)), provider);
     }
@@ -100,26 +105,63 @@ public sealed class GeoNftCollectionConcurrencyTests
     }
 
     [Theory]
-    [InlineData(false)] [InlineData(true)]
-    public async Task APlantedCountRecordIsReplacedAndLiftsOrBlocksNothing(bool carriesData)
+    [InlineData(HyperDriveModes.Legacy)] [InlineData(HyperDriveModes.V2)]
+    public async Task APlantedCountRecordIsReplacedAndCanBeWrittenAgain(string mode)
     {
         var store = new ConditionalHolonStore();
-        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 1);
+        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 10);
         var attacker = Guid.NewGuid();
-        var planted = new Holon { Id = AvatarManager.GetGeoNFTCollectionRecordId(nftId), Name = "planted",
-            CreatedByAvatarId = attacker, IsPublic = false };
-        if (carriesData)
-            planted.MetaData["GeoNFT.Collectors.v1"] = "{\"" + attacker + "\":{\"Count\":1000}}";
+        var planted = new Holon { Id = AvatarManager.GetGeoNFTCollectionRecordId(nftId, "unit-test-record-id-key"),
+            Name = "planted", CreatedByAvatarId = attacker, IsPublic = false };
+        planted.MetaData["GeoNFT.Collectors.v1"] = "{\"" + attacker + "\":{\"Count\":1000}}";
         store.Put(planted);
+        var (manager, _) = Instance(store, true, mode, player);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var collected = await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId));
+            collected.IsError.Should().BeFalse(collected.Message);
+        }
+
+        store.Records().Single().Name.Should().NotBe("planted");
+        (await manager.GetGeoNFTCollectionStatusesAsync(player.Id, new[] { nft })).Result!.Single()
+            .GlobalCollectionCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task WithoutTheRecordIdKeyACollectIsRefusedAndWritesNothing()
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 10);
         var (manager, _) = Instance(store, player);
+        manager.OASISDNA.OASIS.Security.RecordIdKey = "";
 
         var collected = await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId));
 
+        collected.ErrorCode.Should().Be("RECORD_ID_KEY_MISSING");
+        store.Records().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task ASaveThatLandedButReportedAnErrorGrantsTheItemOnce(bool withOperationId)
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 10);
+        var (manager, provider) = Instance(store, player);
+        provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail saved) =>
+        {
+            // The store keeps dates to the millisecond.
+            foreach (var item in saved.Inventory)
+                item.AcquiredOn = new DateTime(item.AcquiredOn.Ticks - item.AcquiredOn.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
+            return new OASISResult<IAvatarDetail> { IsError = true, Message = "reply lost" };
+        });
+
+        var collected = await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId),
+            operationId: withOperationId ? Guid.NewGuid() : Guid.Empty);
+
         collected.IsError.Should().BeFalse(collected.Message);
-        var record = store.Records().Single();
-        record.Name.Should().NotBe("planted");
-        (await manager.GetGeoNFTCollectionStatusesAsync(player.Id, new[] { nft })).Result!.Single()
-            .GlobalCollectionCount.Should().Be(1);
+        player.Inventory.Single().Quantity.Should().Be(1);
     }
 
     [Fact]

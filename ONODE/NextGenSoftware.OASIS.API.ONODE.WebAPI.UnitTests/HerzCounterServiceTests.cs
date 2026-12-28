@@ -9,10 +9,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 public sealed class HerzCounterServiceTests
 {
-    private static DistributedHerzCounterService Instance(ConditionalHolonStore store, bool conditionalWrites = true)
+    private static DistributedHerzCounterService Instance(ConditionalHolonStore store, bool conditionalWrites = true,
+        string mode = HyperDriveModes.Legacy, string recordIdKey = "unit-test-record-id-key")
     {
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
-            HyperDriveMode = HyperDriveModes.Legacy,
+            HyperDriveMode = mode,
+            Security = new SecuritySettings { RecordIdKey = recordIdKey },
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
         var provider = store.NewProvider(ProviderType.SQLLiteDBOASIS, "herz-counter", conditionalWrites);
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
@@ -54,13 +56,14 @@ public sealed class HerzCounterServiceTests
         store.Conflicts.Should().Be(1, "both decided on the same version, so the second write had to be refused");
     }
 
-    [Fact]
-    public async Task APlantedRecordAtTheCounterIdIsReplacedAndNumbersStart()
+    [Theory]
+    [InlineData(HyperDriveModes.Legacy)] [InlineData(HyperDriveModes.V2)]
+    public async Task APlantedRecordAtTheCounterIdIsReplacedAndNumbersGoOn(string mode)
     {
         var store = new ConditionalHolonStore();
-        store.Put(new Holon { Id = DistributedHerzCounterService.CounterHolonId, Name = "planted",
-            CreatedByAvatarId = Guid.NewGuid(), IsPublic = false });
-        var service = Instance(store);
+        store.Put(new Holon { Id = DistributedHerzCounterService.GetCounterHolonId("unit-test-record-id-key"),
+            Name = "planted", CreatedByAvatarId = Guid.NewGuid(), IsPublic = false });
+        var service = Instance(store, mode: mode);
 
         (await service.NextValueAsync()).Should().Be(1);
         (await service.NextValueAsync()).Should().Be(2);
@@ -68,10 +71,20 @@ public sealed class HerzCounterServiceTests
     }
 
     [Fact]
+    public async Task WithoutTheRecordIdKeyNoNumberIsIssued()
+    {
+        var store = new ConditionalHolonStore();
+
+        await FluentActions.Awaiting(() => Instance(store, recordIdKey: "").NextValueAsync())
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*RECORD_ID_KEY_MISSING*");
+        store.Records().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task OurCounterWithADamagedNumberIsRefused()
     {
         var store = new ConditionalHolonStore();
-        var damaged = new Holon { Id = DistributedHerzCounterService.CounterHolonId, Name = "damaged" };
+        var damaged = new Holon { Id = DistributedHerzCounterService.GetCounterHolonId("unit-test-record-id-key"), Name = "damaged" };
         damaged.MetaData[DistributedHerzCounterService.CounterMetaKey] = "not a number";
         store.Put(damaged);
 

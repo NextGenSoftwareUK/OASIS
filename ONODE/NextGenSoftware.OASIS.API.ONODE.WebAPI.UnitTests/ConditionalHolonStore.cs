@@ -47,6 +47,18 @@ internal sealed class ConditionalHolonStore
         return provider;
     }
 
+    /// <summary>Puts a record straight into storage, as one a caller saved earlier.</summary>
+    public void Put(IHolon holon)
+    {
+        lock (_sync) _rows[holon.Id] = (StoredRecordJson.Serialize(holon), Guid.NewGuid());
+    }
+
+    /// <summary>A decoded copy of every stored record.</summary>
+    public IReadOnlyList<IHolon> Records()
+    {
+        lock (_sync) return _rows.Values.Select(row => (IHolon)StoredRecordJson.Deserialize<Holon>(row.Json)).ToList();
+    }
+
     private async Task<OASISResult<IHolon>> ReadAsync(Guid id, ProviderType type)
     {
         (bool Found, string Json, Guid Revision) row;
@@ -77,6 +89,9 @@ internal sealed class ConditionalHolonStore
                 Conflicts++;
                 return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = CosmicConcurrencyException.Code, Message = "The record changed." };
             }
+            // Like MongoDB, a stored record keeps its first creator.
+            if (_rows.TryGetValue(holon.Id, out var first))
+                holon.CreatedByAvatarId = StoredRecordJson.Deserialize<Holon>(first.Json).CreatedByAvatarId;
             var revision = Guid.NewGuid();
             _rows[holon.Id] = (StoredRecordJson.Serialize(holon), revision);
             CosmicConcurrency.SetProviderRevisionId(holon, request.Write.Authority, revision);

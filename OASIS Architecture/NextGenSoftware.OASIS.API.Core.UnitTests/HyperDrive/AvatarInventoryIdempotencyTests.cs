@@ -41,6 +41,7 @@ public sealed class AvatarInventoryIdempotencyTests
         {
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
+                Security = new SecuritySettings { RecordIdKey = "unit-test-record-id-key" },
                 StorageProviders = new StorageProviderSettings
                 {
                     LogSwitchingProviders = false,
@@ -128,7 +129,7 @@ public sealed class AvatarInventoryIdempotencyTests
         {
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
-                HyperDriveMode = HyperDriveModes.Legacy,
+                HyperDriveMode = HyperDriveModes.Legacy, Security = new SecuritySettings { RecordIdKey = "unit-test-record-id-key" },
                 StorageProviders = new StorageProviderSettings
                 {
                     LogSwitchingProviders = false,
