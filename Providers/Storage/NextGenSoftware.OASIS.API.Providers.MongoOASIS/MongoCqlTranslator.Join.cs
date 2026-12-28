@@ -243,12 +243,15 @@ internal sealed partial class MongoCqlTranslator
                 Op("$in", "$$joinChild", Op("$ifNull", "$CosmicCqlMembership.members", Literal(new BsonArray()))));
             return new BsonDocument[]
             {
-                new("$match", new BsonDocument("$expr", Op("$and",
-                    Op("$in", Id("ParentHolonId"), Literal(ids)),
-                    Op("$ne", Id("HolonId"), Id("ParentHolonId"))))),
+                new("$match", new BsonDocument
+                {
+                    { "ParentHolonId", new BsonDocument("$in", ids) },
+                    { "$expr", Op("$and", Op("$in", Id("ParentHolonId"), Literal(ids)),
+                        Op("$ne", Id("HolonId"), Id("ParentHolonId"))) }
+                }),
                 new("$lookup", new BsonDocument
                 {
-                    { "from", "Holon" },
+                    { "from", "Holon" }, { "localField", "ParentHolonId" }, { "foreignField", "HolonId" },
                     { "let", new BsonDocument { { "joinParent", Id("ParentHolonId") }, { "joinChild", Id("HolonId") } } },
                     { "pipeline", new BsonArray
                         {

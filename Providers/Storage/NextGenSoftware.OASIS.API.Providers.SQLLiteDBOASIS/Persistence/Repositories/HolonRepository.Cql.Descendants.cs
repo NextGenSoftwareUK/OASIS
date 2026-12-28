@@ -59,17 +59,16 @@ public partial class HolonRepository
             var suffix = Parameters.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var walk = "u" + suffix;
             var up = new CqlSqlTranslator("a" + suffix, Parameters, _access, _relationshipDepth + 1);
-            var upId = "lower(" + up.CanonicalColumn("Id") + ")";
             var upParent = "lower(coalesce(" + up.CanonicalColumn("ParentHolonId") + ",''))";
             var rootParent = "lower(coalesce(" + CanonicalColumn("ParentHolonId") + ",''))";
             var empty = Bind(System.Guid.Empty.ToString("D"));
             var maximumDepth = Bind(ancestor.Traversal.MaximumDepth);
             var matched = "COALESCE((" + up.Translate(ancestor.Predicate) + "),0)<>0";
             return "(WITH RECURSIVE " + walk + "(parent,depth,matched) AS ("
-                + "SELECT " + upParent + ",1," + matched + " FROM Holon AS \"" + up._table + "\" WHERE " + upId + "=" + rootParent
+                + "SELECT " + upParent + ",1," + matched + " FROM Holon AS \"" + up._table + "\" WHERE " + up.CanonicalColumn("Id") + "=" + rootParent + " COLLATE NOCASE"
                 + " AND " + rootParent + "<>" + empty + " UNION ALL "
                 + "SELECT " + upParent + "," + walk + ".depth+1," + matched + " FROM " + walk
-                + " JOIN Holon AS \"" + up._table + "\" ON " + upId + "=" + walk + ".parent"
+                + " JOIN Holon AS \"" + up._table + "\" ON " + up.CanonicalColumn("Id") + "=" + walk + ".parent COLLATE NOCASE"
                 + " WHERE " + walk + ".matched=0 AND " + walk + ".depth<" + maximumDepth + " AND " + walk + ".parent<>" + empty + ") "
                 + "SELECT coalesce(max(matched),0) FROM " + walk + ")";
         }
@@ -84,7 +83,6 @@ public partial class HolonRepository
             var child = new CqlSqlTranslator("d" + suffix, Parameters, _access, _relationshipDepth + 1);
             var rootId = "lower(" + CanonicalColumn("Id") + ")";
             var childId = "lower(" + child.CanonicalColumn("Id") + ")";
-            var childParent = "lower(" + child.CanonicalColumn("ParentHolonId") + ")";
             var maximumDepth = Bind(descendant.Traversal.MaximumDepth);
             var maximumNodes = Bind(descendant.Traversal.MaximumNodes);
             var fetch = Bind(descendant.Traversal.MaximumNodes + 1);
@@ -100,12 +98,12 @@ public partial class HolonRepository
                     + child.CanonicalColumn("Id") + "=" + walk + ".id WHERE (" + predicate + "))";
             return "(CASE WHEN " + MembershipObservationSql(this) + "=0 THEN 0 ELSE (WITH RECURSIVE " + walk + "(id,depth,path,cycle) AS ("
                 + "SELECT " + child.CanonicalColumn("Id") + ",1,'|'||" + rootId + "||'|'||" + childId + "||'|'," + childId + "=" + rootId
-                + " FROM Holon AS \"" + child._table + "\" WHERE " + childParent + "=" + rootId
+                + " FROM Holon AS \"" + child._table + "\" WHERE " + child.CanonicalColumn("ParentHolonId") + "=" + CanonicalColumn("Id") + " COLLATE NOCASE"
                 + " AND " + MembershipSql(this, child) + " AND (" + visibility + ") UNION ALL "
                 + "SELECT " + child.CanonicalColumn("Id") + "," + walk + ".depth+1," + walk + ".path||" + childId + "||'|',"
                 + "instr(" + walk + ".path,'|'||" + childId + "||'|')>0 FROM " + walk
-                + " JOIN Holon AS \"" + parent._table + "\" ON lower(" + parent.CanonicalColumn("Id") + ")=lower(" + walk + ".id)"
-                + " JOIN Holon AS \"" + child._table + "\" ON " + childParent + "=lower(" + parent.CanonicalColumn("Id") + ")"
+                + " JOIN Holon AS \"" + parent._table + "\" ON " + parent.CanonicalColumn("Id") + "=" + walk + ".id COLLATE NOCASE"
+                + " JOIN Holon AS \"" + child._table + "\" ON " + child.CanonicalColumn("ParentHolonId") + "=" + parent.CanonicalColumn("Id") + " COLLATE NOCASE"
                 + " WHERE " + walk + ".cycle=0 AND " + walk + ".depth<" + maximumDepth
                 + " AND " + MembershipSql(parent, child) + " AND (" + visibility + ") LIMIT " + fetch + ") "
                 + "SELECT CASE WHEN coalesce(max(cycle),0)>0 THEN " + SqliteCqlTraversalGuard.FunctionName + "(1)"

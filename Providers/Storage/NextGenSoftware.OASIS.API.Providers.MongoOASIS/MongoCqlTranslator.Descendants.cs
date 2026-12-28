@@ -89,7 +89,8 @@ internal sealed partial class MongoCqlTranslator
                 }
                 candidates.Add(new("$project", projected));
                 pipeline.Add(new("$lookup", new BsonDocument {
-                    { "from", "Holon" },
+                    // Index-backed on ParentHolonId: only children of the current frontier are read.
+                    { "from", "Holon" }, { "localField", "frontier.id" }, { "foreignField", "ParentHolonId" },
                     { "let", new BsonDocument { { "frontier", Choose(active, "$frontier", Literal(new BsonArray())) }, { "visited", "$visited" } } },
                     { "pipeline", new BsonArray(candidates) }, { "as", "next" }
                 }));

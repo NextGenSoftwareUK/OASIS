@@ -37,11 +37,14 @@ public partial class Neo4jOASIS
         var descendantPredicate = predicates.Any(item => HasSourceRelationship(item.Node))
             ? string.Join(" AND ", predicates.Where(item => HasSourceRelationship(item.Node)).Select(item => item.Sql)) : "true";
         var carried = scopeChildren ? ",leftInput" : "";
+        var seek = query.Model?.UsesTypeFragments == true ? "" : CqlSeekClause(query.Predicates, translator);
         var childScope = scopeChildren
             ? " AND any(parent IN leftInput WHERE parent.valid AND p.f_ParentHolonId=parent.id AND p.f_Id<>parent.id "
                 + "AND (NOT parent.hasChildManifest OR p.f_Id IN parent.childIds))"
             : "";
         var source = (CqlCapabilities.SupportsConcreteTypePartitions ? ConcreteSourceToken(scopeChildren) : "MATCH (h:Holon) ")
+            // Payloads moved to concrete partitions are not reachable from the seek, so an enrolled catalogue drops it.
+            + (seek.Length == 0 ? "" : "/*COSMIC_SEEK*/" + seek + "/*END_SEEK*/")
             + "OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
             + "WITH h,collect(p) AS projections" + carried
             + " WITH h,head(projections) AS p,size(projections)=1 AS uniqueProjection" + carried

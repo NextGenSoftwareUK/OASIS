@@ -498,8 +498,8 @@ public partial class HolonRepository
                 var membershipSql=MembershipSql(this,inner);
                 var visibility=VisibilitySql(inner);
                 var childMatch = inner.Translate(child.Predicate);
-                var scope = " FROM Holon AS \""+alias+"\" WHERE lower("+inner.CanonicalColumn("ParentHolonId")
-                    +")=lower("+parent+") AND lower("+childId+")<>lower("+parent+") AND "+membershipSql
+                var scope = " FROM Holon AS \""+alias+"\" WHERE "+inner.CanonicalColumn("ParentHolonId")
+                    +"="+parent+" COLLATE NOCASE AND lower("+childId+")<>lower("+parent+") AND "+membershipSql
                     +" AND ("+visibility+")";
                 if (CosmicScalarCapabilities.HasAllChildren(new[] { child.Predicate })
                     || CosmicScalarCapabilities.HasAllDescendants(new[] { child.Predicate }))

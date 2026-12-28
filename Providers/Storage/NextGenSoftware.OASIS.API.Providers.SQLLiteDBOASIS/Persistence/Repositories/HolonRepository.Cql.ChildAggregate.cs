@@ -15,8 +15,8 @@ public partial class HolonRepository
                 + Parameters.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var inner = new CqlSqlTranslator(alias, Parameters, _access, _relationshipDepth + 1);
             var parent = CanonicalColumn("Id");
-            var scope = " FROM Holon AS \"" + alias + "\" WHERE lower(" + inner.CanonicalColumn("ParentHolonId")
-                + ")=lower(" + parent + ") AND lower(" + inner.CanonicalColumn("Id") + ")<>lower(" + parent + ") AND "
+            var scope = " FROM Holon AS \"" + alias + "\" WHERE " + inner.CanonicalColumn("ParentHolonId")
+                + "=" + parent + " COLLATE NOCASE AND lower(" + inner.CanonicalColumn("Id") + ")<>lower(" + parent + ") AND "
                 + MembershipSql(this, inner) + " AND (" + VisibilitySql(inner) + ")";
             var childMatch = inner.Translate(aggregate.Predicate);
             string value;

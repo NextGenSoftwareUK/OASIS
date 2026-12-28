@@ -21,13 +21,13 @@ public partial class Neo4jOASIS
         private readonly NeoConcreteTypeStorage storage;
         internal NeoConcreteTypeStorage Storage => storage;
         internal CosmicConcreteTypeCatalog Catalog {get;}
-        private static readonly Regex Token=new(@"/\*COSMIC_TPC_SOURCE:h:(leftInput)?\*/MATCH \(h:Holon\) ",
+        private static readonly Regex Token=new(@"/\*COSMIC_TPC_SOURCE:h:(leftInput)?\*/MATCH \(h:Holon\) (?<seek>/\*COSMIC_SEEK\*/.*?/\*END_SEEK\*/)?",
             RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(100));
         internal NeoConcreteReadOwner(NeoConcreteTypeStorage storage,CosmicConcreteTypeCatalog catalog)
         {this.storage=storage;Catalog=catalog;}
         internal string Bind(string query,Dictionary<string,object> parameters)
         {
-            var bound=Token.Replace(query,match=>Catalog==null?"MATCH (h:Holon) ":
+            var bound=Token.Replace(query,match=>Catalog==null?"MATCH (h:Holon) "+match.Groups["seek"].Value:
                 storage.HydratedSource(Catalog,"h",parameters,match.Groups[1].Success?new[]{"leftInput"}:null));
             if(bound.Contains("/*COSMIC_TPC_SOURCE:",StringComparison.Ordinal))
                 throw new InvalidDataException("A native concrete source token has an unsupported alias scope.");

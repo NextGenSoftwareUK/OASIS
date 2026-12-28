@@ -85,6 +85,12 @@ public partial class SQLLiteDBOASIS
                 +"CREATE UNIQUE INDEX IF NOT EXISTS oasis_avatar_email_unique ON Avatar(Email COLLATE BINARY) WHERE typeof(Email)='text' AND Email<>'';";
             await profileIdentity.ExecuteNonQueryAsync().ConfigureAwait(false);
         }
+        using(var queryIndexes=connection.CreateCommand())
+        {
+            queryIndexes.Transaction=transaction.GetDbTransaction();
+            queryIndexes.CommandText=CosmicSqliteSchema.CreateHolonQueryIndexes;
+            await queryIndexes.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
         await transaction.CommitAsync().ConfigureAwait(false);
     }
 

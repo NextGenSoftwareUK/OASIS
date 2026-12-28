@@ -45,12 +45,10 @@ internal sealed partial class MongoCqlTranslator
             }).ToArray();
         var expression=predicates.Length==0?Literal(true):Op("$and",predicates);
         var filter=new BsonDocument("$expr",expression);
-        // Every operand of the expression is wrapped ($toLower, $ifNull, $cond), so MongoDB cannot answer it from an index and
-        // a point lookup by identity would read the whole collection. Top-level predicates are conjunctive, so an identity
-        // equality or membership also implies this plain equality on the stored identity (written lower-case by the
-        // registered string Guid serializer), which the HolonId index serves. The expression still decides the match.
-        var seek=IdentitySeek(included);
-        if(seek!=null)filter.Add("HolonId",seek);
+        // The expression wraps its operands, so MongoDB can never answer it from an index. Top-level predicates are
+        // conjunctive: every plain condition they imply is emitted beside the expression so an index selects the rows,
+        // and the expression still decides the match.
+        AddSeeks(filter,included);
         var pending=new Stack<(BsonValue Value,int Depth)>();pending.Push((filter,0));
         while(pending.Count!=0)
         {
@@ -60,25 +58,6 @@ internal sealed partial class MongoCqlTranslator
         }
         if(filter.ToBson().Length>1024*1024)throw new MongoCqlLimitException();
         return filter;
-    }
-    /// <summary>The identity values a conjunctive top-level predicate pins the row to, as an indexable HolonId condition, or null.
-    /// The empty Guid is excluded: the expression treats a missing identity as empty, a plain equality would not.</summary>
-    private static BsonValue IdentitySeek(IEnumerable<CosmicQueryPredicate> conjunction)
-    {
-        static bool IsIdentity(CosmicQueryPath path)
-            =>!path.IsMetadata&&path.Segments.Count==1&&path.Segments[0]=="Id"&&path.ValueType==typeof(Guid);
-        static bool Usable(CosmicQueryLiteral literal)
-            =>literal.Kind==CosmicQueryScalarKind.Guid&&literal.Value is Guid value&&value!=Guid.Empty;
-        foreach(var predicate in conjunction)
-        {
-            if(predicate is CosmicQueryComparison comparison&&comparison.Operator==CosmicQueryComparisonOperator.Equal
-                &&IsIdentity(comparison.Path)&&Usable(comparison.Literal))
-                return new BsonString(((Guid)comparison.Literal.Value).ToString("D"));
-            if(predicate is CosmicQueryMembership membership&&IsIdentity(membership.Path)&&membership.Values.Count!=0
-                &&membership.Values.All(Usable))
-                return new BsonDocument("$in",new BsonArray(membership.Values.Select(value=>((Guid)value.Value).ToString("D")).Distinct()));
-        }
-        return null;
     }
     private static BsonDocument Literal(BsonValue value)=>new("$literal",value);
     private static BsonDocument Op(string name,params BsonValue[] values)=>new(name,new BsonArray(values));
@@ -303,7 +282,8 @@ internal sealed partial class MongoCqlTranslator
                 // Once matched, stop looking: point at nothing.
                 var pointer=Choose("$"+field,Literal(empty),"$"+next);
                 pipeline.Add(new("$lookup",new BsonDocument {
-                    {"from","Holon"},{"let",new BsonDocument("p",pointer)},
+                    // localField/foreignField reads the parent through the HolonId index; the expression still decides.
+                    {"from","Holon"},{"localField",next},{"foreignField","HolonId"},{"let",new BsonDocument("p",pointer)},
                     {"pipeline",new BsonArray {
                         new BsonDocument("$match",new BsonDocument("$expr",Op("$and",Op("$ne","$$p",Literal(empty)),Op("$eq",Id("HolonId"),"$$p")))),
                         new BsonDocument("$limit",1),

@@ -125,6 +125,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                 await _driver.VerifyConnectivityAsync().ConfigureAwait(false);
                 await EnsureHolonWriteSchemaAsync().ConfigureAwait(false);
                 await UpgradeCqlProjectionsAsync().ConfigureAwait(false);
+                await EnsureCqlQueryIndexesAsync().ConfigureAwait(false);
                 _querySourceActivated = true;
                 IsProviderActivated = true;
                 return new OASISResult<bool>(true);

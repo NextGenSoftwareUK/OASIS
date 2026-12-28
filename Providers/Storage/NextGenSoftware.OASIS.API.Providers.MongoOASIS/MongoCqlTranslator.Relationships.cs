@@ -61,7 +61,8 @@ internal sealed partial class MongoCqlTranslator
     private static BsonDocument ChildLookup(string alias, IEnumerable<BsonDocument> pipeline)
         => new("$lookup", new BsonDocument
         {
-            { "from", "Holon" },
+            // Index-backed on ParentHolonId: the sub-pipeline only sees this parent's children.
+            { "from", "Holon" }, { "localField", "row.HolonId" }, { "foreignField", "ParentHolonId" },
             { "let", new BsonDocument { { "parent", new BsonDocument("$toLower", "$row.HolonId") },
                 { "declared", "$row.CosmicCqlMembership.declared" }, { "members", "$row.CosmicCqlMembership.members" } } },
             { "pipeline", new BsonArray(pipeline) }, { "as", alias }

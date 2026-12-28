@@ -63,6 +63,27 @@ public sealed class MongoCqlIdentitySeekTests
     }
 
     [TestMethod]
+    public void ConjunctiveFieldConditionsAreAlsoPlainConditions()
+    {
+        var parent = Guid.NewGuid();
+        var match = RootMatch(query => query.Where(holon => holon.ParentHolonId == parent && holon.Name == "a"
+            && holon.HolonType == Core.Enums.HolonType.Quest).Result);
+        Assert.AreEqual(parent.ToString("D"), match["ParentHolonId"].AsString);
+        Assert.AreEqual("a", match["Name"]["$eq"].AsString);
+        Assert.AreEqual("string", match["Name"]["$type"].AsString);
+        Assert.AreEqual((long)Core.Enums.HolonType.Quest, match["HolonType"].AsInt64);
+        Assert.IsTrue(match.Contains("$expr"), "The expression still decides the match.");
+    }
+
+    [TestMethod]
+    public void NoSeekIsAddedForAValueAnAbsentFieldReadsAs()
+    {
+        var match = RootMatch(query => query.Where(holon => holon.ParentHolonId == Guid.Empty && holon.Version == 0).Result);
+        Assert.IsFalse(match.Contains("ParentHolonId"));
+        Assert.IsFalse(match.Contains("Version"));
+    }
+
+    [TestMethod]
     public void TheNamespaceAdmissionFilterMatchesNothingFromTheIdIndex()
     {
         // { $expr: false } is evaluated per document and scanned the whole collection on every write.

@@ -25,7 +25,7 @@ concurrency:
 jobs:
   storage:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: OASIS
@@ -61,3 +61,6 @@ jobs:
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~LocalStoresHyperDriveFeatureTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|LocalFileOASIS|' "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|SQLLiteDBOASIS|' "$RUNNER_TEMP/test.log"
+          # CQL on SQLite: unchanged results, and each query shape searched through an index (CQL_PLAN lines).
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CosmicCql" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/plan.log"
+          grep -q 'CQL_PLAN|SQLLiteDBOASIS|' "$RUNNER_TEMP/plan.log"

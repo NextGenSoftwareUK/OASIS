@@ -69,7 +69,7 @@ internal sealed partial class MongoCqlTranslator
                 AddDescendantEvaluation(traversal, new[] { descendant }, access, false);
                 traversal.Add(new("$project", new BsonDocument { { "_id", 0 }, { "matched", "$allMatched" }, { "error", 1 } }));
                 pipeline.Add(new("$lookup", new BsonDocument {
-                    { "from", "Holon" },
+                    { "from", "Holon" }, { "localField", "row.HolonId" }, { "foreignField", "HolonId" },
                     { "let", new BsonDocument("root", new BsonDocument("$toLower", "$row.HolonId")) },
                     { "pipeline", new BsonArray(traversal) }, { "as", alias }
                 }));

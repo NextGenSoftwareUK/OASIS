@@ -285,12 +285,12 @@ public sealed partial class CosmicCqlNativeTests
         });
 
     [Fact]
-    public Task NativeAnyChildRejectsStaleProjectionOutsideTheRootPage()
+    public Task NativeAnyChildRejectsUnupgradedRecordOutsideTheRootPage()
         =>WithMongoGraph(async fixture=>
         {
             var grandchild=fixture.Root.Children.First().Children.Single().Id.ToString("D");
             await fixture.Records.UpdateOneAsync(new BsonDocument("HolonId",grandchild),
-                new BsonDocument("$set",new BsonDocument("CosmicCqlMembership.source","stale")));
+                new BsonDocument("$unset",new BsonDocument("CosmicCqlMembership",1)));
             var id=fixture.Root.Id;
             var query=CosmicQuery<Holon>.Create().Where(root=>root.Id==id)
                 .WhereAnyChild(child=>child.HolonType==HolonType.Quest).Take(1);

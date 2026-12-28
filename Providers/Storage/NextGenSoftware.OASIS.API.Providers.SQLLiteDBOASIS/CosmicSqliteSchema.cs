@@ -10,6 +10,13 @@ internal static class CosmicSqliteSchema
     internal const string CreateOutboxInitializationCompletionTable = "CREATE TABLE IF NOT EXISTS CosmicHolonOutboxInitializationCompletion (Sequence INTEGER PRIMARY KEY NOT NULL REFERENCES CosmicHolonOutbox(Sequence), EvidenceJson TEXT NOT NULL, EvidenceDigest TEXT NOT NULL CHECK(length(EvidenceDigest)=64))";
     internal const string CreatePreparationTable = "CREATE TABLE IF NOT EXISTS CosmicWritePreparation (OperationId TEXT PRIMARY KEY NOT NULL, ActorId TEXT NOT NULL, PayloadJson TEXT NOT NULL, CreatedAtUtc TEXT NOT NULL)";
     internal const string CreateRevisionCollectionIndex = "CREATE INDEX IF NOT EXISTS IX_CosmicHolonRevision_CollectionVersion ON CosmicHolonRevision(Version, HolonId)";
+    // Each matches the collation or expression the CQL translator compares with.
+    internal const string CreateHolonQueryIndexes =
+        "CREATE INDEX IF NOT EXISTS IX_CqlHolon_Id ON Holon(Id COLLATE NOCASE); "
+        + "CREATE INDEX IF NOT EXISTS IX_CqlHolon_Parent ON Holon(ParentHolonId COLLATE NOCASE); "
+        + "CREATE INDEX IF NOT EXISTS IX_CqlHolon_Owner ON Holon(COALESCE(CreatedByAvatarId,'00000000-0000-0000-0000-000000000000') COLLATE NOCASE); "
+        + "CREATE INDEX IF NOT EXISTS IX_CqlHolon_Type ON Holon(HolonType); "
+        + "CREATE INDEX IF NOT EXISTS IX_CqlHolon_Name ON Holon(Name)";
     internal const string CreateRevisionParentIndex = "CREATE INDEX IF NOT EXISTS IX_CosmicHolonRevision_ParentVersion ON CosmicHolonRevision(json_extract(RecordJson,'$.ParentHolonId'), Version)";
     internal const string CreateRevisionKeyIndex = "CREATE INDEX IF NOT EXISTS IX_CosmicHolonRevision_ProviderKeyVersion ON CosmicHolonRevision(json_extract(RecordJson,'$.ProviderUniqueStorageKey.SQLLiteDBOASIS'), Version)";
     internal const string CreateRevisionArchive = "CREATE TABLE IF NOT EXISTS CosmicHolonRevision (HolonId TEXT NOT NULL, ProviderRevisionId TEXT NOT NULL, Version INTEGER NOT NULL, VersionId TEXT NOT NULL, RecordJson TEXT NOT NULL, RecordDigest TEXT NOT NULL CHECK(length(RecordDigest)=64), ArchivedAtUtc TEXT NOT NULL, PRIMARY KEY(HolonId, ProviderRevisionId)); CREATE INDEX IF NOT EXISTS IX_CosmicHolonRevision_LogicalVersion ON CosmicHolonRevision(HolonId, Version)";

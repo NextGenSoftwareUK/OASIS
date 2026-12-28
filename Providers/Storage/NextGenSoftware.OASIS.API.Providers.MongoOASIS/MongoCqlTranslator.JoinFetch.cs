@@ -34,7 +34,7 @@ internal sealed partial class MongoCqlTranslator
         static BsonValue Id(string field) => Op("$toLower", Op("$ifNull", "$" + field, Literal("")));
         return new BsonDocument("$lookup", new BsonDocument
         {
-            { "from", "Holon" },
+            { "from", "Holon" }, { "localField", "HolonId" }, { "foreignField", "ParentHolonId" },
             { "let", new BsonDocument("joinFetchParent", Id("HolonId")) },
             { "pipeline", new BsonArray
                 {

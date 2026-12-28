@@ -28,7 +28,9 @@ public partial class HolonRepository
         {
             Lookup("oasis_holon_parent_v1", "ParentHolonId", "DeletedDate", "HolonType"),
             Lookup("oasis_holon_owner_v1", "CreatedByAvatarId", "DeletedDate", "HolonType"),
-            Lookup("oasis_holon_type_v1", "HolonType", "DeletedDate")
+            Lookup("oasis_holon_type_v1", "HolonType", "DeletedDate"),
+            // Finds records awaiting the CQL membership upgrade without reading the current ones.
+            Lookup("oasis_holon_cql_schema_v1", MongoCqlMembership.SchemaField)
         };
 
     private static CreateIndexModel<BsonDocument> Lookup(string name, params string[] fields)

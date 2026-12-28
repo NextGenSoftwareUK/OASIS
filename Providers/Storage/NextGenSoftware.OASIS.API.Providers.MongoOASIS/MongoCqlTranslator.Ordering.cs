@@ -102,7 +102,7 @@ internal sealed partial class MongoCqlTranslator
         {
             var narrowing = new BsonDocument("$expr", new BsonDocument("$and", localPredicates));
             // The identity equality is root-local, so the same indexable seek narrows the roots here too.
-            if (rootFilter.TryGetValue("HolonId", out var seek)) narrowing.Add("HolonId", seek);
+            foreach (var seek in rootFilter.Elements.Where(element => element.Name != "$expr")) narrowing.Add(seek);
             pipeline.Add(new("$match", narrowing));
         }
         if(AddAncestorStages(pipeline))
