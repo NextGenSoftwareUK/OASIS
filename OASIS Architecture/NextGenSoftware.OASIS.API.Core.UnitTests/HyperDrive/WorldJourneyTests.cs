@@ -140,10 +140,13 @@ public class WorldJourneyTests
         Assert.Equal(1,HarmonyArenaManager.HealingTier(state));
         Assert.True(state.Apply("16.3",state.Revision,Guid.NewGuid()));
         Assert.Equal(2,HarmonyArenaManager.HealingTier(state));
+        state.Chapter=2;
+        Assert.True(state.Apply("16.4",state.Revision,Guid.NewGuid()));
+        Assert.Equal(3,HarmonyArenaManager.HealingTier(state));
         foreach(var mode in new[]{"Rescue","Restore","Duel","Practice"})
         for(int count=1;count<=4;count++)
-        foreach(var tier in new[]{1,2,999})
-        foreach(var energy in new[]{10,98,100})
+        foreach(var tier in new[]{1,2,3,999})
+        foreach(var energy in new[]{10,25,26,98,100})
         {
             var match=new HarmonyArenaManager.Match {Mode=mode,Begun=true,Energy=energy};
             for(int i=0;i<count;i++) match.Players.Add(new HarmonyArenaManager.Side{
@@ -151,7 +154,7 @@ public class WorldJourneyTests
             int standard=HarmonyArenaManager.HealGain(match,0);
             match.Players[0].TeamHealingTier=tier;
             if(count>1 && mode!="Duel") Assert.Equal(standard,HarmonyArenaManager.HealGain(match,1));
-            int bonus=count<2 || mode=="Duel" || mode=="Practice" || tier>2 ? 0 : tier==1?4:4+2*(count-1);
+            int bonus=count<2 || mode=="Duel" || mode=="Practice" || tier>3 ? 0 : tier==1?4:4+2*(count-1)+(tier==3 && energy<=25?4:0);
             int gain=HarmonyArenaManager.HealGain(match,0);
             Assert.Equal(Math.Min(100-energy,standard+bonus),gain);
             HarmonyArenaManager.Move(match,0,"Heal");
