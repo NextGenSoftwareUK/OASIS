@@ -107,7 +107,6 @@ public sealed class StarnetNestedHolonTests : IDisposable
     {
         await StartAsync(mongo);
         var own = await SeedAsync(_caller, "my child");
-        var parentBefore = (await LoadAsync(own)).ParentHolonId;
         var added = new Holon { Name = "new child", CreatedByAvatarId = _other };
 
         var created = await CreateAsync(new STARHolon { Name = "mine", Children = new List<IHolon> { added, new Holon { Id = own } } }, synchronous);
@@ -118,7 +117,7 @@ public sealed class StarnetNestedHolonTests : IDisposable
         stored.ParentHolonId.Should().Be(created.Result.Id);
         var kept = await LoadAsync(own);
         kept.Name.Should().Be("my child", "an empty value in a stale copy blanks nothing");
-        kept.ParentHolonId.Should().Be(parentBefore);
+        kept.ParentHolonId.Should().Be(created.Result.Id, "a child is attached to the record it is sent in");
     }
 
     [Theory]

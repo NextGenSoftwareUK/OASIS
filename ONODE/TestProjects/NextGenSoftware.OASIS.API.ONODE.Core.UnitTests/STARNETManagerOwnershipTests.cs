@@ -813,6 +813,25 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Fact]
+    public async Task AFailedReadOfAChildRefusesAndWritesNothingEvenIfTheNextReadWorks()
+    {
+        using var world = new World();
+        var child = world.SeedOrdinaryHolon(AvatarB, "My child");
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var before = world.Snapshot(child.Id);
+        var mineBefore = world.Snapshot(mine.Id);
+        var body = (STARHolon)world.Load(mine.Id);
+        body.Children.Add(new Holon { Id = child.Id });
+        world.FailOnceIds.Add(child.Id);
+
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        result.ErrorCode.Should().Be(CallerHolonWrites.LookupFailedCode, result.Message);
+        world.Snapshot(child.Id).Should().Be(before);
+        world.Snapshot(mine.Id).Should().Be(mineBefore);
+    }
+
+    [Fact]
     public async Task ASubQuestListNamingAnotherAvatarsQuestIsRefused()
     {
         using var world = new World();
@@ -1245,6 +1264,7 @@ public sealed class STARNETManagerOwnershipTests
         public bool Contains(Guid id) => _store.ContainsKey(id);
 
         public HashSet<Guid> FailingIds { get; } = new();
+        public HashSet<Guid> FailOnceIds { get; } = new();
 
         public QuestManager QuestsFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 
@@ -1277,7 +1297,7 @@ public sealed class STARNETManagerOwnershipTests
         }
 
         private OASISResult<IHolon> LoadById(Guid id) =>
-            FailingIds.Contains(id) ? new OASISResult<IHolon> { IsError = true, Message = "The store did not answer." } :
+            FailingIds.Contains(id) || FailOnceIds.Remove(id) ? new OASISResult<IHolon> { IsError = true, Message = "The store did not answer." } :
             _store.TryGetValue(id, out var e)
                 ? new OASISResult<IHolon>((IHolon)JsonConvert.DeserializeObject(e.Json, e.Type, Json)!)
                 : new OASISResult<IHolon> { IsError = true, Message = "No Holon Found.", ErrorCode = OASISResultErrorCodes.RecordNotFound };
