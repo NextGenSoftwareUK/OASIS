@@ -42,11 +42,12 @@ public partial class HolonRepository
         Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete)
     {
         var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();
-        if(plan.IsInitialBaseline)
+        // A batch's parent receipt names no record; its save and delete parts have their own receipts.
         {
             using var formats=connection.CreateCommand();formats.Transaction=native;
             formats.CommandText="SELECT 1 FROM CosmicWriteReceipt WHERE CASE WHEN json_type(ResultJson,'$.graph')='text' "
-                +"THEN json_type(json_extract(ResultJson,'$.graph'),'$.nodes') ELSE json_type(ResultJson,'$.nodes') END IS NOT 'array' LIMIT 1";
+                +"THEN json_type(json_extract(ResultJson,'$.graph'),'$.nodes') ELSE json_type(ResultJson,'$.nodes') END IS NOT 'array' "
+                +"AND json_extract(ResultJson,'$.kind') IS NOT '"+ConditionalHolonUnitOfWorkRequest.ReceiptKind+"' LIMIT 1";
             if(formats.ExecuteScalar()!=null)throw new InvalidDataException("Unrecognized retained receipts cannot establish replica target absence.");
         }
         foreach(var model in graph.Models)
@@ -69,9 +70,10 @@ public partial class HolonRepository
                         +"SELECT 1 FROM CosmicWriteReceipt r,json_each(CASE WHEN json_type(r.ResultJson,'$.graph')='text' "
                         +"THEN json_extract(r.ResultJson,'$.graph') ELSE r.ResultJson END,'$.nodes') n WHERE json_extract(n.value,'$.id')=$id LIMIT 1";
                     previous.Parameters.AddWithValue("$id",model.Id);
-                    if(current!=null || previous.ExecuteScalar()!=null)conflicts.Add(model.Id);
+                    if(current!=null || !plan.IsInitialBaseline && plan.Operation==ConditionalHolonOperation.HardDelete
+                        || previous.ExecuteScalar()!=null)conflicts.Add(model.Id);
                 }
-                else if(current!=null || model.Version!=1 && plan.Operation==ConditionalHolonOperation.HardDelete)conflicts.Add(model.Id);
+                else if(current!=null)conflicts.Add(model.Id);
                 prior.Add(model.Id,null);continue;
             }
             if(plan.IsInitialBaseline){conflicts.Add(model.Id);continue;}

@@ -65,7 +65,7 @@ GRANT EXECUTE ON FUNCTION public.oasis_read_replica_state(uuid, uuid[]) TO servi
 -- The source receipts come from supabase-outbound-schema.sql; without it this store has made no source writes.
 CREATE FUNCTION public.oasis_replica_record_written(expected_store uuid, requested_id uuid)
 RETURNS boolean
-LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = ''
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
     found_it boolean := false;
