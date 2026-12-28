@@ -93,6 +93,11 @@ jobs:
       - name: WEB6 MCP tool tests
         if: ${{ !cancelled() }}
         run: dotnet test WEB6/NextGenSoftware.OASIS.MCP.Tools.Tests -m:2
+      - name: WEB6 MCP tool integration tests, on SQLite and MongoDB
+        if: ${{ !cancelled() }}
+        env:
+          OASIS_MONGO_REPLICA_SET_CONNECTION: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs
+        run: dotnet test WEB6/NextGenSoftware.OASIS.MCP.Tools.IntegrationTests -m:1 --logger "console;verbosity=normal"
       - name: Inherited read rule on SQLite, MongoDB and Neo4j
         if: ${{ !cancelled() }}
         env:
