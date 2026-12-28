@@ -1084,7 +1084,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     { "Replications", config.MaxReplicationsPerMonth },
                     { "Failovers", config.MaxFailoversPerMonth },
                     { "StorageGB", config.MaxStorageGB },
-                    { "Requests", Plans.FirstOrDefault(p => p.Id == config.PlanType.ToLower())?.MaxRequestsPerMonth ?? 1000 }
+                    { "Requests", Plans.FirstOrDefault(p => p.Id == config.PlanType?.ToLower())?.MaxRequestsPerMonth ?? 1000 }
                 },
                 Costs = new System.Collections.Generic.Dictionary<string, decimal>
                 {
@@ -1124,7 +1124,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 "Replications" => limits.MaxReplications,
                 "Failovers" => limits.MaxFailovers,
                 "Storage" or "StorageGB" => limits.MaxStorageGB,
-                "Requests" => Plans.FirstOrDefault(p => p.Id == config.PlanType.ToLower())?.MaxRequestsPerMonth ?? 1000,
+                "Requests" => Plans.FirstOrDefault(p => p.Id == config.PlanType?.ToLower())?.MaxRequestsPerMonth ?? 1000,
                 _ => 0
             };
 
