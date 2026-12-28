@@ -26,6 +26,7 @@ When creating a new provider, start from the template below. Your provider class
 | `IOASISBlockchainStorageProvider` | Transaction handling and wallet operations |
 | `IOASISNFTProvider` | NFT sending capabilities |
 | `IOASISLocalStorageProvider` | Local wallet storage for avatars |
+| `IOASISBatchHolonReader` | Read many holons by id, or the children of many parents, in one native query |
 
 Both **synchronous and asynchronous** method implementations are required throughout.
 
@@ -437,6 +438,26 @@ public interface IOASISNETProvider : IOASISProvider
     OASISResult<bool> ConnectToNetwork(string networkAddress);
 }
 ```
+
+#### IOASISBatchHolonReader
+For stores that can read many holons in one query. MongoDB, PostgreSQL, SQLite and Neo4j implement it:
+```csharp
+public interface IOASISBatchHolonReader
+{
+    Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByIdsAsync(IReadOnlyCollection<Guid> ids);
+    Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentsAsync(IReadOnlyCollection<Guid> parentIds, HolonType type);
+}
+```
+- Return the holons without children, with the same content `LoadHolon` and `LoadHolonsForParent` return for each.
+- Leave out an id that has no holon. Return an error if anything could not be read: a missing holon and a failed read must not look the same.
+- Return a holon by id exactly when `LoadHolon` does, soft-deleted ones included.
+- For a single `LoadHolon`, answer an unknown id with the error code `OASISResultErrorCodes.RecordNotFound`. Any other empty answer is
+  treated as a failed read.
+- Never return a holon that was not asked for, or the same holon twice. HyperDrive rejects such an answer.
+- Do not check permissions. `HolonManager` does that for every holon.
+
+`HolonManager.LoadHolonsByIdsAsync` uses it, up to 200 ids for each read, and so does child loading. A provider without it is read
+one holon at a time, so implementing it is optional.
 
 #### IOASISSearchProvider
 For search functionality:
