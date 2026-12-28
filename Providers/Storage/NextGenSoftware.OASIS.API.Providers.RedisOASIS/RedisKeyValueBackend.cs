@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 internal sealed class RedisKeyValueBackend(
     Func<Task<IDatabase>> database,
     Func<Task<IReadOnlyList<IServer>>> primaries,
-    string keyPrefix) : IConditionalKeyValueBackend
+    string keyPrefix) : IAtomicKeyValueBackend
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
     public Func<Task>? VerifyAdmission {get;init;}
@@ -93,6 +93,51 @@ internal sealed class RedisKeyValueBackend(
         catch(StorageLifecycleConflictException){throw;}
         catch(RedisServerException){throw;} // Scripts perform only a read, then one native mutation, then a constant reply.
         catch(Exception cause){throw new RedisMutationReconciliationException(key,delete?"conditional DEL":"conditional SET",cause);}
+    }
+
+    public async Task CommitAsync(IReadOnlyList<KeyValueChange> changes,CancellationToken cancellationToken=default)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        if(changes.Count==0 || changes.Select(change=>change.Key).Distinct(StringComparer.Ordinal).Count()!=changes.Count)
+            throw new ArgumentException("A commit names one or more keys, each once.",nameof(changes));
+        var keys=new RedisKey[changes.Count];var values=new RedisValue[changes.Count*4];
+        for(var i=0;i<changes.Count;i++)
+        {
+            var change=changes[i];var key=Key(change.Key);keys[i]=key;
+            values[4*i]=change.MustBeAbsent?"A":change.Revision!=null?"V":"*";
+            values[4*i+1]=change.Revision!=null?RedisStateComparison.Expected(key,change.Revision):Array.Empty<byte>();
+            values[4*i+2]=change.Deletes?"D":change.Value!=null?"S":"-";
+            values[4*i+3]=change.Value!=null?Utf8.GetBytes(change.Value):Array.Empty<byte>();
+        }
+        cancellationToken.ThrowIfCancellationRequested();var db=await database();cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            var response=await db.ScriptEvaluateAsync(RedisStateComparison.CommitScript,keys,values,CommandFlags.DemandMaster);
+            if(response.Type!=ResultType.Integer)throw new InvalidDataException("Redis commit omitted its integer acknowledgement.");
+            var conflict=(long)response;
+            if(conflict<0 || conflict>changes.Count)throw new InvalidDataException("Redis commit acknowledgement is invalid.");
+            if(conflict!=0)throw new StorageLifecycleConflictException("Redis commit not applied: "+changes[(int)conflict-1].Key+" differs from what was observed.");
+        }
+        catch(StorageLifecycleConflictException){throw;}
+        catch(RedisServerException){throw;} // Rejected by the server before the first write (cross-slot, read-only, memory).
+        catch(Exception cause){throw new RedisMutationReconciliationException(changes[0].Key,"commit",cause);}
+    }
+
+    public async Task<KeyValueDurability> ReadDurabilityAsync(CancellationToken cancellationToken=default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var servers=await primaries();
+        if(servers.Count==0)return new KeyValueDurability(false,"No connected primary to ask whether it saves to disk.");
+        foreach(var server in servers)
+        {
+            var persistence=await server.InfoAsync("persistence",CommandFlags.DemandMaster);
+            var appendOnly=persistence.SelectMany(section=>section).FirstOrDefault(line=>line.Key=="aof_enabled").Value;
+            // Snapshots alone lose what was acknowledged since the last one.
+            if(appendOnly!="1")return new KeyValueDurability(false,appendOnly==null
+                ?"The server does not report whether it keeps an append-only file."
+                :"appendonly is off, so acknowledged writes are lost when the server restarts.");
+        }
+        return new KeyValueDurability(true,"Every primary keeps an append-only file.");
     }
 
     public async Task DeleteAsync(string key,CancellationToken cancellationToken=default)
