@@ -13,3 +13,8 @@ Detail: `Docs/WIP/COSMIC ORM/GPT_SANDBOX_TRACK_9_LEDGER.md`.
 3. After PR 842 merges (open and conflicting on 28 December): merge Development into `work/track9-claude` and submodules (338 commits behind), rebuild the API image, run again with its SHA.
 4. Merge order: #844 with Core#94; #683 with Core#102, WEB6#85, then Web4Site#5.
 5. Later: layout, three sizes, Firefox/WebKit, baselines, gallery, UI_GALLERIES.md row. Then remove the Web4Site worktree.
+
+## Later on 28 December
+- Run 52380258445 (desktop): the save-while-offline step passes; Import controls 24/24. Two test faults found (stale holon ID in the copy links; route-copy needs a federation example) and fixed in Web4Site `69bbf36`; run 52397882339 checks them.
+- Expected still to fail until the copy fix: Import Your Data and the offline ordinary save.
+- Own controls still unpressed: two Failover summaries, `#ask-preview`.
