@@ -16,6 +16,7 @@ public interface ILedgerKind
     string Name { get; }
     /// <summary>The value of the holon's <c>kind</c> metadata key; every query is filtered by it.</summary>
     string HolonKind { get; }
+    internal Guid IdOf(string naturalKey);
 }
 
 /// <summary>An alternate unique key of a kind (a former unique index that is not the primary key).

@@ -181,8 +181,11 @@ public sealed class OurWorldHolonStore
             if (found.IsError)
                 throw new HolonStoreException(found.ErrorCode, found.Message, found.Exception);
             var record = found.Result;
-            return record != null && record.CreatedByAvatarId == owner.Actor && record.IsLoadedKind(kind) ? record : null;
+            return Holds(record, kind) ? record : null;
         }
+
+        /// <summary>Whether a loaded record is this store's own record of that kind.</summary>
+        public bool Holds(Holon record, string kind) => record != null && record.CreatedByAvatarId == owner.Actor && record.IsLoadedKind(kind);
 
         /// <summary>Stages a new record. The commit is create-only: an existing record with this identity is a conflict, never an overwrite.</summary>
         public Holon Add(Holon record)

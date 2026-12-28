@@ -25,6 +25,8 @@ public sealed class LedgerSession
     private readonly Dictionary<Guid, Entry> byId = new();
     private readonly Dictionary<object, Entry> byValue = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<(string Kind, string Scope)> declared = new();
+    private readonly HashSet<Guid> absent = new();
+    private readonly Dictionary<Guid, Holon> preloaded = new();
 
     private sealed class Entry
     {
@@ -47,12 +49,32 @@ public sealed class LedgerSession
     {
         var id = kind.IdOf(key);
         if (byId.TryGetValue(id, out var known)) return known.Deleted ? null : (T)known.Value;
-        var holon = await unit.Find(id, kind.HolonKind, token);
+        if (absent.Contains(id)) return null;
+        if (!preloaded.TryGetValue(id, out var holon)) holon = await unit.Find(id, kind.HolonKind, token);
         return holon == null ? null : Track(kind, holon).Value as T;
     }
 
     /// <summary>The record with this key, or a new one from <paramref name="create"/> that is inserted (create-only) when the
     /// unit of work commits. Use for upsert-style records such as usage buckets.</summary>
+    /// <summary>
+    /// Reads the records a unit of work is about to use in one query, instead of one query each. It changes nothing:
+    /// each record is still asked for with <see cref="GetAsync{T}"/>, which then needs no further read.
+    /// </summary>
+    public async Task PreloadAsync(CancellationToken token, params (ILedgerKind Kind, string Key)[] records)
+    {
+        var wanted = records.Select(r => (r.Kind.HolonKind, Id: r.Kind.IdOf(r.Key)))
+            .Where(r => !byId.ContainsKey(r.Id) && !absent.Contains(r.Id) && !preloaded.ContainsKey(r.Id))
+            .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First().HolonKind);
+        if (wanted.Count == 0) return;
+        var root = unit.Raw.Linq<Holon>(CosmicQueryTrackingMode.Tracking, wanted.Count);
+        if (root.IsError) throw new HolonStoreException(root.ErrorCode, root.Message, root.Exception);
+        var ids = wanted.Keys.ToList();
+        foreach (var holon in await ToHolonsAsync(root.Result.Where(row => ids.Contains(row.Id)), token))
+            if (unit.Holds(holon, wanted[holon.Id])) preloaded[holon.Id] = holon;
+        foreach (var id in ids)
+            if (!preloaded.ContainsKey(id)) absent.Add(id);
+    }
+
     public async Task<T> GetOrCreateAsync<T>(LedgerKind<T> kind, string key, Func<T> create, CancellationToken token = default) where T : class
     {
         var existing = await GetAsync(kind, key, token);

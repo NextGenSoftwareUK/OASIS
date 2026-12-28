@@ -355,6 +355,19 @@ public static class Program
             var registry = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
             var ledger = new LedgerStore(new OurWorldHolonStore(new HolonManager(provider, dna, registry), provider, Guid.NewGuid(),
                 Convert.ToBase64String(Guid.NewGuid().ToByteArray()) + Convert.ToBase64String(Guid.NewGuid().ToByteArray())));
+            await ledger.RunAsync(async (s, ct) =>
+            {
+                s.Insert(Subscriptions, new Row { Id = "preload-check", UserId = "preload-check", Status = "free" });
+                return await Task.FromResult(true);
+            }, default);
+            await ledger.RunAsync(async (s, ct) =>
+            {
+                await s.PreloadAsync(ct, (Subscriptions, "preload-check"), (Grants, "preload-check"), (Subscriptions, "never-written"));
+                if ((await s.GetAsync(Subscriptions, "preload-check", ct))?.Status != "free" ||
+                    await s.GetAsync(Grants, "preload-check", ct) != null || await s.GetAsync(Subscriptions, "never-written", ct) != null)
+                    throw new InvalidOperationException("Preloading changed what a read returns.");
+                return true;
+            }, default);
             foreach (string user in users)
                 await ledger.RunAsync((s, ct) =>
                 {
@@ -373,6 +386,10 @@ public static class Program
 
             await Unit(async (s, ct) =>
             {
+                var records = new List<(ILedgerKind, string)> { (Events, op), (Subscriptions, userId), (Grants, "grant:" + userId),
+                    (Buckets, userId + ":m:" + month), (GrantBuckets, userId + ":" + month) };
+                if (!lean) records.Add((Buckets, userId + ":d:" + day));
+                await s.PreloadAsync(ct, records.ToArray());
                 if (await s.GetAsync(Events, op, ct) != null) throw new InvalidOperationException("Duplicate operation.");
                 var subscription = await s.GetAsync(Subscriptions, userId, ct);
                 s.Replace(Subscriptions, subscription);
@@ -397,6 +414,9 @@ public static class Program
 
             await Unit(async (s, ct) =>
             {
+                var records = new List<(ILedgerKind, string)> { (Events, op), (Buckets, userId + ":m:" + month), (GrantBuckets, userId + ":" + month) };
+                if (!lean) records.Add((Buckets, userId + ":d:" + day));
+                await s.PreloadAsync(ct, records.ToArray());
                 var operation = await s.GetAsync(Events, op, ct);
                 await Add(s, Buckets, userId + ":m:" + month, userId, 0, -0.001m, 0.001m, ct);
                 if (!lean) await Add(s, Buckets, userId + ":d:" + day, userId, 0, -0.001m, 0.001m, ct);
