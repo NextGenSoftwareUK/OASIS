@@ -53,11 +53,19 @@ public sealed class TimescaleNativeStorageConformanceTests
         CollectionAssert.AreEquivalent(expectedIds, removed);
         foreach (var table in new[] { "oasis_holons", "oasis_avatars", "oasis_avatar_details" })
         {
-            await using var count = new NpgsqlCommand(// Every karma award adds to the shared karma leaderboards, so those records, and only those, stay.
+            await using var count = new NpgsqlCommand(// A karma award writes the awarded avatar's karma and leaderboard records and the shared leaderboards; only those stay.
                 table != "oasis_holons" ? $"SELECT EXISTS (SELECT 1 FROM {table})" :
                     "SELECT EXISTS (SELECT 1 FROM oasis_holons WHERE COALESCE(data_json::jsonb->>'Name', '') !~ "
-                    + "'^settings_avatar_00000000-0000-0000-0000-000000000000_leaderboard:Karma:[A-Za-z]+:[0-9]{8}$')", connection, transaction);
-            Assert.AreEqual(false, await count.ExecuteScalarAsync(), $"Native table {table} must be empty.");
+                    + "'^settings_avatar_(00000000-0000-0000-0000-000000000000_leaderboard:Karma:[A-Za-z]+:[0-9]{8}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}_(karma|leaderboard))$')", connection, transaction);
+            var left = (bool)(await count.ExecuteScalarAsync())!;
+            var names = "";
+            if (left)
+            {
+                await using var sample = new NpgsqlCommand(
+                    $"SELECT COALESCE(string_agg(concat_ws(' ', d->>'Id', d->>'Name', d->>'HolonType', d->>'DeletedDate', d->>'VersionId'), ' | '), '') FROM (SELECT data_json::jsonb AS d FROM {table} LIMIT 8) t", connection, transaction);
+                names = (string)(await sample.ExecuteScalarAsync())!;
+            }
+            Assert.IsFalse(left, $"Native table {table} must be empty. Left: {names}");
         }
         await transaction.CommitAsync();
         Console.WriteLine($"Verified 26 {database} checks and three empty native tables.");
