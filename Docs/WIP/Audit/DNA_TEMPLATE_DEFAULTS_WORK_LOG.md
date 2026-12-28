@@ -34,3 +34,12 @@
 - Boot results: fix branch all green (run 51839279659). #650 redo (run 51839392111): every copy starts on SQLite with
   no database; with MongoDB, 19 of 22 start on MongoDB. The COSMOS, Pinata and IPFS harness copies have an empty MongoDB
   address, so they start on SQLite; the job now expects that for such copies.
+
+## 27 December 2026: existing installs keep their store (#650 review, Claude)
+
+- A DNA with no HyperDriveMode now carries its old StorageProviders lists and switches into the V2 settings on load.
+- 21 copies (including the STARDNA and OAPP templates) use MongoDB, LocalFile, SQLite, with replication to MongoDB and SQLite.
+- The C# typed default stays a single SQLite store with replication off: one store has nothing to replicate to.
+- HyperDrive controller fallbacks report V2, not Legacy.
+- Open: CI proof of LocalFile as main store, upgrade test with saved data (MongoDB and LocalFile), reviewer, one full run.
+- STAR.DNA must not be republished until this is merged.
