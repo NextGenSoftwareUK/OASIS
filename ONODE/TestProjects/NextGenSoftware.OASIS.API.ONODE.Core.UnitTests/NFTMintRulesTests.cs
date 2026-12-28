@@ -21,6 +21,9 @@ public sealed class NFTMintRulesTests
 {
     private const string PlanRefusal = NextGenSoftware.OASIS.API.Core.Services.Subscriptions.NftMintPlanRule.PlanRequiredMessage;
 
+    // A world with no paid plan check set, so only a Wizard may mint unless a test sets one.
+    private static NFTTestWorld ClosedToPaidPlans() => new();
+
     private static MintWeb4NFTRequest Request(Guid mintedBy, int numberToMint, params IMintWeb3NFTRequest[] entries) => new()
     {
         MintedByAvatarId = mintedBy,
