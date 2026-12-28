@@ -147,3 +147,4 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - MongoDB parent index build in CI: 0.2 s for 50,000 holons (198 MB), 0.6 s for 250,000 (988 MB), on a local MongoDB with nothing else running. Atlas not measured. In OASIS#848's description.
   - The three now wait for the Atlas smoke test, which needs David's `ATLAS_SMOKE_MONGODB_URI` secret.
   - The anchoring suite starts with this commit.
+- **28 December 2026, 00:45.** The reviewer cleared OASIS#848, #859 and #862 to merge together at `7039825716`. Before the merge: green required checks on the commit that merges. Before a deploy: the Atlas smoke test. Later, low: `ARefusedSaveOfADeletedHolonLeavesItsHistory` should also check why the save was refused. That waits until the three have merged, so the cleared commit does not change. Anchoring run: `52232654107` on `179a0eda9b`.
