@@ -17,24 +17,19 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 public partial class HolonRepository
 {
     internal const string OChainWindowIndexName = "oasis_ochain_window_v1";
-    internal const string OChainParentIndexName = "oasis_ochain_parent_v1";
     private const string OChainWindowPath = "MetaData." + OChainStamp.WindowKey;
 
     /// <summary>
-    /// The indexes behind the hourly OCHAIN lookup and the walk down a tree. The first is partial, so holons without a stamp add
-    /// nothing to it. Both are only created on a node that has OCHAIN switched on.
+    /// The index behind the hourly OCHAIN lookup. It is partial, so holons without a stamp add nothing to it, and it is only
+    /// created on a node that has OCHAIN switched on. The walk down a tree uses the parent index, which every node has.
     /// </summary>
-    internal Task EnsureOChainIndexesAsync()
-        => _dbContext.MongoDB.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName).Indexes.CreateManyAsync(new[]
-        {
+    internal Task EnsureOChainWindowIndexAsync()
+        => _dbContext.MongoDB.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName).Indexes.CreateOneAsync(
             new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending(OChainWindowPath), new CreateIndexOptions<BsonDocument>
             {
                 Name = OChainWindowIndexName,
                 PartialFilterExpression = Builders<BsonDocument>.Filter.Exists(OChainWindowPath)
-            }),
-            new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending(nameof(Holon.ParentHolonId)),
-                new CreateIndexOptions { Name = OChainParentIndexName })
-        });
+            }));
 
     internal Task<IReadOnlyList<IHolon>> LoadOChainChildrenAsync(IReadOnlyCollection<Guid> parents, int maximum, CancellationToken cancellationToken)
         => WithinCapturedHolonReadAsync<IReadOnlyList<IHolon>>(async owner =>

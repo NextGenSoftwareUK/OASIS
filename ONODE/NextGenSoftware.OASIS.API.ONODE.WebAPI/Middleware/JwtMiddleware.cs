@@ -134,7 +134,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
                     : new SessionCheck(null, 0, bound.ErrorCode ?? "ACCESS_SESSION_REFUSED", bound.Message);
             }
             var avatar = await Program.AvatarManager.LoadAvatarAsync(id);
-            if (avatar.IsError)
+            // A deleted account is refused below, like a missing one; it is not a store that cannot be read.
+            if (avatar.IsError && avatar.ErrorCode != NextGenSoftware.OASIS.API.Core.Managers.DeletedRecords.ErrorCode)
                 return new SessionCheck(null, 503, "AVATAR_LOOKUP_UNAVAILABLE", "The avatar record could not be read.");
             var loaded = avatar.Result;
             if (loaded == null || loaded.Id != id || !loaded.IsActive || loaded.DeletedDate != DateTime.MinValue)

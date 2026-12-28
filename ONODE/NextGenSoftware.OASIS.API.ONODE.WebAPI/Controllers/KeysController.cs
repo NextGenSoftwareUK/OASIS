@@ -543,7 +543,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         private OASISResult<T> KeyRecordFailure<T>(string code, string message, Exception exception = null)
         {
-            if (Response != null && code == OASISResultErrorCodes.RecordNotFound)
+            if (Response != null && DeletedRecords.IsNothingToShow(code))
                 Response.StatusCode = StatusCodes.Status404NotFound;
             return new OASISResult<T> { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = exception };
         }

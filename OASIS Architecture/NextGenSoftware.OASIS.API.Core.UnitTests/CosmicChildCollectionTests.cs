@@ -17,9 +17,10 @@ public class CosmicChildCollectionTests
         first.Name = "loaded";
         var result = new NextGenSoftware.OASIS.Common.OASISResult<IEnumerable<IHolon>>(
             new IHolon[] { first, new UnmappedAggregate() });
-        var track = typeof(NextGenSoftware.OASIS.API.Core.Managers.HolonManager).GetMethod("TrackLoadedResult",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .MakeGenericMethod(typeof(IEnumerable<IHolon>));
+        var track = typeof(NextGenSoftware.OASIS.API.Core.Managers.HolonManager).GetMethods(
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .Select(method => method is { Name: "TrackLoadedResult", IsGenericMethodDefinition: true } ? method.MakeGenericMethod(typeof(IHolon)) : null)
+            .Single(method => method?.GetParameters()[0].ParameterType == result.GetType())!;
         var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.V2 } };
         var manager = new NextGenSoftware.OASIS.API.Core.Managers.HolonManager(null, dna,
