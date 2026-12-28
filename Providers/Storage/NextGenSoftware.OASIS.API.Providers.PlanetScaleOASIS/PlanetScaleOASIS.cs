@@ -223,11 +223,24 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
             {
                 await using var connection = await OpenAsync();
                 await using var transaction = await connection.BeginTransactionAsync();
+                string? record = null;
+                if (softDelete)
+                {
+                    await using var read = new MySqlCommand("SELECT data_json FROM oasis_avatars WHERE id=@id AND is_deleted=0 FOR UPDATE", connection, transaction);
+                    read.Parameters.AddWithValue("@id", id.ToString());
+                    if (Des<Avatar>(await read.ExecuteScalarAsync() as string) is { } avatar)
+                    {
+                        avatar.DeletedDate = DateTime.UtcNow;
+                        avatar.IsActive = false;
+                        record = Ser(avatar);
+                    }
+                }
                 var sql = softDelete
-                    ? "UPDATE oasis_avatars SET is_deleted=1 WHERE id=@id AND is_deleted=0"
+                    ? "UPDATE oasis_avatars SET is_deleted=1,data_json=COALESCE(@record,data_json) WHERE id=@id AND is_deleted=0"
                     : "DELETE FROM oasis_avatars WHERE id=@id";
                 await using var command = new MySqlCommand(sql, connection, transaction);
                 command.Parameters.AddWithValue("@id", id.ToString());
+                if (softDelete) command.Parameters.AddWithValue("@record", (object?)record ?? DBNull.Value);
                 if (await command.ExecuteNonQueryAsync() != 1)
                 {
                     result.IsError = true;

@@ -89,11 +89,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                                 result.Result = true;
                             }
                             else
-                            {
-                                OASISErrorHandling.HandleError(ref result,
-                                    $"{errorMessage} The avatar detail with username {avatarResult.Result.Username} was not found.");
-                                result.ErrorCode = StorageLifecycleConflictException.ErrorCode;
-                            }
+                                result.Result = true; // A missing detail never keeps the account live.
                         }
                     }
                     else

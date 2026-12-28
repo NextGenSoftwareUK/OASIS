@@ -412,9 +412,10 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             try
             {
                 var deleted = await ExecuteSqlAsync(
-                    softDelete ? $"UPDATE oasis_avatars SET is_deleted=1 WHERE id={idSelection} AND is_deleted=0"
+                    // The deletion time goes in the record too. A record that is not valid JSON is still deleted.
+                    softDelete ? $"UPDATE oasis_avatars SET is_deleted=1,data_json=CASE WHEN json_valid(data_json) THEN json_set(data_json,'$.deletedDate',?,'$.isActive',json('false')) ELSE data_json END WHERE id={idSelection} AND is_deleted=0"
                         : $"DELETE FROM oasis_avatars WHERE id={idSelection}",
-                    new List<LibSqlArg> { Arg(identity) }).ConfigureAwait(false);
+                    softDelete ? new List<LibSqlArg> { Arg(DateTime.UtcNow.ToString("O")), Arg(identity) } : new List<LibSqlArg> { Arg(identity) }).ConfigureAwait(false);
                 if (deleted.AffectedRowCount == 0)
                     return MissingRecord<bool>("Turso found no matching avatar to delete.");
                 if (deleted.AffectedRowCount != 1)

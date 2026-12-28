@@ -74,7 +74,8 @@ public partial class GoogleCloudOASIS : IAvatarTombstoneStorageProvider
                     var patch=supplied ?? (avatar.IsDeleted
                         ? new AvatarTombstone(id,avatar.DeletedDate,avatar.DeletedByAvatarId)
                         : new AvatarTombstone(id,DateTime.UtcNow,avatar.DeletedByAvatarId));
-                    if(avatar.IsDeleted && !MatchesTombstone(avatar,patch) || detail!=null && detail.IsDeleted && !MatchesTombstone(detail,patch))
+                    // Only the account can conflict: a detail deleted on its own takes the account's deletion time.
+                    if(avatar.IsDeleted && !MatchesTombstone(avatar,patch))
                         throw new StorageLifecycleConflictException("Firestore stored tombstone differs from requested committed lifecycle state.");
                     committed=patch;
                     if(MatchesTombstone(avatar,patch) && (detail==null || MatchesTombstone(detail,patch))) return (true,Array.Empty<Google.Cloud.Firestore.V1.Write>());

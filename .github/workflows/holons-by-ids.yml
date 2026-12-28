@@ -11,6 +11,7 @@ on:
       - 'OASIS Architecture/**/OwnerCheck*.cs'
       - 'OASIS Architecture/**/DeletedRecords*.cs'
       - 'ONODE/**/DeletedRecord*.cs'
+      - '**/AccountDeletion*.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness/**'
       - 'Providers/Storage/**/*HolonBatchRead*.cs'
   workflow_dispatch:
@@ -74,6 +75,7 @@ jobs:
         run: |
           docker run --detach --name holons-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
           docker run --detach --name holons-neo4j -p 127.0.0.1:17687:7687 -e NEO4J_AUTH=neo4j/oasis-local-test-only neo4j:5
+          docker run --detach --name holons-postgres -p 127.0.0.1:15432:5432 -e POSTGRES_PASSWORD=oasis-local-test-only -e POSTGRES_DB=oasis_test postgres:17
           wait_for() {
             for attempt in $(seq 1 90); do if "$@" >/dev/null 2>&1; then return 0; fi; sleep 1; done
             echo "Not ready: $*"; return 1
@@ -82,6 +84,7 @@ jobs:
           docker exec holons-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
           wait_for docker exec holons-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)'
           wait_for docker exec holons-neo4j cypher-shell -u neo4j -p oasis-local-test-only 'RETURN 1'
+          wait_for docker exec holons-postgres pg_isready -h 127.0.0.1 -U postgres
       - name: Harness on every engine, with timings
         if: ${{ !cancelled() }}
         env:
@@ -109,6 +112,17 @@ jobs:
           dotnet test "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests" -c Release
           --filter "FullyQualifiedName~ClanDeleteTests" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=clans.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: Deleting an account always finishes, on every engine
+        if: ${{ !cancelled() }}
+        env:
+          MONGO_REPLICA_TEST_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          NEO4J_TEST_URI: bolt://127.0.0.1:17687
+          NEO4J_TEST_PASSWORD: oasis-local-test-only
+          POSTGRES_TEST_CONNECTION: Host=127.0.0.1;Port=15432;Database=oasis_test;Username=postgres;Password=oasis-local-test-only
+        run: >-
+          dotnet test "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests" -c Release
+          --filter "FullyQualifiedName~AccountDeletionTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=accounts.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Neo4j integration test
         if: ${{ !cancelled() }}
         env:
@@ -147,9 +161,9 @@ jobs:
           python3 - "$RUNNER_TEMP/results" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          expected = {"unit": {"HolonsByIdsTests": 33, "OwnerCheckBatchReadTests": 9, "DeletedHolonTests": 14, "DeletedAvatarTests": 9},
+          expected = {"unit": {"HolonsByIdsTests": 33, "OwnerCheckBatchReadTests": 9, "DeletedHolonTests": 14, "DeletedAvatarTests": 10, "AccountDeletionUnitTests": 22},
                       "integration": {"HolonsByIdsRealProviderTests": 12, "OwnerCheckRealProviderTests": 3, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 15},
-                      "clans": {"ClanDeleteTests": 6}, "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
+                      "clans": {"ClanDeleteTests": 6}, "accounts": {"AccountDeletionTests": 15}, "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
                       "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web5": {"DeletedRecordAnswerFilterTests": 5, "LocalPathProjectionTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
           # The whole Core unit suite holds five tests that need a store or network this job does not own. Any other skip fails.
           elsewhere = {"IdleSleepNativeQualificationTests.MongoGoesQuietWhileAsleepAndTheSameClientWorksAfterWaking",
@@ -172,4 +186,4 @@ jobs:
           PY
       - name: Remove the owned stores
         if: always()
-        run: docker rm -fv holons-mongo holons-neo4j || true
+        run: docker rm -fv holons-mongo holons-neo4j holons-postgres || true

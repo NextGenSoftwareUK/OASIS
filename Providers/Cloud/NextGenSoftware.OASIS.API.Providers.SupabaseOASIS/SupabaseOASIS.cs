@@ -336,11 +336,18 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
             try
             {
                 var activeFilter = softDelete ? "&is_deleted=eq.false" : "";
+                string? record = null;
+                if (softDelete && await GetAvatarByFilterAsync($"id=eq.{id}").ConfigureAwait(false) is { } stored)
+                {
+                    stored.DeletedDate = DateTime.UtcNow;
+                    stored.IsActive = false;
+                    record = Serialize(stored);
+                }
                 using var request = CreatePostgrestRequest(softDelete ? HttpMethod.Patch : HttpMethod.Delete,
                     $"oasis_avatars?id=eq.{id}{activeFilter}&select=id,is_deleted");
                 request.Headers.Add("Prefer", "return=representation");
                 if (softDelete)
-                    request.Content = JsonContent(new { is_deleted = true });
+                    request.Content = record == null ? JsonContent(new { is_deleted = true }) : JsonContent(new { is_deleted = true, data_json = record });
 
                 bool found;
                 try

@@ -39,7 +39,8 @@ public partial class Web3CoreOASISBaseProvider : IAvatarTombstoneStorageProvider
             if(soft)
             {
                 patch=supplied ?? new AvatarTombstone(id,!avatar.IsActive && avatar.DeletedDate!=default ? avatar.DeletedDate:DateTime.UtcNow,!avatar.IsActive ? avatar.DeletedByAvatarId:Guid.Empty);
-                if(!avatar.IsActive && !MatchesTombstone(avatar,patch) || detail!=null && !detail.IsActive && !MatchesTombstone(detail,patch))
+                // Only the account can conflict: a detail deleted on its own takes the account's deletion time.
+                if(!avatar.IsActive && !MatchesTombstone(avatar,patch))
                     throw new StorageLifecycleConflictException("Web3Core stored tombstone differs from requested committed lifecycle state.");
                 if(MatchesTombstone(avatar,patch) && (detail==null || MatchesTombstone(detail,patch)))
                 {result.Result=true;result.IsDeleted=true;result.DeletedCount=1;AvatarTombstoneEvidence.Attach(result,patch);return result;}

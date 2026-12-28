@@ -71,7 +71,6 @@ public partial class DynamoDBOASIS : IAvatarTombstoneStorageProvider
             if(supplied!=null && profile.IsDeleted && (profile.DeletedDate!=supplied.DeletedAtUtc || profile.DeletedByAvatarId!=supplied.DeletedByAvatarId))
                 throw new StorageLifecycleConflictException("Avatar has a conflicting committed tombstone.");
             var detailItem=await ReadLifecycleItemAsync("OasisAvatarDetails",id);
-            if(supplied!=null && detailItem.Count==0) throw new StorageLifecycleConflictException("Committed tombstone requires an existing avatar detail.");
             AvatarTombstone tombstone=null;
             var profileNeedsChange=!profile.IsDeleted||profile.IsActive;
             if(softDelete)
@@ -92,8 +91,8 @@ public partial class DynamoDBOASIS : IAvatarTombstoneStorageProvider
                 var detailNeedsChange=!detail.IsDeleted||detail.IsActive;
                 if(softDelete)
                 {
-                    if(detail.IsDeleted && (detail.DeletedDate!=tombstone.DeletedAtUtc || detail.DeletedByAvatarId!=tombstone.DeletedByAvatarId))
-                        throw new StorageLifecycleConflictException("Avatar/detail committed tombstones conflict.");
+                    // A detail deleted on its own never keeps the account live: it takes the account's deletion time.
+                    detailNeedsChange|=detail.DeletedDate!=tombstone.DeletedAtUtc||detail.DeletedByAvatarId!=tombstone.DeletedByAvatarId;
                     detail.IsActive=false;detail.DeletedDate=tombstone.DeletedAtUtc;detail.DeletedByAvatarId=tombstone.DeletedByAvatarId;
                 }
                 var updatedDetail=softDelete&&detailNeedsChange ? await StageRecordAsync(detail,OasisJson.ParseStoredObject(detailJson)):null;

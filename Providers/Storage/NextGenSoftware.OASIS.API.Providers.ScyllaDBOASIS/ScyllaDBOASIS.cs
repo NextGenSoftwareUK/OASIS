@@ -245,8 +245,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
                 var s = GetSession();
                 if (softDelete)
                 {
-                    var ps = s.Prepare($"UPDATE {_keyspace}.oasis_avatars SET is_deleted=? WHERE id=?");
-                    await Task.Run(() => s.Execute(ps.Bind(true, id)));
+                    var stored = await QueryAvatarAsync($"SELECT data_json, is_deleted FROM {_keyspace}.oasis_avatars WHERE id=? LIMIT 1", id);
+                    if (stored == null)
+                    {
+                        result.IsError = true; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.Message = $"ScyllaDBOASIS: No avatar for ID '{id}'.";
+                        return result;
+                    }
+                    stored.DeletedDate = DateTime.UtcNow; stored.IsActive = false;
+                    var ps = s.Prepare($"UPDATE {_keyspace}.oasis_avatars SET is_deleted=?, data_json=? WHERE id=?");
+                    await Task.Run(() => s.Execute(ps.Bind(true, Ser(stored), id)));
                 }
                 else
                 {

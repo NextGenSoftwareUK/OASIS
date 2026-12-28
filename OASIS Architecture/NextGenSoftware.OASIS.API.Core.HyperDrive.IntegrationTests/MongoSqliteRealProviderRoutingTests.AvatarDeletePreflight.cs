@@ -25,7 +25,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
         var router=new OASISHyperDrive(manager);
         await VerifyMongoInvalidAvatarDeleteKeyAsync(mongo,sqlite,manager,router,synchronous);
         var avatars=database.GetCollection<BsonDocument>("Avatar");var details=database.GetCollection<BsonDocument>("AvatarDetail");
-        foreach(var state in new[] {"missingAvatar","missingDetail","deletedAvatar","deletedDetail","pairMissingDetail","pairDeletedDetail"})
+        foreach(var state in new[] {"missingAvatar","missingDetail","deletedAvatar","deletedDetail"})
         {
             var id=Guid.NewGuid();var name="delete-preflight-"+id.ToString("N");
             var avatar=new Avatar {Id=id,Username=name,Email=name+"@test.local",IsActive=true,AvatarType=new EnumValue<AvatarType>(AvatarType.User)};
@@ -41,9 +41,9 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 (await sqlite.SaveAvatarAsync(avatar)).IsError.Should().BeFalse();
                 (await sqlite.SaveAvatarDetailAsync(detail)).IsError.Should().BeFalse();
                 if(state=="missingAvatar") await avatars.DeleteOneAsync(avatarFilter);
-                if(state is "missingDetail" or "pairMissingDetail") await details.DeleteOneAsync(detailFilter);
+                if(state=="missingDetail") await details.DeleteOneAsync(detailFilter);
                 if(state=="deletedAvatar") await avatars.UpdateOneAsync(avatarFilter,Builders<BsonDocument>.Update.Set("DeletedDate",DateTime.UtcNow).Set("IsActive",false));
-                if(state is "deletedDetail" or "pairDeletedDetail") await details.UpdateOneAsync(detailFilter,Builders<BsonDocument>.Update.Set("DeletedDate",DateTime.UtcNow).Set("IsActive",false));
+                if(state=="deletedDetail") await details.UpdateOneAsync(detailFilter,Builders<BsonDocument>.Update.Set("DeletedDate",DateTime.UtcNow).Set("IsActive",false));
                 var profileBefore=(await avatars.Find(avatarFilter).FirstOrDefaultAsync())?.ToBson();
                 var detailBefore=(await details.Find(detailFilter).FirstOrDefaultAsync())?.ToBson();
                 var operations=state is "missingDetail" or "deletedDetail"
@@ -74,7 +74,44 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 if((await sqlite.LoadAvatarAsync(id)).Result!=null) (await sqlite.DeleteAvatarAsync(id,softDelete:false)).IsError.Should().BeFalse();
             }
         }
+        await VerifyMongoAccountDeletionFinishesAsync(mongo,router,synchronous,database);
         await VerifyMongoSoftDeleteFieldRetentionAsync(mongo,synchronous,database);
+    }
+
+    /// <summary>A detail that is missing or was deleted on its own never keeps the account live.</summary>
+    private static async Task VerifyMongoAccountDeletionFinishesAsync(MongoDBOASIS mongo,OASISHyperDrive router,bool synchronous,IMongoDatabase database)
+    {
+        var avatars=database.GetCollection<BsonDocument>("Avatar");var details=database.GetCollection<BsonDocument>("AvatarDetail");
+        foreach(var missing in new[] {true,false})
+        foreach(var operation in new[] {"DeleteAvatar","DeleteAvatarByUsername","DeleteAvatarByEmail","DeleteAvatarByProviderKey"})
+        {
+            var id=Guid.NewGuid();var name="delete-finishes-"+id.ToString("N");
+            var avatar=new Avatar {Id=id,Username=name,Email=name+"@test.local",IsActive=true,AvatarType=new EnumValue<AvatarType>(AvatarType.User)};
+            BsonDocument? avatarFilter=null,detailFilter=null;
+            try
+            {
+                var savedAvatar=await mongo.SaveAvatarAsync(avatar);savedAvatar.IsError.Should().BeFalse(savedAvatar.Message);
+                var savedDetail=await mongo.SaveAvatarDetailAsync(new AvatarDetail {Id=id,Username=name,Email=avatar.Email,Karma=23});savedDetail.IsError.Should().BeFalse(savedDetail.Message);
+                var key=savedAvatar.Result.ProviderUniqueStorageKey[ProviderType.MongoDBOASIS];
+                avatarFilter=new BsonDocument("_id",ObjectId.Parse(key));
+                detailFilter=new BsonDocument("_id",ObjectId.Parse(savedDetail.Result.ProviderUniqueStorageKey[ProviderType.MongoDBOASIS]));
+                if(missing) await details.DeleteOneAsync(detailFilter);
+                else (await mongo.DeleteAvatarDetailAsync(id,true)).IsError.Should().BeFalse();
+                var request=new StorageOperationRequest {Operation=operation,AvatarId=id,Username=name,Email=avatar.Email,ProviderKey=key,SoftDelete=true,PreferredProvider=ProviderType.MongoDBOASIS};
+                var result=synchronous ? router.RouteRequest<bool>(request):await router.RouteRequestAsync<bool>(request);
+                result.IsError.Should().BeFalse(result.Message);result.Result.Should().BeTrue();
+                var profile=await avatars.Find(avatarFilter).SingleAsync();
+                profile["IsActive"].AsBoolean.Should().BeFalse();profile["DeletedDate"].ToUniversalTime().Should().NotBe(DateTime.MinValue);
+                var detail=await details.Find(detailFilter).FirstOrDefaultAsync();
+                if(missing) detail.Should().BeNull();
+                else {detail["DeletedDate"].Should().Be(profile["DeletedDate"]);detail["Karma"].ToInt64().Should().Be(23);}
+            }
+            finally
+            {
+                if(avatarFilter!=null) await avatars.DeleteOneAsync(avatarFilter);
+                if(detailFilter!=null) await details.DeleteOneAsync(detailFilter);
+            }
+        }
     }
 
     private static async Task VerifyMongoInvalidAvatarDeleteKeyAsync(MongoDBOASIS mongo,SQLLiteDBOASIS sqlite,ProviderManager manager,OASISHyperDrive router,bool synchronous)

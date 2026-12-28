@@ -46,20 +46,19 @@ public partial class IPFSOASIS : IAvatarTombstoneStorageProvider
                 var detail=details.Count==0 ? null:await ReadPrivateRecordAsync<AvatarDetail>(details[0].Key,"avatar-detail",id);
                 if(avatar.DeletedDate!=default && (avatar.IsActive || avatar.DeletedDate.Kind!=DateTimeKind.Utc))
                     throw new StorageLifecycleConflictException("Existing IPFS avatar deletion timestamp conflicts with its active/UTC state; reconcile before deletion.");
-                if(detail!=null && detail.DeletedDate!=default && (detail.IsActive || detail.DeletedDate.Kind!=DateTimeKind.Utc))
-                    throw new StorageLifecycleConflictException("Existing IPFS detail deletion timestamp conflicts with its active/UTC state; reconcile before deletion.");
-                if(avatar.DeletedDate!=default && !avatar.IsActive)
+                var avatarDeleted=avatar.DeletedDate!=default;
+                if(avatarDeleted)
                 {
-                    if(detail!=null && (detail.IsActive || detail.DeletedDate!=avatar.DeletedDate || detail.DeletedByAvatarId!=avatar.DeletedByAvatarId))
-                        throw new StorageLifecycleConflictException("Existing IPFS avatar/detail lifecycle states disagree; reconcile before deletion.");
                     tombstone=new AvatarTombstone(id,avatar.DeletedDate,avatar.DeletedByAvatarId);
                     if(exact!=null && (exact.DeletedAtUtc!=tombstone.DeletedAtUtc || exact.DeletedByAvatarId!=tombstone.DeletedByAvatarId))
                         throw new StorageLifecycleConflictException("Committed IPFS tombstone conflicts with the requested replica state.");
-                    result.Result=true; AvatarTombstoneEvidence.Attach(result,tombstone); return result;
+                    if(detail==null || !detail.IsActive && detail.DeletedDate==tombstone.DeletedAtUtc && detail.DeletedByAvatarId==tombstone.DeletedByAvatarId)
+                    {
+                        result.Result=true; AvatarTombstoneEvidence.Attach(result,tombstone); return result;
+                    }
                 }
-                if(detail!=null && detail.DeletedDate!=default)
-                    throw new StorageLifecycleConflictException("Existing IPFS detail tombstone conflicts with active avatar lifecycle.");
-                tombstone=exact ?? new AvatarTombstone(id,DateTime.UtcNow,AvatarManager.LoggedInAvatar?.Id ?? Guid.Empty);
+                else tombstone=exact ?? new AvatarTombstone(id,DateTime.UtcNow,AvatarManager.LoggedInAvatar?.Id ?? Guid.Empty);
+                // A detail deleted on its own never keeps the account live: it takes the account's deletion time.
                 async Task Prepare(IHolonBase entity,string previous,HolonResume entry)
                 {
                     entity.DeletedDate=tombstone.DeletedAtUtc; entity.DeletedByAvatarId=tombstone.DeletedByAvatarId;
@@ -75,7 +74,7 @@ public partial class IPFSOASIS : IAvatarTombstoneStorageProvider
                     proposed.Add(cid,new HolonResume {Id=id,RecordKind=entry.RecordKind,login=entry.login,email=entry.email,
                         ParentHolonId=entry.ParentHolonId,HolonType=entry.HolonType,ProviderUniqueStorageKey=keys});
                 }
-                await Prepare(avatar,selected.Key,selected.Value);
+                if(!avatarDeleted) await Prepare(avatar,selected.Key,selected.Value);
                 if(detail!=null) await Prepare(detail,details[0].Key,details[0].Value);
             }
             else
