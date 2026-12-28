@@ -71,7 +71,7 @@ public sealed class TimescaleNativeStorageConformanceTests
             if (left)
             {
                 await using var sample = new NpgsqlCommand(
-                    $"SELECT COALESCE(string_agg(LEFT(data_json, 200), ' | '), '') FROM (SELECT data_json::text AS data_json FROM {table} LIMIT 5) t", connection, transaction);
+                    $"SELECT COALESCE(string_agg(concat_ws(' ', d->>'Id', d->>'Name', d->>'HolonType', d->>'DeletedDate', d->>'VersionId'), ' | '), '') FROM (SELECT data_json::jsonb AS d FROM {table} LIMIT 8) t", connection, transaction);
                 names = (string)(await sample.ExecuteScalarAsync())!;
             }
             Assert.IsFalse(left, $"Native table {table} must be empty. Left: {names}");
