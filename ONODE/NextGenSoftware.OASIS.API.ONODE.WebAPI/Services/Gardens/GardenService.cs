@@ -143,7 +143,7 @@ public sealed class GardenService
             Location(request);
             await EnsureGardener(actor,token);
             var park=await resolve(request.ParkId,request.Latitude,request.Longitude,token);
-            if(park.Category!="Park"&&park.Category!="Forest"&&park.Category!="Woodland")throw new ArgumentException("Plant seeds in a park or nature area.");
+            if(!GardenRules.CanPlantAt(park.Category))throw new ArgumentException("Plant seeds in a park or nature area.");
             if(WorldscapePlaceCatalogue.DistanceToPlace(park,request.Latitude,request.Longitude)>15)
                 throw new ArgumentException("Move inside the selected park before planting.");
             var growthDays=GardenRules.PlantGrowthDays(species,await companion(actor));
@@ -174,7 +174,7 @@ public sealed class GardenService
     }
     public async Task<object> Locations(string category,double latitude,double longitude,CancellationToken token)
     {
-        if(category!="Park"&&category!="River"&&category!="Stream")throw new ArgumentException("Choose a park, river or stream.");
+        if(!GardenRules.CanPlantAt(category)&&category!="River"&&category!="Stream")throw new ArgumentException("Choose a park, forest, woodland, river or stream.");
         var rows=(await places.Search(category,latitude,longitude,token)).Take(5).ToArray();
         foreach(var row in rows){await OsmPlaceGeometry.Enrich(row,token);row.DistanceMetres=WorldscapePlaceCatalogue.DistanceToPlace(row,latitude,longitude);}
         return rows.OrderBy(p=>p.DistanceMetres).ToArray();

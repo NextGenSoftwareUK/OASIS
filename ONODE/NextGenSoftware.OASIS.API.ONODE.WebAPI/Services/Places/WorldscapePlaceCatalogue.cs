@@ -71,6 +71,22 @@ public sealed class WorldscapePlaceCatalogue
         ["Mindfulness"] = new[] { "[name~\"mindfulness|mindful\",i]" },
         ["Ecstatic Dance"] = new[] { "[name~\"ecstatic dance|danza ext[aá]tica\",i]" },
         ["Vegan Food"] = new[] { "[amenity~\"^(cafe|restaurant|fast_food|food_court)$\"][\"diet:vegan\"~\"^(yes|only)$\"]" },
+        ["Gym"] = new[] { "[leisure=fitness_centre]", "[sport=fitness]" },
+        ["Cafe"] = new[] { "[amenity=cafe]" },
+        ["Restaurant"] = new[] { "[amenity=restaurant]" },
+        ["Tennis"] = new[] { "[sport=tennis]" },
+        ["Badminton"] = new[] { "[sport=badminton]" },
+        ["Squash"] = new[] { "[sport=squash]" },
+        ["Table Tennis"] = new[] { "[sport=table_tennis]" },
+        ["Cricket"] = new[] { "[sport=cricket]" },
+        ["Football"] = new[] { "[sport=soccer]" },
+        ["Rugby"] = new[] { "[sport=rugby_union]" },
+        ["Basketball"] = new[] { "[sport=basketball]" },
+        ["Swimming"] = new[] { "[sport=swimming]" },
+        ["Volleyball"] = new[] { "[sport=volleyball]" },
+        ["Hockey"] = new[] { "[sport=hockey]" },
+        ["Baseball"] = new[] { "[sport=baseball]" },
+        ["Sports"] = new[] { "[sport]", "[leisure=sports_centre]", "[leisure=pitch]", "[leisure=stadium]" },
         ["Health Shops"] = new[] { "[shop=health_food]", "[shop~\"^(supermarket|convenience|greengrocer)$\"][organic=only]" }
     };
     public async Task<WorldscapePlace[]> Search(string category, double latitude, double longitude, CancellationToken token)
@@ -144,7 +160,8 @@ public sealed class WorldscapePlaceCatalogue
             else if(boundary!=null&&boundary.Length>0){latitude=(boundary.Min(p=>p[0])+boundary.Max(p=>p[0]))/2;longitude=(boundary.Min(p=>p[1])+boundary.Max(p=>p[1]))/2;}
             else if(row.TryGetProperty("bounds",out var bounds)){latitude=(bounds.GetProperty("minlat").GetDouble()+bounds.GetProperty("maxlat").GetDouble())/2;longitude=(bounds.GetProperty("minlon").GetDouble()+bounds.GetProperty("maxlon").GetDouble())/2;}
             else continue;
-            string kind=category=="All"?Classify(tags):category;
+            string kind=category=="All" || category=="Sports"?Classify(tags):category;
+            if(category=="Sports" && !KarmaManager.IsSport(kind)) continue;
             if(kind==null)continue;
             if(string.IsNullOrWhiteSpace(name))name="Unnamed "+kind.ToLowerInvariant();
             string Tag(string key)=>tags.TryGetProperty(key,out var x)?x.GetString():null;
@@ -162,6 +179,28 @@ public sealed class WorldscapePlaceCatalogue
         if(name.Contains("mindful"))return "Mindfulness";
         if(name.Contains("meditat")||name.Contains("meditaci"))return "Meditation";
         if(Get("sport").Split(';').Contains("yoga")||name.Contains("yoga"))return "Yoga";
+        if(Get("leisure")=="fitness_centre"||Get("sport")=="fitness")return "Gym";
+        if(Get("amenity")=="cafe")return "Cafe";
+        if(Get("amenity")=="restaurant")return "Restaurant";
+        string sport=Get("sport");
+        if(sport.Length>0) return sport switch
+        {
+            "tennis"=>"Tennis",
+            "badminton"=>"Badminton",
+            "squash"=>"Squash",
+            "table_tennis"=>"Table Tennis",
+            "cricket"=>"Cricket",
+            "soccer"=>"Football",
+            "rugby_union"=>"Rugby",
+            "basketball"=>"Basketball",
+            "swimming"=>"Swimming",
+            "volleyball"=>"Volleyball",
+            "hockey"=>"Hockey",
+            "baseball"=>"Baseball",
+            "rugby_league" or "rugby"=>"Rugby", "football"=>"Football",
+            _=>"Sports"
+        };
+        if(Get("leisure") is "sports_centre" or "pitch" or "stadium")return "Sports";
         if(Get("leisure") is "park" or "nature_reserve")return "Park";
         if(Get("landuse")=="forest")return "Forest";
         if(Get("natural")=="wood")return "Woodland";

@@ -308,3 +308,7 @@ Replaces the 24 December "Left" table. Numbers are report numbers.
 **2026-12-28 06:15 UTC, 805.** On hold. SQLite concurrency fault handed to the HyperDrive session (tests stay failing until fixed). ClanManager DNA fix is Core e22402d4ca, separate from c23ee13f8a. #801 is not in Development or live. 833 and Core#90 wait for 842 and 738.
 
 **2026-12-28 06:51 UTC, reward claim on its own.** Branch work/reward-claim (parent and OASIS-API-Core) carries the #801 claim fix from Development without the paging work (#800): all commits applied, only the Core pin differed. Added a logged error for a missing RecordIdKey and MongoDB replica-set tests. Running on tmp/atlas-claim-tests, with a SQLite baseline on Development. Only WEB4 runs the claim code.
+
+**2026-12-28 16:10 UTC.** Reward claim on MongoDB: 5 of 6 passed; fixed the sixth (a contended claim write now waits instead of failing) and re-running with 805. WEB4 address setting: draft PRs in the six component libraries (not built or tested); 13 groups left.
+
+**2026-12-28 16:31 UTC.** One WEB4 address setting: 15 of 19 interface groups have draft PRs (not built or run). Left: three old portals awaiting a fix-or-retire decision, and Metabricks on its own branch.
