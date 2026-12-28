@@ -166,7 +166,7 @@ public static class CoreStorageConformance
             catch(Exception error)
             {
                 var reason=error is InvalidOperationException?error.Data[ContractDiagnosticKey] as string:null;
-                r.Failed.Add(name+": "+(reason??error.GetType().Name));
+                r.Failed.Add(name+": "+(reason??error.GetType().Name+Where(error)));
             }
             await checkpoint(r);
         }
@@ -194,7 +194,7 @@ public static class CoreStorageConformance
 
         var verification=marker+"-verification";var reset=marker+"-reset";var refresh=marker+"-refresh";
         await Probe("token-fixture-save",async()=> {
-            var a=await FreshAvatar();a.VerificationToken=verification;a.ResetToken=reset;a.RefreshToken=refresh;
+            var a=await FreshAvatar();a.VerificationToken=verification;a.ResetToken=reset;a.RefreshToken=refresh;a.RefreshTokens=new List<RefreshToken> { new RefreshToken { Token=refresh } };
             Saved(sync?p.SaveAvatar(a):await p.SaveAvatarAsync(a),1); },counted:false);
         await Probe("LoadAvatarByVerificationToken",async()=>Owner(sync?p.LoadAvatarByVerificationToken(verification):await p.LoadAvatarByVerificationTokenAsync(verification)));
         await Probe("LoadAvatarByResetToken",async()=>Owner(sync?p.LoadAvatarByResetToken(reset):await p.LoadAvatarByResetTokenAsync(reset)));
@@ -269,9 +269,13 @@ public static class CoreStorageConformance
         await Probe("DeleteAvatarDetailByUsername",()=>DetailDeleted(4,async()=>sync?p.DeleteAvatarDetailByUsername(extraNames[4]):await p.DeleteAvatarDetailByUsernameAsync(extraNames[4])));
         foreach(var id in r.ExtraIds)
             await Probe("extra-fixture-cleanup-"+id.ToString("N"),async()=> {
-                var d=sync?p.DeleteAvatarDetail(id,softDelete:false):await p.DeleteAvatarDetailAsync(id,softDelete:false);Require(d!=null&&!d.IsError,"detail fixture cleanup");
+                var d=sync?p.DeleteAvatarDetail(id,softDelete:false):await p.DeleteAvatarDetailAsync(id,softDelete:false);// Providers without detail hard delete say so; the backend is disposable.
+                Require(d!=null&&(!d.IsError||d.ErrorCode=="AVATAR_DETAIL_HARD_DELETE_NOT_SUPPORTED"),"detail fixture cleanup");
                 var x=sync?p.DeleteAvatar(id,softDelete:false):await p.DeleteAvatarAsync(id,softDelete:false);Require(x!=null&&!x.IsError,"fixture cleanup"); },counted:false);
     }
+    // Argument errors name only a parameter and a method, never stored data.
+    private static string Where(Exception error)=>error is not ArgumentException argument?"":
+        $" ({argument.ParamName} at {string.Join(" < ",(error.StackTrace??"").Split('\n').Take(4).Select(x=>x.Trim().Split('(')[0]))})";
     private static void Absent<T>(OASISResult<T> x) where T:class=>Require(x.Result==null&&!x.IsLoaded&&x.LoadedCount==0&&(!x.IsError||x.ErrorCode==OASISResultErrorCodes.RecordNotFound),"independent absence; transport failure is not proof");
     private static void Require(bool value,string contract)
     {
