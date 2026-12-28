@@ -131,6 +131,7 @@ public class PasswordResetLinkTests
                   { Token = "earlier-session", Created = DateTime.UtcNow.AddHours(-1), Expires = DateTime.UtcNow.AddDays(1) } } }) { IsLoaded = true };
         OASISResult<IAvatar> Save(IAvatar avatar) { saved = avatar; return new(avatar) { IsSaved = true }; }
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.MongoDBOASIS));
         provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));

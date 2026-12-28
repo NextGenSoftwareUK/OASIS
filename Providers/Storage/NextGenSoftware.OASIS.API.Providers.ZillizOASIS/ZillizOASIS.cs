@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
     /// Delete:  POST {base}/v2/vectordb/entities/delete  { collectionName, filter }
     /// Auth:    Authorization: Bearer {token}
     /// </summary>
-    public partial class ZillizOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public partial class ZillizOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider
     {
         /// <summary>
         /// Historical Holon writes reject when enabled; no revision history is stored.

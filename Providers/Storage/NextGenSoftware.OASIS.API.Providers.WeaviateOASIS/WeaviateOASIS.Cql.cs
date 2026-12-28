@@ -17,7 +17,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.WeaviateOASIS;
 
-public partial class WeaviateOASIS : ICosmicQueryStorageProvider
+public partial class WeaviateOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     private sealed class NativeQueryConfigurationException : InvalidOperationException { }
 

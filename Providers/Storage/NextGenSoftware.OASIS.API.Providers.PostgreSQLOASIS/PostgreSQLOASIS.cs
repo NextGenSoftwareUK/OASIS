@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
     /// Upserts use INSERT ... ON CONFLICT DO UPDATE (standard Postgres idiom).
     /// Indexed columns (id, username, email, parent_holon_id) serve fast key lookups.
     /// </summary>
-    public partial class PostgreSQLOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class PostgreSQLOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISStorageProvider, IOASISDBStorageProvider
     {
         private readonly string _connectionString;
 

@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS
     /// Indexed identity and parent columns support native lookups and graph traversal.
     /// Numbered snapshots are archived in history tables linked to their current records.
     /// </summary>
-    public partial class SQLServerDBOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class SQLServerDBOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISStorageProvider, IOASISDBStorageProvider
     {
         private readonly string _connectionString;
 

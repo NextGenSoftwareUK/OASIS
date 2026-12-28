@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
 
-public partial class RavenDBOASIS : ICosmicQueryStorageProvider
+public partial class RavenDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static RavenDBOASIS ForOwnedSandboxQueries(X509Certificate2 reader, Guid probeId)
         => new OwnedSandboxReadSource(reader, probeId);

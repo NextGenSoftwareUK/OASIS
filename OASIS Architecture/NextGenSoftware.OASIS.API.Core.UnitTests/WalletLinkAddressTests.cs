@@ -28,9 +28,10 @@ public sealed class WalletLinkAddressTests
     private static Rig NewRig()
     {
         var rig = new Rig();
+        rig.Provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         var provider = rig.Provider;
         provider.SetupAllProperties();
-        var local = provider.As<IOASISLocalStorageProvider>();
+        var local = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // a private local store, as SQLite is
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "link-address-test";
@@ -219,7 +220,7 @@ public sealed class WalletLinkAddressTests
     {
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
-        var local = provider.As<IOASISLocalStorageProvider>();
+        var local = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // a private local store, as SQLite is
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "address-only-send-test";

@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS;
 
-public partial class ChromaOASIS : ICosmicQueryStorageProvider
+public partial class ChromaOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static ChromaOASIS ForOwnedSandboxQueries(string key, Guid collectionId, Guid probeId)
         => new OwnedSandboxReadSource(key, collectionId, probeId);

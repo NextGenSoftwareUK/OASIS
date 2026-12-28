@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.SolrOASIS;
 
-public partial class SolrOASIS : ICosmicQueryStorageProvider
+public partial class SolrOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static SolrOASIS ForOwnedSandboxQueries(string key, Guid probeId)
         => new OwnedSandboxReadSource(key, probeId);

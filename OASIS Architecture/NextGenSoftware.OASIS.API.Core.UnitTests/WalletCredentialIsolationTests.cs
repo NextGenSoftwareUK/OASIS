@@ -20,7 +20,7 @@ public sealed class WalletCredentialIsolationTests
     {
         var avatarId=Guid.NewGuid();var cause=new IOException("owned wallet storage failure");
         var provider=new Mock<IOASISStorageProvider>();provider.SetupAllProperties();
-        var local=provider.As<IOASISLocalStorageProvider>();
+        var local=provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // a private local store, as SQLite is
         provider.Object.ProviderType=new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory=new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName="wallet-error-test";provider.Object.IsProviderActivated=true;
@@ -108,7 +108,7 @@ public sealed class WalletCredentialIsolationTests
         });
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
-        var local = provider.As<IOASISLocalStorageProvider>();
+        var local = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // a private local store, as SQLite is
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "wallet-isolation-test";

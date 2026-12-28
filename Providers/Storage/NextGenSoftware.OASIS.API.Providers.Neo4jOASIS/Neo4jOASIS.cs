@@ -20,7 +20,7 @@ using System.Runtime.CompilerServices;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
 {
-    public partial class Neo4jOASIS : OASISStorageProviderBase, IOASISDBStorageProvider, IOASISNETProvider, IProviderTransportFailureClassifier
+    public partial class Neo4jOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider, IOASISNETProvider, IProviderTransportFailureClassifier
     {
         // Native operations do not pass caller cancellation tokens to the driver. Its typed
         // ServiceUnavailableException owns nested connect-deadline cancellations; a raw OCE does not.

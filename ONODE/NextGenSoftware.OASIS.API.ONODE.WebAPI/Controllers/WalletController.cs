@@ -95,6 +95,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     IsError = true,
                     Message = "Explicit sender and recipient providers are required for token transfer."
                 };
+            // Sending from one chain to another creates a bridge order, which is for Wizard avatars only.
+            if (!string.Equals(request.FromProvider.Name, request.ToProvider.Name)
+                && Avatar?.AvatarType?.Value != NextGenSoftware.OASIS.API.Core.Enums.AvatarType.Wizard)
+            {
+                Response.StatusCode = StatusCodes.Status403Forbidden;
+                return new OASISResult<ISendWeb4TokenResponse> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
+                    Message = "Sending tokens between two chains needs a Wizard account." };
+            }
             return await WalletManager.SendTokenAsync(AvatarId, request);
         }
 

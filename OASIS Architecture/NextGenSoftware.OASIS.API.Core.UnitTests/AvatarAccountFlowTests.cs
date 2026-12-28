@@ -29,6 +29,7 @@ public class AvatarAccountFlowTests
         OASISResult<IAvatar> Save(IAvatar avatar) { _stored = avatar; return new OASISResult<IAvatar>(avatar) { IsSaved = true }; }
 
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.MongoDBOASIS));
         provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));

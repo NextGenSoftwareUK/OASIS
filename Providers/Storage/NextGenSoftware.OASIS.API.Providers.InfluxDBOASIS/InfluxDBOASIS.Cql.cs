@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS;
 
-public partial class InfluxDBOASIS : ICosmicQueryStorageProvider
+public partial class InfluxDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.InfluxDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => InfluxDBCqlCompiler.Capabilities;
