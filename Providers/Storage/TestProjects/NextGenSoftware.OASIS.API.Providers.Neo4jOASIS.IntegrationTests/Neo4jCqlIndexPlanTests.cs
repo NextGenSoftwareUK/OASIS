@@ -21,7 +21,7 @@ public sealed class Neo4jCqlIndexPlanTests
         const string uri = "bolt://127.0.0.1:17687";
         Assert.AreEqual(uri, Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));
         using var driver = GraphDatabase.Driver(uri, AuthTokens.Basic("neo4j", "oasis-local-test-only"));
-        using var session = driver.AsyncSession();
+        await using var session = driver.AsyncSession();
         var provider = new Provider(uri, "neo4j", "oasis-local-test-only");
         var ids = new List<string>();
         try

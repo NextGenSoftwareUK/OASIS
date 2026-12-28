@@ -47,7 +47,7 @@ public sealed class MongoCqlIndexPlanTests
             async Task Check(string name, CosmicQuery<Holon> query, params Guid[] expected)
             {
                 var plan = CosmicQueryPlanner.Plan(query, ProviderType.MongoDBOASIS,
-                    new[] { new CosmicQueryTarget(ProviderType.MongoDBOASIS, provider.CqlCapabilities) });
+                    new[] { new CosmicQueryTarget(ProviderType.MongoDBOASIS, MongoDBOASIS.CqlCapabilities) });
                 Assert.IsFalse(plan.IsError, plan.Message);
                 await database.RunCommandAsync<BsonDocument>("{profile:0}");
                 await database.DropCollectionAsync("system.profile");
