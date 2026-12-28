@@ -894,5 +894,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// exempt and do not need to be listed here.
         /// </summary>
         public List<string> AdditionalQueryableKeys { get; set; } = new List<string>();
+        /// <summary>
+        /// Keys Rijndael256Key had before, newest first. Records sealed for a shared store (HoloOASIS) under one of them can still
+        /// be found and read; new ones always use Rijndael256Key. When you change that key, move the old value here.
+        /// </summary>
+        public List<string> PreviousRijndael256Keys { get; set; } = new List<string>();
     }
 }

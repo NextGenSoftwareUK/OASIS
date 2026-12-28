@@ -147,6 +147,8 @@ public sealed class CqlHoloOasisOfflineConductorTests
             await SealsReplicatedRecordsAsync();
             await SealsAccountsAsync();
             await SealsHolonsAsync();
+            await StillReadsAfterAKeyChangeAsync();
+            await AcceptsOnlyTrustedAgentsAsync();
             await SavesWithoutOrmReflectionAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
@@ -521,6 +523,103 @@ public sealed class CqlHoloOasisOfflineConductorTests
             Assert.Equal(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound, (await provider.LoadHolonAsync(child.Id)).ErrorCode);
         }
 
+        // The provider under test's app, read with other settings.
+        async Task<CanonicalHoloOasis> OpenAsync(NextGenSoftware.Holochain.HoloNET.Client.Interfaces.IHoloNETClientAppAgent app,
+            Action<NextGenSoftware.OASIS.API.DNA.OASISDNA> change = null)
+        {
+            var dna = CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464"));
+            dna.OASIS.StorageProviders.HoloOASIS ??= new();
+            change?.Invoke(dna);
+            var opened = new CanonicalHoloOasis(null, app, dna, useHoloNetwork: false);
+            var activated = await opened.ActivateProviderAsync();
+            Assert.True(activated.Result && !activated.IsError, activated.Message);
+            return opened;
+        }
+
+        // With the old key listed, records sealed under it are still found by every lookup and a delivery is not made twice.
+        async Task StillReadsAfterAKeyChangeAsync()
+        {
+            var name = $"rotated-{Guid.NewGuid():N}";
+            var avatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), Username = name, Email = name + "@example.test" };
+            Assert.True((await provider.SaveAvatarAsync(avatar)).IsSaved);
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "Before the change", ParentHolonId = Guid.NewGuid() };
+            Assert.True((await provider.SaveHolonAsync(holon, saveChildren: false)).IsSaved);
+            var item = new HostedSyncFanOutItem
+            {
+                OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(), EntityType = "Holon",
+                Kind = SyncOperationKind.Upsert, VersionId = Guid.NewGuid(), PayloadJson = "{}"
+            };
+            Assert.True((await provider.ApplyReplicatedMutationAsync(item, default)).IsSaved);
+
+            var newKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+            var changed = await OpenAsync(provider.HoloNETClientAppAgent, dna =>
+            {
+                var keys = dna.OASIS.Security.HolonDataEncryption;
+                keys.PreviousRijndael256Keys = new List<string> { keys.Rijndael256Key };
+                keys.Rijndael256Key = newKey;
+            });
+            Assert.Equal(avatar.Id, (await changed.LoadAvatarByUsernameAsync(name)).Result?.Id);
+            Assert.Equal(avatar.Id, (await changed.LoadAvatarByEmailAsync(avatar.Email)).Result?.Id);
+            Assert.Equal(holon.Name, (await changed.LoadHolonAsync(holon.Id)).Result?.Name);
+            Assert.Equal(holon.Id, Assert.Single((await changed.LoadHolonsForParentAsync(holon.ParentHolonId)).Result).Id);
+            Assert.True((await changed.ApplyReplicatedMutationAsync(item, default)).IsSaved);
+            var again = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation",
+                changed.HostedOperationIds(item.OperationId)[0].ToString("D"));
+            Assert.True(again.Records == null || again.Records.Count == 0, "A delivery made before the key change was made again.");
+
+            // Without the old key they are refused, not reported as missing.
+            var forgotten = await OpenAsync(provider.HoloNETClientAppAgent, dna => dna.OASIS.Security.HolonDataEncryption.Rijndael256Key = newKey);
+            Assert.Equal("HOLO_ACCOUNT_REFUSED", (await forgotten.LoadAvatarAsync(avatar.Id)).ErrorCode);
+            Assert.Equal("HOLO_HOLON_REFUSED", (await forgotten.LoadHolonAsync(holon.Id)).ErrorCode);
+        }
+
+        // A second agent on the same network, holding the same encryption key: its records count only once its agent key is listed.
+        async Task AcceptsOnlyTrustedAgentsAsync()
+        {
+            var admin = new NextGenSoftware.Holochain.HoloNET.Client.HoloNETClientAdmin(new NextGenSoftware.Holochain.HoloNET.Client.HoloNETDNA
+                { HolochainConductorAdminURI = "ws://127.0.0.1:65464", AutoStartHolochainConductor = false, AutoShutdownHolochainConductor = false });
+            try
+            {
+                Assert.True((await admin.ConnectAsync()).IsConnected);
+                var installed = await admin.InstallEnableSignAttachAndConnectToHappAsync($"second-agent-{Guid.NewGuid():N}",
+                    Path.Combine(AppContext.BaseDirectory, "OASIS_hAPP", "oasis.happ"), "oasis",
+                    NextGenSoftware.Holochain.HoloNET.Client.CapGrantAccessType.Assigned, uninstallhAppIfAlreadyInstalled: false, log: false);
+                Assert.True(installed is { IsError: false, IsSuccess: true }, installed?.Message);
+                var app = installed.HoloNETClientAppAgent;
+                var agent = app.HoloNETDNA.AgentPubKey;
+                Assert.NotEqual(provider.HoloNETClientAppAgent.HoloNETDNA.AgentPubKey, agent);
+
+                var second = await OpenAsync(app);
+                var avatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), Username = $"second-{Guid.NewGuid():N}", Email = "" };
+                var holon = new Holon { Id = Guid.NewGuid(), Name = "Second agent's" };
+                Assert.True((await second.SaveAvatarAsync(avatar)).IsSaved);
+                Assert.True((await second.SaveHolonAsync(holon, saveChildren: false)).IsSaved);
+
+                // The conductor passes it on to the first agent shortly after the save.
+                async Task<string> CodeAsync(Func<Task<string>> load)
+                {
+                    var code = await load();
+                    for (var wait = 0; wait < 60 && code == NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound; wait++)
+                    {
+                        await Task.Delay(1000);
+                        code = await load();
+                    }
+                    return code;
+                }
+                Assert.Equal("HOLO_ACCOUNT_REFUSED", await CodeAsync(async () => (await provider.LoadAvatarAsync(avatar.Id)).ErrorCode));
+                Assert.Equal("HOLO_HOLON_REFUSED", await CodeAsync(async () => (await provider.LoadHolonAsync(holon.Id)).ErrorCode));
+
+                var trusting = await OpenAsync(provider.HoloNETClientAppAgent,
+                    dna => dna.OASIS.StorageProviders.HoloOASIS.TrustedAgentKeys = new List<string> { agent });
+                Assert.Equal(avatar.Username, (await trusting.LoadAvatarAsync(avatar.Id)).Result?.Username);
+                Assert.Equal(holon.Name, (await trusting.LoadHolonAsync(holon.Id)).Result?.Name);
+            }
+            finally
+            {
+                await admin.DisconnectAsync();
+            }
+        }
+
         // A retry whose reply was lost is recognised, a different record under the same operation is refused, and without a
         // usable key the delivery fails before anything is sent.
         async Task SealsReplicatedRecordsAsync()
@@ -563,7 +662,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
                 var unsaved = await provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "No key" }, saveChildren: false);
                 Assert.True(unsaved.IsError && !unsaved.IsSaved, "A private holon was saved without an encryption key.");
                 Assert.Contains("encryption key", unsaved.Message);
-                var absent = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", provider.HostedOperationIds(item.OperationId)[0].ToString("D"));
+                var absent = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", original.HostedOperationIds(item.OperationId)[0].ToString("D"));
                 Assert.True(absent.Records == null || absent.Records.Count == 0, "The refused record was sent.");
             }
             finally

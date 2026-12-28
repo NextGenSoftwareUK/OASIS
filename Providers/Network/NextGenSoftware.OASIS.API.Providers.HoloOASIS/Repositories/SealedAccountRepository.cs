@@ -25,16 +25,18 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
         private readonly IHoloNETClientAppAgent _client;
         private readonly Func<SharedStoreSealer> _sealer;
+        private readonly Func<IRecord, bool> _isOwn;
         private readonly string _type;              // names the record inside the seal and in messages
         private readonly string _function;          // avatar or avatar_detail in the zome's function names
         private readonly Func<T, string> _username;
         private readonly Func<T, string> _email;
 
-        internal SealedAccountRepository(IHoloNETClientAppAgent client, Func<SharedStoreSealer> sealer, string type,
+        internal SealedAccountRepository(IHoloNETClientAppAgent client, Func<SharedStoreSealer> sealer, Func<IRecord, bool> isOwn, string type,
             string function, Func<T, string> username, Func<T, string> email)
         {
             _client = client;
             _sealer = sealer;
+            _isOwn = isOwn;
             _type = type;
             _function = function;
             _username = username;
@@ -186,7 +188,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             var (id, value) = SealedEntry.Read(record);
             T opened;
-            try { opened = StoredRecordJson.DeserializeStored<T>(SealedEntry.Open(_client, sealer, _type, record, id, value)); }
+            try { opened = StoredRecordJson.DeserializeStored<T>(SealedEntry.Open(_isOwn, sealer, _type, record, id, value)); }
             catch (JsonException error) { throw new SealedEntry.RefusedException("the record found cannot be read.", error); }
             if (opened == null || opened.Id != id) throw new SealedEntry.RefusedException("the record found is for another id.");
             opened.ProviderUniqueStorageKey ??= new Dictionary<ProviderType, string>();

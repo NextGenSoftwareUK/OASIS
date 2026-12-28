@@ -24,7 +24,8 @@
       "HoloOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "ws://localhost:8888",
-        "HolochainVersion": "Redux"
+        "HolochainVersion": "Redux",
+        "TrustedAgentKeys": []
       },
       "MongoDBOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",

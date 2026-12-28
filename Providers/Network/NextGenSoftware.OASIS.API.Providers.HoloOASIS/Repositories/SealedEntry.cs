@@ -53,12 +53,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
         }
 
-        internal static bool IsOwn(IHoloNETClientAppAgent client, IRecord record)
-        {
-            var own = client.HoloNETDNA?.AgentPubKey;
-            return !string.IsNullOrWhiteSpace(own) && string.Equals(record.Author, own, StringComparison.Ordinal);
-        }
-
         /// <summary>The entry's id, and its sealed value when it has one.</summary>
         internal static (Guid Id, string Sealed) Read(IRecord record)
         {
@@ -79,10 +73,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
         }
 
-        /// <summary>Opens a value only when this node's own agent wrote the entry and sealed it for this type and id.</summary>
-        internal static string Open(IHoloNETClientAppAgent client, SharedStoreSealer sealer, string type, IRecord record, Guid id, string value)
+        /// <summary>Opens a value only when this node, or an agent it trusts, wrote the entry and sealed it for this type and id.</summary>
+        internal static string Open(Func<IRecord, bool> isOwn, SharedStoreSealer sealer, string type, IRecord record, Guid id, string value)
         {
-            if (!IsOwn(client, record)) throw new RefusedException("this node did not write the record found.");
+            if (!isOwn(record)) throw new RefusedException("this node did not write the record found.");
             if (value == null) throw new RefusedException("the record found is not sealed.");
             try { return sealer.Open(type, id, Field, value); }
             catch (CryptographicException error) { throw new RefusedException("the record found does not open here.", error); }

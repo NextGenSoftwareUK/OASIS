@@ -173,7 +173,17 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         private static string PayloadRecordType(HostedSyncFanOutItem item) => "Mutation-" + item.EntityType;
 
         private Core.Security.SharedStoreSealer Sealer() =>
-            new Core.Security.SharedStoreSealer("HoloOASIS", _oasisDNA?.OASIS?.Security?.HolonDataEncryption?.Rijndael256Key);
+            new Core.Security.SharedStoreSealer("HoloOASIS", _oasisDNA?.OASIS?.Security?.HolonDataEncryption?.Rijndael256Key,
+                _oasisDNA?.OASIS?.Security?.HolonDataEncryption?.PreviousRijndael256Keys);
+
+        /// <summary>Whether this node's own agent, or one the DNA names as trusted, wrote the record.</summary>
+        private bool IsOwnRecord(IRecord record)
+        {
+            if (string.IsNullOrWhiteSpace(record?.Author)) return false;
+            return string.Equals(record.Author, HoloNETClientAppAgent?.HoloNETDNA?.AgentPubKey, StringComparison.Ordinal) ||
+                _oasisDNA?.OASIS?.StorageProviders?.HoloOASIS?.TrustedAgentKeys?
+                    .Any(key => string.Equals(key?.Trim(), record.Author, StringComparison.Ordinal)) == true;
+        }
 
         private bool ReceiptMatchesMutation(IRecord receipt, HostedSyncFanOutItem item, Guid operationId)
         {

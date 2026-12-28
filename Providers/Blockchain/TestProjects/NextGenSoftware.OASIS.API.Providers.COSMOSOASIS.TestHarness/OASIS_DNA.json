@@ -80,7 +80,8 @@
         "Rijndael256Key": "",
         "QuantumEncryptionEnabled": false,
         "QuantumEncryptionKey": "",
-        "AdditionalQueryableKeys": []
+        "AdditionalQueryableKeys": [],
+        "PreviousRijndael256Keys": []
       },
       "Oidc": {
         "Issuer": "",
@@ -176,7 +177,8 @@
         "RustTemplateString": "types/string.rs",
         "RustTemplateBool": "types/bool.rs",
         "RustDNAHolochain07TemplateFolder": "DNATemplates/RustDNATemplates/Holochain07",
-        "BaseSTARPath": ""
+        "BaseSTARPath": "",
+        "TrustedAgentKeys": []
       },
       "MongoDBOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",

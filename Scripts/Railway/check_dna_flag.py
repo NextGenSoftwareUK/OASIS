@@ -7,10 +7,15 @@ is printed or saved, and nothing is written to Railway.
 
 Uses the Railway CLI login token from ~/.railway/config.json.
 
-Usage: py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging
+With --usable-key it prints only yes or no: whether the value at the path is a key SharedStoreSealer accepts.
+
+Usage: py -3 Scripts/Railway/check_dna_flag.py [--usable-key] OASIS.Security.Oidc.Enabled production staging
 """
+import base64
+import binascii
 import json
 import os
+import re
 import sys
 import urllib.request
 
@@ -37,7 +42,22 @@ def gql(token, query, variables):
     return body["data"]
 
 
-def lookup(dna, path):
+def usable_key(value):
+    """The same rule as SharedStoreSealer.IsUsableKey: 32 or more bytes in base64 or hex, and not a pattern."""
+    text = value.strip() if isinstance(value, str) else ""
+    if not 43 <= len(text) <= 1024 or re.search(r"\s", text):
+        return False
+    if len(text) % 2 == 0 and len(text) >= 64 and re.fullmatch(r"[0-9a-fA-F]+", text):
+        key = bytes.fromhex(text)
+    else:
+        try:
+            key = base64.b64decode(text, validate=True)
+        except (binascii.Error, ValueError):
+            return False
+    return len(key) >= 32 and len(set(key)) >= 16
+
+
+def find(dna, path):
     node = dna
     for part in path.split("."):
         if not isinstance(node, dict):
@@ -46,13 +66,23 @@ def lookup(dna, path):
         if match is None:
             return "<missing>"
         node = node[match]
+    return node
+
+
+def lookup(dna, path):
+    node = find(dna, path)
+    if node == "<missing>":
+        return node
     return node if isinstance(node, (bool, int, float)) or node is None else "<not a scalar>"
 
 
 def main():
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    key_check = "--usable-key" in args
+    args = [arg for arg in args if arg != "--usable-key"]
+    if len(args) < 2:
         raise SystemExit(__doc__)
-    path, envs = sys.argv[1], sys.argv[2:]
+    path, envs = args[0], args[1:]
     with open(os.path.expanduser("~/.railway/config.json"), encoding="utf-8") as f:
         token = json.load(f)["user"]["accessToken"]
     services = gql(token, "query($id:String!){project(id:$id){services{edges{node{id name}}}}}",
@@ -68,7 +98,9 @@ def main():
                 continue
             raw += vars_.get("OASIS_DNA_JSON_2", "")
             try:
-                value = lookup(json.loads(raw), path)
+                dna = json.loads(raw)
+                value = ("yes" if usable_key(find(dna, path)) else "no") if key_check else lookup(dna, path)
+                del dna
             except ValueError:
                 value = "<DNA does not parse>"
             print(f"{env:10} {svc['name']:28} {path} = {json.dumps(value)}")

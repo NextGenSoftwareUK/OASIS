@@ -29,12 +29,14 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
         private readonly IHoloNETClientAppAgent _client;
         private readonly Func<SharedStoreSealer> _sealer;
+        private readonly Func<IRecord, bool> _isOwn;
         private readonly GenericRepository _readable;
 
-        internal SealedHolonRepository(IHoloNETClientAppAgent client, Func<SharedStoreSealer> sealer, GenericRepository readable)
+        internal SealedHolonRepository(IHoloNETClientAppAgent client, Func<SharedStoreSealer> sealer, Func<IRecord, bool> isOwn, GenericRepository readable)
         {
             _client = client;
             _sealer = sealer;
+            _isOwn = isOwn;
             _readable = readable;
         }
 
@@ -138,7 +140,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 var newest = new Dictionary<Guid, (IHolon Holon, bool Own)>();
                 foreach (var record in await read().ConfigureAwait(false))      // oldest first
                 {
-                    var own = SealedEntry.IsOwn(_client, record);
+                    var own = _isOwn(record);
                     var id = Guid.Empty;
                     IHolon holon = null;
                     try
@@ -175,7 +177,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 SharedStoreSealer key;
                 try { key = sealer.Value; }
                 catch (ArgumentException error) { throw new SealedEntry.RefusedException("this node has no key to open the record found.", error); }
-                try { holon = StoredRecordJson.DeserializeStored<Holon>(SealedEntry.Open(_client, key, Type, record, id, value)); }
+                try { holon = StoredRecordJson.DeserializeStored<Holon>(SealedEntry.Open(_isOwn, key, Type, record, id, value)); }
                 catch (JsonException error) { throw new SealedEntry.RefusedException("the record found cannot be read.", error); }
                 if (holon == null || holon.Id != id) throw new SealedEntry.RefusedException("the record found is for another id.");
             }

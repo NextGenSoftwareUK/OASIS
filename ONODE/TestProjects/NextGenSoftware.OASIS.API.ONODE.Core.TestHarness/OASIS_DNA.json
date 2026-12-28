@@ -93,7 +93,8 @@
         "Rijndael256Key": "",
         "QuantumEncryptionEnabled": false,
         "QuantumEncryptionKey": "",
-        "AdditionalQueryableKeys": []
+        "AdditionalQueryableKeys": [],
+        "PreviousRijndael256Keys": []
       },
       "Oidc": {
         "Enabled": false,
@@ -240,7 +241,8 @@
         "RustTemplateBool": "types\\bool.rs",
         "RustDNAHolochain07TemplateFolder": "DNATemplates/RustDNATemplates/Holochain07",
         "HolochainVersion": "0.7.1",
-        "BaseSTARPath": "C:\\Source\\OASIS2\\STAR ODK\\Releases\\STAR_ODK_v3.0.0"
+        "BaseSTARPath": "C:\\Source\\OASIS2\\STAR ODK\\Releases\\STAR_ODK_v3.0.0",
+        "TrustedAgentKeys": []
       },
       "MongoDBOASIS": {
         "ConnectionMode": "External",

@@ -198,6 +198,11 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Network of a conductor an OASIS host starts itself. "Offline" (default): bootstrap and relay on the same computer only.
         /// "Public": Holochain's public servers, so it can reach other peers. Conductors you run yourself are not affected.</summary>
         public string HostedConductorNetwork { get; set; } = "Offline";
+        /// <summary>
+        /// Other Holochain agent keys (uhCAk...) whose sealed records this node accepts as its own: its agent key before a reinstall,
+        /// or another of your nodes with the same encryption key. Empty (default): only what this node's own agent wrote.
+        /// </summary>
+        public System.Collections.Generic.List<string> TrustedAgentKeys { get; set; } = new System.Collections.Generic.List<string>();
 
         // Rust DNA Template Configuration (moved from STARDNA). Paths use forward slashes for cross-platform; .NET Path.Combine normalizes.
         /// <summary>Legacy name of STARBasePath, still present in the deployed Railway DNA. Not read by code; set STARBasePath instead.</summary>
