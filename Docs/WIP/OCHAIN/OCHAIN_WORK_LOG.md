@@ -170,5 +170,9 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - The final anchoring run should then show 41 integration tests. It waits until the three changes are in Development.
   - More places that need deleted records are ready for the merge of OASIS#842 into OASIS#862, with tests, not compiled yet.
   - The five-store deleted-record test started on `a8f28e516d` (run `52276790504`).
-- **28 December 2026, 06:15.** **The first five-store run tested nothing: its test project did not compile.** Run `52276790504` stopped at one line in the avatar test, which called a method that no longer exists. Tess (Claude) had already corrected it. Their file went in unchanged, and run `52282112259` started on `75a7666f1d`. No result yet.
+- **28 December 2026, 06:08.** **The first five-store run tested nothing: its test project did not compile.** Run `52276790504` stopped at one line in the avatar test, which called a method that no longer exists. Tess (Claude) had already corrected it. Their file went in unchanged, and run `52282112259` started on `75a7666f1d`. No result yet.
   - Work on other branches was updated and merge-checked by reading only. None of it is compiled or tested.
+- **28 December 2026, 06:35.** **The second five-store run: 8 of 10 passed.** Run `52282112259` on `75a7666f1d`. Holons pass on all five stores (5/5). Avatars and avatar details pass on LocalFile, SQLite and PostgreSQL (3/5). The PostgreSQL results also use two files from OASIS#857.
+  - MongoDB and Neo4j stopped before the check. They delete an account and its detail together, and refuse when the detail was deleted first, which is the order the test used. No WEB4 route deletes only the detail.
+  - The test now deletes the account first, and tests deleting only the detail on a second account. Run `52286307000` started on `7921572e14`. No result yet.
+  - Open, not part of these changes: on LocalFile a soft delete of an account leaves its detail in place. MongoDB and Neo4j delete both.
