@@ -796,6 +796,48 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void ArenaRetriesRespectLegacyMarkersAndSeasonBoundaries()
+    {
+        var now=new DateTime(2026,12,1,0,0,0,DateTimeKind.Utc);
+        var legacy=new LeaderboardEntry{SeasonType=SeasonType.Yearly};
+        legacy.Metadata["arenaTitanDay"]="20261201";
+        Assert.False(CompetitionManager.MarkArenaScore(legacy,false,now.AddSeconds(-1)));
+        Assert.False(CompetitionManager.MarkArenaScore(legacy,false,now));
+        foreach(var season in new[]{SeasonType.Daily,SeasonType.Monthly})
+        {
+            var entry=new LeaderboardEntry{SeasonType=season,SeasonStart=now};
+            Assert.True(CompetitionManager.MarkArenaScore(entry,true,now));
+            Assert.False(CompetitionManager.MarkArenaScore(entry,true,now.AddSeconds(-1)));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MidnightArenaRetriesCreditBothDaysOnceWithoutRewindingToday(bool duel)
+    {
+        var now=new DateTime(2026,12,26,0,0,2,DateTimeKind.Utc);
+        var yesterday=now.AddSeconds(-4);
+        var actor=Guid.NewGuid();
+        var manager=new CompetitionManager(null,null,new ProviderManager(null,null));
+        var entries=new List<LeaderboardEntry>();
+        bool Award(DateTime at)=>manager.ApplyArenaScore(entries,actor,SeasonType.Monthly,duel,at);
+        Assert.True(Award(now));
+        var stamp=entries.Single().LastUpdated;
+        entries=Newtonsoft.Json.JsonConvert.DeserializeObject<List<LeaderboardEntry>>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(entries));
+        Assert.True(Award(yesterday));
+        Assert.False(Award(yesterday));
+        Assert.False(Award(now));
+        Assert.False(Award(yesterday.AddDays(-1)));
+        var entry=entries.Single();
+        Assert.Equal(duel?20:2000,entry.Score);
+        Assert.Equal(duel?10:1000,entry.GainToday);
+        Assert.Equal(now.Date,entry.GainDay);
+        Assert.Equal(stamp,entry.LastUpdated);
+    }
+
+    [Fact]
     public void OlderWalkingRewardsStillWarmEachEligibleNestOnce()
     {
         var actor=Guid.NewGuid();
