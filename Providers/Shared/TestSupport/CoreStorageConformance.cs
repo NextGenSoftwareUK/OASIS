@@ -238,12 +238,12 @@ public static class CoreStorageConformance
         await Probe("AddKarmaToAvatar",async()=> {
             var detail=await FreshDetail();
             var x=sync?p.AddKarmaToAvatar(detail,KarmaTypePositive.BeAHero,KarmaSourceType.IPhoneApp,marker,marker):await p.AddKarmaToAvatarAsync(detail,KarmaTypePositive.BeAHero,KarmaSourceType.IPhoneApp,marker,marker);
-            Require(x!=null&&!x.IsError&&x.Result!=null,"karma acknowledgement");
+            Acknowledged(x,"karma acknowledgement");
             Require((await FreshDetail()).Karma==x.Result.TotalKarma&&x.Result.TotalKarma==7,"stored karma after add"); });
         await Probe("RemoveKarmaFromAvatar",async()=> {
             var detail=await FreshDetail();var before=detail.Karma;
             var x=sync?p.RemoveKarmaFromAvatar(detail,KarmaTypeNegative.BeingSelfish,KarmaSourceType.IPhoneApp,marker,marker):await p.RemoveKarmaFromAvatarAsync(detail,KarmaTypeNegative.BeingSelfish,KarmaSourceType.IPhoneApp,marker,marker);
-            Require(x!=null&&!x.IsError&&x.Result!=null,"karma acknowledgement");
+            Acknowledged(x,"karma acknowledgement");
             var after=(await FreshDetail()).Karma;Require(after==x.Result.TotalKarma&&after==before-3,"stored karma after remove"); });
 
         var extraNames=r.ExtraIds.Select((_,i)=>marker+"-extra"+i).ToArray();
@@ -309,6 +309,12 @@ public static class CoreStorageConformance
         if(!saved&&System.Environment.GetEnvironmentVariable("OASIS_CONFORMANCE_DIAGNOSTICS")=="1")
             contract+=$" (error={x?.IsError}, saved={x?.IsSaved}, count={x?.SavedCount}: {x?.Message})";
         Require(saved,contract);
+    }
+    private static void Acknowledged<T>(OASISResult<T> x,string contract) where T:class
+    {
+        var ok=x!=null&&!x.IsError&&x.Result!=null;
+        if(!ok&&System.Environment.GetEnvironmentVariable("OASIS_CONFORMANCE_DIAGNOSTICS")=="1")contract+=$" (error={x?.IsError}: {x?.Message})";
+        Require(ok,contract);
     }
     private static T Loaded<T>(OASISResult<T> x) where T:class {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.LoadedCount==1&&x.Result!=null,"single read acknowledgement/count");return x.Result;}
     private static List<IHolon> Collection(OASISResult<IEnumerable<IHolon>> x) {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.Result!=null,"collection acknowledgement");var rows=x.Result.ToList();Require(x.LoadedCount==rows.Count,"collection count");return rows;}
