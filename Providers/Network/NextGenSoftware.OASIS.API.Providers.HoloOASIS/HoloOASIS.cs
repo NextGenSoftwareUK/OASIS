@@ -127,7 +127,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         private void BindRecords()
         {
-            _holons = new SealedHolonRepository(HoloNETClientAppAgent, Sealer, IsOwnRecord, _genericRepository);
+            _holons = new SealedHolonRepository(HoloNETClientAppAgent, Sealer, HasSealingKey, IsOwnRecord, _genericRepository);
             _avatars = new SealedAccountRepository<IAvatar>(HoloNETClientAppAgent, Sealer, IsOwnRecord, "Avatar", "avatar",
                 avatar => avatar.Username, avatar => avatar.Email);
             _avatarDetails = new SealedAccountRepository<IAvatarDetail>(HoloNETClientAppAgent, Sealer, IsOwnRecord, "AvatarDetail", "avatar_detail",

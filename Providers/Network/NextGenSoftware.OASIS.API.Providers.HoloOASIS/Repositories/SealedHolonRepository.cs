@@ -29,13 +29,15 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
         private readonly IHoloNETClientAppAgent _client;
         private readonly Func<SharedStoreSealer> _sealer;
+        private readonly Func<bool> _hasKey;
         private readonly Func<IRecord, bool> _isOwn;
         private readonly GenericRepository _readable;
 
-        internal SealedHolonRepository(IHoloNETClientAppAgent client, Func<SharedStoreSealer> sealer, Func<IRecord, bool> isOwn, GenericRepository readable)
+        internal SealedHolonRepository(IHoloNETClientAppAgent client, Func<SharedStoreSealer> sealer, Func<bool> hasKey, Func<IRecord, bool> isOwn, GenericRepository readable)
         {
             _client = client;
             _sealer = sealer;
+            _hasKey = hasKey;
             _isOwn = isOwn;
             _readable = readable;
         }
@@ -93,8 +95,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 // A readable child is indexed by its parent's id, and a sealed one by the hash of it under the key of the day.
                 var values = new List<string> { parentId.ToString("D") };
-                try { values.AddRange(ParentHashes(_sealer(), parentId)); }
-                catch (ArgumentException) { /* No key here: this node has no sealed holons to find. */ }
+                if (_hasKey())      // with none, this node has no sealed holons to find; a key that cannot be used fails here
+                    values.AddRange(ParentHashes(_sealer(), parentId));
                 var records = new List<IRecord>();
                 foreach (var value in values)
                     records.AddRange(await SealedEntry.CallAsync(_client, "get_holons_for_parent_by_id", value, typeof(HcHolon)).ConfigureAwait(false));
@@ -110,7 +112,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 if (records.Count > 1) throw new InvalidDataException("Holochain returned more than one record.");
                 // The zome gives only the newest entry for an id. On a node with holons of its own to protect, another agent's
                 // readable holon may be standing in front of one of them, so another store has to answer.
-                if (id.HasValue && records.Count == 1 && !_isOwn(records[0]) && HasKey())
+                if (id.HasValue && records.Count == 1 && !_isOwn(records[0]) && _hasKey())
                     throw new SealedEntry.RefusedException("this node did not write the record found.");
                 var holon = records.Count == 0 ? null : Read(records[0], new Lazy<SharedStoreSealer>(_sealer));
                 if (holon != null && id.HasValue && holon.Id != id) throw new SealedEntry.RefusedException("the record found is for another id.");
@@ -141,6 +143,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 if (version != 0) throw new NotSupportedException("This Holochain collection query supports current records.");
                 var sealer = new Lazy<SharedStoreSealer>(_sealer);
+                if (_hasKey()) _ = sealer.Value;        // a key that cannot be used is an error, not a list with holons missing
                 var newest = new Dictionary<Guid, (IHolon Holon, bool Own)>();
                 foreach (var record in await read().ConfigureAwait(false))      // oldest first
                 {
@@ -198,12 +201,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
             SetKey(holon, record.ActionHash);
             return holon;
-        }
-
-        private bool HasKey()
-        {
-            try { return _sealer() != null; }
-            catch (ArgumentException) { return false; }
         }
 
         private static void SetKey(IHolon holon, string actionHash)

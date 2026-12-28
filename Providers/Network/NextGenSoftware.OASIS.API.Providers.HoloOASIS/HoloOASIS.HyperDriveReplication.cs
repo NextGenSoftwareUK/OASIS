@@ -176,6 +176,14 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             new Core.Security.SharedStoreSealer("HoloOASIS", _oasisDNA?.OASIS?.Security?.HolonDataEncryption?.Rijndael256Key,
                 _oasisDNA?.OASIS?.Security?.HolonDataEncryption?.PreviousRijndael256Keys);
 
+        /// <summary>Whether the DNA names a key at all. One that cannot be used still counts, so it is refused and not taken for none.</summary>
+        private bool HasSealingKey()
+        {
+            var keys = _oasisDNA?.OASIS?.Security?.HolonDataEncryption;
+            return !string.IsNullOrWhiteSpace(keys?.Rijndael256Key) ||
+                keys?.PreviousRijndael256Keys?.Any(key => !string.IsNullOrWhiteSpace(key)) == true;
+        }
+
         /// <summary>Whether this node's own agent, or one the DNA names as trusted, wrote the record.</summary>
         private bool IsOwnRecord(IRecord record)
         {

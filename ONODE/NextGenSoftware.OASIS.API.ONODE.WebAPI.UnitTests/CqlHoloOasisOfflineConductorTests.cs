@@ -628,6 +628,17 @@ public sealed class CqlHoloOasisOfflineConductorTests
                 Assert.Equal("HOLO_HOLON_REFUSED", seen.ErrorCode);
                 Assert.Equal("Ours", Assert.Single((await provider.LoadAllHolonsAsync()).Result, found => found.Id == ours.Id).Name);
 
+                // A readable holon of its own is served by a node with no key, and refused by one whose key cannot be used.
+                var shared = new Holon { Id = Guid.NewGuid(), Name = "Shared", IsPublic = true, ParentHolonId = Guid.NewGuid() };
+                Assert.True((await second.SaveHolonAsync(shared, saveChildren: false)).IsSaved);
+                var keyless = await OpenAsync(provider.HoloNETClientAppAgent, dna => dna.OASIS.Security.HolonDataEncryption.Rijndael256Key = null);
+                Assert.Null(await CodeAsync(async () => (await keyless.LoadHolonAsync(shared.Id)).ErrorCode));
+                Assert.Equal(shared.Name, (await keyless.LoadHolonAsync(shared.Id)).Result?.Name);
+                var miskeyed = await OpenAsync(provider.HoloNETClientAppAgent, dna => dna.OASIS.Security.HolonDataEncryption.Rijndael256Key = "too short");
+                Assert.Equal("HOLO_HOLON_REFUSED", (await miskeyed.LoadHolonAsync(shared.Id)).ErrorCode);
+                Assert.True((await miskeyed.LoadHolonsForParentAsync(shared.ParentHolonId)).IsError);
+                Assert.True((await miskeyed.LoadAllHolonsAsync()).IsError);
+
                 // Its copy of a delete is not taken for this node's own delivery.
                 var delete = new HostedSyncFanOutItem { OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(),
                     EntityType = "Holon", Kind = SyncOperationKind.Delete, VersionId = Guid.NewGuid() };
