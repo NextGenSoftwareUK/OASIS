@@ -33,8 +33,8 @@ internal sealed class StellarLedgerKeyValueBackend : IKeyValueBackend, IDisposab
     public StellarLedgerKeyValueBackend(string horizonUrl, string networkPassphrase, string privateKeyHex, string kuboApi)
     {
         _signer = new StellarEd25519Signer(privateKeyHex, networkPassphrase);
-        _horizon = new HttpClient { BaseAddress = new Uri((horizonUrl ?? throw new ArgumentNullException(nameof(horizonUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
-        _kubo = new HttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _horizon = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((horizonUrl ?? throw new ArgumentNullException(nameof(horizonUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _kubo = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
     }
 
     public string AccountId => _signer.AccountId;

@@ -186,6 +186,7 @@ public sealed class EosioPublicAccountMetadataSource : KeyValueStorageProviderBa
 
     internal sealed class AccountsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri api;
         private readonly Guid owner;

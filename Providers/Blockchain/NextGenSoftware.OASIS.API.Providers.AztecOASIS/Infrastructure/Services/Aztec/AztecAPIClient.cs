@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
         {
             _apiBaseUrl = apiBaseUrl?.TrimEnd('/') ?? "http://localhost:8080";
             _apiKey = apiKey;
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
 
             if (!string.IsNullOrEmpty(_apiKey))
             {

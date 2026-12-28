@@ -91,6 +91,7 @@ public sealed class LayerZeroV1EndpointQuerySource : KeyValueStorageProviderBase
 
     private sealed class EndpointBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> networks;
         private readonly ReviewedEvmReadClient client;

@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SubqueryOASIS
 
         public SubqueryOASIS(string endpointUrl = "https://api.subquery.network/sq/subquery/subql-starter/", string apiKey = "")
         {
-            _http = new HttpClient { BaseAddress = new Uri(endpointUrl) };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(endpointUrl) };
             if (!string.IsNullOrEmpty(apiKey))
                 _http.DefaultRequestHeaders.Add("X-API-Key", apiKey);
             ProviderName = "SubqueryOASIS";

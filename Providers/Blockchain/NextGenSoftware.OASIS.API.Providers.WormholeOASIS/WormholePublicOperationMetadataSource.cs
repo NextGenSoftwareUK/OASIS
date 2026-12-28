@@ -229,6 +229,7 @@ public sealed class WormholePublicOperationMetadataSource : KeyValueStorageProvi
 
     private sealed class OperationsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "wormhole-public-operations-v1";
         private readonly HttpClient client;
         private readonly Uri api;

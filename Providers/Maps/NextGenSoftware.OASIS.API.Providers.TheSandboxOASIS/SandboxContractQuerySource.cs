@@ -134,6 +134,7 @@ public sealed class SandboxContractQuerySource : KeyValueStorageProviderBase,
 
     private sealed class ContractBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> contracts;
         private readonly ReviewedEvmReadClient client;

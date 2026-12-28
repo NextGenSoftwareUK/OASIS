@@ -13,9 +13,9 @@ public class PostgreSqlIdentityTests
     {
         public Provider():base("UnsupportedConnectionKeyword=true"){}
         public int Calls;
-        public override Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version=0)
+        protected override Task<OASISResult<IEnumerable<IAvatar>>> LoadAvatarIdentityCandidatesAsync(bool byEmail,string value,int version)
         {Calls++;return Task.FromResult(new OASISResult<IEnumerable<IAvatar>>{Result=new IAvatar[]{new Avatar{Id=Guid.NewGuid(),Username="owned",Email="owned"},new Avatar{Id=Guid.NewGuid(),Username="OWNED",Email="OWNED"}}});}
-        public override Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version=0)
+        protected override Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAvatarDetailIdentityCandidatesAsync(bool byEmail,string value,int version)
         {Calls++;return Task.FromResult(new OASISResult<IEnumerable<IAvatarDetail>>{Result=new IAvatarDetail[]{new AvatarDetail{Id=Guid.NewGuid(),Username="owned",Email="owned"},new AvatarDetail{Id=Guid.NewGuid(),Username="OWNED",Email="OWNED"}}});}
     }
 

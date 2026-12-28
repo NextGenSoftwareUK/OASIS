@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainflipOASIS
 
         internal ChainflipOASIS(string apiUrl, HttpMessageHandler handler)
         {
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(apiUrl.TrimEnd('/') + "/");
             ProviderName = "ChainflipOASIS";
             ProviderDescription = "Chainflip cross-chain swap provider (Chainflip swap API).";

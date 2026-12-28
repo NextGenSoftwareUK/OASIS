@@ -24,6 +24,8 @@ public sealed class VersionBoundaryTests
         var primary=new TestProvider(primaryStore){IsVersionControlEnabled=true};var secondary=new TestProvider(secondaryStore);
         secondary.ProviderType=new EnumValue<ProviderType>(ProviderType.LocalFileOASIS);
         var source=new Holon{Id=Guid.NewGuid(),Version=int.MaxValue};Assert.IsFalse((await primary.SaveHolonAsync(source,saveChildren:false)).IsError);
+        // Activation builds the index of a store that already has records; do it before counting the router's writes.
+        Assert.IsFalse((await primary.ActivateProviderAsync()).IsError);
         source.Name="must-not-save-elsewhere";
         var dna=new OASISDNA();dna.OASIS.HyperDriveMode=HyperDriveModes.V2;
         dna.OASIS.StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false};dna.OASIS.SubscriptionConfig.PlanType="Gold";

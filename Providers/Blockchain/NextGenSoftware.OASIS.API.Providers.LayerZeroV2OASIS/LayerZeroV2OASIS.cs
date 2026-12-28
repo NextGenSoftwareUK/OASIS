@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS
 
         internal LayerZeroV2OASIS(string scanApiUrl, HttpMessageHandler handler)
         {
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(scanApiUrl.TrimEnd('/') + "/");
             // LayerZero Scan sits behind CloudFront, which answers 403 to requests without a User-Agent.
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-LayerZeroV2OASIS/2.0");

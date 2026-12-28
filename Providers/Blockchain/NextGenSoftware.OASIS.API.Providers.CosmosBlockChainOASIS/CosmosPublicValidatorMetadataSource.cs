@@ -206,6 +206,7 @@ public sealed class CosmosPublicValidatorMetadataSource : KeyValueStorageProvide
 
     internal sealed class ValidatorsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri rest;
         private readonly Guid owner;

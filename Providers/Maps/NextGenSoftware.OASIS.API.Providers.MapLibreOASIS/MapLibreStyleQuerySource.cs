@@ -91,6 +91,7 @@ public sealed class MapLibreStyleQuerySource : KeyValueStorageProviderBase,
 
     private sealed class StyleBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private static readonly Uri Endpoint = new("https://demotiles.maplibre.org/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> styles;

@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NansenOASIS
 
         public NansenOASIS(string apiKey)
         {
-            _http = new HttpClient { BaseAddress = new Uri("https://api.nansen.ai/v1/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.nansen.ai/v1/") };
             _http.DefaultRequestHeaders.Add("apiKey", apiKey);
             ProviderName = "NansenOASIS";
             ProviderDescription = "Nansen on-chain analytics and wallet intelligence provider.";

@@ -39,7 +39,7 @@ internal sealed class StarknetLedgerKeyValueBackend : IKeyValueBackend, IDisposa
         _contract = contract ?? throw new ArgumentNullException(nameof(contract));
         _accountClassHash = accountClassHash ?? throw new ArgumentNullException(nameof(accountClassHash));
         _privateKey = privateKey ?? throw new ArgumentNullException(nameof(privateKey));
-        _kubo = new HttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _kubo = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
     }
 
     public async Task VerifyAsync(CancellationToken cancellationToken = default)

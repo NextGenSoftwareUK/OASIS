@@ -57,7 +57,7 @@ internal sealed class MatrixRoomStateKeyValueBackend : IKeyValueBackend
         _credentials = credentials ?? throw new ArgumentNullException(nameof(credentials));
         _accessToken = credentials.AccessToken;
         _roomPath = "_matrix/client/v3/rooms/" + Uri.EscapeDataString(roomId) + "/state";
-        _http = new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(30) };
+        _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(30) };
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 

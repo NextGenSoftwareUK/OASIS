@@ -126,6 +126,7 @@ public sealed class ReclaimVerifierQuerySource : KeyValueStorageProviderBase, IC
 
     private sealed class VerifierBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> networks;
         private readonly ReviewedEvmReadClient client;

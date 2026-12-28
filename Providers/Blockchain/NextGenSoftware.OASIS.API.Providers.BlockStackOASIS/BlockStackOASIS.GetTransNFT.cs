@@ -68,7 +68,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // Query Stacks API for wallet transactions
                 var stacksApiUrl = "https://api.stacks.co/extended/v1";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var limit = 50;
                     var offset = 0;
@@ -254,7 +254,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                     // Use Stacks API to send NFT transfer transaction
                     // SIP-009 NFT transfer: (transfer u256 principal principal)
                     var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                    using (var httpClient = new HttpClient())
+                    using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                     {
                         // Get NFT contract address and token ID from request
                         var contractAddress = request.FromNFTTokenAddress ?? request.TokenAddress ?? "";
@@ -347,7 +347,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                     // Use Stacks API to mint NFT
                     // SIP-009 NFT mint: (mint principal)
                     var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                    using (var httpClient = new HttpClient())
+                    using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                     {
                         // Get NFT contract address from request (from meta or base)
                         var contractAddress = request.MetaData?.GetValueOrDefault("NFTTokenAddress") ?? "";
@@ -521,7 +521,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // Use Stacks API to withdraw NFT (transfer to bridge contract)
                 var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var bridgeContractAddress = _contractAddress ?? "SP000000000000000000002Q6VF78";
                     
@@ -592,7 +592,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // Use Stacks API to deposit NFT (transfer from bridge contract to receiver)
                 var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var bridgeContractAddress = _contractAddress ?? "SP000000000000000000002Q6VF78";
                     

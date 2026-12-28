@@ -208,6 +208,7 @@ public sealed class ChainLinkPublicFeedMetadataSource : KeyValueStorageProviderB
 
     private sealed class FeedsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string Genesis = "0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3";
         private const string SourceName = "chainlink-public-feeds:ethereum:1";
         private readonly HttpClient client;

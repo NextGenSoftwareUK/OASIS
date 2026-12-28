@@ -138,6 +138,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 
         private sealed class CatalogueBackend : IKeyValueBackend
         {
+            public bool IsReadOnly => true;
             public Dictionary<string, string> Keys;
             public Func<string, CancellationToken, Task<string>> Read;
 

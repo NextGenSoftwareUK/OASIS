@@ -589,7 +589,7 @@ public sealed class RadixService : IRadixService
             decimal? price = null;
             string usedId = null;
 
-            using (var http = new System.Net.Http.HttpClient())
+            using (var http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
             {
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("OASIS-RadixOASIS/1.0");
 

@@ -125,6 +125,7 @@ public sealed class WorldIdProtocolQuerySource : KeyValueStorageProviderBase, IC
     private sealed class ComponentBackend(Guid owner, WorldIdProtocolComponentReader reader)
         : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Dictionary<Guid, string> components =
             WorldIdProtocolComponentReader.Components.ToDictionary(component => LogicalId(owner, component));
 

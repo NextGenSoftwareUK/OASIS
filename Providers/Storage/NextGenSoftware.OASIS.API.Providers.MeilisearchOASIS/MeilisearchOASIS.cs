@@ -54,7 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS
         private const string IdxDetails = "oasis_avatar_details";
         private const string IdxHolons = "oasis_holons";
 
-        public MeilisearchOASIS(string host, string? apiKey = null) : this(new HttpClient(), host, apiKey) { }
+        public MeilisearchOASIS(string host, string? apiKey = null) : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), host, apiKey) { }
 
         // Supply a dedicated client; it remains caller-owned.
         public MeilisearchOASIS(HttpClient client, string host, string? apiKey = null)

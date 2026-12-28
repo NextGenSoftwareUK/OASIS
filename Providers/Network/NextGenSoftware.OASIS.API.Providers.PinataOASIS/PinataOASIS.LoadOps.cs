@@ -722,7 +722,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
             _jwt = jwt;
             _apiUrl = apiUrl.TrimEnd('/');
             _gatewayUrl = gatewayUrl.TrimEnd('/');
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             if (!string.IsNullOrWhiteSpace(_jwt))
                 _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _jwt);
             else

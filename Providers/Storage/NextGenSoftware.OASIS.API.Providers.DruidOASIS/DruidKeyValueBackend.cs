@@ -20,6 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DruidOASIS;
 /// </summary>
 internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
 {
+    public bool IsReadOnly => _readOnly;
     private const int MaximumValueBytes = 4 * 1024 * 1024;
     private static readonly TimeSpan WriteDeadline = TimeSpan.FromMinutes(5);
     private readonly HttpClient _http;

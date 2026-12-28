@@ -192,6 +192,7 @@ public sealed class SuiPublicObjectMetadataSource : KeyValueStorageProviderBase,
 
     private sealed class ObjectsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri endpoint;
         private readonly Guid owner;

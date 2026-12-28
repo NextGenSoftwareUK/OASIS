@@ -446,7 +446,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
                 // Query EOSIO NFT data from chain using HTTP API
                 // EOSIO NFTs are typically stored in a table on the contract
-                using (var httpClient = new System.Net.Http.HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var apiUrl = $"{HostURI}/v1/chain/get_table_rows";
                     var requestData = new

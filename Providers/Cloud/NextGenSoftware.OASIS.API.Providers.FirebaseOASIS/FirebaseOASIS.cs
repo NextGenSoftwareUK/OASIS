@@ -53,7 +53,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
         };
 
         public FirebaseOASIS(string databaseUrl, string? authToken = null)
-            : this(databaseUrl, authToken, new HttpClient()) { }
+            : this(databaseUrl, authToken, new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()) { }
 
         public FirebaseOASIS(string databaseUrl, string? authToken, HttpClient httpClient, string? databaseNamespace = null)
         {

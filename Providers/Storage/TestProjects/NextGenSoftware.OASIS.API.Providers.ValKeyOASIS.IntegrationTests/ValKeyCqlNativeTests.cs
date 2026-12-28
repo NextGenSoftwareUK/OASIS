@@ -42,6 +42,9 @@ public class ValKeyCqlNativeTests
             Assert.IsNotNull(dump);
             Assert.IsFalse(key.ToString().Contains(PrivateMarker));
             Assert.IsFalse(Encoding.UTF8.GetString(dump).Contains(PrivateMarker), "Private content must be encrypted natively.");
+            // Secondary index entries are derived data that activation may rebuild; only record ciphertext must be unchanged.
+            var name = key.ToString();
+            if (name.Contains("index-meta/") || name.Contains("index-owner/") || name.Contains("index-token/") || name.Contains("index-state/")) continue;
             values.Add(key + "|" + Convert.ToHexString(SHA256.HashData(dump)));
         }
         Assert.IsTrue(values.Count > 0, "Original encrypted source must remain present.");

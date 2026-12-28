@@ -148,7 +148,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                 {
                     // Try loading from Stacks blockchain by transaction hash
                     var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                    using (var httpClient = new HttpClient())
+                    using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                     {
                         var response = await httpClient.GetAsync($"{stacksApiUrl}/{hash}");
                         if (response.IsSuccessStatusCode)
@@ -258,7 +258,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                 // Load NFTs from BlockStack Gaia storage using real BlockStack API
                 var storageUrl = $"https://gaia.blockstack.org/hub/{mintWalletAddress}/nfts.json";
                 
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var jsonResponse = await httpClient.GetStringAsync(storageUrl);
                     if (!string.IsNullOrEmpty(jsonResponse))
@@ -366,7 +366,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                 // Load GeoNFTs from BlockStack Gaia storage using real BlockStack API
                 var storageUrl = $"https://gaia.blockstack.org/hub/{mintWalletAddress}/geonfts.json";
                 
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var jsonResponse = await httpClient.GetStringAsync(storageUrl);
                     if (!string.IsNullOrEmpty(jsonResponse))
@@ -606,7 +606,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                     
                     // Fallback: Query Stacks blockchain API for NFT metadata
                     var stacksApiUrl = "https://api.stacks.co/extended/v1/tokens/nft";
-                    using (var httpClient = new HttpClient())
+                    using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                     {
                         var response = await httpClient.GetAsync($"{stacksApiUrl}/{nftTokenAddress}");
                         if (response.IsSuccessStatusCode)

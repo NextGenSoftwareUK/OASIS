@@ -221,6 +221,7 @@ public sealed class ZcashPublicBlockMetadataSource : KeyValueStorageProviderBase
 
     private sealed class SummariesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri api;
         private readonly Guid owner;

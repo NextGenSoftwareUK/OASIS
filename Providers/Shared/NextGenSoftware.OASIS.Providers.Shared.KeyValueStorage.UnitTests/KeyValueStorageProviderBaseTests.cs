@@ -41,8 +41,11 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests
 
     internal sealed class TestProvider : KeyValueStorageProviderBase
     {
-        public TestProvider(IKeyValueBackend backend) : base(backend)
+        // Stands for an activated provider by default, without the backend calls of activation, so that tests which count
+        // backend operations are unaffected. Pass activated: false for a provider that was never activated.
+        public TestProvider(IKeyValueBackend backend, bool activated = true) : base(backend)
         {
+            IsProviderActivated = activated;
             ProviderName = "TestKVOASIS";
             ProviderType = new EnumValue<ProviderType>(API.Core.Enums.ProviderType.VercelKVOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(API.Core.Enums.ProviderCategory.Storage);

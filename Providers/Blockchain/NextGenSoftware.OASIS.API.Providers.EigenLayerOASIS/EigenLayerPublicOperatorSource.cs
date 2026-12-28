@@ -132,6 +132,7 @@ public sealed class EigenLayerPublicOperatorSource : KeyValueStorageProviderBase
 
     private sealed class OperatorsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "eigenlayer-mainnet-operators";
         private readonly EigenLayerPublicOperatorReader client;
         private readonly Guid owner;

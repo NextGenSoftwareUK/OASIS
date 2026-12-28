@@ -283,7 +283,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS
             if (!Uri.TryCreate(endpoint?.TrimEnd('/') + "/", UriKind.Absolute, out var uri) ||
                 (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                 throw new InvalidOperationException("Configure OASIS_BITCOIN_KUBO_API with the Kubo RPC root.");
-            return new HttpClient { BaseAddress = uri };
+            return new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = uri };
         }
 
         private static NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.EncryptedRecordCodec CreateRecordCodec()

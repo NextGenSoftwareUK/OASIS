@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
 
         public QuickNodeOASIS(string endpointUrl = "https://api.quicknode.com/")
         {
-            _http = new HttpClient { BaseAddress = new Uri(endpointUrl.TrimEnd('/') + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(endpointUrl.TrimEnd('/') + "/") };
             ProviderName = "QuickNodeOASIS";
             ProviderDescription = "QuickNode blockchain node JSON-RPC and API provider.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.QuickNodeOASIS);

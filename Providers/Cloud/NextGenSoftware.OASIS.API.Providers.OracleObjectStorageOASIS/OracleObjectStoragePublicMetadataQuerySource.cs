@@ -87,6 +87,7 @@ public sealed class OracleObjectStoragePublicMetadataQuerySource : KeyValueStora
 
     internal sealed class ObjectMetadataBackend(Guid owner, IEnumerable<string> catalogue, HttpClient client) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Dictionary<Guid, string> keys = catalogue.ToDictionary(key => LogicalId(owner, key));
 
         public async Task<string?> ReadAsync(Guid id, CancellationToken token)

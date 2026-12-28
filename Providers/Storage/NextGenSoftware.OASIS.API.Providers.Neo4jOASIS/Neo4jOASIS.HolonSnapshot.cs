@@ -91,42 +91,54 @@ public partial class Neo4jOASIS
         return result;
     }
 
-    private static async Task HydrateNativeChildrenAsync(IAsyncQueryRunner session, IHolon parent,
+    private static Task HydrateNativeChildrenAsync(IAsyncQueryRunner session, IHolon parent,
         bool recursive, int maximumDepth, long depth, HashSet<Guid> visited,
         bool continueOnError = false, List<string> failures = null, Func<Neo4j.Driver.INode, Task<Holon>> readSelected = null)
+        => HydrateNativeGraphsAsync(session, new[] { (parent, visited) }, recursive, maximumDepth, depth,
+            continueOnError, failures, readSelected);
+
+    internal const string ChildrenOfParentsQuery =
+        "UNWIND $ids AS parentId MATCH (p:Holon {Id:parentId})-[:HAS_CHILD]->(h:Holon) RETURN p.Id AS parentId, h";
+
+    // One query per level of depth for all roots together, never one per parent. Each root keeps its own visited set
+    // and every parent reads its own child instances.
+    private static async Task HydrateNativeGraphsAsync(IAsyncQueryRunner session,
+        IReadOnlyList<(IHolon Root, HashSet<Guid> Visited)> roots, bool recursive, int maximumDepth, long depth,
+        bool continueOnError, List<string> failures, Func<Neo4j.Driver.INode, Task<Holon>> readSelected)
     {
-        if(maximumDepth!=0 && depth>=maximumDepth)return;
-        async Task<List<IRecord>> ReadRows(IHolon node)
+        var level = roots.Select(root => (Parent: root.Root, root.Visited)).ToList();
+        while (level.Count > 0 && (maximumDepth == 0 || depth < maximumDepth))
         {
+            var ids = level.Select(item => item.Parent.Id.ToString()).Distinct().ToArray();
+            List<IRecord> rows;
             try
             {
-                return await (await session.RunAsync("MATCH (p:Holon {Id:$id})-[:HAS_CHILD]->(h:Holon) RETURN h",
-                    new{id=node.Id.ToString()})).ToListAsync();
+                rows = await (await session.RunAsync(ChildrenOfParentsQuery, new { ids })).ToListAsync();
             }
-            catch(Exception cause) when(continueOnError && failures!=null && cause is not InvalidDataException
+            catch (Exception cause) when (continueOnError && failures != null && cause is not InvalidDataException
                 && (cause is IOException || cause is TimeoutException || cause is ServiceUnavailableException || cause is SessionExpiredException))
             {
-                failures.Add(node.Id+" ("+cause.GetType().Name+")");return null;
+                failures.AddRange(ids.Select(id => id + " (" + cause.GetType().Name + ")"));
+                return;
             }
-        }
-        var rows=await ReadRows(parent);if(rows==null)return;
-        var pending=new Stack<(IHolon Parent,long Depth,List<IRecord> Rows,int Next,List<IHolon> Selected)>();
-        pending.Push((parent,depth,rows,0,new List<IHolon>()));
-        while(pending.Count>0)
-        {
-            var frame=pending.Pop();
-            if(frame.Next==frame.Rows.Count){frame.Parent.Children=frame.Selected;continue;}
-            var node = frame.Rows[frame.Next]["h"].As<Neo4j.Driver.INode>();
-            var child = readSelected == null ? ReadHolonNode(node) : await readSelected(node).ConfigureAwait(false);
-            if(!visited.Add(child.Id))throw new Core.Helpers.StorageLifecycleConflictException("Neo4j selected graph has a repeated identity or cycle.");
-            if(child.ParentHolonId!=frame.Parent.Id)throw new Core.Helpers.StorageLifecycleConflictException("Neo4j child snapshot conflicts with its native parent edge.");
-            frame.Selected.Add(child);
-            pending.Push((frame.Parent,frame.Depth,frame.Rows,frame.Next+1,frame.Selected));
-            if(recursive && (maximumDepth==0 || frame.Depth+1<maximumDepth))
+            var children = rows.ToLookup(row => row["parentId"].As<string>(), row => row["h"].As<Neo4j.Driver.INode>(), StringComparer.Ordinal);
+            var next = new List<(IHolon Parent, HashSet<Guid> Visited)>();
+            foreach (var (parent, visited) in level)
             {
-                var descendants=await ReadRows(child);
-                if(descendants!=null)pending.Push((child,frame.Depth+1,descendants,0,new List<IHolon>()));
+                var selected = new List<IHolon>();
+                foreach (var node in children[parent.Id.ToString()])
+                {
+                    var child = readSelected == null ? ReadHolonNode(node) : await readSelected(node).ConfigureAwait(false);
+                    if (!visited.Add(child.Id)) throw new Core.Helpers.StorageLifecycleConflictException("Neo4j selected graph has a repeated identity or cycle.");
+                    if (child.ParentHolonId != parent.Id) throw new Core.Helpers.StorageLifecycleConflictException("Neo4j child snapshot conflicts with its native parent edge.");
+                    selected.Add(child);
+                    next.Add((child, visited));
+                }
+                parent.Children = selected;
             }
+            if (!recursive) return;
+            level = next;
+            depth++;
         }
     }
 

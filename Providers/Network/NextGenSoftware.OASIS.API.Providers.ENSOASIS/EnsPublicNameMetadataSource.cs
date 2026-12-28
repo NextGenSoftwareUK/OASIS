@@ -162,6 +162,7 @@ public sealed class EnsPublicNameMetadataSource : KeyValueStorageProviderBase,
 
     private sealed class NamesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly string sourceName;
         private readonly HttpClient client;
         private readonly Uri api;

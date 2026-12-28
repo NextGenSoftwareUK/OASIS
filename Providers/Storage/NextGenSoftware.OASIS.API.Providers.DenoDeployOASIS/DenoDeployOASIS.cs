@@ -70,7 +70,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
             if (string.IsNullOrWhiteSpace(accessToken)) throw new ArgumentException("A Deno Deploy access token is required.", nameof(accessToken));
             _connectUrl = RequireEndpoint(connectUrl).AbsoluteUri;
             _accessToken = accessToken;
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-DenoDeployOASIS/2.0");
         }
 

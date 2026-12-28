@@ -87,6 +87,7 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
 
     internal sealed class StatusBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         internal const string Route = "https://api.studio.thegraph.com/query/";
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> deployments;

@@ -29,9 +29,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
         /// <summary>Test seam: the catalyst behind a caller-supplied handler (for example a request guard).</summary>
         internal DecentralandOASIS(string catalystUrl, HttpMessageHandler handler)
         {
-            _catalyst = (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
+            _catalyst = (handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false));
             _catalyst.BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/");
-            _content = (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
+            _content = (handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false));
             _content.BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/content/");
             ProviderName = "DecentralandOASIS";
             ProviderDescription = "Decentraland Catalyst API: avatar profiles and world scene content provider.";

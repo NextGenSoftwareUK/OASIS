@@ -124,6 +124,7 @@ public sealed class SelfProtocolRegistryQuerySource : KeyValueStorageProviderBas
 
     private sealed class RegistryBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, int> attestations;
         private readonly ReviewedEvmReadClient client;

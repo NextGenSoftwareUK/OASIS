@@ -252,6 +252,7 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
 
     protected sealed class AccountsBackend : IKeyValueBackend, IPublicAccountQuery, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri rpc;
         private readonly string chainId, sourceName;

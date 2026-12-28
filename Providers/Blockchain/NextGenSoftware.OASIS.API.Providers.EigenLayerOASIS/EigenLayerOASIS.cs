@@ -43,7 +43,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS
         {
             if (string.IsNullOrWhiteSpace(rpcUrl)) throw new ArgumentException("A JSON-RPC endpoint is required.", nameof(rpcUrl));
             if (!IsAddress(delegationManager)) throw new ArgumentException("A 20-byte DelegationManager address is required.", nameof(delegationManager));
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(rpcUrl);
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-EigenLayerOASIS/2.0");
             _delegationManager = delegationManager.ToLowerInvariant();

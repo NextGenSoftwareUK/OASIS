@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TenderlyOASIS
         {
             _accountSlug = accountSlug;
             _projectSlug = projectSlug;
-            _http = new HttpClient { BaseAddress = new Uri("https://api.tenderly.co/api/v1/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.tenderly.co/api/v1/") };
             _http.DefaultRequestHeaders.Add("X-Access-Key", accessKey);
             ProviderName = "TenderlyOASIS";
             ProviderDescription = "Tenderly smart contract simulation and monitoring provider.";

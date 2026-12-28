@@ -177,6 +177,7 @@ public sealed class StellarPublicHeaderMetadataSource : KeyValueStorageProviderB
 
     private sealed class HeadersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri endpoint;
         private readonly Guid owner;

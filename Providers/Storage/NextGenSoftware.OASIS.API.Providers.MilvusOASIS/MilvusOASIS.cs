@@ -52,7 +52,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS
         private const string CollAvatarDetails = "oasis_avatar_details";
         private const string CollHolons = "oasis_holons";
 
-        public MilvusOASIS(string baseUrl = "http://localhost:19530", string? token = null) : this(new HttpClient(), baseUrl, token) { }
+        public MilvusOASIS(string baseUrl = "http://localhost:19530", string? token = null) : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), baseUrl, token) { }
 
         // Supply a dedicated client; it remains caller-owned.
         public MilvusOASIS(HttpClient client, string baseUrl, string? token = null)

@@ -43,8 +43,11 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS
             [VectorTileFormat.Mvt] = ".mvt", [VectorTileFormat.VectorPbf] = ".vector.pbf"
         };
 
+        // One pool for every service instance; redirects stay off so a request cannot be sent on to another host.
+        private static readonly HttpClientHandler NoRedirect = new() { AllowAutoRedirect = false };
+
         internal static HttpClient CreateClient(HttpMessageHandler handler) =>
-            new(handler ?? new HttpClientHandler { AllowAutoRedirect = false })
+            new(handler ?? NoRedirect, disposeHandler: handler != null)
             {
                 BaseAddress = new Uri(BaseAddress),
                 Timeout = TimeSpan.FromMinutes(1)
