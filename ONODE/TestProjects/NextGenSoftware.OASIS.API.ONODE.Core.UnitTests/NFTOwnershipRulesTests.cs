@@ -237,6 +237,8 @@ public sealed class NFTOwnershipRulesTests
         var minter = Guid.NewGuid();
         world.Seed(minter, HolonType.Web3NFT, minter, new Dictionary<string, object> { [NFTManager.Web3TokenAddressKey] = "collection-mint" });
         world.SignIn(minter);
+        // A mint through OASIS also leaves the owner record; the minted record alone gives no right over a collection.
+        Assert.False((await world.NFTs(minter).RecordCollectionOwnerAsync("collection-mint", minter)).IsError);
 
         // No Solana provider is registered here, so the call stops at the provider lookup: after the owner check.
         var result = await world.NFTs(minter).SetCollectionSizeAsync("collection-mint", 10);

@@ -99,7 +99,7 @@ public sealed class CompressedMintService(ISolanaMintRpc rpc, Account payer, Fun
         attempt = new NftMintAttempt
         {
             // The first signature of the wire format: one count byte, then 64 bytes.
-            Signature = Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(signed, 1, 64),
+            Signature = Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(signed.AsSpan(1, 64).ToArray()),
             SignedTransactionBase64 = Convert.ToBase64String(signed),
             LastValidBlockHeight = blockhash.LastValidBlockHeight,
             MerkleTreeAddress = tree,

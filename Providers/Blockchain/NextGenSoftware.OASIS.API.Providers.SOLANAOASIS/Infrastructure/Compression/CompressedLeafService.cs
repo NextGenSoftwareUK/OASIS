@@ -71,7 +71,7 @@ public sealed class CompressedLeafService(ISolanaMintRpc rpc, DasClient das, Fun
                     ? BubblegumV2.BurnV2(leaf, owner.PublicKey)
                     : BubblegumV2.TransferV2(leaf, owner.PublicKey, newOwner))
                 .Build(owner);
-            var signature = Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(signed, 1, 64);
+            var signature = Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(signed.AsSpan(1, 64).ToArray());
 
             var rejection = await rpc.SendAsync(signed);
             if (rejection != null)

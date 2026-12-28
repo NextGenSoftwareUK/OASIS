@@ -38,22 +38,41 @@ public class NFTMintPermissionTests
         world.Writes.Should().Be(0);
     }
 
+    // A collection needs both the minted record and the owner record; an older one with only one of them is explained.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnOlderCollectionWithOneRecordMissingIsRefusedWithAnExplanation(bool hasMintedRecord)
+    {
+        using var world = new NFTTestWorld();
+        var owner = Guid.NewGuid();
+        world.SignIn(owner);
+        if (hasMintedRecord)
+            world.Seed(owner, HolonType.Web3NFT, metaData: new Dictionary<string, object> { ["NFT.NFTTokenAddress"] = Collection });
+        else
+            (await world.NFTs(owner).RecordCollectionOwnerAsync(Collection, owner)).IsError.Should().BeFalse();
+
+        var message = await world.NFTs(owner).RefuseCollectionUseAsync(Collection, owner);
+
+        message.Should().Contain("no complete record").And.Contain("contact support");
+    }
+
     [Fact]
     public async Task SomeoneElsesCollectionIsRefusedEvenWithAnImportedRecordForItsAddress()
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         world.SignIn(user);
-        // What an import of the on-chain NFT leaves: a Web4 record the caller created, carrying the address.
-        world.Seed(user, HolonType.Web4NFT, metaData: new Dictionary<string, object> { ["NFT.NFTTokenAddress"] = Collection });
+        // What an import of the on-chain NFT would leave: a record the caller created, carrying the address.
+        world.Seed(user, HolonType.Web3NFT, metaData: new Dictionary<string, object> { ["NFT.NFTTokenAddress"] = Collection });
         var nfts = world.NFTs(user);
 
-        (await nfts.RefuseCollectionUseAsync(Collection, user)).Should().Be(NFTManager.NotYourCollectionMessage);
-        (await nfts.MintNftAsync(Request(user, Collection))).Message.Should().Contain(NFTManager.NotYourCollectionMessage);
+        (await nfts.RefuseCollectionUseAsync(Collection, user)).Should().Contain("Only the avatar that minted collection");
+        (await nfts.MintNftAsync(Request(user, Collection))).Message.Should().Contain("Only the avatar that minted collection");
 
         var perItem = Request(user);
         perItem.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { CollectionPublicKey = Collection } };
-        (await nfts.MintNftAsync(perItem)).Message.Should().Contain(NFTManager.NotYourCollectionMessage);
+        (await nfts.MintNftAsync(perItem)).Message.Should().Contain("Only the avatar that minted collection");
     }
 
     [Fact]
@@ -63,17 +82,55 @@ public class NFTMintPermissionTests
         var owner = Guid.NewGuid();
         var wizard = world.NewWizard();
 
-        // The record a mint through OASIS leaves: a Web3 NFT record its minter created, carrying the address.
-        world.Seed(owner, HolonType.Web3NFT, metaData: new Dictionary<string, object> { [NFTManager.Web3TokenAddressKey] = Collection });
+        (await world.NFTs(owner).RecordCollectionOwnerAsync(Collection, owner)).IsError.Should().BeFalse();
+        world.Seed(owner, HolonType.Web3NFT, metaData: new Dictionary<string, object> { ["NFT.NFTTokenAddress"] = Collection });
 
         (await world.NFTs(owner).RefuseCollectionUseAsync(Collection, owner)).Should().BeNull();
         var other = Guid.NewGuid();
-        (await world.NFTs(other).RefuseCollectionUseAsync(Collection, other)).Should().Be(NFTManager.NotYourCollectionMessage);
+        (await world.NFTs(other).RefuseCollectionUseAsync(Collection, other)).Should().Contain("Only the avatar that minted collection");
         (await world.NFTs(wizard).RefuseCollectionUseAsync(Collection, wizard)).Should().BeNull();
     }
 
     [Fact]
-    public async Task AnOrdinarySaveCannotWriteACollectionRecord()
+    public async Task AnOrdinarySaveCannotWriteACollectionOwnerRecord()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        var forged = new Holon(HolonType.Holon)
+        {
+            MetaData = new Dictionary<string, object>
+            {
+                ["oasisEntityType"] = "nftCollectionOwner", ["NFTCollectionAddress"] = Collection, ["NFTCollectionOwner"] = user.ToString("D")
+            }
+        };
+
+        var saved = await new HolonManager(world.Provider, world.Dna).SaveHolonAsync((IHolon)forged, user);
+
+        saved.IsError.Should().BeTrue();
+        world.Writes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ImportingSomeoneElsesCollectionGivesNoRightOverIt()
+    {
+        using var world = new NFTTestWorld();
+        var importer = Guid.NewGuid();
+        world.SignIn(importer);
+        var imported = await world.NFTs(importer).ImportWeb3NFTAsync(new NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests.ImportWeb3NFTRequest
+        {
+            Title = "not mine", NFTTokenAddress = Collection,
+            OnChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SolanaOASIS),
+            OffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS),
+            NFTStandardType = new NextGenSoftware.Utilities.EnumValue<NFTStandardType>(NFTStandardType.ERC721)
+        });
+        imported.IsError.Should().BeFalse(imported.Message);
+
+        (await world.NFTs(importer).RefuseCollectionUseAsync(Collection, importer)).Should().Contain("Only the avatar that minted collection");
+        (await world.NFTs(importer).MintNftAsync(Request(importer, Collection))).Message.Should().Contain("Only the avatar that minted collection");
+    }
+
+    [Fact]
+    public async Task AnOrdinaryCallerSaveCannotWriteAnOnChainNftRecord()
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
@@ -83,7 +140,7 @@ public class NFTMintPermissionTests
             MetaData = new Dictionary<string, object> { [NFTManager.Web3TokenAddressKey] = Collection }
         };
 
-        var saved = await new HolonManager(world.Provider, world.Dna).SaveHolonAsync((IHolon)forged, user);
+        var saved = await new HolonManager(world.Provider, world.Dna).SaveHolonForCallerAsync(forged, user, callerIsWizard: false);
 
         saved.IsError.Should().BeTrue();
         world.Writes.Should().Be(0);
@@ -104,7 +161,7 @@ public class NFTMintPermissionTests
         });
 
         result.IsError.Should().BeTrue();
-        result.Message.Should().Contain(NFTManager.NotYourCollectionMessage);
+        result.Message.Should().Contain("Only the avatar that minted collection");
     }
 
     private static MintWeb4NFTRequest OnChain(Guid mintedBy, ProviderType chain) => new()
@@ -120,6 +177,10 @@ public class NFTMintPermissionTests
         var user = Guid.NewGuid();
         world.SignIn(user);
         var nfts = world.NFTs(user);
+        // The size change is refused for the chain only once the caller is the collection's recorded owner.
+        (await nfts.RecordCollectionOwnerAsync(Collection, user)).IsError.Should().BeFalse();
+        world.Seed(user, HolonType.Web3NFT, metaData: new Dictionary<string, object> { [NFTManager.Web3TokenAddressKey] = Collection });
+        var writes = world.Writes;
 
         var whole = await nfts.MintNftAsync(OnChain(user, ProviderType.EthereumOASIS));
         var oneItem = OnChain(user, ProviderType.SolanaOASIS);
@@ -139,9 +200,9 @@ public class NFTMintPermissionTests
         {
             error.Should().BeTrue();
             code.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
-            message.Should().Be($"Paid plans mint on Solana, not {chain}. Please choose Solana.");
+            message.Should().Be($"Minting on {chain} isn't available on your plan yet. Please choose Solana.");
         }
-        world.Writes.Should().Be(0);
+        world.Writes.Should().Be(writes);
     }
 
     [Fact]
@@ -227,7 +288,11 @@ public class NFTMintPermissionTests
         using var world = new NFTTestWorld();
         var buyer = Guid.NewGuid();
         if (duringARequest)
+        {
             world.SignIn(buyer);
+            // A buyer without a paid plan: one who may not mint for themselves.
+            OASISRequestContext.PaidPlanCheck = () => Task.FromResult<bool?>(false);
+        }
         var minted = 0;
         var provider = ChainThatIsDown(chain, () => minted++);
         ProviderManager.Instance.RegisterProvider(provider.Object);

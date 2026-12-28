@@ -12,14 +12,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 
 /// <summary>
 /// One rule admits every mint path before any mint list is built or any provider is called: the caller must be a
-/// Wizard, and one request may create at most the node's maximum number of NFTs (1024 by default). The requests use
+/// Wizard or have an active paid plan, and one request may create at most the node's maximum number of NFTs (1024 by default). The requests use
 /// an ERC721 standard on Sui, which the request validation refuses before any provider work, so an admitted request
 /// shows that validation message and nothing reaches a chain.
 /// </summary>
 [Collection("ProviderManagerSingleton")]
 public sealed class NFTMintRulesTests
 {
-    private const string WizardRefusal = "Wizard";
+    private const string PlanRefusal = NextGenSoftware.OASIS.API.Core.Services.Subscriptions.NftMintPlanRule.PlanRequiredMessage;
 
     private static MintWeb4NFTRequest Request(Guid mintedBy, int numberToMint, params IMintWeb3NFTRequest[] entries) => new()
     {
@@ -40,12 +40,13 @@ public sealed class NFTMintRulesTests
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         world.SignIn(user);
+        OASISRequestContext.PaidPlanCheck = () => Task.FromResult<bool?>(false);
         var request = Request(user, 3);
 
         var result = await world.NFTs(user).MintNftAsync(request);
 
         Assert.True(result.IsError);
-        Assert.Contains(WizardRefusal, result.Message);
+        Assert.Contains(PlanRefusal, result.Message);
         Assert.Null(request.Web3NFTs);
         Assert.Equal(0, world.Writes);
     }
@@ -59,7 +60,7 @@ public sealed class NFTMintRulesTests
         var result = await world.NFTs(Guid.Empty).MintNftAsync(request);
 
         Assert.True(result.IsError);
-        Assert.Contains(WizardRefusal, result.Message);
+        Assert.Contains(PlanRefusal, result.Message);
         Assert.Null(request.Web3NFTs);
     }
 
@@ -75,7 +76,7 @@ public sealed class NFTMintRulesTests
         OASISRequestContext.CurrentAvatarId = wizard;
         var admitted = await world.NFTs(Guid.Empty).MintNftAsync(Request(wizard, 1));
 
-        Assert.Contains(WizardRefusal, refused.Message);
+        Assert.Contains(PlanRefusal, refused.Message);
         Assert.True(admitted.IsError);
         Assert.Contains("SuiObject", admitted.Message);
     }
@@ -90,7 +91,7 @@ public sealed class NFTMintRulesTests
         var result = await world.NFTs(wizard).MintNftAsync(Request(wizard, 2));
 
         Assert.True(result.IsError);
-        Assert.DoesNotContain(WizardRefusal, result.Message);
+        Assert.DoesNotContain(PlanRefusal, result.Message);
         Assert.Contains("SuiObject", result.Message);
     }
 
@@ -151,6 +152,7 @@ public sealed class NFTMintRulesTests
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         world.SignIn(user);
+        OASISRequestContext.PaidPlanCheck = () => Task.FromResult<bool?>(false);
 
         var result = await world.NFTs(user).MintAndPlaceWeb4GeoNFTAsync(new MintAndPlaceWeb4GeoSpatialNFTRequest
         {
@@ -163,7 +165,7 @@ public sealed class NFTMintRulesTests
         });
 
         Assert.True(result.IsError);
-        Assert.Contains(WizardRefusal, result.Message);
+        Assert.Contains(PlanRefusal, result.Message);
         Assert.Equal(0, world.Writes);
     }
 
@@ -173,6 +175,7 @@ public sealed class NFTMintRulesTests
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         world.SignIn(user);
+        OASISRequestContext.PaidPlanCheck = () => Task.FromResult<bool?>(false);
 
         var result = await world.NFTs(user).MintOnChainCollectionNFTAsync(new MintOnChainCollectionNFTRequest
         {
@@ -183,7 +186,7 @@ public sealed class NFTMintRulesTests
         }, ProviderType.SuiOASIS);
 
         Assert.True(result.IsError);
-        Assert.Contains(WizardRefusal, result.Message);
+        Assert.Contains(PlanRefusal, result.Message);
         Assert.Equal(0, world.Writes);
     }
 
@@ -193,6 +196,7 @@ public sealed class NFTMintRulesTests
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         world.SignIn(user);
+        OASISRequestContext.PaidPlanCheck = () => Task.FromResult<bool?>(false);
         var nft = world.Seed(user, HolonType.Web4NFT);
         var before = world.Snapshot(nft.Id);
 
@@ -203,7 +207,7 @@ public sealed class NFTMintRulesTests
         });
 
         Assert.True(result.IsError);
-        Assert.Contains(WizardRefusal, result.Message);
+        Assert.Contains(PlanRefusal, result.Message);
         Assert.Equal(before, world.Snapshot(nft.Id));
         Assert.Equal(0, world.Writes);
     }
