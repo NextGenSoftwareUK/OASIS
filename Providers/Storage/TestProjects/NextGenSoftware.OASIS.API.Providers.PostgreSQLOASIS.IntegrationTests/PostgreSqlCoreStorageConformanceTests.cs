@@ -50,7 +50,8 @@ public class PostgreSqlCoreStorageConformanceTests
             BeforeCount=before.Values.Sum(),AfterCount=after.Values.Sum(),Preserved=preserved,
             BeforeSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n",before.OrderBy(p=>p.Key).Select(p=>p.Key+":"+p.Value))))) }));
         if(!preserved){result.Succeeded=false;result.CurrentCase="existing-record-preservation";result.FailureType="System.InvalidOperationException";await Checkpoint(result);}
-        Assert.IsTrue(preserved,"Every pre-existing public-table row must remain unchanged.");
+        Assert.IsTrue(preserved,"Every pre-existing public-table row must remain unchanged. Changed or gone: "
+            + string.Join(" | ", before.Where(pair => !after.TryGetValue(pair.Key, out var count) || count < pair.Value).Select(pair => pair.Key.Length > 300 ? pair.Key[..300] : pair.Key).Take(3)));
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
