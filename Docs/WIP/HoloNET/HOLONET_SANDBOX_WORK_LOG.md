@@ -279,3 +279,9 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - Browser tests now reuse one demo visitor per browser, size and backend (`work/sandbox-e2e-stage4` 928b7ec5); the page headline names the limit (also on dev sandbox, 503398a6). Tests not yet run.
 - The message says when to try again in OASIS-API-Core PR 98 (needs merge and pointer bump; test on `test/sandbox-limit-says-when`).
 - PR 853 and the live port: compile fix pushed (8b386f73, 94c40d71); CI runs paused by the Tech Lead, not yet green.
+
+## 28 December 2026 - keep-data fix green
+
+- PR 853 at 89f9c375: real-conductor run 52219447634 and Solution Integrity run 52229957035 passed (only the submodule pointer step failed, accepted by the Tech Lead). The kept-record test no longer boots OASIS for the whole test process. Sent to the Tech Lead to merge.
+- Live port e17ca9e809: signing and conductor qualification 19/19 (run 52229943056); the workflow expected a stale count. Sent to the reviewer. A live release needs David's yes. Rollback c9fb4fc885 wipes HoloOASIS state at start.
+- Open: correct the expected count in Development's signing workflow after the merge; split the two conductors; slow-start cause; qualification regression.
