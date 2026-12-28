@@ -16,8 +16,56 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 /// <summary>Reads and approves physical destinations inside the source owner's native transaction.</summary>
 internal static class MongoDestinationBindings
 {
+    private const int MaximumReplicaFiles = 128;
+
     private static string Key(CosmicStorageIdentity source, ProviderType target)
         => source.BindingFingerprint + ":" + target;
+
+    /// <summary>A write that does not queue for a registered file leaves that file incomplete.</summary>
+    internal static async Task UnfillMissedAsync(IMongoDatabase database, IClientSessionHandle session,
+        HolonReplicationEnrollment enrollment, CancellationToken token)
+    {
+        var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
+        foreach (var group in enrollment.NativeRoutes.GroupBy(route => route.SourceStorage.BindingFingerprint))
+        {
+            var source = group.First().SourceStorage;
+            var target = ProviderType.SQLLiteDBOASIS;
+            var queued = new BsonArray(group.Where(route => route.TargetStorage.Authority == target)
+                .Select(route => Key(source, target) + ":" + route.TargetStorage.BindingFingerprint));
+            await approvals.UpdateManyAsync(session, new BsonDocument {
+                    { "_id", new BsonDocument { { "$regex", "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target)) + ":" },
+                        { "$nin", queued } } },
+                    { "Filled", true } },
+                new BsonDocument("$set", new BsonDocument("Filled", false)), cancellationToken: token).ConfigureAwait(false);
+        }
+    }
+
+    internal static async Task<HolonReplicaFileState> RenewAsync(IMongoDatabase database, IClientSessionHandle session,
+        CosmicStorageIdentity source, CosmicStorageIdentity target, TimeSpan retireAfter, CancellationToken token)
+    {
+        var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
+        var prefix = "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target.Authority)) + ":";
+        var id = Key(source, target.Authority) + ":" + target.BindingFingerprint;
+        var now = DateTime.UtcNow;
+        var own = await approvals.Find(session, new BsonDocument("_id", id)).SingleOrDefaultAsync(token).ConfigureAwait(false);
+        if (own != null && !own.GetValue("Retired", false).ToBoolean())
+            await approvals.UpdateOneAsync(session, new BsonDocument("_id", id),
+                new BsonDocument("$set", new BsonDocument("LastSeenUtcTicks", now.Ticks)), cancellationToken: token).ConfigureAwait(false);
+        // Approvals recorded before files were tracked start their grace period now.
+        await approvals.UpdateManyAsync(session, new BsonDocument {
+                { "_id", new BsonDocument("$regex", prefix) },
+                { "LastSeenUtcTicks", new BsonDocument("$exists", false) } },
+            new BsonDocument("$set", new BsonDocument("LastSeenUtcTicks", now.Ticks)), cancellationToken: token).ConfigureAwait(false);
+        await approvals.UpdateManyAsync(session, new BsonDocument {
+                { "_id", new BsonDocument { { "$regex", prefix }, { "$ne", id } } },
+                { "LastSeenUtcTicks", new BsonDocument("$lt", now.Subtract(retireAfter).Ticks) },
+                { "Retired", new BsonDocument("$ne", true) } },
+            new BsonDocument("$set", new BsonDocument { { "Retired", true }, { "Filled", false } }),
+            cancellationToken: token).ConfigureAwait(false);
+        if (own == null) return HolonReplicaFileState.Unfilled;
+        if (own.GetValue("Retired", false).ToBoolean()) return HolonReplicaFileState.Retired;
+        return own.GetValue("Filled", false).ToBoolean() ? HolonReplicaFileState.Filled : HolonReplicaFileState.Unfilled;
+    }
 
     internal static async Task<(HolonReplicationDestinationBinding Binding, bool Recorded)> ReadAsync(
         IMongoDatabase database, IClientSessionHandle session, CosmicStorageIdentity source,
@@ -37,9 +85,13 @@ internal static class MongoDestinationBindings
         var keys = new BsonDocument("_id", HolonReplicationRoutes.IsPerHostStore(target)
             ? new BsonDocument("$regex", "^" + System.Text.RegularExpressions.Regex.Escape(key) + "(:|$)")
             : (BsonValue)key);
-        var rows = await approvals.Find(session, keys).Sort(new BsonDocument("_id", 1)).Limit(257)
+        var known = new BsonDocument(keys) { { "Retired", new BsonDocument("$ne", true) } };
+        var rows = await approvals.Find(session, known).Sort(new BsonDocument("_id", 1)).Limit(257)
             .ToListAsync(token).ConfigureAwait(false);
         if (rows.Count > 256) throw new InvalidDataException("Too many approved destinations; retire unused files.");
+        // Retired files must never come back from the delivery history below.
+        if (rows.Count == 0 && await approvals.Find(session, keys).Limit(1).AnyAsync(token).ConfigureAwait(false))
+            return (Array.Empty<HolonReplicationDestinationBinding>(), true);
         if (rows.Count > 0)
             return (rows.Select(row =>
             {
@@ -92,6 +144,26 @@ internal static class MongoDestinationBindings
                 value.Route.TargetStorage.BindingFingerprint == proposed.TargetStorage.BindingFingerprint);
             if (!perHost && same == null && known.Bindings.Count > 0) throw new HolonDestinationRebindRequiredException();
             if (known.Recorded && same != null) continue;
+            var fileId = Key(source, target) + ":" + proposed.TargetStorage.BindingFingerprint;
+            var filled = false;
+            if (perHost && same == null)
+            {
+                var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
+                if (await approvals.Find(session, new BsonDocument("_id", fileId)).Limit(1).AnyAsync(token).ConfigureAwait(false))
+                    continue; // Retired: it is never registered again.
+                if (known.Bindings.Count >= MaximumReplicaFiles)
+                    throw new InvalidDataException("Too many replica files in use; unused files have not been retired yet.");
+                // A new file is complete only when there was nothing to copy into it. No refill exists yet.
+                filled = !await database.GetCollection<BsonDocument>(Repositories.MongoDbContext.HolonCollectionName)
+                        .Find(session, new BsonDocument()).Limit(1).AnyAsync(token).ConfigureAwait(false)
+                    && !await database.GetCollection<BsonDocument>("CosmicWriteReceipt")
+                        .Find(session, new BsonDocument()).Limit(1).AnyAsync(token).ConfigureAwait(false);
+                // Every enrolled write updates this document, so one planned before this registration is retried after it.
+                await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(session,
+                    new BsonDocument("_id", "primary-holon-outbox-v1"),
+                    new BsonDocument("$inc", new BsonDocument("Registrations", 1L)),
+                    new UpdateOptions { IsUpsert = true }, token).ConfigureAwait(false);
+            }
             var records = new List<HolonReplicationDestinationBinding>();
             // A destination known only from history keeps its approval when another file is added.
             if (!known.Recorded) records.AddRange(known.Bindings);
@@ -102,10 +174,15 @@ internal static class MongoDestinationBindings
                 var id = perHost ? Key(source, target) + ":" + binding.Route.TargetStorage.BindingFingerprint : Key(source, target);
                 // The unique native _id serializes concurrent first approvals. A losing
                 // transaction must fail, never silently replace the winning identity.
+                var document = new BsonDocument { { "_id", id }, { "RecordJson", json },
+                    { "RecordDigest", HolonDestinationBindingRecord.Digest(json) } };
+                if (perHost)
+                {
+                    document.Add("Filled", filled && id == fileId);
+                    document.Add("LastSeenUtcTicks", DateTime.UtcNow.Ticks);
+                }
                 await database.GetCollection<BsonDocument>("CosmicDestinationBinding").InsertOneAsync(session,
-                    new BsonDocument { { "_id", id }, { "RecordJson", json },
-                        { "RecordDigest", HolonDestinationBindingRecord.Digest(json) } },
-                    cancellationToken: token).ConfigureAwait(false);
+                    document, cancellationToken: token).ConfigureAwait(false);
                 added++;
             }
         }

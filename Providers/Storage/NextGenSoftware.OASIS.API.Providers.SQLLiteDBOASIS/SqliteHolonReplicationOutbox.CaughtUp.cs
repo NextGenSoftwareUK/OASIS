@@ -49,6 +49,24 @@ public sealed partial class SqliteHolonReplicationOutbox : IHolonReplicationUnfi
                 }
                 catch(InvalidDataException){complete=false;break;}
             }
+            // A change received from another store is not passed on yet, so that replica may not have it.
+            if(complete)
+            {
+                using var probe=connection.CreateCommand();probe.Transaction=transaction;
+                probe.CommandText="SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='CosmicReplicaHead'";
+                if(Convert.ToInt64(probe.ExecuteScalar())!=0)
+                {
+                    probe.CommandText="SELECT HolonId FROM CosmicReplicaHead WHERE SourceId<>$from LIMIT $limit";
+                    probe.Parameters.AddWithValue("$from",HolonReplicationRouteBinding.NativeSourceId(target));
+                    probe.Parameters.AddWithValue("$limit",(long)maximumObligations+1);
+                    using var received=probe.ExecuteReader();var count=0;
+                    while(received.Read())
+                    {
+                        if(++count>maximumObligations){complete=false;break;}
+                        records.Add(Guid.Parse(received.GetString(0)));
+                    }
+                }
+            }
             return new OASISResult<HolonReplicationUnfinished>(new HolonReplicationUnfinished(records,complete));
         },cancellationToken);
 

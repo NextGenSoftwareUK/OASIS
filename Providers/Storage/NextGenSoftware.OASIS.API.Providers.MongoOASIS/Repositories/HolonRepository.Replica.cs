@@ -63,8 +63,12 @@ public partial class HolonRepository
             var current = observations.TryGetValue(row.HolonId, out var body) ? BsonSerializer.Deserialize<NativeHolon>(body) : null;
             var head = await heads.Find(session, new BsonDocument("_id", row.HolonId.ToString("D")))
                 .SingleOrDefaultAsync(cancellation).ConfigureAwait(false);
+            // A change made on a copy is accepted when it was based on exactly the version held here now.
+            var basedOnCurrent = !plan.IsInitialBaseline && current != null && current.VersionId != Guid.Empty
+                && row.PreviousVersionId == current.VersionId && row.Version - 1 == current.Version;
             if (head == null)
             {
+                if (basedOnCurrent) { previous.Add(row.HolonId, DataHelper.ConvertMongoEntityToOASISHolon(current, false)); continue; }
                 if (current != null || !plan.IsInitialBaseline && (row.Version != 1 || row.PreviousVersionId != Guid.Empty)) conflicts.Add(row.HolonId);
                 previous.Add(row.HolonId, null); continue;
             }
@@ -80,6 +84,8 @@ public partial class HolonRepository
             catch (Exception cause) when (cause is InvalidDataException or ArgumentException or FormatException)
             { throw new MongoReplicaHeadException("Committed MongoDB replica head is invalid.", cause); }
             previous.Add(row.HolonId, current == null ? stored : DataHelper.ConvertMongoEntityToOASISHolon(current, false));
+            // The same version under a different revision was rewritten here without a new version: never taken over.
+            if (basedOnCurrent && !(current.VersionId == stored.VersionId && current.ProviderRevisionId != revision)) continue;
             if (sourceId != plan.SourceId || sourceKind != plan.SourceAuthority.ToString()
                 || row.PreviousVersionId != stored.VersionId || row.Version - 1 != stored.Version
                 || (hardDeleted ? current != null : current == null || current.VersionId != stored.VersionId
@@ -94,8 +100,11 @@ public partial class HolonRepository
                 && old.ProviderMetaData.TryGetValue(ProviderType.MongoDBOASIS, out var local) && local != null
                 ? new Dictionary<string, string>(local) : new Dictionary<string, string>();
             // Only the target owns its native identity and metadata namespace.
-            row.Id = old?.ProviderUniqueStorageKey != null && old.ProviderUniqueStorageKey.TryGetValue(ProviderType.MongoDBOASIS, out var key)
-                ? key : ObjectId.GenerateNewId().ToString();
+            // A record first saved here keeps the native identity it already has.
+            row.Id = observations.TryGetValue(row.HolonId, out var stored)
+                ? BsonSerializer.Deserialize<NativeHolon>(stored).Id
+                : old?.ProviderUniqueStorageKey != null && old.ProviderUniqueStorageKey.TryGetValue(ProviderType.MongoDBOASIS, out var key)
+                    ? key : ObjectId.GenerateNewId().ToString();
             row.ProviderUniqueStorageKey ??= new Dictionary<ProviderType, string>();
             row.ProviderUniqueStorageKey[ProviderType.MongoDBOASIS] = row.Id;
         }
