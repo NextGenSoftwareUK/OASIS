@@ -187,3 +187,6 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - Two provider tests expected the old refusal when an account's detail was missing or already deleted. They now expect the delete to finish (`32a7280352`).
   - Seven stores that now record the deletion time had no test for it: Litestream, Turso, SQL Server, PlanetScale, ScyllaDB, PocketBase and Supabase. `cd69e283df` adds one shared check that reads the stored record directly. Not run yet.
   - Next: 17 store workflows on `cd69e283df`, one at a time. 0/17 so far.
+- **28 December 2026, 08:10.** **Deleting an account permanently now removes its detail in eight more stores** (`da9fe4f19b`): Litestream, Supabase, Algolia, Cloudinary, Databricks, Redshift, Snowflake and Xata. They removed only the account, so the detail stayed behind. The detail now goes first, so a delete that stops part way can be tried again.
+  - The shared check from 08:05 now covers this too. It runs on Litestream and Supabase, and on the five other stores that use it. Algolia, Cloudinary, Databricks, Redshift, Snowflake and Xata are hosted services with no test engine here, so their change is read, not run.
+  - The earlier chain was stopped and restarted on this commit: 17 store workflows, then the full account suite. 0/18 so far.
