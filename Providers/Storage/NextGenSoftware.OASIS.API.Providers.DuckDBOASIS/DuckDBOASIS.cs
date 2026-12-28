@@ -511,7 +511,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     found = holon != null;
                     if (found)
                     {
-                        holon.DeletedDate = DateTime.UtcNow;
+                        holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                         await UpsertDocAsync(CollHolons, id.ToString(), holon);
                     }
                 }
