@@ -15,7 +15,7 @@ public partial class SQLLiteDBOASIS : IHolonWritePreparationRecoveryStorageProvi
             { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
         if (cancellationToken.IsCancellationRequested) return Task.FromResult(Invalid("COSMIC_PREPARATION_CANCELLED", "Preparation read was cancelled."));
         if (operationId == Guid.Empty || actorId == Guid.Empty) return Task.FromResult(Invalid("COSMIC_PREPARATION_INVALID", "Operation and authenticated actor are required."));
-        if (!IsProviderActivated || _holonRepository == null) return Task.FromResult(Invalid("COSMIC_PREPARATION_PROVIDER_NOT_READY", "Activate SQLite before reading preparation."));
+        if (!IsProviderActivated) return Task.FromResult(Invalid("COSMIC_PREPARATION_PROVIDER_NOT_READY", "Activate SQLite before reading preparation."));
         return _holonRepository.ReadHolonWritePreparationAsync(operationId, actorId, cancellationToken);
     }
     public OASISResult<HolonWritePreparation> ClaimHolonWritePreparation(HolonWritePreparation candidate)
