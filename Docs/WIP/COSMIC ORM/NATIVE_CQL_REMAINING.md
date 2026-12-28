@@ -2,7 +2,9 @@
 
 201/233 are verified (240 listed, less 2 that are not storage providers and 5 confirmed retired) (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, not yet green (1)
+## Written, not yet green (11)
+
+Also written, with the account or key listed below: Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, OracleObjectStorage, Zilliz and Upstash (`upstash-native-cql.yml`).
 
 | Provider | State |
 |---|---|
@@ -25,7 +27,7 @@
 | ZeroDev | project id |
 | Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
 
-Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, OracleObjectStorage and Zilliz already have it).
+The CQL already written for these is listed under "Written, not yet green".
 
 ## Retired (5, out of the total, confirmed by Atlas on 2026-12-08)
 

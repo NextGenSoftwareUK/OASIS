@@ -1,6 +1,6 @@
 # NextGenSoftware.OASIS.API.Providers.UpstashOASIS
 
-Upstash OASIS Provider â€” serverless Redis-compatible key-value store for OASIS holons and avatars via Upstash REST API. No SDK required â€” uses System.Net.Http. https://oasisomniverse.one
+Upstash OASIS Provider — serverless Redis-compatible key-value store for OASIS holons and avatars via Upstash REST API. No SDK required — uses System.Net.Http. https://oasisomniverse.one
 
 ## Installation
 
@@ -8,7 +8,7 @@ Upstash OASIS Provider â€” serverless Redis-compatible key-value store for 
 dotnet add package NextGenSoftware.OASIS.API.Providers.UpstashOASIS
 ```
 
-[NuGet versions](https://www.nuget.org/packages/NextGenSoftware.OASIS.API.Providers.UpstashOASIS) Â· [Source project](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.csproj)
+[NuGet versions](https://www.nuget.org/packages/NextGenSoftware.OASIS.API.Providers.UpstashOASIS) · [Source project](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.csproj)
 
 Choose a published version compatible with the other OASIS packages in your application. This guide describes current source; older packages may not contain the same functionality.
 
@@ -55,7 +55,7 @@ Target-framework compatibility is not proof that every native dependency or exte
 
 ## Releases and further documentation
 
-[Verified release matrix](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/OASIS_RELEASE_STATUS.md) Â· [Documentation audit](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/RELEASE_DOCUMENTATION_AUDIT.md)
+[Verified release matrix](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/OASIS_RELEASE_STATUS.md) · [Documentation audit](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/RELEASE_DOCUMENTATION_AUDIT.md)
 
 Published NuGet versions are immutable. Updated documentation ships with a new unpublished package version after checked promotion and publication. This metadata-backed guide does not replace product-specific API examples or claim unverified platform tests.
 
