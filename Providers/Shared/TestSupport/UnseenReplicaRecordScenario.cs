@@ -84,6 +84,67 @@ public static class UnseenReplicaRecordScenario
         }
     }
 
+    /// <summary>A second delivery of the revision the receiver already holds is acknowledged and writes nothing.</summary>
+    /// <param name="stored">Reads what the receiver has stored natively, as comparable text.</param>
+    public static Task RepeatedHeldDeliveryAsync(IOASISStorageProvider target, ProviderType targetType, Func<Task<string>> stored)
+        => WithHeldRecordAsync(target, async (sourceId, actor, record, held) =>
+        {
+            var before = await stored();
+            var repeated = await ApplyAsync(target, sourceId, actor, Copy(record));
+            Succeeded(repeated, "a repeated delivery of the held revision");
+            var acknowledged = repeated.Result.Single();
+            Require(acknowledged.VersionId == held.VersionId && CosmicConcurrency.GetProviderRevisionId(acknowledged, targetType)
+                == CosmicConcurrency.GetProviderRevisionId(held, targetType), "the acknowledgement names another revision");
+            Require(await stored() == before, "the repeated delivery wrote to the receiver");
+        });
+
+    /// <summary>The same version number under another VersionId is refused and writes nothing.</summary>
+    public static Task HeldVersionUnderAnotherVersionIdIsRefusedAsync(IOASISStorageProvider target, Func<Task<string>> stored)
+        => WithHeldRecordAsync(target, async (sourceId, actor, record, _) =>
+        {
+            var before = await stored();
+            var other = Copy(record);
+            other.VersionId = Guid.NewGuid();
+            Refused(await ApplyAsync(target, sourceId, actor, other), "another VersionId at the held version");
+            Require(await stored() == before, "the refused delivery wrote to the receiver");
+        });
+
+    /// <summary>The held VersionId and version with different content is refused and writes nothing.</summary>
+    public static Task HeldVersionIdWithChangedNameIsRefusedAsync(IOASISStorageProvider target, Func<Task<string>> stored)
+        => WithHeldRecordAsync(target, async (sourceId, actor, record, _) =>
+        {
+            var before = await stored();
+            var changed = Copy(record);
+            changed.Name = "changed name under the held VersionId";
+            Refused(await ApplyAsync(target, sourceId, actor, changed), "a changed name under the held VersionId");
+            Require(await stored() == before, "the refused delivery wrote to the receiver");
+        });
+
+    /// <summary>Delivers one new record from a real SQLite source, then runs the check against the receiver holding it.</summary>
+    private static async Task WithHeldRecordAsync(IOASISStorageProvider target, Func<string, Guid, IHolon, IHolon, Task> check)
+    {
+        var folder = Directory.CreateTempSubdirectory("held-replica-");
+        var source = new NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.SQLLiteDBOASIS(
+            $"Data Source={Path.Combine(folder.FullName, "source.db")};Pooling=False");
+        var sourceId = "held-replica-source-" + Guid.NewGuid().ToString("N");
+        var actor = Guid.NewGuid();
+        try
+        {
+            Succeeded(await source.ActivateProviderAsync(), "activate source");
+            Succeeded(await target.ActivateProviderAsync(), "activate target");
+            var record = await WriteAsync(source, SourceType, actor, New(), null);
+            var first = await ApplyAsync(target, sourceId, actor, Copy(record));
+            Succeeded(first, "the first delivery");
+            await check(sourceId, actor, record, first.Result.Single());
+        }
+        finally
+        {
+            await source.DeActivateProviderAsync();
+            await target.DeActivateProviderAsync();
+            folder.Delete(true);
+        }
+    }
+
     /// <summary>The engine's own outbox: a held record blocks its later writes and no other record.</summary>
     private static async Task HeldRecordStopsOnlyItsOwnWritesAsync(IOASISStorageProvider provider, ProviderType type, Guid actor)
     {
