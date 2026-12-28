@@ -236,6 +236,8 @@ public static class CoreStorageConformance
         await Probe("karma-provider-selection",async()=> {
             // KarmaManager's managers need a loaded DNA; a test host has none, so supply defaults.
             ProviderManager.Instance.OASISDNA??=new NextGenSoftware.OASIS.API.DNA.OASISDNA { OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS() };
+            // A load times each store out by this section; DNA read from a file always has it.
+            ProviderManager.Instance.OASISDNA.OASIS.StorageProviders??=new NextGenSoftware.OASIS.API.DNA.StorageProviderSettings();
             ProviderManager.Instance.UnRegisterProvider(p.ProviderType.Value);
             ProviderManager.Instance.RegisterProvider(p);
             var selected=ProviderManager.Instance.SetAndActivateCurrentStorageProvider(p);

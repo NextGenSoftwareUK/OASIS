@@ -34,7 +34,16 @@ public class PostgreSqlCoreStorageConformanceTests
         var provider=new Provider(connection!);
         var before=await Snapshot(connection!);
         // Load by id returns a soft-deleted record with its deleted mark.
-        var result=await CoreStorageConformance.RunAsync(provider,"PostgreSQLOASIS","native",sync,Checkpoint,expectedDefaultDeletion:"soft");
+        var result=await CoreStorageConformance.RunAsync(provider,"PostgreSQLOASIS","native",sync,Checkpoint,expectedDefaultDeletion:"soft",
+            cleanupSoftDeletedFixture: async (id, _) =>
+            {
+                await using var db = new NpgsqlConnection(connection!);
+                await db.OpenAsync();
+                await using var delete = new NpgsqlCommand("DELETE FROM oasis_holons WHERE id = $1 AND is_deleted", db);
+                delete.Parameters.AddWithValue(id);
+                var gone = await delete.ExecuteNonQueryAsync() == 1;
+                return new NextGenSoftware.OASIS.Common.OASISResult<bool> { Result = gone, IsDeleted = gone, IsError = !gone };
+            });
         var after=await Snapshot(connection!);
         var preserved=before.All(pair=>after.TryGetValue(pair.Key,out var count)&&count>=pair.Value);
         await File.WriteAllTextAsync(Path.Combine(work,"existing-record-preservation.json"),JsonSerializer.Serialize(new {

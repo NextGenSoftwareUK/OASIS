@@ -32,7 +32,16 @@ public sealed class TimescaleNativeStorageConformanceTests
             {
                 await File.WriteAllTextAsync(reportPath + ".next", JsonSerializer.Serialize(checkpoint));
                 File.Move(reportPath + ".next", reportPath, overwrite: true);
-            }, expectedDefaultDeletion: "absent");
+            }, expectedDefaultDeletion: "soft",
+            cleanupSoftDeletedFixture: async (id, _) =>
+            {
+                await using var db = new NpgsqlConnection(connectionString);
+                await db.OpenAsync();
+                await using var delete = new NpgsqlCommand("DELETE FROM oasis_holons WHERE id = $1 AND is_deleted", db);
+                delete.Parameters.AddWithValue(id);
+                var gone = await delete.ExecuteNonQueryAsync() == 1;
+                return new NextGenSoftware.OASIS.Common.OASISResult<bool> { Result = gone, IsDeleted = gone, IsError = !gone };
+            });
         Assert.IsTrue(report.Succeeded,
             $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}; {report.Passed.Count} checks passed.");
         Assert.IsTrue(report.FixtureCleanupComplete);
@@ -41,7 +50,7 @@ public sealed class TimescaleNativeStorageConformanceTests
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-        var expectedIds = new[] { report.RootId, report.ChildId, report.ImportId }.Concat(report.BatchIds).ToArray();
+        var expectedIds = new[] { report.RootId, report.ChildId, report.ImportId }.Concat(report.BatchIds).Except(report.HardCleanedFixtures).ToArray();
         var removed = new List<Guid>();
         await using (var delete = new NpgsqlCommand(
             "DELETE FROM oasis_holons WHERE id = ANY($1) AND is_deleted RETURNING id", connection, transaction))
