@@ -23,26 +23,27 @@ public sealed class ReplacedReplicaFileTests
 {
     [Theory]
     [Trait("Category", "Outage")]
-    [InlineData("host-a", "host-b")]
-    [InlineData("", "")]
-    public async Task AHostOffForDaysCatchesUpWithEveryWrite(string offId, string busyId)
+    [InlineData("host-a", "host-b", true)]
+    [InlineData("", "", true)]
+    [InlineData("shared", "shared", false)]
+    public async Task AHostOffForDaysCatchesUpWithEveryWrite(string offId, string busyId, bool single)
     {
         using var world = await World.StartAsync();
         var off = await world.OpenAsync("off.db");
         var busy = await world.OpenAsync("busy.db");
-        await world.Pass(off.Host, host: offId);
-        await world.Pass(busy.Host, host: busyId);
+        await world.Pass(off.Host, host: offId, single: single);
+        await world.Pass(busy.Host, host: busyId, single: single);
         var records = new List<Holon> { await world.Save(busy.Host, "before the host is switched off") };
-        await world.Pass(off.Host, host: offId);
-        await world.Pass(busy.Host, host: busyId);
+        await world.Pass(off.Host, host: offId, single: single);
+        await world.Pass(busy.Host, host: busyId, single: single);
 
         records.Add(await world.Save(busy.Host, "while it is off"));
         world.Clock.UtcNow += TimeSpan.FromDays(3);
-        await world.Pass(busy.Host, host: busyId);
+        await world.Pass(busy.Host, host: busyId, single: single);
         records.Add(await world.Save(busy.Host, "days later"));
-        await world.Pass(busy.Host, host: busyId);
+        await world.Pass(busy.Host, host: busyId, single: single);
 
-        for (var pass = 0; pass < 3; pass++) await world.Pass(off.Host, host: offId);
+        for (var pass = 0; pass < 3; pass++) await world.Pass(off.Host, host: offId, single: single);
         foreach (var record in records)
             Assert.Equal(record.Name, await World.Name(off.File, record.Id));
         Assert.Equal(0, await world.Approvals.CountDocumentsAsync(new BsonDocument("Retired", true)));
@@ -54,18 +55,18 @@ public sealed class ReplacedReplicaFileTests
     {
         using var world = await World.StartAsync();
         var first = await world.OpenAsync("replica.db");
-        await world.Pass(first.Host);
+        await world.Pass(first.Host, single: true);
         var delivered = await world.Save(first.Host, "delivered to the old file");
-        await world.Pass(first.Host);
+        await world.Pass(first.Host, single: true);
         Assert.Equal(delivered.Name, await World.Name(first.File, delivered.Id));
         var queued = await world.Save(first.Host, "queued for the old file");
         var old = await world.Unfinished();
 
         await world.RemoveAsync(first.File, "replica.db");
         var second = await world.OpenAsync("replica.db");
-        await world.Pass(second.Host);
+        await world.Pass(second.Host, single: true);
         var written = await world.Save(second.Host, "written to the new file");
-        await world.Pass(second.Host);
+        await world.Pass(second.Host, single: true);
 
         Assert.Equal(written.Name, await World.Name(second.File, written.Id));
         Assert.Null(await World.Name(second.File, queued.Id));
@@ -74,7 +75,7 @@ public sealed class ReplacedReplicaFileTests
 
         // The same host enrolled the new file in place of the old one, so the old one is retired.
         world.Clock.UtcNow += TimeSpan.FromDays(2);
-        await world.Pass(second.Host);
+        await world.Pass(second.Host, single: true);
         Assert.Equal(1, await world.Approvals.CountDocumentsAsync(new BsonDocument("Retired", true)));
     }
 
@@ -132,6 +133,54 @@ public sealed class ReplacedReplicaFileTests
         await world.AssertUntouched(old);
     }
 
+    [Fact]
+    [Trait("Category", "Outage")]
+    public async Task AnOperatorRetiresOneApprovalAndEveryDeliveryIsKept()
+    {
+        using var world = await World.StartAsync();
+        var gone = await world.OpenAsync("gone.db");
+        await world.Pass(gone.Host);
+        await world.Save(gone.Host, "first for the gone file");
+        var target = (await world.Rows.Find(new BsonDocument()).SingleAsync())["TargetId"].AsString;
+        var live = await world.OpenAsync("live.db");
+        await world.Pass(live.Host);
+        await world.Save(live.Host, "held for the gone file");
+        await world.Save(live.Host, "waiting for the gone file");
+
+        var goneId = await world.ApprovalId(gone.File);
+        var liveId = await world.ApprovalId(live.File);
+        var approval = await world.Approvals.Find(new BsonDocument("_id", goneId)).SingleAsync();
+        var legacy = goneId.Substring(0, goneId.LastIndexOf(':'));
+        await world.Approvals.DeleteOneAsync(new BsonDocument("_id", goneId));
+        await world.Approvals.InsertOneAsync(new BsonDocument { { "_id", legacy },
+            { "RecordJson", approval["RecordJson"] }, { "RecordDigest", approval["RecordDigest"] } });
+        var head = await world.Rows.Find(new BsonDocument("TargetId", target)).Sort(new BsonDocument("Sequence", 1)).FirstAsync();
+        await world.Rows.UpdateOneAsync(new BsonDocument("_id", head["_id"]), new BsonDocument("$set", new BsonDocument
+            { { "DeliveryState", "ReconciliationRequired" }, { "AttemptCount", 1 },
+              { "LastErrorCode", "COSMIC_REPLICA_STORAGE_BINDING_MISMATCH" } }));
+        var rows = await world.Rows.Find(new BsonDocument("TargetId", target)).ToListAsync();
+
+        var listed = (await world.Mongo.ReadReplicaFileApprovalsAsync()).Single(value => value.Id == legacy);
+        Assert.Equal((2L, 1L, false), (listed.Pending, listed.Held, listed.Retired));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => world.Mongo.RetireReplicaFileAsync(liveId, Guid.NewGuid(), DateTime.UtcNow));
+        var operatorId = Guid.NewGuid();
+        Assert.Equal(goneId, (await world.Mongo.RetireReplicaFileAsync(legacy, operatorId, DateTime.UtcNow)).Id);
+
+        var retired = await world.Approvals.Find(new BsonDocument("_id", goneId)).SingleAsync();
+        Assert.True(retired["Retired"].ToBoolean());
+        Assert.Equal(operatorId.ToString("D"), retired["OperatorRetirement"]["OperatorId"].AsString);
+        Assert.Equal(0, await world.Approvals.CountDocumentsAsync(new BsonDocument("_id", legacy)));
+        await world.AssertUntouched(rows);
+        var queued = await world.Rows.CountDocumentsAsync(new BsonDocument("TargetId", target));
+        var after = await world.Save(live.Host, "written after the retirement");
+        await world.Pass(live.Host);
+        Assert.Equal(after.Name, await World.Name(live.File, after.Id));
+        Assert.Equal(queued, await world.Rows.CountDocumentsAsync(new BsonDocument("TargetId", target)));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => world.Mongo.RetireReplicaFileAsync(goneId, operatorId, DateTime.UtcNow));
+    }
+
     /// <summary>One MongoDB database and the SQLite files of the hosts that use it, with replica settings at their defaults.</summary>
     private sealed class World : IDisposable
     {
@@ -158,6 +207,15 @@ public sealed class ReplacedReplicaFileTests
             Assert.False((await world._mongo.ActivateProviderAsync()).IsError);
             NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = world._actor;
             return world;
+        }
+
+        public MongoDBOASIS Mongo => _mongo;
+
+        public async Task<string> ApprovalId(SQLLiteDBOASIS file)
+        {
+            var fingerprint = (await file.CaptureStorageIdentityAsync()).Result.BindingFingerprint;
+            return (await Approvals.Find(new BsonDocument("_id", new BsonDocument("$regex", fingerprint + "$")))
+                .SingleAsync())["_id"].AsString;
         }
 
         private IMongoCollection<BsonDocument> Collection(string name)
@@ -191,11 +249,12 @@ public sealed class ReplacedReplicaFileTests
 
         public MovableClock Clock { get; } = new() { UtcNow = DateTime.UtcNow };
 
-        public async Task Pass(ProviderManager manager, bool refill = false, string host = "node")
+        public async Task Pass(ProviderManager manager, bool refill = false, string host = "node", bool single = false)
         {
             using var worker = new HolonReplicationDeliveryHostedService(
                 new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => manager, () => true, () => 1);
             worker.HostInstanceId = () => host;
+            worker.SingleInstanceHost = () => single;
             worker.Clock = Clock;
             if (refill)
                 worker.RefillSettings = () => new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig

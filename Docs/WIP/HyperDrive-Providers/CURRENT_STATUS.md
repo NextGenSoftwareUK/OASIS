@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+- 2026-12-27 - Operator retirement; no automatic retirement by id alone, Warp (Claude). Two replicas may share an id, so
+  automatic retirement is off until a single-instance declaration exists. `--cosmic-retire-replica-file [id [--apply
+  operator]]` (run with the host DNA) lists or dry-runs an approval and, with `--apply`, stops new queueing only; refused
+  for a file seen in 24 h; audit on the approval. OPEN: CI confirmation; the DNA setting.
+
 - 2026-12-27 - Retirement needs proof of replacement, Warp (Claude). Time unseen no longer retires a replica file: a host
   switched off for days must catch up in full. Only a later file of the same declared host (`ONET.InstanceId`) does. With
   no id, and for pre-upgrade approvals, the file is kept and a warning logged. This replaces the retirement in the entry

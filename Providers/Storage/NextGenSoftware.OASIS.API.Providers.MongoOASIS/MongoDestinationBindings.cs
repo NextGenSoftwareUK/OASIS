@@ -266,7 +266,7 @@ internal static class MongoDestinationBindings
             else if (Warned.TryAdd(row["_id"].AsString, true))
                 LoggingManager.Log($"Replica file approval {row["_id"].AsString} has not been seen since "
                     + $"{new DateTime(row["LastSeenUtcTicks"].ToInt64(), DateTimeKind.Utc):O}. Nothing shows it was replaced, so it "
-                    + "is kept and writes still queue for it. A host with its own ONET.InstanceId retires the files it replaces.",
+                    + "is kept and writes still queue for it. If it is gone for good, retire it with --cosmic-retire-replica-file.",
                     LogType.Warning);
         }
         await approvals.UpdateManyAsync(session,

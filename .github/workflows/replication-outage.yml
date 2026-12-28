@@ -91,6 +91,12 @@ jobs:
             --filter "Category=OutageNeo4j" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage-neo4j.log"
           grep -q 'Passed NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive.Neo4jOutageReplicationTests' "$RUNNER_TEMP/outage-neo4j.log"
+      - name: Retire one replica file approval with the operator command
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=2000'
+        run: dotnet run --project ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.ReplicaRetire.TestHarness -m:2 -nr:false
       - name: Boot and use a node with a single SQLite store
         if: ${{ !cancelled() }}
         working-directory: OASIS
@@ -138,7 +144,7 @@ jobs:
           dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
             --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
-            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
+            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests|FullyQualifiedName~ReplicaRetireFileCommandTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests \
             --filter "FullyQualifiedName~MongoClientTimeoutTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           exit "$status"
