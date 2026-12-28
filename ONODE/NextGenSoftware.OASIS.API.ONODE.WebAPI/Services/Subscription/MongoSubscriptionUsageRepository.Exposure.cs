@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.DNA;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription

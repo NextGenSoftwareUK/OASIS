@@ -492,16 +492,16 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // Opt-in features, all configured in OASIS_DNA.json and OFF by default (OASIS.AccessLog, OASIS.Security.Mfa).
             services.AddHttpContextAccessor();
             services.AddSingleton<System.Func<NextGenSoftware.OASIS.API.DNA.AccessLogSettings>>(_ => () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog);
-            services.AddSingleton(provider => new Services.AccessLog.AccessLogService(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog,
-                new Services.AccessLog.MongoAccessLogStore(provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>())));
+            services.AddSingleton(_ => new Services.AccessLog.AccessLogService(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog,
+                new Services.AccessLog.MongoAccessLogStore(() => OASISBootLoader.OASISBootLoader.OASISDNA)));
             services.AddHostedService<Services.AccessLog.AccessLogFlushHostedService>();
             // Opt-in sealed (tamper-evident) holon history: OASIS.HolonSeal in OASIS_DNA.json, off by default; avatars and apps choose.
             services.AddSingleton(_ => new Services.Seal.HolonSealPolicy(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.HolonSeal));
-            services.AddSingleton<Services.Seal.IHolonSealStore>(provider => new Services.Seal.MongoHolonSealStore(provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
+            services.AddSingleton<Services.Seal.IHolonSealStore>(_ => new Services.Seal.MongoHolonSealStore(() => OASISBootLoader.OASISBootLoader.OASISDNA));
             services.AddHostedService<Services.Seal.HolonSealRefreshHostedService>();
             // Opt-in purge of earlier saved versions of deleted holons: OASIS.VersionPurge in OASIS_DNA.json, off by default; avatars and apps choose.
             services.AddSingleton(_ => new Services.Purge.HolonPurgePolicy(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.VersionPurge));
-            services.AddSingleton<Services.Purge.IHolonPurgeStore>(provider => new Services.Purge.MongoHolonPurgeStore(provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
+            services.AddSingleton<Services.Purge.IHolonPurgeStore>(_ => new Services.Purge.MongoHolonPurgeStore(() => OASISBootLoader.OASISBootLoader.OASISDNA));
             services.AddSingleton<Services.Purge.IHolonPurgeBackend>(_ => new Services.Purge.HolonManagerPurgeBackend(
                 () => new NextGenSoftware.OASIS.API.Core.Managers.HolonManager(null, OASISBootLoader.OASISBootLoader.OASISDNA, NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance)));
             services.AddSingleton<Services.Purge.HolonPurgeService>();
