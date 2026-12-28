@@ -747,7 +747,8 @@ public sealed class OutageReplicationTests
                         .GetCollection<MongoDB.Bson.BsonDocument>("CosmicHolonOutbox")
                         .Find(new MongoDB.Bson.BsonDocument("Records.Id", record.Id.ToString("D")))
                         .Project<MongoDB.Bson.BsonDocument>(new MongoDB.Bson.BsonDocument { { "TargetId", 1 }, { "Sequence", 1 },
-                            { "DeliveryState", 1 }, { "AttemptCount", 1 }, { "LastErrorCode", 1 }, { "CoveredByRefill", 1 } })
+                            { "DeliveryState", 1 }, { "AttemptCount", 1 }, { "LastErrorCode", 1 }, { "LastErrorMessage", 1 },
+                            { "CoveredByRefill", 1 } })
                         .ToListAsync();
                     wrong.Add($"record {record.Id} expected '{record.Name}', on MongoDB '{await Name(mongo, record.Id)}', "
                         + $"on the copy '{held.Result?.Name ?? "<none>"}' ({held.ErrorCode} {held.Message}), "

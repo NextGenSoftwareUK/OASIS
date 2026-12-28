@@ -52,11 +52,11 @@ public partial class SQLLiteDBOASISIntegrationTests
             await using(var file=new FileStream(baselinePath,FileMode.CreateNew,FileAccess.Write,FileShare.None,4096,FileOptions.WriteThrough)){await file.WriteAsync(baselineBytes);file.Flush(true);}
             var group=new SearchTextGroup{SearchQuery="oak",SearchHolons=true,HolonSearchParams=new SearchHolonParams{Name=true}};
             var query=new SearchParams{AvatarId=owner,SearchOnlyForCurrentAvatar=true,ParentId=parent,Recursive=false,FilterByMetaData=new(){{"zone","north"}},SearchGroups=new(){group}};
-            var field=typeof(SQLLiteDBOASIS).GetField("_holonRepository",BindingFlags.Instance|BindingFlags.NonPublic)!;
-            var original=(IHolonRepository)field.GetValue(provider)!;
-            var proxy=DispatchProxy.Create<IHolonRepository,QueryReadBoundaryProxy>();var observed=(QueryReadBoundaryProxy)(object)proxy;observed.Inner=original;
+            var field=typeof(SQLLiteDBOASIS).GetField("_holonRepositoryFactory",BindingFlags.Instance|BindingFlags.NonPublic)!;
+            var original=(Func<IHolonRepository>)field.GetValue(provider)!;
+            var proxy=DispatchProxy.Create<IHolonRepository,QueryReadBoundaryProxy>();var observed=(QueryReadBoundaryProxy)(object)proxy;observed.Inner=original();
             observed.OnRead=()=>{switch(scenario){case 0:query.AvatarId=foreign;break;case 1:group.SearchQuery="pine";query.ParentId=alternate;query.FilterByMetaData["zone"]="south";break;case 2:group.HolonSearchParams.Name=false;group.HolonSearchParams.Description=true;break;case 3:query.FilterByMetaData["zone"]="south";break;case 4:query.ParentId=alternate;break;case 5:query.SearchOnlyForCurrentAvatar=false;break;}};
-            field.SetValue(provider,proxy);
+            field.SetValue(provider,(Func<IHolonRepository>)(()=>proxy));
             try{selected=synchronous?provider.Search(query,loadChildren:false,version:version):await provider.SearchAsync(query,loadChildren:false,version:version);}
             finally{field.SetValue(provider,original);}
             observed.ReadCalls.Should().BeGreaterThan(0);observed.OnRead.Should().BeNull();observed.FirstNativeIds.Should().BeEquivalentTo(rows.Select(row=>row.Id));

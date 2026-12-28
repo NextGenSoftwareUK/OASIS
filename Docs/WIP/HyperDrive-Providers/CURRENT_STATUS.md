@@ -1,5 +1,14 @@
 # HyperDrive/provider current status
 
+- 2026-12-27 - SQLite shared context, Warp (Claude). The SQLite provider served every request and background delivery
+  from one database context, which allows one operation at a time. Each operation now gets its own context and
+  repository; a wallet batch keeps one context for its transaction.
+  - Seen as "A second operation was started on this context instance" in the refill step of the outage test.
+  - Inferred, not proven, for the other failure of that step (a record missing from the copy, its delivery attempted once
+    with COSMIC_REPLICA_WRITE_FAILED): the same collision failed the delivery and its retry was not yet due when the
+    stores were compared. The test now prints the delivery's error message to settle it if it recurs.
+  - New SqliteConcurrentOperationTests runs in the replication outage workflow. OPEN: CI confirmation.
+
 - 2026-12-25 - CI fixes for PR 854 and work/warp-two-way, Warp (Claude). Two test faults and two workflow faults, no product change.
   - The outage test queued its earlier-rule retry for "now", which the outbox rejects; it now uses a later time.
   - An encrypted-storage test searched Base64 ciphertext for "Tea", which can occur by chance; the names now contain spaces.

@@ -18,7 +18,7 @@ public partial class SQLLiteDBOASIS : IHolonReplicaCaughtUpStore
         if(!IsProviderActivated)
             return new() { IsError=true, ErrorCount=1, ErrorCode="COSMIC_REPLICA_NOT_ACTIVATED",
                 Message="Activate the replica store before marking it." };
-        return await new SqliteHolonReplicationOutbox(_appDataContext.Database.GetConnectionString(),null,route.TargetStorage)
+        return await new SqliteHolonReplicationOutbox(StoreConnectionString,null,route.TargetStorage)
             .ConfirmCaughtUpAsync(route,confirmedAtUtc,unfinished,cancellationToken).ConfigureAwait(false);
     }
 
@@ -28,7 +28,7 @@ public partial class SQLLiteDBOASIS : IHolonReplicaCaughtUpStore
         if(!IsProviderActivated)
             return new() { IsError=true, ErrorCount=1, ErrorCode="COSMIC_REPLICA_NOT_ACTIVATED",
                 Message="Activate the replica store before reading its mark." };
-        return await new SqliteHolonReplicationOutbox(_appDataContext.Database.GetConnectionString())
+        return await new SqliteHolonReplicationOutbox(StoreConnectionString)
             .ReadCaughtUpMarkAsync(sourceAuthority,cancellationToken).ConfigureAwait(false);
     }
 }
