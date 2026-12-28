@@ -295,3 +295,19 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - Design: teaching conductor stays disposable (own port and folder, provider never registered for writes); HyperDrive conductor has its own port, data and keys under /data/holochain/hyperdrive, never deleted by code, and the DNA LocalNodeURI points at it. Cost: about 376 MB more.
 - Build it in the same release as the first HoloOASIS replica writes, agreed with the HyperDrive session; neither ships without the other.
 - Until then: a tested guard that refuses to share one conductor when HoloOASIS is turned on as a HyperDrive provider. Not written yet: the default DNA already names HoloOASIS in the replication, failover and load-balance lists, so the live setting is being checked first.
+
+## 28 December 2026 - guard, review fixes and concurrent saves (177e227b, fix/holo-guard-and-review)
+
+- V2 mode replaces the old failover, replication and load-balance lists, so live cannot reach HoloOASIS through them. The four sign-in and account-check lists stay old; on live, staging and dev none names HoloOASIS (Tech Lead read).
+- Guard: nothing is written to the shared conductor while a HyperDrive list in force names HoloOASIS. Teaching records cannot be overwritten. The state marker is locked.
+- Found by test: two saves at once collided on the Holochain source chain and one was lost. Writes now go one at a time.
+- Signing and conductor 19/19 (run 52247938828), offline conductor 8/8 (run 52247937034). With the reviewer and Tech Lead; live port waits for the live WEB4 commit.
+
+## 28 December 2026 - what the live port needs (not started: the Tech Lead names the commit)
+
+Wait for the collections, lists and X-5 releases, then on that commit cherry-pick, in order:
+
+1. 4167cb0251, 94c40d7123, 76181bad86, e17ca9e809 (the keep-data change, already ported onto c9fb4fc885; branch fix/holo-keep-data-live).
+2. 6aba53ab56, 177e227b5f (guard, review fixes, one write at a time; branch fix/holo-guard-and-review).
+
+Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopmentConductorTests, CqlHoloOasisOfflineConductorTests (live keeps the kept-record test in DevelopmentConductorTests, so move those asserts there), HoloNETSandboxController, Program.cs, HoloOasisDevelopmentConductor, HoloOasisOnDemand, HoloOASIS.HyperDriveReplication.cs, GenericRepository.cs and the provider README. Then signing and the conductor test green, the reviewer, and David's yes. Any rollback after release must keep this change.
