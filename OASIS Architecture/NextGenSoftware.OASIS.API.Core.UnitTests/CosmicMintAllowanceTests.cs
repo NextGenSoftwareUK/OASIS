@@ -26,6 +26,24 @@ public partial class CosmicTrackingTests
         public Func<int>? BeforeWrite;
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task WithNoRecordIdKeyNothingIsCountedAndTheErrorSaysWhy(string? key)
+    {
+        var (manager, store) = CounterFixture(v2: false);
+        manager.OASISDNA.OASIS.Security.RecordIdKey = key;
+
+        var reserved = await manager.ReserveMintAsync(Guid.NewGuid(), MintMeter.Normal, 1, 2, "key", "fingerprint", Guid.NewGuid(), MintNow);
+        var view = await manager.GetMintAllowanceAsync(Guid.NewGuid(), MintMeter.Normal, 2, Guid.NewGuid(), MintNow);
+
+        reserved.IsError.Should().BeTrue();
+        reserved.ErrorCode.Should().Be(SystemRecordIds.KeyMissingCode);
+        reserved.Message.Should().Be(SystemRecordIds.KeyMissingMessage);
+        view.ErrorCode.Should().Be(SystemRecordIds.KeyMissingCode);
+        store.Record.Should().BeNull();
+    }
+
     private static (HolonManager Manager, CounterStore Store) CounterFixture(bool v2)
     {
         var fixture = CounterStoreFixture(v2);
