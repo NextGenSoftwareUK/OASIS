@@ -8,6 +8,8 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Core.Configuration;
+using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
 using BootLoader = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader;
 using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
@@ -27,6 +29,39 @@ public sealed class HoloOasisLinuxConductorFactAttribute : FactAttribute
 [Collection("COSMIC hosted global state")]
 public sealed class CqlHoloOasisDevelopmentConductorTests
 {
+    // Live's settings: the StorageProviders lists name HoloOASIS, V2's own lists do not.
+    [Fact]
+    public void SharesTheConductorOnlyWhileNoHyperDriveListInForceNamesHoloOasis()
+    {
+        var providers = ProviderManager.Instance;
+        var legacy = new StorageProviderSettings
+        {
+            AutoFailOverEnabled = true, AutoLoadBalanceEnabled = true,
+            AutoFailOverProviders = "MongoDBOASIS, HoloOASIS", AutoReplicationProviders = "MongoDBOASIS, HoloOASIS",
+            AutoLoadBalanceProviders = "MongoDBOASIS, HoloOASIS", AutoFailOverLocalProviders = "SQLLiteDBOASIS, HoloOASIS",
+            AutoFailOverLocalProvidersEnabled = true
+        };
+        try
+        {
+            Assert.False(providers.ApplyLegacyStorageProviderConfiguration(legacy).IsError);
+            Assert.Equal(new[] { "failover", "load balancing" },
+                HoloOasisDevelopmentConductor.HyperDriveListsNamingHoloOasis(providers));
+
+            var v2 = providers.ApplyHyperDriveConfiguration(new OASISHyperDriveConfig
+            {
+                IsEnabled = true, AutoFailoverEnabled = true, AutoReplicationEnabled = false, AutoLoadBalancingEnabled = true,
+                AutoFailoverProviders = new() { "MongoDBOASIS", "SQLLiteDBOASIS", "Neo4jOASIS" },
+                LoadBalancingProviders = new() { "MongoDBOASIS", "SQLLiteDBOASIS" }
+            });
+            Assert.False(v2.IsError, v2.Message);
+            Assert.Empty(HoloOasisDevelopmentConductor.HyperDriveListsNamingHoloOasis(providers));
+        }
+        finally
+        {
+            providers.ApplyLegacyStorageProviderConfiguration(new StorageProviderSettings());
+        }
+    }
+
     [Fact]
     public void LeavesTheConductorDisabledWithoutExplicitAdmission()
     {

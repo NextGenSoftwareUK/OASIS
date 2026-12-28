@@ -12,6 +12,8 @@ using NextGenSoftware.Holochain.HoloNET.Client.Data.Admin.Requests.Objects;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.Utilities;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
@@ -131,6 +133,28 @@ internal sealed class HoloOasisDevelopmentConductor
     }
 
     private Guid[] _teachingIds = [];
+    private volatile bool _provisioning;
+    private static readonly object StateKindLock = new();
+
+    /// <summary>
+    /// The HyperDrive lists in force (whatever the mode) that would send real data to HoloOASIS. This conductor is shared
+    /// with the public sandbox, so while there is one, nothing may be written to it: HyperDrive needs its own conductor first.
+    /// </summary>
+    internal static IReadOnlyList<string> HyperDriveListsNamingHoloOasis(ProviderManager providers)
+    {
+        var lists = new (bool Enabled, string Name, Func<List<EnumValue<ProviderType>>> Read)[]
+        {
+            (providers.IsAutoFailOverEnabled, "failover", providers.GetProviderAutoFailOverList),
+            (providers.IsAutoFailOverEnabled, "avatar login failover", providers.GetProviderAutoFailOverListForAvatarLogin),
+            (providers.IsAutoFailOverEnabled, "email check failover", providers.GetProviderAutoFailOverListForCheckIfEmailAlreadyInUse),
+            (providers.IsAutoFailOverEnabled, "username check failover", providers.GetProviderAutoFailOverListForCheckIfUsernameAlreadyInUse),
+            (providers.IsAutoFailOverEnabled, "system account check failover", providers.GetProviderAutoFailOverListForCheckIfOASISSystemAccountExists),
+            (providers.IsAutoReplicationEnabled, "replication", providers.GetProvidersThatAreAutoReplicating),
+            (providers.IsAutoLoadBalanceEnabled, "load balancing", providers.GetProviderAutoLoadBalanceList)
+        };
+        return lists.Where(list => list.Enabled && list.Read().Any(provider => provider.Value == ProviderType.HoloOASIS))
+            .Select(list => list.Name).ToArray();
+    }
 
     /// <summary>Whether the kept state may hold more than the teaching records, so it is not wiped and opens slowly.</summary>
     public static bool StateHoldsData => Directory.Exists(ConductorDataDirectory) && !IsTeachingOnly();
@@ -159,16 +183,22 @@ internal sealed class HoloOasisDevelopmentConductor
     // Runs before every HoloOASIS change. Saving a teaching record (provisioning) leaves the state disposable.
     private void MarkStateHoldsData(Guid id, bool delete)
     {
+        var shared = HyperDriveListsNamingHoloOasis(ProviderManager.Instance);
+        if (shared.Count > 0)
+            throw new InvalidOperationException($"Nothing was saved to HoloOASIS: HyperDrive has it turned on for {string.Join(", ", shared)}, " +
+                "and this conductor is shared with the public sandbox. Give HyperDrive its own conductor first, or take HoloOASIS out of those lists.");
         if (_teachingIds.Contains(id))
         {
-            if (delete)
-                throw new InvalidOperationException("The HoloOASIS teaching records cannot be deleted.");
+            // Provisioning alone writes them: a changed teaching record would stop every later start, now that state is kept.
+            if (delete || !_provisioning)
+                throw new InvalidOperationException("The HoloOASIS teaching records cannot be changed or deleted.");
             return;
         }
         try
         {
-            if (!IoFile.Exists(StateKindFile) || IoFile.ReadAllText(StateKindFile) != HoldsData)
-                WriteStateKind(HoldsData);
+            lock (StateKindLock)
+                if (!IoFile.Exists(StateKindFile) || IoFile.ReadAllText(StateKindFile) != HoldsData)
+                    WriteStateKind(HoldsData);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -374,6 +404,7 @@ internal sealed class HoloOasisDevelopmentConductor
                 throw new InvalidOperationException("The verified HoloOASIS teaching app could not be activated.");
             phases.Mark("provider activated");
 
+            _provisioning = true;
             for (var index = 0; index < ids.Length; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -425,6 +456,7 @@ internal sealed class HoloOasisDevelopmentConductor
         }
         finally
         {
+            _provisioning = false;
             if (app != null)
                 await app.DisconnectAsync();
         }

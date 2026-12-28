@@ -128,8 +128,13 @@ public sealed class CqlHoloOasisOfflineConductorTests
             await onDemand.AcquireAsync(default);
             Assert.False(HoloOasisDevelopmentConductor.StateHoldsData);     // the teaching records alone leave it disposable
             await ActivateAsync();
-            var saved = await provider.SaveHolonAsync(record, saveChildren: false);
-            Assert.False(saved.IsError, saved.Message);
+            // A teaching record cannot be saved over: the next start would refuse the changed one.
+            var overwrite = await provider.SaveHolonAsync(new Holon { Id = ids[0], Name = "Changed", IsPublic = true }, saveChildren: false);
+            Assert.True(overwrite.IsError);
+            // Two first saves at once both succeed.
+            var both = await Task.WhenAll(provider.SaveHolonAsync(record, saveChildren: false),
+                provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "Saved at the same time" }, saveChildren: false));
+            Assert.All(both, result => Assert.False(result.IsError, result.Message));
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
 
