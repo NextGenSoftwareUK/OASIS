@@ -42,6 +42,16 @@ public sealed class MongoLedgerTests : IAsyncLifetime
     public Task DisposeAsync() => _client == null ? Task.CompletedTask : _client.DropDatabaseAsync(_databaseName);
 
     [Fact]
+    public async Task TheLegacyOperationCheckUsesAnIndex()
+    {
+        var plan = await _client.GetDatabase(_databaseName).RunCommandAsync<MongoDB.Bson.BsonDocument>(new MongoDB.Bson.BsonDocument("explain",
+            new MongoDB.Bson.BsonDocument { { "find", "subscription_usage_events" }, { "filter", new MongoDB.Bson.BsonDocument("RequestFingerprint", MongoDB.Bson.BsonNull.Value) } }));
+        var winning = plan["queryPlanner"]["winningPlan"].ToString();
+        Assert.Contains("ix_request_fingerprint", winning);
+        Assert.DoesNotContain("COLLSCAN", winning);
+    }
+
+    [Fact]
     public void ExistingSubscriptionIndexesAreVerifiedWithoutCreatingIndexes()
     {
         var settings = MongoClientSettings.FromConnectionString(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
