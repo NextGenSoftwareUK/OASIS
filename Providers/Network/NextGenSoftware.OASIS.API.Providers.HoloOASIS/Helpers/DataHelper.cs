@@ -133,55 +133,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             return avatar;
         }
 
-        public static IAvatar ConvertKeyValuePairToAvatar(Dictionary<string, string> keyValuePair)
-        {
-            Avatar avatar = new Avatar
-            {
-                Id = new Guid(keyValuePair["id"]),
-                Username = keyValuePair["username"],
-                Email = keyValuePair["email"],
-                Title = keyValuePair["title"],
-                //Name = keyValuePair["name"],
-                Description = keyValuePair["description"],
-                FirstName = keyValuePair["first_name"],
-                LastName = keyValuePair["last_name"],
-                CreatedByAvatarId = new Guid(keyValuePair["created_by"]),
-                CreatedDate = Convert.ToDateTime(keyValuePair["created_date"]),
-                ModifiedByAvatarId = new Guid(keyValuePair["modified_by"]),
-                ModifiedDate = Convert.ToDateTime(keyValuePair["modified_date"]),
-                DeletedByAvatarId = new Guid(keyValuePair["deleted_by"]),
-                DeletedDate = Convert.ToDateTime(keyValuePair["deleted_date"]),
-                HolonType = (HolonType)Enum.Parse(typeof(HolonType), keyValuePair["holon_type"]),
-                AcceptTerms = Convert.ToBoolean(keyValuePair["accept_terms"]),
-                AllChildIdListCache = keyValuePair["all_child_id_list_cache"],
-                AvatarType = new Utilities.EnumValue<AvatarType>((AvatarType)Enum.Parse(typeof(AvatarType), keyValuePair["avatar_type"])),
-                ChildIdListCache = keyValuePair["child_id_list_cache"],
-                Children = (IList<IHolon>)JsonSerializer.Deserialize(keyValuePair["children"], typeof(IList<IHolon>)),
-                CreatedOASISType = new Utilities.EnumValue<OASISType>((OASISType)Enum.Parse(typeof(OASISType), keyValuePair["created_oasis_type"])),
-                CreatedProviderType = new Utilities.EnumValue<ProviderType>((ProviderType)Enum.Parse(typeof(ProviderType), keyValuePair["created_provider_type"])),
-                CustomKey = keyValuePair.TryGetValue("custom_key", out var customKey) ? customKey : null,
-                IsActive = Convert.ToBoolean(keyValuePair["is_active"]),
-                IsBeamedIn = Convert.ToBoolean(keyValuePair["is_beamed_in"]),
-                LastBeamedIn = ReadOptionalAvatarDate(keyValuePair["last_beamed_in"]),
-                LastBeamedOut = ReadOptionalAvatarDate(keyValuePair["last_beamed_out"]),
-                MetaData = (Dictionary<string, object>)JsonSerializer.Deserialize(keyValuePair["meta_data"], typeof(Dictionary<string, object>)),
-                //ParentHolon = keyValuePair["parent_holon"],
-                ParentHolonId = new Guid(keyValuePair["parent_holon_id"]),
-                PreviousVersionId = new Guid(keyValuePair["previous_version_id"]),
-                PreviousVersionProviderUniqueStorageKey = (Dictionary<ProviderType, string>)JsonSerializer.Deserialize(keyValuePair["previous_version_provider_unique_storage_key"], typeof(Dictionary<ProviderType, string>)),
-                ProviderMetaData = (Dictionary<ProviderType, Dictionary<string, string>>)JsonSerializer.Deserialize(keyValuePair["provider_meta_data"], typeof(Dictionary<ProviderType, Dictionary<string, string>>)),
-                ProviderUniqueStorageKey = (Dictionary<ProviderType, string>)JsonSerializer.Deserialize(keyValuePair["provider_unique_storage_key"], typeof(Dictionary<ProviderType, string>)),
-                ProviderUsername = JsonSerializer.Deserialize<Dictionary<ProviderType, string>>(keyValuePair["provider_username"]),
-                ProviderWallets = (Dictionary<ProviderType, List<IProviderWallet>>)JsonSerializer.Deserialize(keyValuePair["provider_wallets"], typeof(Dictionary<ProviderType, List<IProviderWallet>>)),
-                Verified = ReadOptionalAvatarDate(keyValuePair["verified"]),
-                Version = Convert.ToInt32(keyValuePair["version"]),
-                VersionId = new Guid(keyValuePair["version_id"])
-            };
-
-            avatar.ProviderUniqueStorageKey[ProviderType.HoloOASIS] = keyValuePair["entry_hash"]; //TODO: Might not need this if it has already been set?
-            return avatar;
-        }
-
         public static dynamic ConvertAvatarToParamsObject(IAvatar avatar)
         {
             RequirePublicWallets(avatar.ProviderWallets);
@@ -397,77 +348,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             return avatarDetail;
         }
 
-        public static IAvatarDetail ConvertKeyValuePairToAvatarDetail(Dictionary<string, string> keyValuePair)
-        {
-            AvatarDetail avatarDetail = new AvatarDetail
-            {
-                Id = new Guid(keyValuePair["id"]),
-                Email = keyValuePair["email"],
-                Username = keyValuePair["username"],
-                HolonType = (HolonType)Enum.Parse(typeof(HolonType), keyValuePair["holon_type"]),
-                // Name property is read-only in AvatarDetail, will be computed from FirstName, LastName, Title
-                Description = keyValuePair["description"],
-                AllChildIdListCache = keyValuePair["all_child_id_list_cache"],
-                ChildIdListCache = keyValuePair["child_id_list_cache"],
-                Children = (IList<IHolon>)JsonSerializer.Deserialize(keyValuePair["children"], typeof(IList<IHolon>)),
-                CreatedOASISType = new Utilities.EnumValue<OASISType>((OASISType)Enum.Parse(typeof(OASISType), keyValuePair["created_oasis_type"])),
-                CreatedProviderType = new Utilities.EnumValue<ProviderType>((ProviderType)Enum.Parse(typeof(ProviderType), keyValuePair["created_provider_type"])),
-                CustomKey = keyValuePair["custom_key"],
-                IsActive = Convert.ToBoolean(keyValuePair["is_active"]),
-                CreatedByAvatarId = new Guid(keyValuePair["created_by"]),
-                CreatedDate = Convert.ToDateTime(keyValuePair["created_date"]),
-                ModifiedByAvatarId = new Guid(keyValuePair["modified_by"]),
-                ModifiedDate = Convert.ToDateTime(keyValuePair["modified_date"]),
-                DeletedByAvatarId = new Guid(keyValuePair["deleted_by"]),
-                DeletedDate = Convert.ToDateTime(keyValuePair["deleted_date"]),
-                MetaData = (Dictionary<string, object>)JsonSerializer.Deserialize(keyValuePair["meta_data"], typeof(Dictionary<string, object>)),
-                ParentHolonId = new Guid(keyValuePair["parent_holon_id"]),
-                PreviousVersionId = new Guid(keyValuePair["previous_version_id"]),
-                PreviousVersionProviderUniqueStorageKey = (Dictionary<ProviderType, string>)JsonSerializer.Deserialize(keyValuePair["previous_version_provider_unique_storage_key"], typeof(Dictionary<ProviderType, string>)),
-                ProviderMetaData = (Dictionary<ProviderType, Dictionary<string, string>>)JsonSerializer.Deserialize(keyValuePair["provider_meta_data"], typeof(Dictionary<ProviderType, Dictionary<string, string>>)),
-                ProviderUniqueStorageKey = (Dictionary<ProviderType, string>)JsonSerializer.Deserialize(keyValuePair["provider_unique_storage_key"], typeof(Dictionary<ProviderType, string>)),
-                Version = Convert.ToInt32(keyValuePair["version"]),
-                VersionId = new Guid(keyValuePair["version_id"]),
-                Achievements = (IList<IAchievement>)JsonSerializer.Deserialize(keyValuePair["achievements"], typeof(IList<IAchievement>)),
-                Address = keyValuePair["address"],
-                Attributes = (IAvatarAttributes)JsonSerializer.Deserialize(keyValuePair["attributes"], typeof(IAvatarAttributes)),
-                Aura = (IAvatarAura)JsonSerializer.Deserialize(keyValuePair["aura"], typeof(IAvatarAura)),
-                Chakras = (IAvatarChakras)JsonSerializer.Deserialize(keyValuePair["chakras"], typeof(IAvatarChakras)),
-                Country = keyValuePair["country"],
-                County = keyValuePair["county"],
-                DimensionLevelIds = (Dictionary<DimensionLevel, Guid>)JsonSerializer.Deserialize(keyValuePair["dimension_level_ids"], typeof(Dictionary<DimensionLevel, Guid>)),
-                DimensionLevels = (Dictionary<DimensionLevel, IHolon>)JsonSerializer.Deserialize(keyValuePair["dimension_levels"], typeof(Dictionary<DimensionLevel, IHolon>)),
-                DOB = Convert.ToDateTime(keyValuePair["dob"]),
-                FavouriteColour = (ConsoleColor)JsonSerializer.Deserialize(keyValuePair["favourite_colour"], typeof(ConsoleColor)),
-                GeneKeys = (IList<IGeneKey>)JsonSerializer.Deserialize(keyValuePair["gene_keys"], typeof(IList<IGeneKey>)),
-                Gifts = (IList<IAvatarGift>)JsonSerializer.Deserialize(keyValuePair["gifts"], typeof(IList<IAvatarGift>)),
-                HeartRateData = (IList<IHeartRateEntry>)JsonSerializer.Deserialize(keyValuePair["heart_rate_data"], typeof(IList<IHeartRateEntry>)),
-                HumanDesign = (IHumanDesign)JsonSerializer.Deserialize(keyValuePair["human_design"], typeof(IHumanDesign)),
-                Inventory = (IList<IInventoryItem>)JsonSerializer.Deserialize(keyValuePair["inventory"], typeof(IList<IInventoryItem>)),
-                Karma = Convert.ToInt64(keyValuePair["karma"]),
-                KarmaAkashicRecords = (IList<IKarmaAkashicRecord>)JsonSerializer.Deserialize(keyValuePair["karma_akashic_records"], typeof(IList<IKarmaAkashicRecord>)),
-                Landline = keyValuePair["land_line"],
-                Mobile = keyValuePair["mobile"],
-                Model3D = keyValuePair["model_3d"],
-                Omniverse = (IOmiverse)JsonSerializer.Deserialize(keyValuePair["omniverse"], typeof(IOmiverse)),
-                Portrait = keyValuePair["portrait"],
-                Postcode = keyValuePair["postcode"],
-                Skills = (IAvatarSkills)JsonSerializer.Deserialize(keyValuePair["skills"], typeof(IAvatarSkills)),
-                Spells = (IList<ISpell>)JsonSerializer.Deserialize(keyValuePair["spells"], typeof(IList<ISpell>)),
-                STARCLIColour = (ConsoleColor)JsonSerializer.Deserialize(keyValuePair["star_cli_colour"], typeof(ConsoleColor)),
-                Stats = (IAvatarStats)JsonSerializer.Deserialize(keyValuePair["stats"], typeof(IAvatarStats)),
-                SuperPowers = (IAvatarSuperPowers)JsonSerializer.Deserialize(keyValuePair["super_powers"], typeof(IAvatarSuperPowers)),
-                Town = keyValuePair["town"],
-                UmaJson = keyValuePair["uma_json"],
-                XP = Convert.ToInt32(keyValuePair["xp"]),
-                ActiveQuestId = keyValuePair.ContainsKey("active_quest_id") && !string.IsNullOrEmpty(keyValuePair["active_quest_id"]) ? Guid.Parse(keyValuePair["active_quest_id"]) : null,
-                ActiveObjectiveId = keyValuePair.ContainsKey("active_objective_id") && !string.IsNullOrEmpty(keyValuePair["active_objective_id"]) ? Guid.Parse(keyValuePair["active_objective_id"]) : null
-            };
-
-            //avatarDetail.ProviderUniqueStorageKey[ProviderType.HoloOASIS] = keyValuePair["entry_hash"]; //TODO: Dont think this is needed?
-            return avatarDetail;
-        }
-
         public static dynamic ConvertAvatarDetailToParamsObject(IAvatarDetail avatar)
         {
             return new
@@ -647,65 +527,6 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             return holon;
         }
 
-        public static IHolon ConvertKeyValuePairToHolon(Dictionary<string, string> keyValuePair)
-        {
-            var ownerId = keyValuePair.TryGetValue("created_by_avatar_id", out var owner)
-                ? Guid.Parse(owner)
-                : ParseGuidOrEmpty(keyValuePair["created_by"]);
-            Holon holon = new Holon
-            {
-                Id = new Guid(keyValuePair["id"]),
-                IsPublic = keyValuePair.TryGetValue("is_public", out var visibility) &&
-                    bool.TryParse(visibility, out var isPublic) && isPublic,
-                HolonType = (HolonType)Enum.Parse(typeof(HolonType), keyValuePair["holon_type"]),
-                // Name property is read-only in AvatarDetail, will be computed from FirstName, LastName, Title
-                Description = keyValuePair["description"],
-                AllChildIdListCache = keyValuePair["all_child_id_list_cache"],
-                ChildIdListCache = keyValuePair["child_id_list_cache"],
-                Children = (IList<IHolon>)JsonSerializer.Deserialize(keyValuePair["children"], typeof(IList<IHolon>)),
-                CreatedOASISType = new Utilities.EnumValue<OASISType>((OASISType)Enum.Parse(typeof(OASISType), keyValuePair["created_oasis_type"])),
-                CreatedProviderType = new Utilities.EnumValue<ProviderType>((ProviderType)Enum.Parse(typeof(ProviderType), keyValuePair["created_provider_type"])),
-                CustomKey = keyValuePair["custom_key"],
-                IsActive = Convert.ToBoolean(keyValuePair["is_active"]),
-                CreatedByAvatarId = ownerId,
-                CreatedDate = Convert.ToDateTime(keyValuePair["created_date"]),
-                ModifiedByAvatarId = new Guid(keyValuePair["modified_by"]),
-                ModifiedDate = Convert.ToDateTime(keyValuePair["modified_date"]),
-                DeletedByAvatarId = new Guid(keyValuePair["deleted_by"]),
-                DeletedDate = Convert.ToDateTime(keyValuePair["deleted_date"]),
-                MetaData = (Dictionary<string, object>)JsonSerializer.Deserialize(keyValuePair["meta_data"], typeof(Dictionary<string, object>)),
-                ParentHolonId = new Guid(keyValuePair["parent_holon_id"]),
-                PreviousVersionId = new Guid(keyValuePair["previous_version_id"]),
-                PreviousVersionProviderUniqueStorageKey = (Dictionary<ProviderType, string>)JsonSerializer.Deserialize(keyValuePair["previous_version_provider_unique_storage_key"], typeof(Dictionary<ProviderType, string>)),
-                ProviderMetaData = (Dictionary<ProviderType, Dictionary<string, string>>)JsonSerializer.Deserialize(keyValuePair["provider_meta_data"], typeof(Dictionary<ProviderType, Dictionary<string, string>>)),
-                ProviderUniqueStorageKey = (Dictionary<ProviderType, string>)JsonSerializer.Deserialize(keyValuePair["provider_unique_storage_key"], typeof(Dictionary<ProviderType, string>)),
-                Version = Convert.ToInt32(keyValuePair["version"]),
-                VersionId = new Guid(keyValuePair["version_id"]),
-                DimensionLevel = (DimensionLevel)JsonSerializer.Deserialize(keyValuePair["dimension_level"], typeof(DimensionLevel)),
-                Nodes = (IList<INode>)JsonSerializer.Deserialize(keyValuePair["nodes"], typeof(IList<INode>)),
-                ParentCelestialBodyId = new Guid(keyValuePair["parent_celestial_body_id"]),
-                ParentCelestialSpaceId = new Guid(keyValuePair["parent_celestial_space_id"]),
-                ParentDimensionId = new Guid(keyValuePair["parent_dimension_id"]),
-                ParentGalaxyClusterId = new Guid(keyValuePair["parent_galaxy_cluster_id"]),
-                ParentGalaxyId = new Guid(keyValuePair["parent_galaxy_id"]),
-                ParentGrandSuperStarId = new Guid(keyValuePair["parent_grand_super_star_id"]),
-                ParentGreatGrandSuperStarId = new Guid(keyValuePair["parent_great_grand_super_star_id"]),
-                ParentMoonId = new Guid(keyValuePair["parent_moon_id"]),
-                ParentMultiverseId = new Guid(keyValuePair["parent_multiverse_id"]),
-                ParentOmniverseId = new Guid(keyValuePair["parent_omniverse_id"]),
-                ParentPlanetId = new Guid(keyValuePair["parent_planet_id"]),
-                ParentSolarSystemId = new Guid(keyValuePair["parent_solar_system_id"]),
-                ParentStarId = new Guid(keyValuePair["parent_star_id"]),
-                ParentSuperStarId = new Guid(keyValuePair["parent_super_star_id"]),
-                ParentUniverseId = new Guid(keyValuePair["parent_universe_id"]),
-                ParentZomeId = new Guid(keyValuePair["parent_zome_id"]),
-                SubDimensionLevel = (SubDimensionLevel)JsonSerializer.Deserialize(keyValuePair["sub_dimension_level"], typeof(SubDimensionLevel))
-            };
-
-            holon.ProviderUniqueStorageKey[ProviderType.HoloOASIS] = keyValuePair["entry_hash"];
-            return holon;
-        }
-
         /// <summary>
         /// The holon as the zome stores it when HoloNET ORM reflection is off: the same field names and value forms as the
         /// reflection path (ConvertHolonToHoloOASISHolon and the ORM), so either setting reads what the other wrote.
@@ -796,42 +617,22 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
             //    }
             //}
 
-            if (useReflection)
+            // Loads are mapped the same way whether ORM reflection is on or off: the client has already read the record into its
+            // typed entry, and the setting only chooses how this provider builds what it saves.
+            switch (hcObjectType)
             {
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        result.Result = (T)ConvertHcAvatarToAvatar((IHcAvatar)hcObject);
-                        break;
+                case HcObjectTypeEnum.Avatar:
+                    result.Result = (T)ConvertHcAvatarToAvatar((IHcAvatar)hcObject);
+                    break;
 
-                    case HcObjectTypeEnum.AvatarDetail:
-                        result.Result = (T)ConvertHcAvatarDetailToAvatarDetail((IHcAvatarDetail)hcObject);
-                        break;
+                case HcObjectTypeEnum.AvatarDetail:
+                    result.Result = (T)ConvertHcAvatarDetailToAvatarDetail((IHcAvatarDetail)hcObject);
+                    break;
 
-                    case HcObjectTypeEnum.Holon:
-                        MapNativeHolonMetadata(response.Records[0], (IHcHolon)hcObject);
-                        result.Result = (T)ConvertHcHolonToHolon((IHcHolon)hcObject);
-                        break;
-                }
-            }
-            else
-            {
-                // Not using reflection for the HoloOASIS use case may be more efficient because it uses very slightly less code and has small performance improvement.
-                // However, using relection would suit other use cases better (would use a lot less code because HoloNET would manage all the mappings (from the Holochain Conductor KeyValue pair data response) for you) such as where object mapping to external objects (like the OASIS) is not required. Please see HoloNET Test Harness for more examples of this...
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        result.Result = (T)ConvertKeyValuePairToAvatar(response.KeyValuePair);
-                        break;
-
-                    case HcObjectTypeEnum.AvatarDetail:
-                        result.Result = (T)ConvertKeyValuePairToAvatarDetail(response.KeyValuePair);
-                        break;
-
-                    case HcObjectTypeEnum.Holon:
-                        result.Result = (T)ConvertKeyValuePairToHolon(response.KeyValuePair);
-                        break;
-                }
+                case HcObjectTypeEnum.Holon:
+                    MapNativeHolonMetadata(response.Records[0], (IHcHolon)hcObject);
+                    result.Result = (T)ConvertHcHolonToHolon((IHcHolon)hcObject);
+                    break;
             }
 
             return result;
