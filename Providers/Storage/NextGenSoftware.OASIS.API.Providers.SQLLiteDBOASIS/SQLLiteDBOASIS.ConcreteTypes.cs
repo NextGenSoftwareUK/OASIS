@@ -42,8 +42,8 @@ public partial class SQLLiteDBOASIS : ICosmicConcreteTypeStorageProvider
     {
         if(manifest==null)return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_CONCRETE_MANIFEST_INVALID",Message="A frozen concrete manifest is required."};
         cancellationToken.ThrowIfCancellationRequested();
-        if(!IsProviderActivated||_appDataContext.Database.CurrentTransaction!=null||_appDataContext.ChangeTracker.HasChanges())
-            return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_CONCRETE_SCHEMA_OWNER_REQUIRED",Message="Explicit concrete setup requires an activated authority without an unrelated held transaction or pending context mutation."};
+        if(!IsProviderActivated)
+            return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_CONCRETE_SCHEMA_OWNER_REQUIRED",Message="Explicit concrete setup requires an activated authority."};
         // Reuse the existing explicit identity-initialization owner. Read and
         // ordinary Begin never initialize a missing identity as a side effect.
         var captured=await CaptureStorageIdentityAsync(cancellationToken).ConfigureAwait(false);

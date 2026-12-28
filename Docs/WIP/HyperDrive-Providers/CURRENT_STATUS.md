@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 - SQLite context per operation on its own branch from Development (work/warp-sqlite-context), Warp (Claude):
+  claim-race, rollback-beside-readers and single-request speed tests added. OPEN: CI result.
+
 - 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
   - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
   - Convex: `ghcr.io/get-convex/convex-backend` now denies pulls; the image moved to `ghcr.io/convex/convex-backend`

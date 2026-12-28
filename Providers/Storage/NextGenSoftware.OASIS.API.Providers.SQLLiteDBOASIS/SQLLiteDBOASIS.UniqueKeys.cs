@@ -19,7 +19,7 @@ public partial class SQLLiteDBOASIS : ICosmicUniqueKeyStorageProvider
         try
         {
             var key = new CosmicUniqueKeyClaim(Guid.NewGuid(), scope, value).NativeKey;
-            await using var owned=borrowed==null?new SqliteConnection(_appDataContext.Database.GetConnectionString()):null;
+            await using var owned=borrowed==null?new SqliteConnection(StoreConnectionString):null;
             var connection=borrowed??owned;
             if(owned!=null)await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             await using var exists = connection.CreateCommand();
