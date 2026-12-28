@@ -33,25 +33,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
                 return result;
             }
+            IHoloNETAuditEntryBase hcObject = null;
             try
             {
                 ZomeFunctionCallBackEventArgs response = null;
-                IHoloNETAuditEntryBase hcObject = null;
-
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        hcObject = new HcAvatar(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.AvatarDetail:
-                        hcObject = new HcAvatarDetail(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.Holon:
-                        hcObject = new HcHolon(HoloNETClientAppAgent);
-                        break;
-                }
+                hcObject = NewEntry(hcObjectType);
 
                 if (holon.Id == Guid.Empty)
                     holon.Id = Guid.NewGuid();
@@ -111,6 +97,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
             finally
             {
+                Release(hcObject);
                 CanonicalHoloOasis.SourceChain.Release();
             }
 
@@ -126,25 +113,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
                 return result;
             }
+            IHoloNETAuditEntryBase hcObject = null;
             try
             {
-                IHoloNETAuditEntryBase hcObject = null;
                 ZomeFunctionCallBackEventArgs response = null;
-
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        hcObject = new HcAvatar(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.AvatarDetail:
-                        hcObject = new HcAvatarDetail(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.Holon:
-                        hcObject = new HcHolon(HoloNETClientAppAgent);
-                        break;
-                }
+                hcObject = NewEntry(hcObjectType);
 
                 if (holon.Id == Guid.Empty)
                     holon.Id = Guid.NewGuid();
@@ -203,6 +176,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
             finally
             {
+                Release(hcObject);
                 CanonicalHoloOasis.SourceChain.Release();
             }
 
@@ -219,25 +193,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
                 return result;
             }
+            IHoloNETAuditEntryBase hcObject = null;
             try
             {
                 CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);
-                IHoloNETAuditEntryBase hcObject = null;
-
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        hcObject = new HcAvatar(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.AvatarDetail:
-                        hcObject = new HcAvatarDetail(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.Holon:
-                        hcObject = new HcHolon(HoloNETClientAppAgent);
-                        break;
-                }
+                hcObject = NewEntry(hcObjectType);
 
                 if (!string.IsNullOrEmpty(zomeDeleteFunctionName))
                     hcObject.ZomeDeleteEntryFunction = zomeDeleteFunctionName;
@@ -252,6 +212,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
             finally
             {
+                Release(hcObject);
                 CanonicalHoloOasis.SourceChain.Release();
             }
 
@@ -267,25 +228,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
                 return result;
             }
+            IHoloNETAuditEntryBase hcObject = null;
             try
             {
                 CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);
-                IHoloNETAuditEntryBase hcObject = null;
-
-                switch (hcObjectType)
-                {
-                    case HcObjectTypeEnum.Avatar:
-                        hcObject = new HcAvatar(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.AvatarDetail:
-                        hcObject = new HcAvatarDetail(HoloNETClientAppAgent);
-                        break;
-
-                    case HcObjectTypeEnum.Holon:
-                        hcObject = new HcHolon(HoloNETClientAppAgent);
-                        break;
-                }
+                hcObject = NewEntry(hcObjectType);
 
                 if (!string.IsNullOrEmpty(zomeDeleteFunctionName))
                     hcObject.ZomeDeleteEntryFunction = zomeDeleteFunctionName;
@@ -300,11 +247,24 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
             finally
             {
+                Release(hcObject);
                 CanonicalHoloOasis.SourceChain.Release();
             }
 
             return result;
         }
+
+        private IHoloNETAuditEntryBase NewEntry(HcObjectTypeEnum hcObjectType) => hcObjectType switch
+        {
+            HcObjectTypeEnum.Avatar => new HcAvatar(HoloNETClientAppAgent),
+            HcObjectTypeEnum.AvatarDetail => new HcAvatarDetail(HoloNETClientAppAgent),
+            HcObjectTypeEnum.Holon => new HcHolon(HoloNETClientAppAgent),
+            _ => null
+        };
+
+        // An entry listens to the shared client's events, so without this the client would hold every entry ever saved or
+        // deleted. The client itself stays open.
+        private static void Release(IHoloNETAuditEntryBase hcObject) => (hcObject as IDisposable)?.Dispose();
 
         private OASISResult<T> HandleSaveResponse<T>(ZomeFunctionCallBackEventArgs response, HcObjectTypeEnum hcObjectType, IHolonBase holon, IHoloNETAuditEntryBase hcObject, OASISResult<T> result, string methodName) where T : IHolonBase
         {
