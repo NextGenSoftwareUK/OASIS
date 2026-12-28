@@ -1,0 +1,95 @@
+name: Replication retry while a store is unreachable
+
+on:
+  push:
+    branches: [work/warp-unreachable-retry]
+  pull_request:
+    paths:
+      - '.github/workflows/replication-unreachable-retry.yml'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/**'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/MongoUnreachableRetryTests.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: replication-unreachable-retry-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Dispatcher, hosting and binding unit tests
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          status=0
+          run() {
+            dotnet test "$1" --filter "$2" -m:2 -nr:false --blame-hang-timeout 8m 2>&1 | tee "$RUNNER_TEMP/unit.log" || status=1
+            grep -Eq 'Passed: +[1-9]' "$RUNNER_TEMP/unit.log" || status=1
+          }
+          run Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests \
+            "FullyQualifiedName~MongoClientTimeoutTests"
+          run Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
+            "FullyQualifiedName~HolonOutboxDispatcherTests|FullyQualifiedName~HolonReplicationHostingTests"
+          run Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.UnitTests \
+            "FullyQualifiedName~MongoReplicaBindingAvailabilityTests"
+          run Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.UnitTests \
+            "FullyQualifiedName~Neo4jReplicaBindingAvailabilityTests"
+          exit "$status"
+      - name: Start MongoDB
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          docker run -d --name outage-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for attempt in {1..60}; do
+            if docker exec outage-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q '^1$'; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec outage-mongo mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+          for attempt in {1..60}; do
+            if [[ "$(docker exec outage-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" == true ]]; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+      - name: Stop MongoDB for one hour and for three days of clock time
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0'
+          OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
+        run: |
+          set -o pipefail
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests --blame-hang-timeout 8m \
+            --filter "TestCategory=Outage" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
+          grep -Eq 'Total tests: 2$' "$RUNNER_TEMP/outage.log"
+          grep -Eq 'Passed: 2$' "$RUNNER_TEMP/outage.log"

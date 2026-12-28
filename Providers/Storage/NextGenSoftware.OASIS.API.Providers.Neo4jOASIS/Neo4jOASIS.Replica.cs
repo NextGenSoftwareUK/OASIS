@@ -69,7 +69,9 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         }
         catch (Exception cause) when (cause is Neo4jException || cause is InvalidDataException || cause is ArgumentException)
         {
-            throw new NeoReplicaStorageBindingException(codePrefix+"_INVALID",
+            // A cluster that is unreachable or changing leader cannot be asked; that says nothing about its binding.
+            throw new NeoReplicaStorageBindingException(
+                codePrefix+(cause is ServiceUnavailableException or SessionExpiredException ? "_UNAVAILABLE":"_INVALID"),
                 "Native receiver identity could not be verified in the replica transaction.", cause);
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -108,7 +110,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
     public Task<OASISResult<IEnumerable<IHolon>>> InitializeCommittedHolonReplicaAsync(CommittedHolonReplicaRequest request,
         CancellationToken cancellationToken=default)=>ApplyReplicaAsync(request,true,null,cancellationToken);
 
-    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaAsync(CommittedHolonReplicaRequest request,bool initialize,
+    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaWriteAsync(CommittedHolonReplicaRequest request,bool initialize,
         CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken)
     {
         try

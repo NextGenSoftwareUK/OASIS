@@ -58,7 +58,7 @@ public partial class MongoDBOASIS : IBoundCommittedHolonReplicaStorageProvider, 
         CommittedHolonReplicaRequest request, CancellationToken cancellationToken = default)
         => ApplyReplicaAsync(request, true, null, cancellationToken);
 
-    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaAsync(
+    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaWriteAsync(
         CommittedHolonReplicaRequest request, bool initialize, CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken)
     {
         try
