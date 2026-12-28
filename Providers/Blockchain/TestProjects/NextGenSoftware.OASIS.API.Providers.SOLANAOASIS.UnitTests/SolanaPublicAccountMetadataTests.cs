@@ -145,7 +145,9 @@ public sealed class SolanaPublicAccountMetadataTests
         var json = await System.IO.File.ReadAllTextAsync(path);
         using var config = JsonDocument.Parse(json);
         var addresses = config.RootElement.GetProperty("addresses").EnumerateArray().Select(value => value.GetString()!).ToArray();
-        using var source = Source.FromJson(json);
+        // Built directly: the shipping FromJson transport refuses the local validator's non-public address.
+        using var source = new Source(new HttpClient(), new Uri(config.RootElement.GetProperty("rpcUrl").GetString()!),
+            config.RootElement.GetProperty("genesisHash").GetString()!, addresses, config.RootElement.GetProperty("sourceOwner").GetGuid(), ownsClient: true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var activated = await source.ActivateQuerySourceAsync(deadline.Token);
         Assert.IsFalse(activated.IsError, activated.Exception?.ToString());

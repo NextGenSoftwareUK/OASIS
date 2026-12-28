@@ -50,7 +50,7 @@ Three prior assertions assumed Solana was never a read profile. They now check i
 
 The first endpoint test reproduced a constructor-ownership bug: supplying the query representation to `HolonManager` registered it in the canonical registry. CQL now constructs an unbound manager; the admitted plan and explicit adapter snapshot own query dispatch. This also avoids per-query storage error-event subscriptions. Failed evidence remains `solana-native-endpoint-registry-failure.trx`, SHA256 `1E8117D2850A4E6E96FF08105C0EFA2775565B2D0DA3225EA4F9C141797805B5`.
 
-`CqlSolanaNativeEndpointTests` invokes the shipping endpoint directly with a controlled in-memory usage authority/outbox and real native HTTP RPC. It proves native dispatch, projection, unchanged empty canonical registry and two query receipts. It does not prove public authentication, production billing persistence, browser rendering or Mongo federation. It uses the same shipping query-manager factory as production.
+`CqlSolanaNativeEndpointTests` was removed on 28 December 2026: tests may not contact a public Solana network, and the shipping endpoint refuses a local validator's non-public address. Endpoint dispatch for Solana is therefore not covered by an automated test. The results below are historical.
 
 Native test category: `SolanaPublicAccountsNative`; set `OASIS_SOLANA_PUBLIC_SOURCE` to the retained configuration path. Ordinary controls exclude that category. Use existing build outputs and bounded build workers; do not create a validator or wallet.
 

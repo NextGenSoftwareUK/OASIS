@@ -17,7 +17,9 @@ public class SolanaPublicCSharpDemoTests
         var json = await System.IO.File.ReadAllTextAsync(path);
         using var configuration = JsonDocument.Parse(json);
         var addresses = configuration.RootElement.GetProperty("addresses").EnumerateArray().Select(row => row.GetString()!).ToArray();
-        using var source = SolanaPublicAccountMetadataSource.FromJson(json);
+        // Built directly: the shipping FromJson transport refuses the local validator's non-public address.
+        using var source = new SolanaPublicAccountMetadataSource(new HttpClient(), new Uri(configuration.RootElement.GetProperty("rpcUrl").GetString()!),
+            configuration.RootElement.GetProperty("genesisHash").GetString()!, addresses, configuration.RootElement.GetProperty("sourceOwner").GetGuid(), ownsClient: true);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         Assert.IsFalse((await source.ActivateQuerySourceAsync(deadline.Token)).IsError);
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2 } };
