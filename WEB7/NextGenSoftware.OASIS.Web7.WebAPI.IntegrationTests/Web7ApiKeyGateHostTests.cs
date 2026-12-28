@@ -11,14 +11,20 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
         public const string Name = "WEB7 process-wide state";
     }
 
+    /// <summary>The shipping host, booted from the same test DNA as every other test in this assembly.</summary>
+    public sealed class Web7TestDnaFactory : WebApplicationFactory<Program>
+    {
+        public Web7TestDnaFactory() => TestHost.UseTestDna();
+    }
+
     /// <summary>
     /// The shared API key gate in the shipping WEB7 pipeline (the WEB7 OASIS Symbiotic Layer API): the deploy health check and Swagger answer
     /// without the key, and every other route needs it.
     /// </summary>
     [Collection(ProcessStateCollection.Name)]
-    public sealed class Web7ApiKeyGateHostTests : ApiKeyGateHostTests, IClassFixture<WebApplicationFactory<Program>>
+    public sealed class Web7ApiKeyGateHostTests : ApiKeyGateHostTests, IClassFixture<Web7TestDnaFactory>
     {
-        public Web7ApiKeyGateHostTests(WebApplicationFactory<Program> factory) : base(factory.Server) { }
+        public Web7ApiKeyGateHostTests(Web7TestDnaFactory factory) : base(factory.Server) { }
 
         protected override string DeployHost => "web7";
 

@@ -1,0 +1,661 @@
+using NextGenSoftware.OASIS.API.Core.Serialization;
+using FluentAssertions;
+using Moq;
+using System.IdentityModel.Tokens.Jwt;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
+using NextGenSoftware.OASIS.API.Core.Objects.Search;
+using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.Core.Objects.Wallet;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs;
+using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Services;
+using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive;
+using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.Synchronization;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.Utilities;
+using Xunit;
+using Newtonsoft.Json.Linq;
+
+namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
+
+public sealed partial class HyperDriveProviderExecutionTests
+{
+    [Theory]
+    [InlineData(0, true, false, "Tiny", EggRarity.Common, 1)]
+    [InlineData(100, false, false, "Small", EggRarity.Uncommon, 1)]
+    [InlineData(170, false, false, "Medium", EggRarity.Rare, 2)]
+    [InlineData(212, false, false, "Large", EggRarity.Epic, 3)]
+    [InlineData(236, false, false, "Giant", EggRarity.Epic, 4)]
+    [InlineData(248, false, false, "Legendary", EggRarity.Legendary, 5)]
+    [InlineData(254, false, false, "Mythical", EggRarity.Mythic, 6)]
+    [InlineData(255, true, true, "Tiny", EggRarity.Common, 1)]
+    [InlineData(1, false, true, "Medium", EggRarity.Rare, 2)]
+    public void OurWorldNestSizeSetsDiscoveryAndHatchLevel(int roll,bool first,bool scout,string size,EggRarity rarity,int level)
+    {
+        var bytes=new byte[16];
+        bytes[1]=(byte)roll;
+        bytes[15]=1;
+        var egg=new Egg {Id=new Guid(bytes),DiscoveredAt=DateTime.UtcNow,Tags=new(){"egg","common","ourworldnest"}};
+        PetNest.Prepare(egg,first,"Lake",scout);
+        Assert.Equal(EggType.Water,egg.EggType);
+        Assert.Equal(size,egg.Nest.Size);
+        Assert.Equal(rarity,egg.Rarity);
+        Assert.Equal(rarity.ToString(),egg.Nest.RarityName);
+        Assert.Equal(rarity.ToString().ToLowerInvariant(),egg.Tags[1]);
+        var pet=egg.Nest.Hatch(egg.Id,egg.Nest.ReadyUtc);
+        Assert.Equal(level,pet.Level);
+        Assert.Equal((level-1)*100,pet.Experience);
+        PetProgress.Award(pet,25);
+        Assert.Equal(level,pet.Level);
+    }
+
+    [Fact]
+    public void CleanupSharesDailyCapAndNeverReplaysOrGoesPastReady()
+    {
+        var now = new DateTime(2026,12,23,15,0,0,DateTimeKind.Utc);
+        var nest = new PetNest { ReadyUtc=now.AddDays(2), Stored=true };
+        Assert.False(nest.ApplyCleanup(now));
+        nest.Stored=false;
+        Assert.True(nest.ApplyCleanup(now));
+        Assert.False(nest.ApplyCleanup(now.AddHours(2)));
+        Assert.Equal(1,nest.BonusMinutes);
+        Assert.Equal(now.AddDays(2).AddMinutes(-1),nest.ReadyUtc);
+        Assert.True(nest.ApplyCleanup(now.AddDays(1)));
+        Assert.Equal(1,nest.BonusMinutes);
+        Assert.False(nest.ApplyCleanup(now));
+        var nearly = new PetNest { ReadyUtc=now.AddSeconds(30), ActivityDay=now.Date, BonusMinutes=10 };
+        Assert.False(nearly.ApplyCleanup(now));
+        nearly.BonusMinutes=9;
+        Assert.True(nearly.ApplyCleanup(now));
+        Assert.Equal(now,nearly.ReadyUtc);
+        Assert.Equal(10,nearly.BonusMinutes);
+    }
+
+    [Fact]
+    public void OurWorldTournamentShellNeedsDistinctHelpersAndSurvivesReplays()
+    {
+        var now=new DateTime(2026,12,21,12,0,0,DateTimeKind.Utc);
+        var a=new TournamentParticipant {AvatarId=Guid.NewGuid(),Score=2};
+        var b=new TournamentParticipant {AvatarId=Guid.NewGuid(),Score=1};
+        var c=new TournamentParticipant {AvatarId=Guid.NewGuid()};
+        var t=new Tournament {CompetitionType=CompetitionType.EggCollection, Status=TournamentStatus.Active,
+            StartDate=now.AddDays(-1),EndDate=now.AddDays(1),Participants=new(){a,b,c,a}};
+        bool Sync()=>CompetitionManager.ProjectEggEvents(new[]{t},a.AvatarId,Array.Empty<Egg>(),now);
+        Assert.False(Sync());
+        Assert.Equal(2,CompetitionManager.EggCard(t,a.AvatarId,now).Helpers);
+        c.Score=1;
+        Assert.True(Sync());
+        Assert.False(Sync());
+        foreach(var p in t.Participants)
+            Assert.Equal("Aurora",CompetitionManager.EggCard(t,p.AvatarId,now).Shell);
+        Assert.Null(CompetitionManager.EggCard(t,Guid.NewGuid(),now).Shell);
+    }
+
+    [Fact]
+    public void OurWorldTournamentScoresArePrivateBoundedAndReplaySafe()
+    {
+        var now=DateTime.UtcNow;
+        var me=new TournamentParticipant {AvatarId=Guid.NewGuid(), JoinedAt=now.AddMinutes(-10)};
+        var rival=new TournamentParticipant {AvatarId=Guid.NewGuid(), AvatarName="Hidden rival", Score=1};
+        var game=new Tournament { CompetitionType=CompetitionType.EggCollection,Status=TournamentStatus.Active,
+            StartDate=now.AddMinutes(-5), EndDate=now.AddMinutes(5), Participants=new(){me,rival} };
+        Egg Found(Guid who,int minutes)=>new(){Id=Guid.NewGuid(),AvatarId=who,Nest=new PetNest(),
+            EggType=EggType.Fire,Rarity=EggRarity.Common,DiscoveredAt=now.AddMinutes(minutes)};
+        var first=Found(me.AvatarId,-3);
+        var ordinary=Found(me.AvatarId,-1);
+        ordinary.Nest=null;
+        var eggs=new[]{first,first,Found(me.AvatarId,-6),Found(me.AvatarId,1),Found(rival.AvatarId,-1),ordinary};
+        bool Sync()=>CompetitionManager.ProjectEggEvents(new[]{game},me.AvatarId,eggs,now);
+        Assert.True(Sync());
+        Assert.Equal(EggsManager.CalculateEggScore(first),me.Score);
+        Assert.False(Sync());
+        Assert.Equal(1,me.Rank);
+        Assert.Equal(2,rival.Rank);
+        rival.Score=me.Score;
+        Assert.Equal(1,CompetitionManager.EggCard(game,rival.AvatarId,now).Rank);
+        var card=CompetitionManager.EggCard(game,me.AvatarId,now);
+        Assert.True(card.Joined && card.Playing && !card.CanJoin);
+        var json=Newtonsoft.Json.JsonConvert.SerializeObject(card);
+        Assert.DoesNotContain("Hidden rival",json);
+        Assert.DoesNotContain(rival.AvatarId.ToString(),json);
+        me.Score=0;
+        me.JoinedAt=now;
+        Assert.False(Sync());
+        me.JoinedAt=now.AddHours(-1);
+        game.EndDate=now;
+        Assert.False(Sync());
+        game.EndDate=now.AddHours(1);
+        game.Status=TournamentStatus.Registration;
+        game.RegistrationStart=now.AddHours(-1);
+        game.RegistrationEnd=now.AddMinutes(2);
+        Assert.False(Sync());
+        Assert.True(CompetitionManager.EggCard(game,Guid.NewGuid(),now).CanJoin);
+        game.MaxParticipants=2;
+        Assert.False(CompetitionManager.EggCard(game,Guid.NewGuid(),now).CanJoin);
+    }
+
+    [Fact]
+    public void CrossTimeCapsulesCanBeRecoveredWithoutRememberingTheGateCode()
+    {
+        var owner=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var gate=new CrossTimeManager.Gate { Keeper=owner, Guide=guide, Stage="Buried",
+            Landmark="forest", Revision=10, Until=now.AddDays(-7) };
+        var portal=new STARNETHolon(HolonType.Portal) { Id=Guid.NewGuid(), ParentHolonId=owner,
+            CreatedByAvatarId=owner, MetaData=new Dictionary<string,object>() };
+        var visit=new PlaceVisitRecord { Id=Guid.NewGuid(),PlaceId="forest",Category="Forest",VisitedUtc=now };
+        CrossTimeView Find(Guid actor,bool home=false)
+        {
+            portal.MetaData["ourworld.crossTime.v1"]=Newtonsoft.Json.JsonConvert.SerializeObject(gate);
+            return CrossTimeManager.LocateCapsule(actor,new IHolon[]{portal},new[]{visit},home,now);
+        }
+        Assert.Equal("Empty",Find(guide).Stage);
+        Assert.Equal("Empty",Find(owner,true).Stage);
+        visit.VisitedUtc=now.AddMinutes(-2);
+        Assert.Equal("Empty",Find(owner).Stage);
+        visit.VisitedUtc=now;
+        visit.PlaceId="other";
+        Assert.Equal("Empty",Find(owner).Stage);
+        visit.PlaceId="forest";
+        var found=Find(owner);
+        Assert.Equal(portal.Id,found.SessionId);
+        Assert.Contains("Unearth",found.Actions);
+        Assert.DoesNotContain("forest",Newtonsoft.Json.JsonConvert.SerializeObject(found));
+        gate.Stage="Bloom";
+        Assert.Contains("FindKey",Find(owner).Actions);
+        gate.KeyCollected=true;
+        Assert.Equal("Empty",Find(owner).Stage);
+        gate.Sanctuary=true;
+        gate.KeyCollected=false;
+        Assert.Equal("Empty",Find(owner).Stage);
+        Assert.Equal(portal.Id,Find(owner,true).SessionId);
+    }
+
+    [Fact]
+    public void CrossTimePresenceKeepsOnlyEightCurrentChecksOutsideHistory()
+    {
+        var now = DateTime.UtcNow;
+        var actor = Guid.NewGuid();
+        Assert.Equal(KarmaManager.OutdoorId(actor),KarmaManager.OutdoorId(actor));
+        Assert.NotEqual(KarmaManager.OutdoorId(actor),KarmaManager.OutdoorId(Guid.NewGuid()));
+        var checks = Enumerable.Range(1,12).ToDictionary(_=>Guid.NewGuid(),i=>now.AddSeconds(-i));
+        checks.Add(Guid.NewGuid(),now.AddSeconds(1));
+        checks.Add(Guid.NewGuid(),now.AddSeconds(-91));
+        var recent = KarmaManager.RecentChecks(Newtonsoft.Json.JsonConvert.SerializeObject(checks),now);
+        Assert.Equal(8,recent.Count);
+        Assert.All(recent.Values,t=>Assert.InRange(t,now.AddSeconds(-8),now));
+        Assert.DoesNotContain("LastPresenceUtc",Newtonsoft.Json.JsonConvert.SerializeObject(
+            new PlaceVisitRecord{LastPresenceUtc=now}));
+    }
+
+    [Fact]
+    public void CrossTimeRecentVisitExpiresWithoutChangingArrival()
+    {
+        var now = DateTime.UtcNow;
+        var visit = new PlaceVisitRecord { VisitedUtc = now.AddDays(-1) };
+        Assert.False(visit.IsRecent(now));
+        visit.LastPresenceUtc = now.AddSeconds(-90);
+        Assert.True(visit.IsRecent(now));
+        Assert.False(visit.IsRecent(now.AddSeconds(1)));
+        visit.LastPresenceUtc = now.AddMinutes(1);
+        Assert.False(visit.IsRecent(now));
+        Assert.Equal(now.AddDays(-1), visit.VisitedUtc);
+    }
+
+    [Fact]
+    public void ParkKeyWaitsForSilverWithoutBlockingOrdinaryDoors()
+    {
+        var meta = new Dictionary<string,object>();
+        var silver = Guid.NewGuid();
+        var gold = Guid.NewGuid();
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"OQUAKE","gold",gold));
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"OQUAKE","silver",silver));
+        Assert.NotNull(AvatarManager.RecordDoorSpend(meta,"Our World","gold",gold));
+        Assert.Empty(meta);
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"ODOOM","silver",silver));
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"Our World","gold",gold));
+        Assert.Equal(silver.ToString("D"),meta["OurWorld.Echoes.Silver"]);
+        Assert.Equal(gold.ToString("D"),meta["OurWorld.Echoes.Gold"]);
+    }
+
+    [Fact]
+    public void NestActivityIsBoundedAndReplaySafe()
+    {
+        var now=DateTime.UtcNow.Date.AddHours(12);
+        var actor=Guid.NewGuid();
+        var start=now.AddMinutes(-30);
+        var nest=new PetNest { ReadyUtc=now.AddHours(1) };
+        KarmaTransaction Walk()=>new(){ AvatarId=actor,Id=Guid.NewGuid(),SourceType=KarmaSourceType.Game,
+            Timestamp=now,Amount=10,Description="Walking reward" };
+        var walks=Enumerable.Range(0,5).Select(_=>Walk()).ToList();
+        var other=Walk(); other.AvatarId=Guid.NewGuid(); walks.Add(other);
+        var old=Walk(); old.Timestamp=start.AddMinutes(-1); walks.Add(old);
+        nest.ApplyActivity(actor,start,now,walks);
+        nest.ApplyActivity(actor,start,now,walks);
+        Assert.Equal(1,nest.BonusMinutes);
+        Assert.Equal(0,nest.WalkingRemainder);
+        var water=Enumerable.Range(0,20).Select(_=>new KarmaTransaction { AvatarId=actor,Id=Guid.NewGuid(),
+            Timestamp=now,Amount=50,SourceType=KarmaSourceType.Game,RelatedEntityId=Guid.NewGuid(),
+            Description="Our World | Gardening | Watered a tree" });
+        nest.ApplyActivity(actor,start,now,water);
+        Assert.Equal(10,nest.BonusMinutes);
+        Assert.Equal(now.AddMinutes(50),nest.ReadyUtc);
+    }
+
+    [Fact]
+    public void NestBonusesRequireContinuousPresence()
+    {
+        var now=DateTime.UtcNow;
+        var nest=new PetNest { ReadyUtc=now.AddHours(1) };
+        nest.Warm(now,true);
+        nest.Warm(now.AddSeconds(30),true);
+        nest.Warm(now.AddMinutes(5),true);
+        Assert.Equal(now.AddMinutes(59),nest.ReadyUtc);
+        Assert.Equal(3,PetNest.Capacity(0));
+        Assert.Equal(6,PetNest.Capacity(50));
+        Assert.Equal(0,PetNest.Shelf(0));
+        Assert.Equal(6,PetNest.Shelf(1));
+    }
+
+    [Theory]
+    [InlineData("Air","Water","Storm")]
+    [InlineData("Shadow","Light","Eclipse")]
+    [InlineData("Water","Fire","Steam")]
+    public void ProjectionUsesPulsePairsAcrossDefensiveTurns(string first,string second,string name)
+    {
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{first}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{second}});
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        HarmonyArenaManager.Move(m,1,"Guard");
+        HarmonyArenaManager.Move(m,2,"Pulse");
+        Assert.Contains(name,m.Message);
+        Assert.DoesNotContain("Cosmic",m.Message);
+        Assert.Equal(49,m.Target);
+    }
+
+    [Fact]
+    public void ProjectionUsesFiveDistinctElementsAcrossReloadOnlyOnce()
+    {
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Fire","Earth","Ether"},Pets=new Guid[3]});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Air","Water"},Pets=new Guid[2]});
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        HarmonyArenaManager.Move(m,1,"Pulse");
+        HarmonyArenaManager.Move(m,0,"Switch");
+        Assert.Contains("Try Water, Ether",m.Message);
+        HarmonyArenaManager.Move(m,1,"Switch");
+        HarmonyArenaManager.Move(m,0,"Switch");
+        Assert.Contains("Cosmic ready",m.Message);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.NotNull(m);
+        HarmonyArenaManager.Move(m,1,"Pulse");
+        Assert.Equal(19,m.Target);
+        Assert.True(m.CosmicUsed);
+        Assert.Contains("Cosmic",m.Message);
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        Assert.True(m.Finished);
+        Assert.DoesNotContain("Cosmic",m.Message);
+    }
+
+    [Fact]
+    public void ProjectionUsesEvolutionAndNeverDrainsPastZero()
+    {
+        var match=new HarmonyArenaManager.Match {Mode="Practice",Begun=true};
+        match.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Fire"},Evolutions=new[]{"Inferno"}});
+        HarmonyArenaManager.Move(match,0,"Pulse");
+        Assert.Equal(78,match.Target);
+        match.Target=1;
+        HarmonyArenaManager.Move(match,0,"Pulse");
+        Assert.True(match.Finished);
+        Assert.Equal(0,match.Target);
+        var pet=new Pet {Level=99};
+        PetProgress.Award(pet,500);
+        Assert.Equal("Ascended",PetProgress.Stage(pet.Level));
+        Assert.Equal(100,pet.Level);
+    }
+
+    [Fact]
+    public void CrossTimeLateGuideJoinsWithoutReplayingOrResettingThePuzzle()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var gate=new CrossTimeManager.Gate {Keeper=keeper,Stage="Defence",Revision=4,Until=now.AddMinutes(5)};
+        var join=new CrossTimeCommand {Action="Join",SessionId=Guid.NewGuid(),OperationId=Guid.NewGuid()};
+        var result=CrossTimeManager.Apply(gate,guide,join,null,now);
+        Assert.Equal("Defence",result.Stage);
+        Assert.Equal("Guide",result.Role);
+        Assert.Contains("Defend",result.Actions);
+        Assert.Equal(5,CrossTimeManager.Apply(gate,guide,join,null,now).Revision);
+        join.OperationId=Guid.NewGuid();
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,Guid.NewGuid(),join,null,now));
+        Assert.Equal(guide,gate.Guide);
+        join.Action="Defend";
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,guide,join,null,now));
+        join.Action="Join";
+        gate.Guide=Guid.Empty;
+        gate.Stage="Buried";
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,guide,join,null,now));
+        gate.Stage="Flood";
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,guide,join,null,now.AddHours(1)));
+    }
+
+    [Fact]
+    public void CrossTimeDoesNotExposeLocationOrAllowExpiredTurns()
+    {
+        var gate=new CrossTimeManager.Gate();
+        var actor=Guid.NewGuid();
+        var park=new PlaceVisitRecord { Id=Guid.NewGuid(), PlaceId="private-park-id", Category="Park" };
+        var cmd=new CrossTimeCommand { SessionId=Guid.NewGuid(), Action="Open", OperationId=Guid.NewGuid(), VisitId=park.Id };
+        var now=DateTime.UtcNow;
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,actor,cmd,null,now));
+        var view=CrossTimeManager.Apply(gate,actor,cmd,park,now);
+        var json=Newtonsoft.Json.JsonConvert.SerializeObject(view);
+        Assert.DoesNotContain(park.PlaceId,json);
+        Assert.DoesNotContain(actor.ToString(),json);
+        Assert.DoesNotContain(park.Id.ToString(),json);
+        cmd.Revision=view.Revision;
+        cmd.Action="Align";
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,actor,cmd,park,now));
+        cmd.OperationId=Guid.NewGuid();
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,actor,cmd,park,now.AddMinutes(20)));
+        cmd.Action="Read";
+        Assert.Equal("Expired",CrossTimeManager.Apply(gate,actor,cmd,null,now.AddMinutes(20)).Stage);
+    }
+
+    [Fact]
+    public void CrossTimeRolesReplaysAndDelayedDiscovery()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var session=Guid.NewGuid();
+        var gate=new CrossTimeManager.Gate();
+        var now=DateTime.UtcNow;
+        var park=new PlaceVisitRecord { Id=Guid.NewGuid(), PlaceId="park", Category="Park" };
+        CrossTimeCommand Command(string action) => new CrossTimeCommand {
+            SessionId=session, OperationId=Guid.NewGuid(), Action=action, Revision=gate.Revision, VisitId=park.Id };
+        CrossTimeView Turn(Guid actor,string action) => CrossTimeManager.Apply(gate,actor,Command(action),park,now);
+        Turn(keeper,"Open");
+        Assert.Throws<InvalidOperationException>(()=>Turn(guide,"Read"));
+        var stale=Command("Align");
+        Turn(guide,"Join");
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,keeper,stale,park,now));
+        Assert.Throws<InvalidOperationException>(()=>Turn(Guid.NewGuid(),"Join"));
+        Assert.Throws<InvalidOperationException>(()=>Turn(guide,"Align"));
+        Turn(keeper,"Ready");
+        Turn(keeper,"Align");
+        Turn(guide,"Divert");
+        Turn(keeper,"Power");
+        Turn(keeper,"TreeHelp");
+        Assert.False(Turn(guide,"Read").FernMemory);
+        Assert.True(Turn(keeper,"Lift").FernMemory);
+        Assert.True(Turn(guide,"Read").FernMemory);
+        Turn(guide,"Forge");
+        Turn(guide,"Bury");
+        now=now.AddDays(5);
+        park.PlaceId="wrong";
+        Assert.Throws<InvalidOperationException>(()=>Turn(keeper,"Unearth"));
+        park.PlaceId="park";
+        var claim=Command("Unearth");
+        var first=CrossTimeManager.Apply(gate,keeper,claim,park,now);
+        Assert.True(first.HasBlueprint);
+        Assert.Equal(first.Revision,CrossTimeManager.Apply(gate,keeper,claim,null,now).Revision);
+        Assert.True(Turn(guide,"Read").Bloomed);
+        Assert.Throws<InvalidOperationException>(()=>Turn(guide,"FindKey"));
+        park.Category="Forest";
+        Assert.Throws<InvalidOperationException>(()=>Turn(keeper,"FindKey"));
+        park.Category="Park";
+        Assert.True(Turn(keeper,"FindKey").KeyCollected);
+        Assert.Throws<InvalidOperationException>(()=>Turn(keeper,"FindKey"));
+        Assert.Throws<InvalidOperationException>(()=>Turn(keeper,"Unearth"));
+    }
+
+    [Fact]
+    public void WarmthCountsOnlyConsecutiveChecks()
+    {
+        var now = DateTime.UtcNow;
+        var nest = new PetNest { ReadyUtc = now.AddMinutes(10) };
+        nest.Warm(now);
+        nest.Warm(now.AddSeconds(30));
+        nest.Warm(now.AddSeconds(30));
+        nest.Warm(now.AddMinutes(5));
+        nest.ReadyUtc.Should().Be(now.AddSeconds(570));
+    }
+
+    [Fact]
+    public void FernsSeedGrowsOncePerDayAndStopsAtTheFlower()
+    {
+        var day=new DateTime(2026,12,24,23,59,0,DateTimeKind.Utc);
+        var first=CrossTimeManager.TendSeed(null,day);
+        Assert.Equal("1|2026-12-24",first);
+        Assert.Equal(first,CrossTimeManager.TendSeed(first,day.AddSeconds(30)));
+        Assert.Equal(first,CrossTimeManager.TendSeed(first,day.AddDays(-3)));
+        var second=CrossTimeManager.TendSeed(first,day.AddMinutes(2));
+        Assert.Equal(2,CrossTimeManager.ReadSeed(second).Days);
+        // Missing a week never sets the seed back.
+        var flower=CrossTimeManager.TendSeed(second,day.AddDays(9));
+        Assert.Equal(CrossTimeManager.SeedGoal,CrossTimeManager.ReadSeed(flower).Days);
+        Assert.Equal(flower,CrossTimeManager.TendSeed(flower,day.AddDays(20)));
+        foreach(var bad in new[]{null,"","x","9|2026-12-24","2|soon","-1|2026-12-24"})
+            Assert.Equal(0,CrossTimeManager.ReadSeed(bad).Days);
+    }
+
+    [Fact]
+    public void ExpeditionEggsAreOccasionalAndNeedRoom()
+    {
+        var actor=Guid.NewGuid();
+        var pet=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var none=new System.Collections.Generic.List<Egg>();
+        int found=Enumerable.Range(0,2000).Count(i=>EggsManager.ExpeditionEgg(actor,pet,now.AddTicks(-i),none,now)!=null);
+        Assert.InRange(found,380,620);
+        var due=Enumerable.Range(0,2000).Select(i=>now.AddTicks(-i))
+            .First(t=>EggsManager.ExpeditionEgg(actor,pet,t,none,now)!=null);
+        var egg=EggsManager.ExpeditionEgg(actor,pet,due,none,now);
+        Assert.Equal(egg.Id,EggsManager.ExpeditionEgg(actor,pet,due,none,now).Id);
+        Assert.False(egg.Nest.Stored);
+        var busy=Enumerable.Range(0,3).Select(_=>new Egg {Id=Guid.NewGuid(),DiscoveredAt=now.AddDays(-2),
+            Nest=new PetNest()}).ToList();
+        Assert.Null(EggsManager.ExpeditionEgg(actor,pet,due,busy,now));
+        busy.Add(new Egg {Id=Guid.NewGuid(),IsHatched=true,DiscoveredAt=now.AddDays(-2),Nest=new PetNest()});
+        Assert.True(EggsManager.ExpeditionEgg(actor,pet,due,busy,now).Nest.Stored);
+    }
+
+    [Fact]
+    public async Task OurWorldNestUsesActiveVisitsAndHatchesOnlyOnce()
+    {
+        var avatarId = Guid.NewGuid();
+        var stored = new Dictionary<Guid,string>();
+        var dna = CreateDna(HyperDriveModes.V2);
+        var providerManager = new ProviderManager(null, dna);
+        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
+        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
+        OASISResult<IHolon> Read(Guid id)=>stored.TryGetValue(id,out var json)
+            ?new OASISResult<IHolon>(Decode(json)) {IsLoaded=true}
+            :new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound};
+        OASISResult<IHolon> Save(IHolon row,bool children)
+        {
+            Assert.Equal(!stored.ContainsKey(row.Id),children);
+            stored[row.Id]=StoredRecordJson.Serialize(row);
+            return new OASISResult<IHolon>(Decode(stored[row.Id])) {IsSaved=true,SavedCount=1};
+        }
+        provider.Setup(value=>value.LoadHolon(It.IsAny<Guid>(),false,true,0,true,false,0))
+            .Returns((Guid id,bool a,bool b,int c,bool d,bool e,int f)=>Read(id));
+        provider.Setup(value=>value.LoadHolonAsync(It.IsAny<Guid>(),false,true,0,true,false,0))
+            .ReturnsAsync((Guid id,bool a,bool b,int c,bool d,bool e,int f)=>Read(id));
+        foreach(var children in new[] {false,true})
+        {
+            provider.Setup(value=>value.SaveHolon(It.IsAny<IHolon>(),children,true,0,true,false))
+                .Returns((IHolon row,bool a,bool b,int c,bool d,bool e)=>Save(row,a));
+            provider.Setup(value=>value.SaveHolonAsync(It.IsAny<IHolon>(),children,true,0,true,false))
+                .ReturnsAsync((IHolon row,bool a,bool b,int c,bool d,bool e)=>Save(row,a));
+        }
+        providerManager.RegisterProvider(provider.Object).Should().BeTrue();
+        providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+
+        var settings = new HolonManager(null,dna,providerManager);
+        var visits = Enumerable.Range(1,4).Select(i => new PlaceVisitRecord {
+            Id=Guid.NewGuid(), PlaceId="park"+i, Category="Park", VisitedUtc=DateTime.UtcNow }).ToList();
+        var saved = await settings.SaveSettingsAsync(avatarId,"karma",new Dictionary<string,object> {
+            ["placeVisits.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits),
+            ["activePlaces.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits.Select(v=>v.PlaceId)) });
+        saved.Result.Should().BeTrue("the visit should persist. Provider response {0}", saved.Message);
+        var witness=Guid.NewGuid();
+        var rescued=new CrossTimeManager.Gate {Keeper=avatarId,Guide=witness};
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId));
+        rescued.FernRescued=true;
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
+        Assert.False(await CrossTimeManager.HasFernMemoryAsync(settings,witness));
+        rescued.GuideAtRescue=true;
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId));
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,Guid.NewGuid()));
+        var bookStore=new HolonManager(null,dna,providerManager);
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,witness));
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,avatarId));
+        // Fern's seed needs the rescue, survives a restart and grows once a day.
+        var stranger=await CrossTimeManager.SeedAsync(settings,Guid.NewGuid(),true);
+        Assert.True(stranger.IsError);
+        Assert.Null((await CrossTimeManager.SeedAsync(settings,witness,false)).Result);
+        var tended=await CrossTimeManager.SeedAsync(settings,witness,true);
+        Assert.False(tended.IsError,tended.Message);
+        Assert.Equal(1,CrossTimeManager.ReadSeed(tended.Result).Days);
+        Assert.Equal(tended.Result,(await CrossTimeManager.SeedAsync(bookStore,witness,true)).Result);
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,witness));
+        // A solo park rescue never opens a gate. Fern in the bag is enough to start the seed.
+        var solo=Guid.NewGuid();
+        InventoryItem Bag(string name,string game="Our World",int count=1) => new InventoryItem {
+            Name=name, GameSource=game, Quantity=count, ItemType=InventoryItemType.QuestItem };
+        foreach(var bag in new[] { null, Array.Empty<InventoryItem>(), new[]{Bag("Gold Key")},
+            new[]{Bag("Fern the Stegosaurus","ODOOM")}, new[]{Bag("Fern the Stegosaurus",count:0)} })
+            Assert.False(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,bag));
+        Assert.True((await CrossTimeManager.SeedAsync(settings,solo,true)).IsError);
+        Assert.True(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,new[]{Bag("Gold Key"),Bag("Fern the Stegosaurus")}));
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,solo));
+        Assert.Equal(1,CrossTimeManager.ReadSeed((await CrossTimeManager.SeedAsync(bookStore,solo,true)).Result).Days);
+        var keeperGate=Guid.NewGuid();
+        var guideGate=Guid.NewGuid();
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,false,keeperGate));
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,true,guideGate));
+        Assert.Equal(keeperGate,await CrossTimeManager.LastGateAsync(settings,avatarId,false));
+        Assert.Equal(guideGate,await CrossTimeManager.LastGateAsync(settings,avatarId,true));
+        Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(settings,Guid.NewGuid(),true));
+        var teamId=Guid.NewGuid();
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
+        Assert.Equal(teamId,await HarmonyArenaManager.LastTeamAsync(settings,avatarId));
+        Assert.Equal(Guid.Empty,await HarmonyArenaManager.LastTeamAsync(settings,Guid.NewGuid()));
+        EggsManager Restart() => new EggsManager(null,dna,providerManager);
+        Task<OASISResult<Egg>> Collect(Guid visit) => Restart().DiscoverEggAsync(avatarId,
+            EggType.Bronze,"Egg",visit,"Our World Nest",EggDiscoveryMethod.OurWorldNest);
+        (await Collect(Guid.NewGuid())).IsError.Should().BeTrue();
+        var game=new Tournament {Name="Hatchling relay",CompetitionType=CompetitionType.EggCollection,
+            Status=TournamentStatus.Active,StartDate=DateTime.UtcNow.AddMinutes(-1),EndDate=DateTime.UtcNow.AddHours(1),
+            RegistrationStart=DateTime.UtcNow.AddHours(-2),RegistrationEnd=DateTime.UtcNow.AddHours(-1),
+            Participants=new(){new TournamentParticipant {AvatarId=avatarId,JoinedAt=DateTime.UtcNow.AddHours(-1)}}};
+        var events=CompetitionManager.ForData(settings);
+        Assert.False((await events.SaveTournamentAsync(game)).IsError);
+        var egg = (await Collect(visits[0].Id)).Result;
+        egg.Nest.Size.Should().Be("Tiny");
+        async Task<long> Points()
+        {
+            var board = await new CompetitionManager(null,dna,providerManager)
+                .GetLeaderboardAsync(CompetitionType.EggCollection,SeasonType.Weekly);
+            return board.Result.Single(r => r.AvatarId == avatarId).Score;
+        }
+        var score = await Points();
+        score.Should().BePositive();
+        (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
+        (await Points()).Should().Be(score);
+        var live=(await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection)).Result.Single();
+        Assert.Equal(score,live.Participants.Single().Score);
+        // Simulate a lost projection. Refresh recovers from the same provider and stays idempotent.
+        live.Participants.Single().Score=0;
+        Assert.False((await events.SaveTournamentAsync(live)).IsError);
+        for(int retry=0;retry<2;retry++)
+        {
+            var cards=await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId);
+            Assert.False(cards.IsError,cards.Message);
+            Assert.Equal(score,cards.Result.Single().Score);
+        }
+        (await Restart().HatchEggAsync(avatarId,egg.Id)).IsError.Should().BeTrue();
+        (await Collect(visits[1].Id)).IsError.Should().BeFalse();
+        (await Collect(visits[2].Id)).IsError.Should().BeFalse();
+        (await Collect(visits[3].Id)).IsError.Should().BeTrue();
+        var collection = (await Restart().GetAllEggsAsync(avatarId)).Result;
+        collection[0].Nest.ReadyUtc = DateTime.UtcNow.AddSeconds(-1);
+        await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(collection));
+        var results = await Task.WhenAll(Restart().HatchEggAsync(avatarId,egg.Id),Restart().HatchEggAsync(avatarId,egg.Id));
+        results.Count(r=>r.IsSaved).Should().Be(1);
+        var pet = (await Restart().GetAllEggsAsync(avatarId)).Result[0].HatchedPets.Single();
+        pet.Element.Should().Be(egg.Nest.Element);
+        pet.Id.Should().Be(egg.Id);
+        var follow=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Follow"};
+        var chosen=await Restart().CareAsync(avatarId,follow);
+        Assert.False(chosen.IsError,chosen.Message);
+        Assert.True(chosen.Result.IsActive);
+        Assert.Equal(1,(await Restart().CareAsync(avatarId,follow)).Result.Progress.Revision);
+        var rest=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Rest",Revision=1};
+        Assert.False((await Restart().CareAsync(avatarId,rest)).Result.IsActive);
+        Assert.True((await Restart().CareAsync(avatarId,follow)).IsError);
+        var expeditionEggs=(await Restart().GetAllEggsAsync(avatarId)).Result;
+        var companion=expeditionEggs[0].HatchedPets.Single();
+        Assert.False(companion.IsActive);
+        foreach(var element in new[]{"Earth","Shadow"})
+        {
+            companion.Element=element;
+            await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(expeditionEggs));
+            var explore=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Explore",Revision=2};
+            var outing=await Restart().CareAsync(avatarId,explore);
+            Assert.False(outing.IsError,outing.Message);
+            Assert.Equal(1,outing.Result.Progress.NatureDays);
+            Assert.Equal(element=="Earth" ? 1 : 0,outing.Result.Progress.Crystals);
+            var retry=await Restart().CareAsync(avatarId,explore);
+            Assert.Equal(1,retry.Result.Progress.NatureDays);
+            Assert.Equal(outing.Result.Progress.Crystals,retry.Result.Progress.Crystals);
+            explore.Revision=3;
+            explore.OperationId=Guid.NewGuid();
+            Assert.True((await Restart().CareAsync(avatarId,explore)).IsError);
+        }
+        foreach(var element in new[]{"Crystal","Fire"})
+        {
+            companion.Element=element;
+            companion.Progress.ReturnUtc=DateTime.UtcNow.AddSeconds(-1);
+            await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(expeditionEggs));
+            var welcome=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Return",Revision=2};
+            var expected=element=="Crystal" ? 3 : 2;
+            Assert.Equal(expected,(await Restart().CareAsync(avatarId,welcome)).Result.Progress.Crystals);
+            Assert.Equal(expected,(await Restart().CareAsync(avatarId,welcome)).Result.Progress.Crystals);
+        }
+        // Pick a return time whose fixed roll brings an egg home. Free a nest for it.
+        var lucky=DateTime.UtcNow.AddMinutes(-1);
+        expeditionEggs.RemoveAll(e=>!e.IsHatched);
+        while(EggsManager.ExpeditionEgg(avatarId,pet.Id,lucky,expeditionEggs,DateTime.UtcNow)==null) lucky=lucky.AddTicks(-1);
+        companion.Progress.ReturnUtc=lucky;
+        await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(expeditionEggs));
+        async Task<long> EventScore()=>(await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId)).Result.Single().Score;
+        var before=await EventScore();
+        var home=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Return",Revision=2};
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var back=await Restart().CareAsync(avatarId,home);
+            Assert.False(back.IsError,back.Message);
+            var found=(await Restart().GetAllEggsAsync(avatarId)).Result
+                .Single(e=>e.DiscoveryMethod==EggDiscoveryMethod.PetExpedition);
+            Assert.Equal(found.Name,back.Result.Progress.FoundEgg);
+            Assert.False(found.IsHatched);
+            Assert.Null(EggsManager.ExpeditionEgg(avatarId,pet.Id,lucky,new[]{found},DateTime.UtcNow));
+        }
+        // An expedition egg never adds points to a nature tournament.
+        Assert.Equal(before,await EventScore());
+    }
+}

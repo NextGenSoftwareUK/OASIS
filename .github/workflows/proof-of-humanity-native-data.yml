@@ -5,7 +5,6 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS/ProofOfHumanityPublicRegistryReader.cs'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS.csproj'
       - '.github/workflows/proof-of-humanity-native-data.yml'

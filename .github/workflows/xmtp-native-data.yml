@@ -6,7 +6,6 @@ on:
     paths:
       - 'Core'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/XmtpInboxIdentity.proto'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.csproj'
       - '.github/workflows/xmtp-native-data.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/XmtpNativeInboxReader.cs'

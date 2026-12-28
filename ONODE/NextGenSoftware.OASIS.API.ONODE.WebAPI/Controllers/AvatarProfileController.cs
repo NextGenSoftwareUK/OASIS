@@ -1150,7 +1150,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return HttpResponseHelper.FormatResponse(new OASISResult<bool> { IsError = true, Message = "AvatarId is required but was not found. Please authenticate or provide X-Avatar-Id header." }, HttpStatusCode.BadRequest);
                 if (quantity < 1)
                     return HttpResponseHelper.FormatResponse(new OASISResult<bool> { IsError = true, Message = "Quantity must be 1 or greater." }, HttpStatusCode.BadRequest);
-                var result = await AvatarManager.RemoveItemFromAvatarInventoryAsync(AvatarId, itemId, quantity);
+                var door=Request?.Query["door"].ToString();
+                var result = string.IsNullOrEmpty(door)
+                    ? await AvatarManager.RemoveItemFromAvatarInventoryAsync(AvatarId, itemId, quantity)
+                    : await AvatarManager.ConsumeDoorKeyAsync(AvatarId,itemId,quantity,door);
                 if (starLogEnabled) StarLog($"RemoveItemFromAvatarInventory result: itemId={itemId} success={!result.IsError}");
                 return HttpResponseHelper.FormatResponse(result);
             }

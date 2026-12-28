@@ -4,10 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
       - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS/NextGenSoftware.OASIS.API.Providers.AztecOASIS.csproj'
       - '.github/workflows/aztec-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS/AztecNativeBlockReader.cs'

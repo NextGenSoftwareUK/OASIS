@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.csproj'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.UnitTests/FlyFlexNativeApplicationImportTests.cs'
       - '.github/workflows/fly-flex-native-import.yml'

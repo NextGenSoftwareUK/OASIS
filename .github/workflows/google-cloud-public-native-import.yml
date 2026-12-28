@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS/GoogleCloudOASIS.NativePublicObjects.cs'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.UnitTests/GoogleCloudPublicObjectsImportTests.cs'
       - '.github/workflows/google-cloud-public-native-import.yml'

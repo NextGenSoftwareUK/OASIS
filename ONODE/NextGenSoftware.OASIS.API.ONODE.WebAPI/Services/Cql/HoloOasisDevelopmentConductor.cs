@@ -45,7 +45,12 @@ internal sealed class HoloOasisDevelopmentConductor
     // The data root used before ConductorDataDirectory; removed once when found.
     private static readonly string[] RetiredDataDirectories = [StateDirectory + "/databases", StateDirectory + "/ks"];
     private const string AdminEndpoint = "ws://127.0.0.1:65464";
-    private const string ConductorConfiguration = """
+    private const string PublicBootstrap = "https://dev-test-bootstrap2.holochain.org";
+    private const string PublicRelay = "https://use1-1.relay.n0.iroh-canary.iroh.link/";
+
+    // Offline, the default: bootstrap and relay are Holochain's own server on this computer, so the conductor is given no other.
+    // HyperNET's signals need a relay even between agents of one conductor, so the addresses are never simply left empty.
+    internal static string ConductorConfiguration(string bootstrapUrl, string relayUrl, bool offline) => $"""
         tracing_override: "warn,holochain::conductor::conductor=info"
         data_root_path: /data/COSMIC/HoloOasisCql/state
         keystore:
@@ -57,9 +62,33 @@ internal sealed class HoloOasisDevelopmentConductor
               danger_bind_addr: 127.0.0.1
               allowed_origins: "*"
         network:
-          bootstrap_url: https://dev-test-bootstrap2.holochain.org
-          relay_url: https://use1-1.relay.n0.iroh-canary.iroh.link/
-        """;
+          bootstrap_url: {bootstrapUrl}
+          relay_url: {relayUrl}
+        """ + (offline ? "\n  advanced:\n    irohTransport:\n      relayAllowPlainText: true\n" : "\n");
+
+    /// <summary>OASIS.StorageProviders.HoloOASIS.HostedConductorNetwork from the DNA: "Offline" (default) or "Public".</summary>
+    internal static bool IsOffline(string dnaJson)
+    {
+        var value = new HoloOASISProviderSettings().HostedConductorNetwork;
+        if (!string.IsNullOrWhiteSpace(dnaJson))
+        {
+            using var document = JsonDocument.Parse(dnaJson);
+            if (document.RootElement.TryGetProperty("OASIS", out var oasis) && oasis.TryGetProperty("StorageProviders", out var providers)
+                && providers.TryGetProperty("HoloOASIS", out var holo) && holo.TryGetProperty("HostedConductorNetwork", out var setting))
+                value = setting.GetString();
+        }
+        return value switch
+        {
+            "Offline" => true,
+            "Public" => false,
+            _ => throw new InvalidOperationException("OASIS.StorageProviders.HoloOASIS.HostedConductorNetwork must be Offline or Public.")
+        };
+    }
+
+    private readonly bool _offline;
+    private HoloOasisLocalRelay _relay;
+
+    internal int? RelayProcessId => _relay?.ProcessId;
 
     private TeachingAdmin _admin;
     private FileStream _stateLease;
@@ -70,8 +99,9 @@ internal sealed class HoloOasisDevelopmentConductor
     /// <summary>CQL_HOLOOASIS_LOCAL_DEMO__MemoryLimitMb. WEB4 and everything beside it share one container's memory, so the conductor may not use all of it.</summary>
     internal const int DefaultMemoryLimitMb = 1500;     // CI image test 47965512469: 1,200 was too low once a visitor had used every feature (the conductor was stopped mid-run)
 
-    private HoloOasisDevelopmentConductor(bool useBootLoader, int memoryLimitMb)
+    private HoloOasisDevelopmentConductor(bool useBootLoader, int memoryLimitMb, bool offline)
     {
+        _offline = offline;
         _useBootLoader = useBootLoader;
         _memoryLimitMb = memoryLimitMb;
     }
@@ -91,7 +121,8 @@ internal sealed class HoloOasisDevelopmentConductor
         var useBootLoader = configuration.GetValue<bool>("CQL_HOLOOASIS_LOCAL_DEMO:UseBootLoader");
         if (useBootLoader)
             ValidateBootLoaderConfiguration(configuration);
-        return new HoloOasisDevelopmentConductor(useBootLoader, configuration.GetValue("CQL_HOLOOASIS_LOCAL_DEMO:MemoryLimitMb", DefaultMemoryLimitMb));
+        return new HoloOasisDevelopmentConductor(useBootLoader, configuration.GetValue("CQL_HOLOOASIS_LOCAL_DEMO:MemoryLimitMb", DefaultMemoryLimitMb),
+            IsOffline(configuration["OASIS_DNA_JSON"]));
     }
 
     public bool UsesBootLoader => _useBootLoader;
@@ -139,7 +170,7 @@ internal sealed class HoloOasisDevelopmentConductor
     }
 
     /// <summary>The admin connection closes when the conductor's process ends.</summary>
-    public bool IsAlive => _admin?.State == System.Net.WebSockets.WebSocketState.Open;
+    public bool IsAlive => _admin?.State == System.Net.WebSockets.WebSocketState.Open && _relay is not { IsRunning: false };
 
     public async Task StartAndProvisionAsync(IConfiguration configuration, CancellationToken cancellationToken)
     {
@@ -175,7 +206,10 @@ internal sealed class HoloOasisDevelopmentConductor
             RemoveTeachingDirectory(ConductorDataDirectory);
             Directory.CreateDirectory(ConductorDataDirectory);
             var configPath = Path.Combine(StateDirectory, "conductor-config.yaml");
-            await IoFile.WriteAllTextAsync(configPath, ConductorConfiguration, cancellationToken);
+            if (_offline)
+                _relay = await HoloOasisLocalRelay.StartAsync(Path.Combine(StateDirectory, "relay"), cancellationToken);
+            await IoFile.WriteAllTextAsync(configPath,
+                ConductorConfiguration(_relay?.Url ?? PublicBootstrap, _relay?.Url ?? PublicRelay, _offline), cancellationToken);
             _admin = new TeachingAdmin(new HoloNETDNA
             {
                 HolochainConductorMode = HolochainConductorModeEnum.UseSystemGlobal,
@@ -397,6 +431,7 @@ internal sealed class HoloOasisDevelopmentConductor
         }
         finally
         {
+            Interlocked.Exchange(ref _relay, null)?.Dispose();
             Interlocked.Exchange(ref _stateLease, null)?.Dispose();
         }
     }

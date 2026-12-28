@@ -5,7 +5,6 @@ on:
     branches: [work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/algolia-native-data.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS/AlgoliaNativeDataReader.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS.IntegrationTests/AlgoliaNativeDataTests.cs'

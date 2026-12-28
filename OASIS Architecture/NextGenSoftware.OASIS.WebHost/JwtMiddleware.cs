@@ -10,7 +10,7 @@ using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Managers;
 
-namespace NextGenSoftware.OASIS.Web10.WebAPI.Middleware
+namespace NextGenSoftware.OASIS.WebHost
 {
     public class JwtMiddleware
     {

@@ -168,6 +168,52 @@ namespace NextGenSoftware.OASIS.Web7.Core.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Purge_SkipsRecordsWhoseDetailsCannotBeRead()
+        {
+            var holons = new HolonManager(_store, _dna);
+            Guid owner = Guid.NewGuid();
+
+            var bare = await holons.SaveHolonAsync(new Holon(HolonType.SymbiosisSession) { Name = "no metadata" }, owner, false);
+            Assert.IsFalse(bare.IsError, bare.Message);
+
+            Guid permanent = await StartAsync(owner, NextGenSoftware.OASIS.Web7.Core.Enums.RetentionMode.Permanent);
+            Assert.IsFalse((await Sessions(owner).EndSessionAsync(permanent)).IsError);
+            var stored = (await holons.LoadHolonAsync(permanent, false)).Result;
+            Assert.IsTrue(stored.MetaData.Remove("Retention"));
+            Assert.IsFalse((await holons.SaveHolonAsync(stored, owner, false)).IsError);
+
+            var dryRun = await Sessions(Guid.Empty).PurgeStoredEphemeralSessionsAsync(false, DateTime.UtcNow);
+            Assert.AreEqual(2, dryRun.Result.Skipped);
+            Assert.AreEqual(0, dryRun.Result.Matched);
+
+            var applied = await Sessions(Guid.Empty).PurgeStoredEphemeralSessionsAsync(true, DateTime.UtcNow);
+            Assert.IsFalse(applied.IsError, applied.Message);
+            Assert.AreEqual(2, applied.Result.Skipped);
+            Assert.AreEqual(0, applied.Result.Deleted);
+            Assert.IsNotNull((await holons.LoadHolonAsync(bare.Result.Id, false)).Result);
+            Assert.IsNotNull((await holons.LoadHolonAsync(permanent, false)).Result);
+        }
+
+        [TestMethod]
+        public async Task Purge_IsNotStoppedByADamagedAuditLog()
+        {
+            var holons = new HolonManager(_store, _dna);
+            Guid owner = Guid.NewGuid();
+            Guid damaged = await StartAsync(owner);
+            Guid sound = await StartAsync(owner);
+            Assert.IsFalse((await Sessions(owner).EndSessionAsync(damaged)).IsError);
+            Assert.IsFalse((await Sessions(owner).EndSessionAsync(sound)).IsError);
+            var stored = (await holons.LoadHolonAsync(damaged, false)).Result;
+            stored.MetaData["AuditLog"] = "{not json";
+            Assert.IsFalse((await holons.SaveHolonAsync(stored, owner, false)).IsError);
+
+            var applied = await Sessions(Guid.Empty).PurgeStoredEphemeralSessionsAsync(true, DateTime.UtcNow);
+            Assert.IsFalse(applied.IsError, applied.Message);
+            Assert.AreEqual(2, applied.Result.Deleted);
+            Assert.AreEqual(0, applied.Result.Skipped);
+        }
+
+        [TestMethod]
         public async Task Space_IsReadableByCreatorAndMembersOnly()
         {
             Guid creator = Guid.NewGuid(), member = Guid.NewGuid(), outsider = Guid.NewGuid();
