@@ -68,6 +68,10 @@ Minting is paid for by this node's own key. It is open to a **Wizard**, or to an
   - `GET /api/nft/load-geo-nft-by-id/{id}` — loads the typed WEB4 GeoNFT placement contract, including location and spawn rules
   - `GET /api/nft/load-geo-nft-by-id/{id}/{providerType}/{setGlobally}`
 
+- **Update a GeoNFT placement**
+  - `PUT /api/nft/geo-nft/{id}` — the placement's creator only
+  - Body: `UpdateWeb4GeoNFTRequest`; every field is optional. `Lat` and `Long` are degrees, decimals kept (whole numbers are accepted), within -90 to 90 and -180 to 180.
+
 - **Load Web4 NFT by On-Chain Hash**
   - `GET /api/nft/load-nft-by-hash/{hash}`
   - `GET /api/nft/load-nft-by-hash/{hash}/{providerType}/{setGlobally}`
