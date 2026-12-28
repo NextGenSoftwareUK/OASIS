@@ -1,0 +1,163 @@
+name: test run
+
+on:
+  push:
+    branches: [ ci/test-run-307 ]
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: live4-kept4, head: b11cbe2f1680114c6d29c87db30fac8833cc0612, projects: "850d873edfc31e4e1ca5bb111516fc875fff59d8" }
+          - { part: live5-kept5, head: fae94a344a898fb5811b3a41d1172ee7486ba196, projects: "efee658f4ff8554fb26b457715c6f4f924632836" }
+          - { part: live6-kept6, head: e6b0f2c45e81d49962a1b012125dcff57af5a0d1, projects: "afe0641612ee3efe1610ff1c8ad87cfec45a9843" }
+    env:
+      HEAD_SHA: ${{ matrix.head }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 7613d46146a5e83647e9308d788a9c788a24bd31
+          path: OASIS
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-ONODE-Core
+          ref: ci/inputs-run-307
+          path: in
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Prepare sources
+        env:
+          PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          AUTH=$(printf 'x-access-token:%s' "$PAT" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          exec >> "$RUNNER_TEMP/logs/prepare.log" 2>&1
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          in="$GITHUB_WORKSPACE/in"
+          cd OASIS
+          git submodule update --init --recursive --quiet
+          git fetch --quiet --no-recurse-submodules "$in/oasis.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "OASIS Architecture/NextGenSoftware.OASIS.API.Core" fetch --quiet --no-recurse-submodules "$in/core.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" fetch --quiet --no-recurse-submodules "$in/onode.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "STAR ODK" fetch --quiet --no-recurse-submodules "$in/star.bundle" 'refs/ci/*:refs/ci/*'
+          git checkout --quiet "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git submodule update --init --recursive --quiet
+          test -z "$(git status --porcelain)"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned commit
+        id: pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Write with one build, read with the other
+        working-directory: OASIS
+        env:
+          OTHER: ${{ matrix.projects }}
+        run: |
+          set -euo pipefail
+          logs="$RUNNER_TEMP/logs"
+          docker run -d --name db -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all >> "$logs/db.log" 2>&1
+          for i in $(seq 90); do docker exec db mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >> "$logs/db.log" 2>&1 && break; sleep 1; done
+          docker exec db mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})' >> "$logs/db.log" 2>&1
+          for i in $(seq 90); do docker exec db mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >> "$logs/db.log" 2>&1 && break; sleep 1; done
+          export OASIS_TEST_MONGODB_URI='mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000'
+          project=ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj
+          build() {
+            git checkout --quiet "$2"
+            git submodule update --init --recursive --quiet
+            git clean -qfdX
+            git submodule foreach --quiet --recursive 'git clean -qfdX'
+            rc=0
+            dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -nologo > "$logs/build-$1.log" 2>&1 || rc=$?
+            echo "compile $1 build: exit $rc"
+            [ "$rc" = 0 ] || exit 1
+            cp -r "$(dirname "$project")/bin/Release/net10.0" "$RUNNER_TEMP/bin-$1"
+          }
+          build new "$HEAD_SHA"
+          build old "$OTHER"
+          status=0
+          run() {
+            rc=0
+            mkdir -p "$RUNNER_TEMP/$4" "$logs/diff-$1"
+            rm -f "$RUNNER_TEMP/$4"/differences-*.txt
+            OASIS_STORED_VALUES_DIR="$RUNNER_TEMP/$4" OASIS_STORED_VALUES_MODE="$3" timeout 900 dotnet test "$RUNNER_TEMP/bin-$2/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.dll" --filter "FullyQualifiedName~StoredValuesTests.$5" --logger 'console;verbosity=normal' < /dev/null > "$logs/$1.log" 2>&1 || rc=$?
+            cp "$RUNNER_TEMP/$4"/differences-*.txt "$logs/diff-$1/" 2>/dev/null || true
+            total="$(grep -oE '^Total tests: +[0-9]+' "$logs/$1.log" | grep -oE '[0-9]+$' || true)"
+            passed="$(grep -oE '^ +Passed: +[0-9]+' "$logs/$1.log" | grep -oE '[0-9]+$' || true)"
+            skipped="$(cat "$logs/diff-$1"/*.txt 2>/dev/null | grep -c '^not checked:' || true)"
+            echo "$1: exit $rc, expected 4, ran ${total:-0}, passed ${passed:-0}, not checked lines $skipped"
+            [ "$rc" = 0 ] && [ "${total:-0}" = 4 ] || status=1
+          }
+          run 1-old-writes       old write  a EveryStoredListAndObjectIsReadBack
+          run 2-new-reads-old    new read   a EveryStoredListAndObjectIsReadBack
+          run 3-new-saves-old    new resave a EveryStoredListAndObjectIsReadBack
+          run 3b-new-reads-resaved new read a EveryStoredListAndObjectIsReadBack
+          run 4-old-reads-after  old read   a EveryStoredListAndObjectIsReadBack
+          run 5-new-writes       new write  b EveryStoredListAndObjectIsReadBack
+          run 6-old-reads-new    old read   b EveryStoredListAndObjectIsReadBack
+          run 7-old-saves-new    old resave b EveryStoredListAndObjectIsReadBack
+          run 8-new-reads-after  new read   b EveryStoredListAndObjectIsReadBack
+          run 9-old-keeps-list   old write  c AStoredListSurvivesALoadAndSave
+          run 10-new-keeps-list  new write  d AStoredListSurvivesALoadAndSave
+          exit $status
+      - name: Seal logs
+        if: failure()
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/to.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIID3DCCAkSgAwIBAgIUG4GILSifGf9jBVO7cle4NjouDqQwDQYJKoZIhvcNAQEL
+          BQAwDjEMMAoGA1UEAwwDcnVuMB4XDTI2MTIyNTA5NDI0MloXDTI3MDEwMTA5NDI0
+          MlowDjEMMAoGA1UEAwwDcnVuMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEAtiIRXzZqpEy9gAhtjHbpbEciuGlN1AgCrmSl90HKR6NVanyQKh6kUjtgZR8J
+          wPT3LCtcS9PNW1gFNmSmNMXF+lwy5tm+apW7QP/58hvgdTjcu8M7Mk0HzMzHRcsp
+          Y3mcGm9Id8TjlhB/LC8wpc2OqMvELjNfQbxNRFpxl4rJyE8EiTE7gKjXykr4LfMK
+          KWzeGUGouNPuDgqczzfUPL4sP9V/5CVg1erxTVP+OqYxjW+0qGI1QvZXbzOdXdwE
+          abRO1Upn1x91ml+UJyJ+p6tmOAA0Tp7ktVX7gScfUif0VaiOuai6Eb8j8iXZpgVB
+          cAlc4oHtF5+t4zee5fmY62OSlU8gOkJtB0BQVSaZkDZPfG4W/I+tSWrsnwiuYbp1
+          4YXk28OKz12P3SeLrlm6eMP+CQfHPee3wrSqSR2Xx0l3rZnCQxlipb2zTxVzfLmz
+          G+wofjbT8W63B2Y+N0c9ZiTsh/O7f19UP3wlXmDA2fOoG/C5pJOETgheJmtElgha
+          /KJlAgMBAAGjMjAwMB0GA1UdDgQWBBSGfH9ZmhfBr+4ACPNi00EJQmYJhzAPBgNV
+          HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBgt+we2s3BHVrUUMOcUF38
+          PIp3vrTaGGczX1YncNRf66JMOPoaLPfw9s5wH5axJ3VxNYK7BTe/j2mQJEnQmXjh
+          8fsEJUDNHwWfd9iq0vLhGXsMGTkO3/4uYcyrbd0U7iJCOHWdu2Kar/dkhZwtvwDc
+          /YIg05nilHlmNYBJKTHadUmr7nhP8oY/+8Xp5bQ+VUXZpyz6wESI2Cx5h/x0Ic8q
+          bnkM6cKaDORvZIXFvHXAXWRMmqn83tleg8iaxzNapQXfaDjzlnUaPfzdGt7MqY8B
+          rf4Cpalon2yNoq1wpvCDv15/2tDmb8esEzMpK0DJhdVJZcz5+oEtdkjwBsIcXD0+
+          ZBs0hra/BuTDPLRdBqYyjBF483qHJ70M9uq7IaMI6RNQqbkZbkqaAxWJiXQ9mRHy
+          cuoKppO3TraMAZl9bxCL/s0xJtI8hPbwnF8ACPdiEUL/ZaUxh6Q6QLQ0DkWgfMVK
+          +xj2RRu4W7ixOPddj8ONpDQCwB/jcLv+EVEtk5sOEEw=
+          -----END CERTIFICATE-----
+          PEM
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/logs.tgz" logs
+          openssl cms -encrypt -binary -aes256 -in "$RUNNER_TEMP/logs.tgz" -outform DER -out "$RUNNER_TEMP/logs.enc" "$RUNNER_TEMP/to.pem"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: sealed-${{ matrix.part }}
+          path: ${{ runner.temp }}/logs.enc
+          retention-days: 7
