@@ -200,3 +200,9 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - Written for every store: one check in Core, plus the stores that check in their own write. Tests are written for LocalFile, SQLite, MongoDB, Neo4j and PostgreSQL.
 - Not compiled or run yet. It is not on the branch: how it is tested is waiting on the Tech Lead.
 - The 18 store runs on `49cf5bda44`: 3/18 finished, all green (Turso, SQL Server, PocketBase). Supabase is running.
+
+### 28 December 2026, 10:44 (Olly (Claude))
+- Account deletion ([OASIS#884](https://github.com/NextGenSoftwareUK/OASIS/pull/884)): the Polygon and Arbitrum failover run passes on `9fe3fbe41b`. The test needed the owner's key for its transfers.
+- Store workflows: 15/18 passed, counting that rerun. IPFS is running again with its fix. PlanetScale and ScyllaDB wait for the "not found" lookup fix (Atlas), then rerun.
+- The unit and account deletion suites are running again on the same commit.
+- The pull request text now says what has been tested.
