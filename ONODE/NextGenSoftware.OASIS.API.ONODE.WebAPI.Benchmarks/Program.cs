@@ -62,7 +62,7 @@ public static class Program
             if (only.Length > 0)
             {
                 var one = only == "raw" ? (ISide)raw : only == "holon" ? holon : lean;
-                foreach (var atOnce in new[] { 1, Users })
+                foreach (var atOnce in IntArg(args, "--at-once", 0) is > 0 and var chosen ? new[] { chosen } : new[] { 1, Users })
                     for (int done = 0; done < blocks * perBlock; done += atOnce)
                         await Task.WhenAll(Enumerable.Range(done, atOnce).Select(i => one.Charge(users[i % Users])));
                 return 0;

@@ -69,9 +69,16 @@ jobs:
             echo "===== CPU, $side only ====="
             python3 Scripts/Benchmarks/summarize_cpu_trace.py benchmark-results/$side.speedscope.json 40 | tee benchmark-results/cpu-$side.txt
           done
+      - name: One lean charge at a time, processor time and memory by source line
+        run: |
+          dotnet build Scripts/Benchmarks/TraceHotspots -c Release
+          dotnet-trace collect --profile dotnet-sampled-thread-time --providers Microsoft-Windows-DotNETRuntime:0x20001:5 \
+            -o benchmark-results/one.nettrace --show-child-io -- \
+            dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-one --only lean --at-once 1 --blocks 2 --block-size 150 --warmup 50 > benchmark-results/traced-one.log 2>&1 || true
+          dotnet run --project Scripts/Benchmarks/TraceHotspots -c Release --no-build -- benchmark-results/one.nettrace "$BENCH" 30 | tee benchmark-results/hotspots.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 10.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 11.
