@@ -75,6 +75,7 @@ jobs:
               if (( status != 0 )); then docker logs --tail 35 "$container" || true; fi
               docker rm -fv "$container" || status=1
             fi
+            if [[ -n "${activation:-}" ]]; then docker rm -fv "$activation" || status=1; fi
             rm -rf TestResults/ProviderConformanceCurrent/Neo4jOASIS
             exit "$status"
           }
@@ -95,6 +96,14 @@ jobs:
           docker exec "$container" cypher-shell -u neo4j -p oasis-local-test-only 'MATCH (n) DETACH DELETE n'
           export OASIS_OWNED_NEO4J_WORK="$RUNNER_TEMP/neo4j-cql"
           mkdir -p "$OASIS_OWNED_NEO4J_WORK"
+          # The read-activation unit tests need their own empty graph and password.
+          activation="$(docker run -d -p 127.0.0.1:17688:7687 -e NEO4J_AUTH=neo4j/oasis-fixture-only neo4j:5.26.0-community)"
+          for attempt in {1..60}; do
+            if docker exec "$activation" cypher-shell -u neo4j -p oasis-fixture-only 'RETURN 1' >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]
+            sleep 2
+          done
+          export OASIS_NEO4J_READ_ACTIVATION_URI=bolt://127.0.0.1:17688
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.UnitTests.csproj" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~Neo4jCqlIndexPlanTests|FullyQualifiedName~Neo4jNativeCqlTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/plan.log"
           grep -q 'CQL_PLAN|Neo4jOASIS|' "$RUNNER_TEMP/plan.log"

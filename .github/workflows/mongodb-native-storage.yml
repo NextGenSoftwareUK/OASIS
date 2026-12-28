@@ -93,4 +93,7 @@ jobs:
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~MongoCqlIndexPlanTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/plan.log"
           grep -q 'CQL_PLAN|MongoDBOASIS|' "$RUNNER_TEMP/plan.log"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.UnitTests.csproj" --filter "FullyQualifiedName~MongoCql" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
+          # The native CQL fixtures name the replica set through their own variable and take a lock file under TestResults.
+          export OASIS_MONGO_REPLICA_SET_CONNECTION="$OASIS_MONGO_CONFORMANCE_URI"
+          mkdir -p TestResults/SubscriptionUsageCurrent
           dotnet test "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CosmicCqlNativeTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
