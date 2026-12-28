@@ -1679,6 +1679,22 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void ArenaRewardsRequireEveryOriginalPetExactlyOnce()
+    {
+        var a=new Pet {Id=Guid.NewGuid(),Element="Air"};
+        var b=new Pet {Id=Guid.NewGuid(),Element="Earth",Progress=new PetProgress {ReturnUtc=DateTime.UtcNow.AddHours(1)}};
+        var team=new[]{b.Id,a.Id};
+        var egg=new Egg {IsHatched=true,Nest=new PetNest(),HatchedPets={null,a,new Pet {Id=a.Id}}};
+        var eggs=new Egg[]{null,egg};
+        Assert.Null(EggsManager.ResolveArenaPets(team,eggs));
+        egg.HatchedPets[2]=b;
+        Assert.Equal(new[]{b,a},EggsManager.ResolveArenaPets(team,eggs));
+        Assert.Null(HarmonyArenaManager.SelectTeam(Guid.NewGuid(),team,eggs));
+        Assert.Null(EggsManager.ResolveArenaPets(new[]{a.Id,a.Id},eggs));
+        Assert.Null(EggsManager.ResolveArenaPets(Array.Empty<Guid>(),eggs));
+    }
+
+    [Fact]
     public void CelebrationReportsOnlyRealLevelUpsAndRetainsThemOnRetry()
     {
         var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
