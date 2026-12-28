@@ -174,6 +174,8 @@ The expiry worker marks a stuck execution `recovery-required` and keeps its hold
 - Cap: per user per authorization month. Above it the operation stays `recovery-required` with `ExposureReviewAtUtc` set and is listed under `AwaitingAdministrator`. It still settles normally if evidence arrives.
 - Report: `GET /api/subscription/usage/admin/platform-exposure?months=12` (administrator) gives totals by month, holds awaiting review and, under `ExistingHolds`, the dry run.
 - Existing holds: the first scan records the activation time. Holds authorized before it are not changed while `ApplyToExistingHolds` is false. Read the dry run before turning it on.
+- Late settlements: one for an operation authorised before `SettlementChargesFromUtc` is recorded at the platform's cost and nobody is charged. With the setting empty, the same applies to any settlement arriving after the lease ended. Set it when the settlement worker is switched back on.
+- A worker stops re-checking an operation with no evidence after 14 checks (about two and a half days) and logs `USAGE_RECONCILIATION_LAST_CHECK`; evidence can still be recorded by hand.
 - Alerts: warnings are logged for moves, flags and months above `MonthlyAlertThresholdUsd`.
 
 ## Retention, privileges and capacity

@@ -37,6 +37,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             readConcern: ReadConcern.Snapshot, readPreference: ReadPreference.Primary, writeConcern: WriteConcern.WMajority.With(journal: true));
 
         private readonly Func<bool> _appPayAsYouGoEnabled;
+        private readonly Func<DateTime?> _chargesFromUtc;
         private readonly string _stripeLedgerScope;
 
         public MongoSubscriptionUsageRepository(IConfiguration configuration, Func<bool> appPayAsYouGoEnabled = null) : this(
@@ -47,7 +48,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         public MongoSubscriptionUsageRepository(IMongoClient client, string databaseName, TimeProvider time,
             ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null,
-            Func<bool> appPayAsYouGoEnabled = null, string stripeLedgerScope = null)
+            Func<bool> appPayAsYouGoEnabled = null, string stripeLedgerScope = null, Func<DateTime?> chargesFromUtc = null)
         {
             _client = client ?? throw new ArgumentNullException(nameof(client));
             _time = time ?? throw new ArgumentNullException(nameof(time));
@@ -55,6 +56,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _initializeEmptyLedger = initializeEmptyLedger;
             _overagePricing = overagePricing;
             _appPayAsYouGoEnabled = appPayAsYouGoEnabled ?? (() => true);
+            _chargesFromUtc = chargesFromUtc ?? (() => PlatformExposureRules.Current().SettlementChargesFromUtc);
             // Stripe reconciliation uses a logical ledger identity. Isolated fixtures may share the DNA
             // database name with dev but must never send invoice events to the hosted billing authority.
             if (stripeLedgerScope != null && (string.IsNullOrWhiteSpace(stripeLedgerScope) || stripeLedgerScope.Length > 128))
@@ -187,6 +189,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 }
                 if (operation.Status is not ("executing" or "recovery-required" or PlatformExposed))
                     throw new SubscriptionUsageConflictException("The operation is not eligible for settlement.");
+                // A charge queued from before settlement was switched back on is never billed: the person may have got an error.
+                if (operation.Status != PlatformExposed && NotChargeable(operation))
+                    await MoveHoldAsync(session, operation, PlatformExposureRules.Current(), _time.GetUtcNow().UtcDateTime, ct, forgiven: true);
                 // The hold already left the user's budget, so late evidence is recorded against the platform only.
                 bool platform = operation.Status == PlatformExposed;
 

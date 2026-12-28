@@ -35,7 +35,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         if (string.IsNullOrWhiteSpace(uri)) throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set; integration coverage is never silently skipped.");
         var settings = MongoClientSettings.FromConnectionString(uri); settings.ApplicationName = _databaseName;
         _client = new MongoClient(settings);
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy);
+        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy, chargesFromUtc: () => DateTime.UnixEpoch);
         var inventory = await _ledger.GetMigrationInventoryAsync(default);
         await _ledger.ImportOpeningBalanceAsync("test-admin", new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "test-admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) }, default);
     }
@@ -49,7 +49,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         settings.ClusterConfigurator = cluster => cluster.Subscribe<MongoDB.Driver.Core.Events.CommandStartedEvent>(command =>
             observed.Enqueue(command.CommandName));
 
-        _ = new MongoSubscriptionUsageRepository(new MongoClient(settings), _databaseName, _clock, _policy);
+        _ = new MongoSubscriptionUsageRepository(new MongoClient(settings), _databaseName, _clock, _policy, chargesFromUtc: () => DateTime.UnixEpoch);
 
         Assert.Contains("listIndexes", observed);
         Assert.DoesNotContain("createIndexes", observed);
@@ -139,7 +139,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
             batches.Enqueue((batch.Count, command.Reply.ToBson().Length));
         });
         var observer = new MongoClient(settings);
-        var repository = new MongoSubscriptionUsageRepository(observer, _databaseName, _clock, _policy);
+        var repository = new MongoSubscriptionUsageRepository(observer, _databaseName, _clock, _policy, chargesFromUtc: () => DateTime.UnixEpoch);
         var baseline = observer.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_usage_events");
         batches.Clear();
         var raw = await baseline.Find(Builders<BsonDocument>.Filter.Gte("AuthorizedAtUtc", from) &
@@ -313,7 +313,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(.05m, aggregate.ReservedCostUsd); Assert.Equal(10, aggregate.ReservedUnits);
         Assert.Equal("recovery-required", (await _ledger.GetEventsAsync(_user, 1, default))[0].Status);
         // A new repository instance models process restart; no in-memory state is necessary.
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy);
+        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy, chargesFromUtc: () => DateTime.UnixEpoch);
         await _ledger.SettleAsync(_user, Settlement(op), default);
         Assert.Equal(.03m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
     }
@@ -584,7 +584,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         await _ledger.ApplyStripeEventAsync("evt_active", new string('a', 64), _user, _clock.Now,
             _ => Task.FromResult(CanonicalSubscription()), null, default);
         var policies = new BlockingPolicyProvider();
-        var concurrent = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, policies);
+        var concurrent = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, policies, chargesFromUtc: () => DateTime.UnixEpoch);
         var op = Reservation(units: change == "downgrade" ? 60000 : 10);
         var reservation = concurrent.AuthorizeAsync(op, 0, default);
         await policies.Entered.Task;
@@ -781,7 +781,7 @@ public sealed class EmptyLedgerInitializationTests : IAsyncLifetime
     public async Task ExplicitEmptyInstallationCreatesFenceAndPermitsFirstSubscription()
     {
         var ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, TimeProvider.System,
-            initializeEmptyLedger: true);
+            initializeEmptyLedger: true, chargesFromUtc: () => DateTime.UnixEpoch);
         string user = Guid.NewGuid().ToString("D");
 
         await ledger.SaveSubscriptionAsync(new SubscriptionRecord
@@ -800,7 +800,7 @@ public sealed class EmptyLedgerInitializationTests : IAsyncLifetime
         await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records")
             .InsertOneAsync(new BsonDocument { { "_id", Guid.NewGuid().ToString("D") }, { "PlanId", "free" } });
         var ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, TimeProvider.System,
-            initializeEmptyLedger: true);
+            initializeEmptyLedger: true, chargesFromUtc: () => DateTime.UnixEpoch);
 
         var error = await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() =>
             ledger.SaveSubscriptionAsync(new SubscriptionRecord

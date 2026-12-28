@@ -64,8 +64,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return scan;
         }
 
+        /// <summary>See <see cref="PlatformExposureConfig.SettlementChargesFromUtc"/>.</summary>
+        private bool NotChargeable(UsageEventDocument operation)
+        {
+            var from = _chargesFromUtc();
+            return from.HasValue ? operation.AuthorizedAtUtc < from.Value.ToUniversalTime()
+                : operation.ExpiresAtUtc <= _time.GetUtcNow().UtcDateTime;
+        }
+
         /// <returns>True when the hold moved; false when it was flagged for an administrator.</returns>
-        private async Task<bool> MoveHoldAsync(IClientSessionHandle session, UsageEventDocument operation, PlatformExposureConfig rules, DateTime now, CancellationToken ct)
+        private async Task<bool> MoveHoldAsync(IClientSessionHandle session, UsageEventDocument operation, PlatformExposureConfig rules, DateTime now, CancellationToken ct, bool forgiven = false)
         {
             string month = MonthOf(operation.AuthorizedAtUtc);
             string totalId = operation.UserId + ":" + month;
@@ -73,7 +81,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             var total = await ExposureTotals.Find(session, x => x.Id == totalId).FirstOrDefaultAsync(ct)
                 ?? new PlatformExposureUserTotal { Id = totalId, UserId = operation.UserId, Month = month };
             decimal cap = UserCap(rules, operation.AuthorizationPolicy);
-            if (operation.AuthorizationPolicy == null || total.MovedUsd + operation.ReservedCostUsd > cap)
+            if (!forgiven && (operation.AuthorizationPolicy == null || total.MovedUsd + operation.ReservedCostUsd > cap))
             {
                 operation.ExposureReviewAtUtc = now;
                 operation.ExposureReviewReason = operation.AuthorizationPolicy == null
@@ -89,7 +97,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
             ValidateAppRequestChargeBinding(operation);
             var entry = Audit(operation, PlatformExposed, now, ExposureActor);
-            entry.Reason = "Provider outcome still unknown. The hold left the user's budget and is now flagged platform exposure.";
+            entry.Reason = forgiven ? "Settlement arrived too late to be billed. The platform bears the cost."
+                : "Provider outcome still unknown. The hold left the user's budget and is now flagged platform exposure.";
             // The request count stays: only the reserved money and tokens are released.
             entry.ReservedUnitsDelta = operation.MeterCategory == "ai.tokens" ? -operation.RequestedUnits : 0;
             entry.ReservedCostDeltaUsd = -operation.ReservedCostUsd;
@@ -100,7 +109,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), 0m, now, ct);
             await ApplyDeltaAsync(session, operation, entry, ct);
             operation.Status = PlatformExposed;
-            total.MovedUsd += operation.ReservedCostUsd;
+            // Forgiven charges do not use up the user's cap for holds of unknown outcome.
+            if (!forgiven) total.MovedUsd += operation.ReservedCostUsd;
             await ExposureTotals.ReplaceOneAsync(session, x => x.Id == totalId, total, new ReplaceOptions { IsUpsert = true }, ct);
             await Exposures.InsertOneAsync(session, new PlatformExposureRecord {
                 OperationId = operation.OperationId, UserId = operation.UserId, ConsumingService = operation.ConsumingService,

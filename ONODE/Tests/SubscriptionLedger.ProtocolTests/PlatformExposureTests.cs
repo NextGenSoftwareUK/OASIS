@@ -14,6 +14,8 @@ public sealed class PlatformExposureTests : IAsyncLifetime
     private MongoClient _client;
     private MongoSubscriptionUsageRepository _ledger;
     private readonly LedgerClock _clock = new();
+    // Long ago: late evidence is billed unless a test sets the date it wants.
+    private DateTime? _chargesFrom = DateTime.UnixEpoch;
     private readonly string _user = Guid.NewGuid().ToString("D");
     // A $4 budget at the default 25% allows $1 of platform exposure per user per month.
     private readonly PlatformExposureConfig _rules = new();
@@ -23,7 +25,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         string uri = Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
         if (string.IsNullOrWhiteSpace(uri)) throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set; integration coverage is never silently skipped.");
         _client = new MongoClient(uri);
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy);
+        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy, chargesFromUtc: () => _chargesFrom);
         var inventory = await _ledger.GetMigrationInventoryAsync(default);
         await _ledger.ImportOpeningBalanceAsync("test-admin", new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "test-admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) }, default);
         await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").InsertOneAsync(
@@ -70,6 +72,61 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         (await _ledger.GetEventsAsync(_user, 500, default)).Single(x => x.OperationId == op.OperationId).Status;
 
     private Task<SubscriptionUsageAggregate> Usage(SubscriptionUsageEvent op) => _ledger.GetAggregateForPeriodAsync(_user, op.AuthorizedAtUtc, default);
+
+    [Fact]
+    public async Task OnlyRequestsAuthorisedFromTheSwitchOnDateAreBilled()
+    {
+        // An ordinary request that got an error and a delivered scheduled run look the same: neither is billed.
+        var before = await StuckHold();
+        _clock.Now = _clock.Now.AddMinutes(1);
+        _chargesFrom = _clock.Now;
+        var after = await StuckHold();
+
+        await _ledger.SettleAsync(Settlement(before, .3m), default);
+        await _ledger.SettleAsync(Settlement(after, .3m), default);
+
+        Assert.Equal("platform-settled", await Status(before));
+        Assert.Equal("settled", await Status(after));
+        var usage = await Usage(after);
+        Assert.Equal(.3m, usage.SettledCostUsd);
+        Assert.Equal(0m, usage.ReservedCostUsd);
+    }
+
+    [Fact]
+    public async Task WithNoDateSetASettlementAfterTheLeaseIsNotBilled()
+    {
+        _chargesFrom = null;
+        var late = await StuckHold();
+        await Expire(TimeSpan.Zero);
+        var inTime = await StuckHold();
+
+        await _ledger.SettleAsync(Settlement(late, .3m), default);
+        await _ledger.SettleAsync(Settlement(inTime, .2m), default);
+
+        Assert.Equal("platform-settled", await Status(late));
+        Assert.Equal("settled", await Status(inTime));
+        Assert.Equal(.2m, (await Usage(inTime)).SettledCostUsd);
+    }
+
+    [Fact]
+    public async Task TwoWorkersAndARestartSettleAnOldChargeOnceAndBillNothing()
+    {
+        var first = await StuckHold();
+        var second = await StuckHold();
+        _clock.Now = _clock.Now.AddMinutes(1);
+        _chargesFrom = _clock.Now;
+
+        await Task.WhenAll(_ledger.SettleAsync(Settlement(first, .3m), default), _ledger.SettleAsync(Settlement(first, .3m), default));
+        var restarted = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy, chargesFromUtc: () => _chargesFrom);
+        await restarted.SettleAsync(Settlement(first, .3m), default);
+        await restarted.SettleAsync(Settlement(second, .2m), default);
+
+        var usage = await Usage(first);
+        Assert.Equal(0m, usage.SettledCostUsd);
+        Assert.Equal(0m, usage.ReservedCostUsd);
+        Assert.Equal("platform-settled", await Status(first));
+        Assert.Equal("platform-settled", await Status(second));
+    }
 
     [Fact]
     public async Task HoldMovesOnlyAfterThePeriodAndLeavesBudgetAndGrant()

@@ -425,6 +425,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         public decimal MonthlyAlertThresholdUsd { get; set; } = 100m;
         /// <summary>False: holds authorized before this policy first ran are only reported (dry run), never changed.</summary>
         public bool ApplyToExistingHolds { get; set; } = false;
+        /// <summary>A settlement for an operation authorised before this UTC time is the platform's cost: the records are
+        /// completed, nobody is charged. Set it to the time settlement is switched back on. Not set: any settlement that arrives
+        /// after the operation's lease has ended is the platform's cost.</summary>
+        public System.DateTime? SettlementChargesFromUtc { get; set; }
     }
 
     // StripeSettings defined in OASISDNA.Payments.cs

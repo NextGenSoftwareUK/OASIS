@@ -20,7 +20,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         string uri = Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
         if (string.IsNullOrWhiteSpace(uri)) throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set; integration coverage is never silently skipped.");
         _client = new MongoClient(uri);
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, new UnlimitedPolicy());
+        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, new UnlimitedPolicy(), chargesFromUtc: () => DateTime.UnixEpoch);
         var inventory = await _ledger.GetMigrationInventoryAsync(default);
         await _ledger.ImportOpeningBalanceAsync("test-admin", new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "test-admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) }, default);
         await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").InsertOneAsync(

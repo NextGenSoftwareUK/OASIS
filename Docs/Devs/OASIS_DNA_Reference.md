@@ -365,6 +365,7 @@ What happens when a metered call's provider outcome stays unknown. After the hol
 | `UnlimitedPlanMonthlyUserCapUsd` | `50` | The cap for plans without a monthly AI budget (Enterprise), where a percentage of 0 would mean nothing. |
 | `MonthlyAlertThresholdUsd` | `100` | WEB4 logs a warning when one month's total platform exposure passes this. |
 | `ApplyToExistingHolds` | `false` | When false, holds authorized before this policy first ran are only reported (dry run), never changed. |
+| `SettlementChargesFromUtc` | `null` | A settlement for an operation authorised before this UTC time is the platform's cost: records are completed, nobody is charged. Set it to the time settlement is switched back on. When `null`, any settlement arriving after the operation's lease has ended is the platform's cost. |
 
 ---
 
@@ -1517,6 +1518,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.SubscriptionConfig.PlatformExposure.UnlimitedPlanMonthlyUserCapUsd` | number | `50` |
 | `OASIS.SubscriptionConfig.PlatformExposure.MonthlyAlertThresholdUsd` | number | `100` |
 | `OASIS.SubscriptionConfig.PlatformExposure.ApplyToExistingHolds` | bool | `false` |
+| `OASIS.SubscriptionConfig.PlatformExposure.SettlementChargesFromUtc` | UTC date-time or null | `null` |
 | `OASIS.DataPermissions` | section |  |
 | `OASIS.DataPermissions.AvatarPermissions` | section |  |
 | `OASIS.DataPermissions.AvatarPermissions.IsEnabled` | bool | `true` |

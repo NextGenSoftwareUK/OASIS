@@ -794,7 +794,8 @@
       "MonthlyUserCapPercentOfAiBudget": 25,
       "UnlimitedPlanMonthlyUserCapUsd": 50,
       "MonthlyAlertThresholdUsd": 100,
-      "ApplyToExistingHolds": false
+      "ApplyToExistingHolds": false,
+      "SettlementChargesFromUtc": null
     }
   },
   "DataPermissions": {
