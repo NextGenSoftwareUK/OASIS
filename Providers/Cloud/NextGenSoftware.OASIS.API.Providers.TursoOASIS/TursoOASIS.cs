@@ -411,11 +411,15 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             var result = new OASISResult<bool>();
             try
             {
+                // The deletion time goes in the record too, under the name the record already uses: older records start their
+                // property names in lower case. A record that is not valid JSON is still deleted.
+                var deletedAt = Arg(DateTime.UtcNow.ToString("O"));
                 var deleted = await ExecuteSqlAsync(
-                    // The deletion time goes in the record too. A record that is not valid JSON is still deleted.
-                    softDelete ? $"UPDATE oasis_avatars SET is_deleted=1,data_json=CASE WHEN json_valid(data_json) THEN json_set(data_json,'$.deletedDate',?,'$.isActive',json('false')) ELSE data_json END WHERE id={idSelection} AND is_deleted=0"
+                    softDelete ? $@"UPDATE oasis_avatars SET is_deleted=1,data_json=CASE WHEN NOT json_valid(data_json) THEN data_json
+                        WHEN json_type(data_json,'$.deletedDate') IS NOT NULL THEN json_set(data_json,'$.deletedDate',?,'$.isActive',json('false'))
+                        ELSE json_set(data_json,'$.DeletedDate',?,'$.IsActive',json('false')) END WHERE id={idSelection} AND is_deleted=0"
                         : $"DELETE FROM oasis_avatars WHERE id={idSelection}",
-                    softDelete ? new List<LibSqlArg> { Arg(DateTime.UtcNow.ToString("O")), Arg(identity) } : new List<LibSqlArg> { Arg(identity) }).ConfigureAwait(false);
+                    softDelete ? new List<LibSqlArg> { deletedAt, deletedAt, Arg(identity) } : new List<LibSqlArg> { Arg(identity) }).ConfigureAwait(false);
                 if (deleted.AffectedRowCount == 0)
                     return MissingRecord<bool>("Turso found no matching avatar to delete.");
                 if (deleted.AffectedRowCount != 1)

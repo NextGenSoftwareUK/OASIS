@@ -192,10 +192,17 @@ public static class AccountDeletionTimeCheck
             Require(!deleted.IsError && deleted.Result, "delete: " + deleted.Message);
 
             using var record = JsonDocument.Parse(await storedJson(id));
-            var root = record.RootElement;
-            Require(root.GetProperty("username").GetString() == name, "the rest of the record is kept");
-            Require(root.TryGetProperty("isActive", out var live) && live.ValueKind == JsonValueKind.False, "the record is no longer active");
-            Require(root.TryGetProperty("deletedDate", out var stored) && stored.ValueKind == JsonValueKind.String, "the deletion time is stored");
+            // Stores differ in how they case property names, but each value must be stored once.
+            JsonElement Stored(string property)
+            {
+                var found = record.RootElement.EnumerateObject().Where(p => string.Equals(p.Name, property, StringComparison.OrdinalIgnoreCase)).ToArray();
+                Require(found.Length == 1, $"{property} is stored once, not {found.Length} times");
+                return found[0].Value;
+            }
+            Require(Stored("username").GetString() == name, "the rest of the record is kept");
+            Require(Stored("isActive").ValueKind == JsonValueKind.False, "the record is no longer active");
+            var stored = Stored("deletedDate");
+            Require(stored.ValueKind == JsonValueKind.String, "the deletion time is stored");
             var time = stored.GetDateTimeOffset().UtcDateTime;
             Require(time >= before.AddSeconds(-1) && time <= after.AddSeconds(1), $"the deletion time is right: {time:O}, expected {before:O} to {after:O}");
         }
