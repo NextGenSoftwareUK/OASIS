@@ -35,7 +35,7 @@ public class NftProviderRouteTests
 
         var http = new DefaultHttpContext();
         if (caller.HasValue)
-            http.Items["Avatar"] = new Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(caller.Value) };
+            http.Items["Avatar"] = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(caller.Value) };
         var context = new AuthorizationFilterContext(
             new ActionContext(http, new RouteData(), new ActionDescriptor { EndpointMetadata = new List<object>() }),
             new List<IFilterMetadata>());
