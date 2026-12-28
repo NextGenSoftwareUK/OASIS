@@ -35,6 +35,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Files
         private OASISDNA? _previousBootDna;
         private OASISDNA? _previousManagerDna;
         private object? _previousManager;
+        private readonly FieldInfo _providersField = typeof(ProviderManager).GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!;
+        private object? _previousProviders;
         private IHost _host = null!;
         private HttpClient _client = null!;
 
@@ -54,7 +56,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Files
 
             var store = new LocalFileOASIS(storageDirectory: _folder.FullName);
             (await store.ActivateProviderAsync()).IsError.Should().BeFalse();
-            var providers = ProviderManager.Instance;
+            // A provider manager of its own, put back afterwards, so this test's store is not left selected for later tests.
+            _previousProviders = _providersField.GetValue(null);
+            var providers = new ProviderManager(null, dna);
+            _providersField.SetValue(null, providers);
             providers.OASISDNA = dna;
             providers.IsAutoFailOverEnabled = providers.IsAutoLoadBalanceEnabled = providers.IsAutoReplicationEnabled = false;
             providers.UnRegisterProvider(ProviderType.LocalFileOASIS);
@@ -127,6 +132,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Files
                 _host.Dispose();
             }
             _managerField.SetValue(null, _previousManager);
+            _providersField.SetValue(null, _previousProviders);
             Boot.OASISDNA = _previousBootDna!;
             OASISDNAManager.OASISDNA = _previousManagerDna!;
             try { _folder.Delete(true); } catch (IOException) { /* a store handle may still be open */ }
