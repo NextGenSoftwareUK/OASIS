@@ -29,4 +29,8 @@
     <Compile Include="../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs" Link="PublishedDemo/NativeKeySetWalkthrough.cs" />
     <Compile Include="../../../../Examples/CosmicCqlDemo/CosmosPublicWalkthrough.cs" Link="PublishedDemo/CosmosPublicWalkthrough.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\Tests\Shared\TestOutbox.cs" Link="TestOutbox.cs" />
+    <ProjectReference Include="..\..\..\Storage\NextGenSoftware.OASIS.API.Providers.MongoOASIS\NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

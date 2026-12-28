@@ -116,7 +116,7 @@ public sealed partial class CqlV1Web4NativeTests
         }
         var created = new List<Guid>();
         var authority = new Authority();
-        var outbox = new MongoUsageOutboxStore(uri, usageDb);
+        var outbox = TestOutbox.Create(uri, usageDb);
         var initialized = false;
         try
         {

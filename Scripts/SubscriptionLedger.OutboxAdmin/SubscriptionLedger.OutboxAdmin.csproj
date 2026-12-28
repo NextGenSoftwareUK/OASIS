@@ -11,4 +11,8 @@
     <Compile Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Middleware/OasisJwtValidation.cs" Link="Shared/OasisJwtValidation.cs" />
     <Compile Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionServiceIdentity.cs" Link="Shared/SubscriptionServiceIdentity.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Tests\Shared\TestOutbox.cs" Link="TestOutbox.cs" />
+    <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.MongoOASIS\NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

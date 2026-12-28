@@ -1,19 +1,23 @@
-# Settling what is still queued in the old outbox (28 December 2026, not run)
+# Moving the old billing records at the switch (28 December 2026)
 
-The new build keeps the usage outbox as holons and does not read the old collection
-(`subscription_usage_outbox_v1`, one database per service). The billing ledger also moves to holons with no data move, so
-a queued item cannot be settled afterwards: **the old build must settle everything before the new one is deployed.**
+Code: `OldBillingImport.cs` (WEB4). Not compiled or tested. It is removed in the release after.
 
-States in the old collection: `executing`, `pending`, `recovery-required`, `deadletter`, `settled`. Only `settled` is done.
+The new build keeps the billing ledger and the usage outbox as holons. The old queue is not emptied first (settlement is
+paused on live WEB6, so it would not empty); the new build moves what is not settled and settles it itself.
 
-1. The workers must be running on every service. WEB6 has `OASIS_PAUSE_USAGE_SETTLEMENT=true`: its queue does not drain
-   until that is turned off (David's decision).
-2. Close new metered requests while the old workers keep running. **Turning metering off does not do this:**
-   `SUBSCRIPTION_USAGE_ENABLED` removes the worker together with the middleware. It needs one of: a short stop of public
-   traffic to the services, or a "no new admissions" switch released in the old line beforehand.
-3. `executing` finishes or passes its lease; `pending` settles. `recovery-required` and `deadletter` need an administrator
-   with `Scripts/SubscriptionLedger.OutboxAdmin`, under the old build.
-4. Read-only count per service database, which must show only `settled`:
-   `db.subscription_usage_outbox_v1.aggregate([{$group:{_id:"$State",n:{$sum:1}}}])` (David's yes to read live).
-5. Deploy, then open. Each charge is settled once: the old ledger's operation id makes a repeat a no-op, and nothing is
-   copied to the new store.
+## Release steps
+1. David says yes, then `OASIS_IMPORT_OLD_BILLING=true` is set on the WEB4 service for this deploy. Metering and the pause
+   setting are not changed.
+2. Deploy. The import runs once a minute for 30 minutes. It reads the old collections and never changes them.
+3. Log lines `OLD_BILLING_IMPORT` give found, imported and skipped for the ledger and for each service's outbox. Once the
+   old instance is gone, a run should show `imported 0`.
+4. Remove the variable.
+
+What moves: this month's operations and every unfinished older one, with their audit entries and provider receipts (the
+month and day counters are rebuilt from them), and every outbox entry that is not settled. A repeat run adds nothing twice.
+Each service's saved entries are then settled by its worker; WEB6's stay queued while it is paused.
+
+**Not moved (needs a decision):** subscription records, paid invoices, grants and app billing records.
+
+**If the release slips past the 1st:** the steps are the same. Month-to-date use is rebuilt from the month's operations, so
+it still counts.

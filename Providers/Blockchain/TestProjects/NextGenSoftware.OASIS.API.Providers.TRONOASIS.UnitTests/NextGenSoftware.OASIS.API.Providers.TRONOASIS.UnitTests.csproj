@@ -30,4 +30,8 @@
 
   <ItemGroup><Compile Include="../../../Shared/TestSupport/NativeCodeGenesisContract.cs" Link="Shared/NativeCodeGenesisContract.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs" Link="Demo/NativeKeySetWalkthrough.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\Tests\Shared\TestOutbox.cs" Link="TestOutbox.cs" />
+    <ProjectReference Include="..\..\..\Storage\NextGenSoftware.OASIS.API.Providers.MongoOASIS\NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

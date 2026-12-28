@@ -21,4 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.AWSOASIS/NextGenSoftware.OASIS.API.Providers.AWSOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\Tests\Shared\TestOutbox.cs" Link="TestOutbox.cs" />
+    <ProjectReference Include="..\..\..\Storage\NextGenSoftware.OASIS.API.Providers.MongoOASIS\NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

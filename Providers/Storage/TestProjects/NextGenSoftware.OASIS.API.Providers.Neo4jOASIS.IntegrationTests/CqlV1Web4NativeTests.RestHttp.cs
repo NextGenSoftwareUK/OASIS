@@ -44,7 +44,7 @@ public sealed partial class CqlV1Web4NativeTests
     private sealed record RestResponse(string Key, string Payload, string OperationId, JsonElement Body, Guid IntentId);
 
     private static async Task<int> VerifyShippingRestAsync(
-        Dictionary<ProviderType, IOASISStorageProvider> providers, MongoUsageOutboxStore outbox,
+        Dictionary<ProviderType, IOASISStorageProvider> providers, HolonUsageOutboxStore outbox,
         Authority authority, string secret, Guid actor, Guid[] restIds, Guid foreignId, string tag,
         Func<string, object?, Task> journal, List<string> conditionalOperations)
     {
@@ -376,7 +376,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static WebApplication RestHost(ProviderType provider, IOASISStorageProvider storage,
-        MongoUsageOutboxStore outbox, Authority authority, string secret, bool transportMode = false, string? deleteKey = null)
+        HolonUsageOutboxStore outbox, Authority authority, string secret, bool transportMode = false, string? deleteKey = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();

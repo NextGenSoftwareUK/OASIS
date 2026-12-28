@@ -25,4 +25,8 @@
     <ProjectReference Include="../../Storage/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.csproj" Condition="'$(IncludeNativeStorageConformance)' == 'true'" />
     <None Include="..\NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage\prepared-submission.mjs" Link="prepared-submission.mjs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\Tests\Shared\TestOutbox.cs" Link="TestOutbox.cs" />
+    <ProjectReference Include="..\..\Storage\NextGenSoftware.OASIS.API.Providers.MongoOASIS\NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

@@ -11,7 +11,7 @@ public partial class Web3NativeStorageTests
 {
     private static async Task VerifySqliteAvatarDeleteAbsenceAsync(PolygonOASIS.PolygonOASIS polygon,SQLLiteDBOASIS.SQLLiteDBOASIS sqlite,
         Core.Managers.ProviderManager manager,Core.Managers.OASISHyperDrive.OASISHyperDrive router,Web3CoreOASIS native,
-        Web4UsageExecution executor,string user,UsageEndpointPolicy policy,MongoUsageOutboxStore store)
+        Web4UsageExecution executor,string user,UsageEndpointPolicy policy,HolonUsageOutboxStore store)
     {
         foreach(var asynchronous in new[] {false,true})
         foreach(var selector in new[] {"DeleteAvatar","DeleteAvatarByUsername","DeleteAvatarByEmail","DeleteAvatarByProviderKey"})

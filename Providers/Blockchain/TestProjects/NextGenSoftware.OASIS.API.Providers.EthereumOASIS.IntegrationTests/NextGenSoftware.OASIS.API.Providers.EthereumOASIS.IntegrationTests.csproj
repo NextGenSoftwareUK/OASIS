@@ -41,4 +41,7 @@
     <ProjectReference Include="..\..\..\Storage\NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS\NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\..\..\Tests\Shared\TestOutbox.cs" Link="TestOutbox.cs" />
+  </ItemGroup>
 </Project>

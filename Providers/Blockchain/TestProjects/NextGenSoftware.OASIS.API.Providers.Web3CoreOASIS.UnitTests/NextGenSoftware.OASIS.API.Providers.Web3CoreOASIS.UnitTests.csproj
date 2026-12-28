@@ -87,4 +87,7 @@
   <ItemGroup>
     <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.InfuraOASIS/NextGenSoftware.OASIS.API.Providers.InfuraOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\Tests\Shared\TestOutbox.cs" Link="TestOutbox.cs" />
+  </ItemGroup>
 </Project>
