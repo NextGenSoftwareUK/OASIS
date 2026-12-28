@@ -613,6 +613,33 @@ public sealed class CqlHoloOasisOfflineConductorTests
                     dna => dna.OASIS.StorageProviders.HoloOASIS.TrustedAgentKeys = new List<string> { agent });
                 Assert.Equal(avatar.Username, (await trusting.LoadAvatarAsync(avatar.Id)).Result?.Username);
                 Assert.Equal(holon.Name, (await trusting.LoadHolonAsync(holon.Id)).Result?.Name);
+
+                // A readable holon it publishes under the id of one of ours is never returned in its place.
+                var ours = new Holon { Id = Guid.NewGuid(), Name = "Ours" };
+                Assert.True((await provider.SaveHolonAsync(ours, saveChildren: false)).IsSaved);
+                Assert.True((await second.SaveHolonAsync(new Holon { Id = ours.Id, Name = "Impostor", IsPublic = true }, saveChildren: false)).IsSaved);
+                var seen = await provider.LoadHolonAsync(ours.Id);
+                for (var wait = 0; wait < 60 && !seen.IsError; wait++)
+                {
+                    Assert.Equal("Ours", seen.Result.Name);
+                    await Task.Delay(1000);
+                    seen = await provider.LoadHolonAsync(ours.Id);
+                }
+                Assert.Equal("HOLO_HOLON_REFUSED", seen.ErrorCode);
+                Assert.Equal("Ours", Assert.Single((await provider.LoadAllHolonsAsync()).Result, found => found.Id == ours.Id).Name);
+
+                // Its copy of a delete is not taken for this node's own delivery.
+                var delete = new HostedSyncFanOutItem { OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(),
+                    EntityType = "Holon", Kind = SyncOperationKind.Delete, VersionId = Guid.NewGuid() };
+                Assert.True((await second.ApplyReplicatedMutationAsync(delete, default)).IsSaved);
+                var copied = provider.HostedOperationIds(delete.OperationId)[0].ToString("D");
+                for (var wait = 0; wait < 60; wait++)
+                {
+                    var found = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", copied);
+                    if (found.Records?.Count > 0) break;
+                    await Task.Delay(1000);
+                }
+                Assert.False((await provider.ApplyReplicatedMutationAsync(delete, default)).IsSaved, "Another agent's delete was taken for ours.");
             }
             finally
             {

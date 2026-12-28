@@ -187,7 +187,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
         private bool ReceiptMatchesMutation(IRecord receipt, HostedSyncFanOutItem item, Guid operationId)
         {
-            if (string.IsNullOrWhiteSpace(receipt?.ActionHash) || receipt.Bytes is not { Length: > 0 })
+            // A delete carries nothing sealed, so who wrote the receipt is what shows it is this node's.
+            if (string.IsNullOrWhiteSpace(receipt?.ActionHash) || receipt.Bytes is not { Length: > 0 } || !IsOwnRecord(receipt))
                 return false;
 
             try

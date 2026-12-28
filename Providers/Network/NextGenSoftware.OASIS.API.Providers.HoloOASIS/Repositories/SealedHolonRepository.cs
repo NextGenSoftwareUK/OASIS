@@ -108,6 +108,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 var records = await SealedEntry.CallAsync(_client, function, value, typeof(HcHolon)).ConfigureAwait(false);
                 if (records.Count > 1) throw new InvalidDataException("Holochain returned more than one record.");
+                // The zome gives only the newest entry for an id. On a node with holons of its own to protect, another agent's
+                // readable holon may be standing in front of one of them, so another store has to answer.
+                if (id.HasValue && records.Count == 1 && !_isOwn(records[0]) && HasKey())
+                    throw new SealedEntry.RefusedException("this node did not write the record found.");
                 var holon = records.Count == 0 ? null : Read(records[0], new Lazy<SharedStoreSealer>(_sealer));
                 if (holon != null && id.HasValue && holon.Id != id) throw new SealedEntry.RefusedException("the record found is for another id.");
                 if (holon == null || (version > 0 && holon.Version != version))
@@ -194,6 +198,12 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             }
             SetKey(holon, record.ActionHash);
             return holon;
+        }
+
+        private bool HasKey()
+        {
+            try { return _sealer() != null; }
+            catch (ArgumentException) { return false; }
         }
 
         private static void SetKey(IHolon holon, string actionHash)
