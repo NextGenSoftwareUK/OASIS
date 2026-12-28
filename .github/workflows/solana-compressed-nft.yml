@@ -65,7 +65,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Mint on a local validator with the real Bubblegum programs
+      - name: Mint on a local validator with the Bubblegum, Core and compression programs
         shell: bash
         run: |
           set -euo pipefail
@@ -81,12 +81,32 @@ jobs:
           tar -xjf "$fixture/agave.tar.bz2" -C "$fixture"
           bin="$fixture/solana-release/bin"
           rpc=http://127.0.0.1:8899
-          # The programs are read from mainnet; nothing is sent there.
-          "$bin/solana-test-validator" --ledger "$fixture/ledger" --quiet --url mainnet-beta \
-            --clone-upgradeable-program BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY \
-            --clone-upgradeable-program mcmt6YrQEMKw8Mw43FmpRLmf7BqRnFMKmAcbxE3xkAW \
-            --clone-upgradeable-program mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3 \
-            --clone-upgradeable-program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d \
+          # No Solana network is contacted: every program is a checksummed official release file or is built here
+          # from a pinned commit of its source.
+          programs="$fixture/programs"
+          mkdir -p "$programs"
+          curl --fail --silent --show-error --location --max-time 120 \
+            "https://github.com/metaplex-foundation/mpl-bubblegum/releases/download/release/bubblegum%402.0.0/bubblegum.so" \
+            --output "$programs/bubblegum.so"
+          echo "8c085b23b6defacc0bd69b684fa4d97f9427cb9447ca99a08df80aa896838b32  $programs/bubblegum.so" | sha256sum --check
+          curl --fail --silent --show-error --location --max-time 120 \
+            "https://github.com/metaplex-foundation/mpl-core/releases/download/release/core%400.15.3/mpl_core_program.so" \
+            --output "$programs/mpl_core_program.so"
+          echo "5b4dacdae4af476d3c9d8aa6712883f559ba0e13705f9b244d96d1fd0dd56ce5  $programs/mpl_core_program.so" | sha256sum --check
+          source_revision=606dc0662fcf69a7e4536949cbef7ce803015bf9
+          git init --quiet "$fixture/compression"
+          git -C "$fixture/compression" fetch --quiet --depth 1 https://github.com/metaplex-foundation/mpl-account-compression "$source_revision"
+          git -C "$fixture/compression" checkout --quiet --detach FETCH_HEAD
+          [[ "$(git -C "$fixture/compression" rev-parse HEAD)" == "$source_revision" ]]
+          for program in noop account-compression; do
+            "$bin/cargo-build-sbf" --manifest-path "$fixture/compression/programs/$program/Cargo.toml" --sbf-out-dir "$programs" -- --locked
+          done
+
+          "$bin/solana-test-validator" --ledger "$fixture/ledger" --quiet \
+            --upgradeable-program BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY "$programs/bubblegum.so" none \
+            --upgradeable-program mcmt6YrQEMKw8Mw43FmpRLmf7BqRnFMKmAcbxE3xkAW "$programs/mpl_account_compression.so" none \
+            --upgradeable-program mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3 "$programs/mpl_noop.so" none \
+            --upgradeable-program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d "$programs/mpl_core_program.so" none \
             >"$fixture/validator.log" 2>&1 &
           validator_pid=$!
           for attempt in {1..90}; do
