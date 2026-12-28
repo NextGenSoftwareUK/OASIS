@@ -636,6 +636,21 @@ public sealed partial class HyperDriveProviderExecutionTests
         Task<OASISResult<ArenaView>> Turn(Guid actor,string action,Guid op)=>
             HarmonyArenaManager.PlayWithStoreAsync(actor,new ArenaCommand{
                 SessionId=id,OperationId=op,Action=action,Revision=3},new HolonManager(null,dna,providers));
+        // A missed visit and an unavailable service must both leave the same turn playable.
+        var begin=new ArenaCommand{SessionId=id,OperationId=Guid.NewGuid(),Action="Begin",Revision=3};
+        foreach(bool outage in new[]{true,false})
+        {
+            var result=await HarmonyArenaManager.PlayWithStoreAsync(host,begin,new HolonManager(null,dna,providers),
+                owner=>Task.FromResult(new OASISResult<List<PlaceVisitRecord>>{
+                    IsError=outage && owner==teammate,
+                    Result=owner==teammate ? new() : new(){new PlaceVisitRecord{Category="Park"}}
+                }));
+            Assert.True(result.IsError);
+            Assert.Equal(outage?"ARENA_VISITS_UNAVAILABLE":"ARENA_NATURE_REQUIRED",result.ErrorCode);
+            Assert.DoesNotContain(teammate.ToString(),result.Message);
+            Assert.Null(result.Result);
+            Assert.Equal(3,(await Turn(host,"Read",Guid.NewGuid())).Result.Revision);
+        }
         // Lost reply after saving a seat, before the avatar settings write.
         var bookmarks=new HolonManager(null,dna,providers);
         var newer=Guid.NewGuid();
