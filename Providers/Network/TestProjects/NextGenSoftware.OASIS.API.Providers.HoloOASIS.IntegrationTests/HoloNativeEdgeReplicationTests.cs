@@ -99,8 +99,9 @@ public sealed class HoloNativeEdgeReplicationTests
             Assert.True(!replay.IsError && replay.IsSaved, replay.Message);
             Assert.Equal(originalHash, await ReadMutationHashAsync(provider, mutation));
 
+            // The node accepts only a payload it sealed itself.
             var hostedReplay = await provider.ApplyReplicatedMutationAsync(hostedItem, CancellationToken.None);
-            Assert.True(!hostedReplay.IsError && hostedReplay.IsSaved && hostedReplay.Result, hostedReplay.Message);
+            Assert.True(hostedReplay.IsError && !hostedReplay.IsSaved, "A payload this node did not seal was accepted.");
             Assert.Equal(originalHash, await ReadMutationHashAsync(provider, mutation));
 
             mutation.VersionId = Guid.NewGuid();
@@ -256,7 +257,20 @@ public sealed class HoloNativeEdgeReplicationTests
         AutoShutdownHolochainConductor = false
     });
 
-    private static HoloOASIS OpenProvider(Uri endpoint) => new(OpenAdmin(endpoint), null!, useHoloNetwork: false);
+    private static HoloOASIS OpenProvider(Uri endpoint) => new(OpenAdmin(endpoint), null!,
+        new NextGenSoftware.OASIS.API.DNA.OASISDNA
+        {
+            OASIS = new()
+            {
+                Security = new()
+                {
+                    HolonDataEncryption = new()
+                    {
+                        Rijndael256Key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))
+                    }
+                }
+            }
+        }, useHoloNetwork: false);
 
     private static string Required(string name) =>
         Environment.GetEnvironmentVariable(name) is { Length: > 0 } value

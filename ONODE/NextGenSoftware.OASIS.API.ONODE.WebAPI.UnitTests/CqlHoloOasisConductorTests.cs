@@ -154,6 +154,8 @@ public sealed class CqlHoloOasisConductorTests
         }
     }
 
+    private static readonly string FixtureEncryptionKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
     internal static OASISDNA CreateFixtureDna(Uri endpoint)
     {
         var provider = Provider.ToString();
@@ -164,7 +166,11 @@ public sealed class CqlHoloOasisConductorTests
                 HyperDriveMode = HyperDriveModes.V2,
                 Logging = new() { LoggingFramework = "Default" },
                 ErrorHandling = new(),
-                Security = new() { SecretKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) },
+                Security = new()
+                {
+                    SecretKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+                    HolonDataEncryption = new() { Rijndael256Key = FixtureEncryptionKey }
+                },
                 StorageProviders = new()
                 {
                     OASISProviderBootType = "Warm",

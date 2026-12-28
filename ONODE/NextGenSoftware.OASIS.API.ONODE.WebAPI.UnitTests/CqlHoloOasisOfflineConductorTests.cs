@@ -144,6 +144,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             await GivesUpWhenTheTurnNeverComesAsync();
             await TimeABatchAsync();
             await StoresTheSameWithEitherSettingAsync();
+            await SealsReplicatedRecordsAsync();
             await SavesWithoutOrmReflectionAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
@@ -394,6 +395,56 @@ public sealed class CqlHoloOasisOfflineConductorTests
                     catch (Exception ex) { fields[property.Name] = "unreadable: " + ex.GetType().Name; }
                 }
                 return fields;
+            }
+        }
+
+        // A retry whose reply was lost is recognised, a different record under the same operation is refused, and without a
+        // usable key the delivery fails before anything is sent.
+        async Task SealsReplicatedRecordsAsync()
+        {
+            var item = new HostedSyncFanOutItem
+            {
+                OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(), EntityType = "Avatar",
+                Kind = SyncOperationKind.Upsert, VersionId = Guid.NewGuid(), PayloadJson = "{\"Email\":\"sealed-check@example.test\"}"
+            };
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                var applied = await provider.ApplyReplicatedMutationAsync(item, default);
+                Assert.True(!applied.IsError && applied.IsSaved, $"attempt {attempt}: {applied.Message}");
+            }
+
+            var stored = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", item.OperationId.ToString("D"));
+            Assert.False(stored.IsError, stored.Message);
+            var entry = System.Text.Encoding.UTF8.GetString(Assert.Single(stored.Records).Bytes);
+            Assert.DoesNotContain("sealed-check", entry);
+            Assert.Contains("oasis-shared1:", entry);
+
+            var real = item.PayloadJson;
+            item.PayloadJson = "{\"Email\":\"someone-else@example.test\"}";
+            var different = await provider.ApplyReplicatedMutationAsync(item, default);
+            Assert.True(different.IsError, "A different record was accepted under an operation that is already stored.");
+            item.PayloadJson = real;
+
+            var original = provider;
+            try
+            {
+                await provider.DeActivateProviderAsync();
+                var dna = CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464"));
+                dna.OASIS.Security.HolonDataEncryption.Rijndael256Key = "";
+                provider = new CanonicalHoloOasis("ws://127.0.0.1:65464", dna, useLocalNode: true, useHoloNetwork: false);
+                await ActivateAsync();
+                item.OperationId = Guid.NewGuid();
+                var refused = await provider.ApplyReplicatedMutationAsync(item, default);
+                Assert.True(refused.IsError && !refused.IsSaved, "A delivery succeeded without an encryption key.");
+                Assert.Contains("encryption key", refused.Message);
+                var absent = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "get_hyperdrive_mutation", item.OperationId.ToString("D"));
+                Assert.True(absent.Records == null || absent.Records.Count == 0, "The refused record was sent.");
+            }
+            finally
+            {
+                if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+                provider = original;
+                await ActivateAsync();
             }
         }
 
