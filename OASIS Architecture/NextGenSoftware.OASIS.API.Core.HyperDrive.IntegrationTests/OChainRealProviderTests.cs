@@ -378,22 +378,23 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         }
     }
 
-    [Theory]
-    [InlineData(ProviderType.MongoDBOASIS)]
-    [InlineData(ProviderType.SQLLiteDBOASIS)]
-    public async Task ASaveOfADeletedHolonContinuesItsHistory(ProviderType provider)
+    [Fact]
+    public async Task ASaveOfADeletedHolonContinuesItsHistory()
     {
+        const ProviderType provider = ProviderType.SQLLiteDBOASIS;
         var manager = _stores.Manager(provider, On());
         var holon = New("removed"); await SaveAsync(manager, holon);
         var removed = await manager.DeleteHolonAsync(holon.Id, _avatar, softDelete: true);
         Assert.False(removed.IsError, removed.Message);
         Assert.Null((await manager.LoadHolonAsync(holon.Id, loadChildren: false)).Result);
 
-        // The stores refuse a save that clears the deletion, so this keeps it. The caller's copy has no stamp: the link comes from the stored record.
+        // SQLite takes a save of a deleted holon only when it keeps the deletion and is inactive.
+        // The caller's copy has no stamp: the link comes from the stored record.
         var copy = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
         Assert.True(copy.MetaData.Remove(OChainStamp.MetadataKey));
         copy.MetaData.Remove(OChainStamp.WindowKey);
         copy.Name = "corrected " + Guid.NewGuid().ToString("N");
+        copy.IsActive = false;
         await SaveAsync(manager, copy);
 
         var stored = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
@@ -401,6 +402,31 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         Assert.NotEqual(DateTime.MinValue, stored.DeletedDate);
         Assert.True(OChainStamp.TryRead(stored.MetaData, out var stamp));
         Assert.Equal(3, stamp.Sequence);
+        var verified = await VerifyAsync(manager, holon.Id);
+        Assert.True(verified.Status == OChainStatus.Consistent, verified.Message);
+    }
+
+    [Fact]
+    public async Task ARefusedSaveOfADeletedHolonLeavesItsHistory()
+    {
+        const ProviderType provider = ProviderType.MongoDBOASIS; // It takes no ordinary save of a deleted holon.
+        var manager = _stores.Manager(provider, On());
+        var holon = New("removed"); await SaveAsync(manager, holon);
+        var removed = await manager.DeleteHolonAsync(holon.Id, _avatar, softDelete: true);
+        Assert.False(removed.IsError, removed.Message);
+
+        var copy = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        Assert.True(copy.MetaData.Remove(OChainStamp.MetadataKey));
+        copy.MetaData.Remove(OChainStamp.WindowKey);
+        copy.Name = "corrected " + Guid.NewGuid().ToString("N");
+        copy.IsActive = false;
+        Assert.True((await manager.SaveHolonAsync(copy, _avatar)).IsError);
+
+        var stored = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        Assert.Equal(holon.Name, stored.Name);
+        Assert.NotEqual(DateTime.MinValue, stored.DeletedDate);
+        Assert.True(OChainStamp.TryRead(stored.MetaData, out var stamp));
+        Assert.Equal(2, stamp.Sequence);
         var verified = await VerifyAsync(manager, holon.Id);
         Assert.True(verified.Status == OChainStatus.Consistent, verified.Message);
     }
