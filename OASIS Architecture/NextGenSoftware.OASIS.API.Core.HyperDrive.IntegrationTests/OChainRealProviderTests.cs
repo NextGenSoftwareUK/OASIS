@@ -90,6 +90,17 @@ public sealed class OChainStores : IAsyncLifetime
         Assert.Equal(1, await command.ExecuteNonQueryAsync());
     }
 
+    /// <summary>Makes one holon in SQLite impossible to read. The rest of the store still works.</summary>
+    public async Task DamageSqliteAsync(Guid id)
+    {
+        await using var connection = new SqliteConnection(SqliteConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Holon SET CreatedDate='damaged' WHERE upper(Id)=upper($id)";
+        command.Parameters.AddWithValue("$id", id.ToString());
+        Assert.Equal(1, await command.ExecuteNonQueryAsync());
+    }
+
     /// <summary>Runs a read with the MongoDB profiler on and returns the plan and work of each find on the holons.</summary>
     public async Task<List<BsonDocument>> ProfileFindsAsync(Func<Task> read)
     {
@@ -660,12 +671,12 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         (int Transactions, decimal Fees) counted = default;
         if (type == ProviderType.MongoDBOASIS)
         {
-            var finds = await _stores.ProfileFindsAsync(async () => counted = await manager.CountSendsAsync(settings, "SolanaOASIS"));
+            var finds = await _stores.ProfileFindsAsync(async () => counted = await manager.CountSendsAsync(settings, _avatar, "SolanaOASIS"));
             Assert.InRange(finds.Count, 1, 3); // The usual records, the later parts, and the next numbers of the busy day.
         }
-        else counted = await manager.CountSendsAsync(settings, "SolanaOASIS");
+        else counted = await manager.CountSendsAsync(settings, _avatar, "SolanaOASIS");
         Assert.Equal((19, 9.5m), counted);
-        Assert.Equal((19, 0m), await manager.CountSendsAsync(settings, "EthereumOASIS"));
+        Assert.Equal((19, 0m), await manager.CountSendsAsync(settings, _avatar, "EthereumOASIS"));
 
         // Reading the hour itself names the part that is gone, and gives all parts in order once it is back.
         var broken = await manager.GetOChainAnchorsAsync(hour);
@@ -675,6 +686,49 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         var whole = await manager.GetOChainAnchorsAsync(hour);
         Assert.False(whole.IsError, whole.Message);
         Assert.Equal(new[] { 0, 1, 2 }, whole.Result.Select(anchor => anchor.Part));
+    }
+
+    [Fact]
+    public async Task TheDailyLimitIsNeverCountedFromAReplica()
+    {
+        var stores = new OChainStores(); // Its own stores: an unreadable record stops every count.
+        await stores.InitializeAsync();
+        try
+        {
+            var on = On();
+            on.Anchoring = new OChainAnchoringSettings { Enabled = true, Providers = { "SolanaOASIS" } };
+            var both = stores.Manager(ProviderType.SQLLiteDBOASIS, on, both: true);
+            var root = await SaveAsync(both, New("to anchor"));
+            var now = DateTime.UtcNow;
+            var id = OChainAnchor.IdForDemand(now, 0);
+            async Task StoreAsync(ProviderType type, int sends)
+            {
+                var anchor = OChainAnchor.Create(id, null, 0, 1, new[] { OChainHash.Sha256(id.ToByteArray()) }, new[] { "SolanaOASIS" }, now);
+                for (var send = 0; send < sends; send++) anchor.Chains[0].Sends.Add(new OChainAnchorSend { At = now });
+                var record = New("counted anchor");
+                record.Id = id;
+                record.MetaData["oasis_ochain_record"] = "anchor";
+                record.MetaData["oasis_ochain_anchor"] = Newtonsoft.Json.JsonConvert.SerializeObject(anchor);
+                using (SystemHolonWrites.Enter()) await SaveAsync(stores.Manager(type, On()), record);
+            }
+            await StoreAsync(ProviderType.SQLLiteDBOASIS, 2);
+            await StoreAsync(ProviderType.MongoDBOASIS, 0); // The replica missed both sends.
+            Assert.Equal(2, (await both.CountSendsAsync(on.Anchoring, _avatar)).Transactions);
+
+            await stores.DamageSqliteAsync(id);
+            // An ordinary read is answered by the replica, without the sends. The count must not be.
+            var ordinary = await both.LoadHolonsByIdsAsync(new[] { id }, Guid.Empty, systemRead: true);
+            Assert.False(ordinary.IsError, ordinary.Message);
+            Assert.DoesNotContain("\"At\"", Assert.Single(ordinary.Result.Holons).MetaData["oasis_ochain_anchor"].ToString());
+            await Assert.ThrowsAsync<InvalidOperationException>(() => both.CountSendsAsync(on.Anchoring, _avatar));
+
+            var refused = await both.AnchorHolonAsync(root.Id, _avatar);
+            Assert.True(refused.IsError);
+            Assert.Contains("nothing was sent", refused.Message);
+            foreach (var type in new[] { ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS })
+                Assert.Null((await stores.Provider(type).LoadHolonAsync(OChainAnchor.IdForDemand(now, 1), loadChildren: false)).Result);
+        }
+        finally { await stores.DisposeAsync(); }
     }
 
     [Theory]
