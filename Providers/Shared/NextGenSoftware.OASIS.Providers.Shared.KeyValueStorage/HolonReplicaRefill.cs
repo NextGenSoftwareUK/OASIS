@@ -18,12 +18,24 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         Task<IReadOnlyList<Guid>> ReadHolonIdsAfterAsync(Guid after, int take, CancellationToken cancellationToken = default);
     }
 
-    /// <summary>Replaces a record a replica holds at an older version with the main store's current one.</summary>
-    public interface IHolonReplicaStaleRecordRefresh
+    /// <summary>A replica's own connection for one refill batch, so its loads and writes never share the context that
+    /// requests use. Not for concurrent calls.</summary>
+    public interface IHolonReplicaRefillSession : IDisposable
     {
-        /// <summary>Writes only while the record is still at <paramref name="replacesVersionId"/>.</summary>
-        Task<OASISResult<IEnumerable<IHolon>>> RefreshBoundHolonReplicaAsync(CommittedHolonReplicaRequest request,
+        /// <summary>The record alone, without its children.</summary>
+        Task<OASISResult<IHolon>> LoadHolonAsync(Guid id);
+        /// <summary>A first copy of a record the replica lacks.</summary>
+        Task<OASISResult<IEnumerable<IHolon>>> InitializeAsync(CommittedHolonReplicaRequest request,
+            CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken = default);
+        /// <summary>Replaces an older record with the main store's current one. Writes only while the record is still at
+        /// <paramref name="replacesVersionId"/> and the replica has no unfinished change of its own for it.</summary>
+        Task<OASISResult<IEnumerable<IHolon>>> RefreshAsync(CommittedHolonReplicaRequest request,
             CosmicStorageIdentity expectedStorage, Guid replacesVersionId, CancellationToken cancellationToken = default);
+    }
+
+    public interface IHolonReplicaRefillTarget
+    {
+        IHolonReplicaRefillSession OpenRefillSession();
     }
 
     /// <summary>Progress of one filling run, kept with the source's approval of the replica file.</summary>
@@ -86,9 +98,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             var state = await refill.BeginOrResumeRefillAsync(route.SourceStorage, route.TargetStorage, cancellationToken)
                 .ConfigureAwait(false);
             if (state == null || state.NotBeforeUtc > DateTime.UtcNow) return;
-            if (copy is not IBoundCommittedHolonReplicaInitializationRecoveryStorageProvider receiver
-                || copy is not IHolonReplicaRecordListing copyListing)
+            if (copy is not IHolonReplicaRefillTarget target || copy is not IHolonReplicaRecordListing copyListing)
                 throw new InvalidOperationException("This store cannot be refilled; it stays incomplete.");
+            using var session = target.OpenRefillSession();
 
             var pause = TimeSpan.FromSeconds(1d / recordsPerSecond);
             var batch = Math.Min(500, recordsPerSecond * 10);
@@ -113,7 +125,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 if (loaded.TryGetValue(id, out var both)) return both;
                 await Task.Delay(pause, cancellationToken).ConfigureAwait(false);
                 var source = await ReplicaBackfill.LoadAsync(main, id).ConfigureAwait(false);
-                var replica = await ReplicaBackfill.LoadAsync(copy, id).ConfigureAwait(false);
+                var replica = await ReplicaBackfill.LoadAsync(session.LoadHolonAsync, id).ConfigureAwait(false);
                 return loaded[id] = (source.Failed || replica.Failed, source.Record, replica.Record);
             }
             async Task<bool> Covered(HolonReplicaRefillDelivery row)
@@ -165,25 +177,33 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 var run = await ReplicaBackfill.RunAsync(new ReplicaBackfillOptions(RefillActor, route.SourceId,
                         route.SourceStorage.Authority, route.TargetStorage.Authority, true, batch, pause, state.After,
                         RequireConfirmation: false), (_, _, _) => Task.FromResult(page), main, copy,
-                    (request, token) => receiver.InitializeBoundCommittedHolonReplicaAsync(request, route.TargetStorage, token),
-                    skip, cancellationToken).ConfigureAwait(false);
+                    (request, token) => session.InitializeAsync(request, route.TargetStorage, token),
+                    skip, cancellationToken, session.LoadHolonAsync).ConfigureAwait(false);
                 // Read after the records, so every delivery up to the copied revisions is listed.
                 var rows = await ReadAround(page).ConfigureAwait(false);
                 var verified = run.VerifiedIds.ToHashSet();
                 var differs = new List<Guid>();
+                var refreshed = false;
                 foreach (var id in run.DifferentIds)
                 {
                     // An older record nothing is waiting to change is brought up to date in place.
-                    if (copy is IHolonReplicaStaleRecordRefresh stale && !skip.Contains(id)
-                        && !rows.Any(row => row.Records.Any(r => r.Id == id))
-                        && await RefreshAsync(stale, route, await Both(id).ConfigureAwait(false), report, cancellationToken)
-                            .ConfigureAwait(false))
+                    if (!skip.Contains(id) && !rows.Any(row => row.Records.Any(r => r.Id == id)))
                     {
-                        loaded.Remove(id);
-                        verified.Add(id);
+                        var both = await Both(id).ConfigureAwait(false);
+                        if (await RefreshAsync(session, route, both, report, cancellationToken).ConfigureAwait(false))
+                        {
+                            // The copy now holds exactly this revision, so only a delivery up to it is covered by it.
+                            loaded[id] = (false, both.Main, both.Main);
+                            verified.Add(id);
+                            refreshed = true;
+                            continue;
+                        }
                     }
-                    else differs.Add(id);
+                    differs.Add(id);
                 }
+                // A change queued while records were being refreshed may be in what was just written: list it, so it is
+                // closed rather than delivered to a copy that already has it.
+                if (refreshed) rows = await ReadAround(page).ConfigureAwait(false);
                 foreach (var id in differs.Concat(run.SkippedIds))
                     if (!await WaitingSettles(id, rows).ConfigureAwait(false) && notVerified.Add(id))
                         report($"Record {id} is not verified on the copy and is not served from it.");
@@ -213,7 +233,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 var source = await ReplicaBackfill.LoadAsync(main, id).ConfigureAwait(false);
                 if (source.Failed) { failed++; continue; }
                 if (source.Record != null) continue;
-                var replica = await ReplicaBackfill.LoadAsync(copy, id).ConfigureAwait(false);
+                var replica = await ReplicaBackfill.LoadAsync(session.LoadHolonAsync, id).ConfigureAwait(false);
                 if (replica.Failed) failed++;
                 else if (replica.Record != null && !replica.Record.IsDeleted
                     // A record deleted during the fill, with its delete still to come, is not one the main store never had.
@@ -251,7 +271,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         }
 
         /// <summary>Only a live record the copy holds at a lower version is replaced; a copy that is ahead is left as it is.</summary>
-        private static async Task<bool> RefreshAsync(IHolonReplicaStaleRecordRefresh copy, HolonReplicationRouteBinding route,
+        private static async Task<bool> RefreshAsync(IHolonReplicaRefillSession copy, HolonReplicationRouteBinding route,
             (bool Failed, IHolon Main, IHolon Copy) both, Action<string> report, CancellationToken cancellationToken)
         {
             var (failed, current, held) = both;
@@ -261,7 +281,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 .Take(16).ToArray());
             try
             {
-                var applied = await copy.RefreshBoundHolonReplicaAsync(new CommittedHolonReplicaRequest(operation, route.SourceId,
+                var applied = await copy.RefreshAsync(new CommittedHolonReplicaRequest(operation, route.SourceId,
                         route.SourceStorage.Authority, RefillActor, ConditionalHolonOperation.Save, new[] { current },
                         saveChildren: false), route.TargetStorage, held.VersionId, cancellationToken).ConfigureAwait(false);
                 if (applied != null && !applied.IsError) return true;

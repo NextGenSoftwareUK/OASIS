@@ -623,6 +623,45 @@ public sealed class OutageReplicationTests
                 Assert.Empty(applied.Failed);
                 Assert.Equal(records[3].Name, await Name(mongo, records[3].Id));
             });
+            await Step("requests read and save on the file while it is refilled", async () =>
+            {
+                var probe = new Holon { Name = "request 0" };
+                Assert.False((await copy.SaveHolonAsync(probe)).IsError);
+                await Pass(copyHost);
+                await Pass(copyHost);
+                // Records the copy may still lack, so the run writes to the file as well as reading it.
+                var later = new List<Holon>();
+                for (var index = 0; index < 5; index++) later.Add(await Save(seedHolons, "later " + index));
+                var bindings = new MongoClient(uri).GetDatabase(database)
+                    .GetCollection<MongoDB.Bson.BsonDocument>("CosmicDestinationBinding");
+                var file = (await copy.CaptureStorageIdentityAsync()).Result.BindingFingerprint;
+                var filter = new MongoDB.Bson.BsonDocument("_id", new MongoDB.Bson.BsonDocument("$regex", file));
+                await bindings.UpdateManyAsync(filter, new MongoDB.Bson.BsonDocument("$set",
+                    new MongoDB.Bson.BsonDocument { { "Filled", false }, { "RefillNotBeforeUtcTicks", 0L } }));
+                await Pass(copyHost);
+
+                using var finished = new CancellationTokenSource();
+                var requests = Task.Run(async () =>
+                {
+                    var count = 0;
+                    while (!finished.IsCancellationRequested)
+                    {
+                        var loaded = await copy.LoadHolonAsync(probe.Id, loadChildren: false);
+                        Assert.False(loaded.IsError, loaded.Message);
+                        loaded.Result.Name = "request " + ++count;
+                        var saved = await copy.SaveHolonAsync(loaded.Result);
+                        Assert.False(saved.IsError, saved.Message);
+                        await Task.Delay(5);
+                    }
+                    return count;
+                });
+                try { await FillUntilComplete(); }
+                finally { finished.Cancel(); }
+                Assert.True(await requests > 0);
+                // A failed run would have set the time it may be tried again.
+                Assert.Equal(0L, (await bindings.Find(filter).SingleAsync())["RefillNotBeforeUtcTicks"].ToInt64());
+                foreach (var record in later) Assert.Equal(record.Name, await Name(copy, record.Id));
+            });
 
             var passed = steps.Count(step => step.Failure == null);
             foreach (var step in steps)
@@ -773,6 +812,33 @@ public sealed class OutageReplicationTests
                 Assert.Empty((await Unfinished()).Records);
                 Assert.Equal(0, await outbox.CountDocumentsAsync(RowsFor(records[0].Id)));
             });
+            await Step("a change queued while its record is brought up to date is closed, not held", async () =>
+            {
+                await Plain(records[0].Id, "second unqueued change");
+                var route = new NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRouteBinding(
+                    (await mongo.CaptureStorageIdentityAsync()).Result, (await copy.CaptureStorageIdentityAsync()).Result,
+                    NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRoutes.DefaultPolicyBinding);
+                // The second read follows the loading of the page; the save lands between it and the refresh.
+                var source = new HookedRefillSource(
+                    (NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IHolonReplicaRefillSource)mongo, 2, async () =>
+                    {
+                        var current = (await mongo.LoadHolonAsync(records[0].Id, loadChildren: false)).Result;
+                        current.Name = "queued during the refresh";
+                        var saved = await holons.SaveHolonAsync((Holon)current, actor);
+                        Assert.False(saved.IsError, saved.Message);
+                    });
+                await NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonReplicaRefill.RunBatchAsync(source, mongo,
+                    copy, route, 50, TimeSpan.FromSeconds(1), Console.WriteLine);
+                Assert.True(source.Ran, "The save did not run during the batch.");
+                Assert.Equal("queued during the refresh", await Name(copy, records[0].Id));
+                Assert.Equal(0, await outbox.CountDocumentsAsync(RowsFor(records[0].Id)));
+                await Refill();
+                var following = (await mongo.LoadHolonAsync(records[0].Id, loadChildren: false)).Result;
+                await Enrolled((Holon)following, "the following change");
+                await Pass(copyHost);
+                Assert.Equal("the following change", await Name(copy, records[0].Id));
+                Assert.Equal(0, await outbox.CountDocumentsAsync(RowsFor(records[0].Id)));
+            });
             await Step("an older waiting delivery does not make a record verified", async () =>
             {
                 await Enrolled(records[1], "queued revision");
@@ -813,12 +879,35 @@ public sealed class OutageReplicationTests
                 Assert.Contains(records[3].Id, (await Unfinished()).Records);
                 Assert.Equal("changed on the copy", await Name(copy, records[3].Id));
                 Assert.Equal("changed on the main store", await Name(mongo, records[3].Id));
+
+                // A refresh asked for directly, as when the change on the copy was made after the batch read its queue.
+                await Plain(records[3].Id, "changed again on the main store");
+                var current = (await mongo.LoadHolonAsync(records[3].Id, loadChildren: false)).Result;
+                var held = (await copy.LoadHolonAsync(records[3].Id, loadChildren: false)).Result;
+                Assert.True(current.Version > held.Version);
+                using var session = ((NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IHolonReplicaRefillTarget)copy)
+                    .OpenRefillSession();
+                var refreshed = await session.RefreshAsync(new NextGenSoftware.OASIS.API.Core.Interfaces.CommittedHolonReplicaRequest(
+                        Guid.NewGuid(), "refill-test", ProviderType.MongoDBOASIS, actor,
+                        NextGenSoftware.OASIS.API.Core.Interfaces.ConditionalHolonOperation.Save, new[] { current },
+                        saveChildren: false), (await copy.CaptureStorageIdentityAsync()).Result, held.VersionId);
+                Assert.Equal("COSMIC_REPLICA_LINEAGE_CONFLICT", refreshed.ErrorCode);
+                Assert.Equal("changed on the copy", await Name(copy, records[3].Id));
             });
             await Step("deliveries are found by record", async () =>
             {
                 await EmptyTheFileMark();
                 await Enrolled(records[4], "waiting revision");
                 var row = await outbox.Find(RowsFor(records[4].Id)).FirstAsync();
+                // What the row lists is what its payload writes.
+                Assert.Equal(
+                    NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonDeliveryOrdering
+                        .Records(row["PayloadJson"].AsString, row["TargetId"].AsString).OrderBy(id => id),
+                    row["Records"].AsBsonArray.Select(listed => Guid.Parse(listed["Id"].AsString)).OrderBy(id => id));
+                var written = (await mongo.LoadHolonAsync(records[4].Id, loadChildren: false)).Result;
+                var entry = row["Records"].AsBsonArray.Single(listed => listed["Id"].AsString == records[4].Id.ToString("D"));
+                Assert.Equal(written.Version, entry["Version"].ToInt32());
+                Assert.Equal(written.VersionId.ToString("D"), entry["VersionId"].AsString);
                 var source = (NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IHolonReplicaRefillSource)mongo;
                 var found = await source.ReadRefillDeliveriesAsync(row["TargetId"].AsString, new[] { records[4].Id });
                 Assert.NotEmpty(found);

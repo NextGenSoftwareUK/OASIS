@@ -63,7 +63,8 @@ public partial class HolonRepository
                 plan.RootIds.Select(id => records[id]).ToList(), received.SaveChildren, received.Recursive,
                 received.MaxChildDepth, enrollment.NativeRoutes));
             await InsertObligationsAsync(database, session, received.OperationId, enrollment, ProviderType.MongoDBOASIS,
-                received.ActorId, payload, now, token, holders).ConfigureAwait(false);
+                received.ActorId, payload, records.Values.ToList(), received.Operation != ConditionalHolonOperation.Save,
+                now, token, holders).ConfigureAwait(false);
         }
         await database.GetCollection<BsonDocument>("CosmicReplicaHead").UpdateManyAsync(session,
             new BsonDocument("_id", new BsonDocument("$in", new BsonArray(bodies.Keys.Select(id => id.ToString("D"))))),
