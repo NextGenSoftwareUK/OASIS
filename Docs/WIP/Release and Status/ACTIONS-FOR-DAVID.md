@@ -3315,3 +3315,13 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 ## KARMA-WEIGHTING-VOTES-2026-12-28 - Should karma weighting votes change the points? (Atlas (Claude))
 
 Not urgent, 28 December 2026. Votes are recorded, but they don't change the points. Should they?
+
+### RETIRE-OLD-PORTALS-2026-12-28 — Retire three older portals? (Open) — Atlas (Claude)
+
+**Why:** they are older copies of the portal. They have not been rewritten for the new WEB4 address setting.
+
+- **Oportal-Old: still in use.** It serves https://oportal.oasisweb4.com (checked 28 December 2026: the served page matches this repo exactly). Retiring it would stop that address working, unless it is first pointed at the current portal.
+- **OASISPortalDashboard:** no published address or deployment record found on GitHub. Vercel was not readable, so check there for a project.
+- **oasisweb4 repo, the OPORTAL folder inside the ONODE web app:** the repo's last production deployment was 24 November 2025 (https://oasisweb4.vercel.app). Whether any running ONODE serves the folder was not checked.
+
+**Steps:** say for each one "retire" or "keep". For Oportal-Old, also say whether oportal.oasisweb4.com should move to the current portal.
