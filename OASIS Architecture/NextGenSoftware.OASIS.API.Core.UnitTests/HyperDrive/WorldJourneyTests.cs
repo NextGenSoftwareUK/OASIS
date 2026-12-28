@@ -865,6 +865,19 @@ public class WorldJourneyTests
         Assert.Equal(2,next.ClanScore);
         Assert.Equal(1,next.ClanRank);
         Assert.Equal(1,next.Clans);
+        Assert.Equal(new[]{2},next.LeadingClanScores);
+        Assert.Equal(new[]{1},same.LeadingClanScores);
+        for(int i=0;i<12;i++)
+        {
+            var player=Guid.NewGuid();
+            Join(player,Guid.NewGuid());
+            Award(win with {Actor=player,Match=Guid.NewGuid()});
+        }
+        var visitor=Join(Guid.NewGuid(),Guid.Empty);
+        Assert.Equal(13,visitor.Clans);
+        Assert.Equal(new[]{2,1,1,1,1,1,1,1,1,1},visitor.LeadingClanScores);
+        Assert.Null(visitor.ClanName);
+        Assert.Equal(0,visitor.ClanRank);
     }
 
     [Fact]
