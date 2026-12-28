@@ -200,6 +200,54 @@ public sealed class OutageReplicationTests
                 Assert.False(mark.Unfinished.IsComplete);
             });
 
+            await Step("the running worker copies a save within seconds", async () =>
+            {
+                using var worker = new HolonReplicationDeliveryHostedService(
+                    new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => providers, () => true, () => 1);
+                await worker.StartAsync(CancellationToken.None);
+                try
+                {
+                    // Let the first pass finish, so the delay measured is the wake-up and not the start.
+                    await Task.Delay(TimeSpan.FromSeconds(3));
+                    var delays = new List<double>();
+                    for (var attempt = 0; attempt < 10; attempt++)
+                    {
+                        var record = new Holon { Name = "copied in the background " + attempt };
+                        Assert.False((await holons.SaveHolonAsync(record, actor)).IsError);
+                        var clock = System.Diagnostics.Stopwatch.StartNew();
+                        while (await Name(sqlite, record.Id) != record.Name)
+                        {
+                            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), "Not copied after 20 s.");
+                            await Task.Delay(50);
+                        }
+                        delays.Add(clock.Elapsed.TotalMilliseconds);
+                    }
+                    delays.Sort();
+                    Console.WriteLine($"OUTAGE|DELAY|median {delays[delays.Count / 2]:0} ms|max {delays[^1]:0} ms");
+                    Assert.True(delays[delays.Count / 2] < 5000, $"Median copy delay {delays[delays.Count / 2]:0} ms.");
+                }
+                finally { await worker.StopAsync(CancellationToken.None); }
+            });
+            await Step("a stopped copy neither slows nor fails a save", async () =>
+            {
+                var record = new Holon { Name = "saved while the copy is locked" };
+                using (var locked = new Microsoft.Data.Sqlite.SqliteConnection(
+                    $"Data Source={Path.Combine(folder.FullName, "second.db")};Pooling=False"))
+                {
+                    locked.Open();
+                    using var begin = locked.CreateCommand();
+                    begin.CommandText = "BEGIN EXCLUSIVE";
+                    begin.ExecuteNonQuery();
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    var saved = await holons.SaveHolonAsync(record, actor);
+                    Assert.False(saved.IsError, saved.Message);
+                    Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"The save took {clock.Elapsed.TotalSeconds:0.0} s.");
+                    Console.WriteLine($"OUTAGE|SAVE-WITH-STOPPED-COPY|{clock.ElapsedMilliseconds} ms");
+                    Assert.Equal(record.Name, await Name(mongo, record.Id));
+                }
+                await Deliver();
+                Assert.Equal(record.Name, await Name(sqlite, record.Id));
+            });
             await Step("load balancing never reads a copy that is behind", async () =>
             {
                 var record = new Holon { Name = "first" };
