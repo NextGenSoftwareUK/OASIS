@@ -1,66 +1,47 @@
-using System.Collections.Concurrent;
-using MongoDB.Bson;
-using MongoDB.Driver;
-using MongoDB.Driver.Core.Events;
+using System.Text.Json;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 using Xunit;
 
 namespace SubscriptionLedger.ProtocolTests;
 
 public sealed class AppPolicyOverridesNativeTests
 {
-    [Fact]
+    // The former test also inspected the raw MongoDB find command (no limit, a projection naming only AppId and the two switches).
+    // App accounts are holons now and are read whole through the ledger session, so there is no command projection to inspect;
+    // what protects the account secrets is the shape of the result, which this test asserts directly.
+    [OurWorldNativeFact]
     public async Task CompletePolicyProjectionIncludesAppsBeyondAdminPageWithoutAccountSecrets()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
-        if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
-            throw new InvalidOperationException("The owned loopback MongoDB runner is required.");
-        var databaseName = "app_policy_" + Guid.NewGuid().ToString("N");
-        var finds = new ConcurrentQueue<BsonDocument>();
-        var settings = MongoClientSettings.FromConnectionString(uri);
-        settings.ClusterConfigurator = builder => builder.Subscribe<CommandStartedEvent>(command =>
+        await using var store = await TestLedger.Create("app_policy");
+        var repository = new MongoSubscriptionUsageRepository(store.Store, "app-policy", TimeProvider.System);
+        var records = Enumerable.Range(0, 501).Select(index => new AppAccountRecord
         {
-            if (command.CommandName == "find" && command.DatabaseNamespace.DatabaseName == databaseName &&
-                command.Command["find"] == "subscription_app_accounts")
-                finds.Enqueue(command.Command.DeepClone().AsBsonDocument);
-        });
-        var client = new MongoClient(settings);
-        Assert.DoesNotContain(databaseName, await (await client.ListDatabaseNamesAsync()).ToListAsync());
-        try
-        {
-            var repository = new MongoSubscriptionUsageRepository(client, databaseName, TimeProvider.System);
-            var records = Enumerable.Range(0, 501).Select(index => new AppAccountRecord
+            AppId = "app-" + index.ToString("D4"),
+            KeyHashSha256 = Guid.NewGuid().ToString("N"),
+            Name = new string('x', 1024),
+            Overrides = index == 0 ? null : new AppUsageOverrides
             {
-                AppId = "app-" + index.ToString("D4"),
-                KeyHashSha256 = Guid.NewGuid().ToString("N"),
-                Name = new string('x', 1024),
-                Overrides = index == 0 ? null : new AppUsageOverrides
-                {
-                    AccessLogEnabled = index == 500,
-                    SealedHistoryEnabled = index == 500
-                }
-            }).ToArray();
-            await client.GetDatabase(databaseName).GetCollection<AppAccountRecord>("subscription_app_accounts").InsertManyAsync(records);
-            var policies = await repository.ListAppPolicyOverridesAsync();
-            Assert.Equal(501, policies.Count);
-            var last = Assert.Single(policies.Where(policy => policy.AppId == "app-0500"));
-            Assert.True(last.AccessLogEnabled);
-            Assert.True(last.SealedHistoryEnabled);
-            var inherited = Assert.Single(policies.Where(policy => policy.AppId == "app-0000"));
-            Assert.Null(inherited.AccessLogEnabled);
-            Assert.Null(inherited.SealedHistoryEnabled);
-            var command = Assert.Single(finds);
-            Assert.True(!command.Contains("limit") || command["limit"].ToInt64() == 0);
-            var projection = command["projection"].AsBsonDocument;
-            Assert.All(projection.Names, field => Assert.Contains(field,
-                new[] { "AppId", "AccessLogEnabled", "SealedHistoryEnabled", "_id" }));
-            Assert.DoesNotContain("KeyHashSha256", projection.ToJson());
-            Assert.DoesNotContain("Name", projection.ToJson());
-        }
-        finally
-        {
-            await client.DropDatabaseAsync(databaseName);
-            Assert.DoesNotContain(databaseName, await (await client.ListDatabaseNamesAsync()).ToListAsync());
-        }
+                AccessLogEnabled = index == 500,
+                SealedHistoryEnabled = index == 500
+            }
+        }).ToArray();
+        foreach (var chunk in records.Chunk(50)) await store.Insert(LedgerKinds.AppAccounts, chunk);
+
+        var policies = await repository.ListAppPolicyOverridesAsync();
+        Assert.Equal(501, policies.Count);
+        var last = Assert.Single(policies.Where(policy => policy.AppId == "app-0500"));
+        Assert.True(last.AccessLogEnabled);
+        Assert.True(last.SealedHistoryEnabled);
+        var inherited = Assert.Single(policies.Where(policy => policy.AppId == "app-0000"));
+        Assert.Null(inherited.AccessLogEnabled);
+        Assert.Null(inherited.SealedHistoryEnabled);
+        Assert.All(typeof(AppPolicyOverrides).GetProperties(), property => Assert.Contains(property.Name,
+            new[] { nameof(AppPolicyOverrides.AppId), nameof(AppPolicyOverrides.AccessLogEnabled), nameof(AppPolicyOverrides.SealedHistoryEnabled) }));
+        string json = JsonSerializer.Serialize(policies);
+        foreach (var record in records) Assert.DoesNotContain(record.KeyHashSha256, json);
+        Assert.DoesNotContain(records[0].Name, json);
     }
 }

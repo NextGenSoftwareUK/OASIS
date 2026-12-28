@@ -123,3 +123,9 @@ holon repository was merged three ways onto current code (base `7d394d8166`): ar
 conflicts in only a few places. Still to do: the remaining conflicts (checkout release, overage scope, the main
 repository), platform exposure (new since #651, still on raw collections), the callers outside `Services/Subscription`
 (Startup, admin and sandbox controllers, reconciliation) and the tests.
+
+**Port progress, 28 December (end of first pass).** Repository conflicts resolved, platform exposure ported to holons,
+grants, controllers and most tests brought across. Left before it can compile and be tested: merge conflicts in
+`MongoUsageReconciler.cs` (its new exposure-aware checks, onto holons) and in five test files (`DelegatedGrantLedgerTests`,
+`LedgerTests`, `PaidOverageLedgerTests`, `PaidOverageStripeSandboxTests`, the protocol test project file); then the first
+CI compile.

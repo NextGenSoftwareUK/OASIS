@@ -23,18 +23,11 @@ public sealed class UsageReconciliationWorker : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         string cursor = "";
-        bool initialized = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
                 await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
-                if (!initialized)
-                {
-                    await _reconciler.InitializeAsync(stoppingToken);
-                    initialized = true;
-                }
-
                 var work = await _reconciler.GetWorkAsync(cursor, 25, stoppingToken);
                 foreach (var account in work)
                 {
@@ -82,7 +75,7 @@ public static class UsageReconciliationRegistration
 {
     public static IServiceCollection AddUsageReconciliation(this IServiceCollection services, bool startWorker = true)
     {
-        services.AddSingleton<MongoUsageReconciler>();
+        services.AddSingleton(provider => new MongoUsageReconciler(provider.GetRequiredService<Subscription.Ledger.LedgerStore>()));
         services.AddHttpClient<StripeUsageEvidenceReader>(client => client.Timeout = TimeSpan.FromSeconds(30));
         if (startWorker)
             services.AddHostedService<UsageReconciliationWorker>();

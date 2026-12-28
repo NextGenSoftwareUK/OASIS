@@ -9,22 +9,22 @@ public class BootstrapAuthorityTests
     { Id=Avatar.ToString("D"),Revision=2,Ready=true,Enabled=true,Role=AvatarType.User,TokenVersion=3,KarmaVersion=4,
         Karma=123,VerifiedUntilUtc=Now.AddMinutes(1) };
 
-    [Fact] public void ExactFreshReadyIdentityIsAccepted() => MongoBootstrapAuthority.Validate(Valid(),Avatar,3,Now);
-    [Fact] public void MissingIdentityFailsClosed() => Assert.Throws<InvalidOperationException>(()=>MongoBootstrapAuthority.Validate(null!,Avatar,3,Now));
+    [Fact] public void ExactFreshReadyIdentityIsAccepted() => HolonBootstrapAuthority.Validate(Valid(),Avatar,3,Now);
+    [Fact] public void MissingIdentityFailsClosed() => Assert.Throws<InvalidOperationException>(()=>HolonBootstrapAuthority.Validate(null!,Avatar,3,Now));
     [Fact] public void WrongIdentityFailsClosed()
-    { var r=Valid();r.Id=Guid.NewGuid().ToString("D");Assert.Throws<InvalidOperationException>(()=>MongoBootstrapAuthority.Validate(r,Avatar,3,Now)); }
+    { var r=Valid();r.Id=Guid.NewGuid().ToString("D");Assert.Throws<InvalidOperationException>(()=>HolonBootstrapAuthority.Validate(r,Avatar,3,Now)); }
     [Fact] public void UnfinishedMutationFailsClosed()
-    { var r=Valid();r.Ready=false;Assert.Throws<InvalidOperationException>(()=>MongoBootstrapAuthority.Validate(r,Avatar,3,Now)); }
+    { var r=Valid();r.Ready=false;Assert.Throws<InvalidOperationException>(()=>HolonBootstrapAuthority.Validate(r,Avatar,3,Now)); }
     [Fact] public void DisabledIdentityIsRejected()
-    { var r=Valid();r.Enabled=false;Assert.Throws<UnauthorizedAccessException>(()=>MongoBootstrapAuthority.Validate(r,Avatar,3,Now)); }
+    { var r=Valid();r.Enabled=false;Assert.Throws<UnauthorizedAccessException>(()=>HolonBootstrapAuthority.Validate(r,Avatar,3,Now)); }
     [Theory][InlineData(2)][InlineData(4)] public void OldAndFutureTokenVersionsAreRejected(long version)
-        => Assert.Throws<UnauthorizedAccessException>(()=>MongoBootstrapAuthority.Validate(Valid(),Avatar,version,Now));
+        => Assert.Throws<UnauthorizedAccessException>(()=>HolonBootstrapAuthority.Validate(Valid(),Avatar,version,Now));
     [Theory][InlineData(0)][InlineData(-1)] public void ExpiredIncludingExactBoundaryFailsClosed(int seconds)
-    { var r=Valid();r.VerifiedUntilUtc=Now.AddSeconds(seconds);Assert.Throws<InvalidOperationException>(()=>MongoBootstrapAuthority.Validate(r,Avatar,3,Now)); }
+    { var r=Valid();r.VerifiedUntilUtc=Now.AddSeconds(seconds);Assert.Throws<InvalidOperationException>(()=>HolonBootstrapAuthority.Validate(r,Avatar,3,Now)); }
     [Fact] public void MissingKarmaVersionFailsClosed()
-    { var r=Valid();r.KarmaVersion=0;Assert.Throws<InvalidOperationException>(()=>MongoBootstrapAuthority.Validate(r,Avatar,3,Now)); }
+    { var r=Valid();r.KarmaVersion=0;Assert.Throws<InvalidOperationException>(()=>HolonBootstrapAuthority.Validate(r,Avatar,3,Now)); }
     [Fact] public void LocalClockIsNotSilentlyConverted()
-        => Assert.Throws<ArgumentException>(()=>MongoBootstrapAuthority.Validate(Valid(),Avatar,3,DateTime.SpecifyKind(Now,DateTimeKind.Unspecified)));
+        => Assert.Throws<ArgumentException>(()=>HolonBootstrapAuthority.Validate(Valid(),Avatar,3,DateTime.SpecifyKind(Now,DateTimeKind.Unspecified)));
     [Theory][InlineData(null)][InlineData(999)] public void MissingOrUnknownRoleIsNotDefaultWizard(int? role)
-    { var r=Valid();r.Role=role.HasValue?(AvatarType?)role.Value:null;Assert.Throws<InvalidOperationException>(()=>MongoBootstrapAuthority.Validate(r,Avatar,3,Now)); }
+    { var r=Valid();r.Role=role.HasValue?(AvatarType?)role.Value:null;Assert.Throws<InvalidOperationException>(()=>HolonBootstrapAuthority.Validate(r,Avatar,3,Now)); }
 }

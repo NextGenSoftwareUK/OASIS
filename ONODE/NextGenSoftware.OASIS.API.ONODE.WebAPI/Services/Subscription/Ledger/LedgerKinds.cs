@@ -18,7 +18,8 @@ public static partial class LedgerKinds
             .Time("AuthorizedAtUtc", x.AuthorizedAtUtc).Time("ExpiresAtUtc", x.ExpiresAtUtc).Time("SettledAtUtc", x.SettledAtUtc)
             .Text("PaidOveragePricingVersion", x.PaidOveragePricingVersion).Number("SettledSequence", x.SettledSequence)
             .Flag("PersonalOverageCharge", x.SettledRequestOverageUsd > 0 || x.SettledAiOverageUsd > 0 || x.PersonalAiCorrectionUsd > 0)
-            .Flag("AppRequestCharge", x.SettledAppRequestOverageUsd > 0).Flag("SettledCost", x.SettledCostUsd > 0));
+            .Flag("AppRequestCharge", x.SettledAppRequestOverageUsd > 0).Flag("SettledCost", x.SettledCostUsd > 0)
+            .Time("ExposureReviewAtUtc", x.ExposureReviewAtUtc));
 
     /// <summary>Calendar bucket (month or day) of one subject. Key: Id = subject:type:period.</summary>
     public static readonly LedgerKind<SubscriptionUsageBucket> UsageBuckets = new("subscription_usage_buckets",
@@ -35,6 +36,16 @@ public static partial class LedgerKinds
     /// orders by one of its fields), so it projects nothing and the document is stored once.</summary>
     public static readonly LedgerKind<UsageReceiptRecord> UsageReceipts = new("subscription_usage_receipts",
         x => x.Id);
+
+    /// <summary>A hold moved out of a user's budget because its provider outcome is still unknown. Key: OperationId.</summary>
+    public static readonly LedgerKind<PlatformExposureRecord> PlatformExposures = new("subscription_platform_exposure",
+        x => x.OperationId, (f, x) => f.Text("OperationId", x.OperationId).Text("Month", x.Month));
+
+    /// <summary>One user's moved total for a month; concurrent moves write the same record, so the cap holds. Key: Id.</summary>
+    public static readonly LedgerKind<PlatformExposureUserTotal> PlatformExposureTotals = new("subscription_platform_exposure_totals", x => x.Id);
+
+    /// <summary>When the exposure policy first ran. Key: Id.</summary>
+    public static readonly LedgerKind<PlatformExposureActivation> PlatformExposureState = new("subscription_platform_exposure_state", x => x.Id);
 
     /// <summary>Opening-balance marker, plan and batches. Key: Id.</summary>
     public static readonly LedgerKind<UsageMigrationRecord> UsageMigrations = new("subscription_usage_migrations", x => x.Id);
@@ -60,7 +71,7 @@ public static partial class LedgerKinds
     /// collections; the external-receipt and reconciliation kinds are declared by name here so the gate covers them).</summary>
     public static readonly ILedgerKind[] ProtectedFromEmptyInitialization =
     {
-        UsageEvents, UsageBuckets, UsageAudit, UsageReceipts, Subscriptions, Orders, BillingAudit,
+        UsageEvents, UsageBuckets, UsageAudit, UsageReceipts, Subscriptions, Orders, BillingAudit, PlatformExposures,
         new LedgerKindName("subscription_usage_external_receipts"), new LedgerKindName("subscription_usage_reconciliation")
     };
 }

@@ -492,16 +492,16 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // Opt-in features, all configured in OASIS_DNA.json and OFF by default (OASIS.AccessLog, OASIS.Security.Mfa).
             services.AddHttpContextAccessor();
             services.AddSingleton<System.Func<NextGenSoftware.OASIS.API.DNA.AccessLogSettings>>(_ => () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog);
-            services.AddSingleton(_ => new Services.AccessLog.AccessLogService(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog,
-                new Services.AccessLog.MongoAccessLogStore(() => OASISBootLoader.OASISBootLoader.OASISDNA)));
+            services.AddSingleton(provider => new Services.AccessLog.AccessLogService(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog,
+                new Services.AccessLog.MongoAccessLogStore(provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>())));
             services.AddHostedService<Services.AccessLog.AccessLogFlushHostedService>();
             // Opt-in sealed (tamper-evident) holon history: OASIS.HolonSeal in OASIS_DNA.json, off by default; avatars and apps choose.
             services.AddSingleton(_ => new Services.Seal.HolonSealPolicy(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.HolonSeal));
-            services.AddSingleton<Services.Seal.IHolonSealStore>(_ => new Services.Seal.MongoHolonSealStore(() => OASISBootLoader.OASISBootLoader.OASISDNA));
+            services.AddSingleton<Services.Seal.IHolonSealStore>(provider => new Services.Seal.MongoHolonSealStore(provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
             services.AddHostedService<Services.Seal.HolonSealRefreshHostedService>();
             // Opt-in purge of earlier saved versions of deleted holons: OASIS.VersionPurge in OASIS_DNA.json, off by default; avatars and apps choose.
             services.AddSingleton(_ => new Services.Purge.HolonPurgePolicy(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.VersionPurge));
-            services.AddSingleton<Services.Purge.IHolonPurgeStore>(_ => new Services.Purge.MongoHolonPurgeStore(() => OASISBootLoader.OASISBootLoader.OASISDNA));
+            services.AddSingleton<Services.Purge.IHolonPurgeStore>(provider => new Services.Purge.MongoHolonPurgeStore(provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
             services.AddSingleton<Services.Purge.IHolonPurgeBackend>(_ => new Services.Purge.HolonManagerPurgeBackend(
                 () => new NextGenSoftware.OASIS.API.Core.Managers.HolonManager(null, OASISBootLoader.OASISBootLoader.OASISDNA, NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance)));
             services.AddSingleton<Services.Purge.HolonPurgeService>();
@@ -535,9 +535,17 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.Places.PlaceVisitService>();
             services.AddSingleton<Services.Gardens.GardenService>();
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Gardens.GardenRewardWorker>(services, Configuration);
+            // The ledger scope is the environment's one database name (OASISAPI_DEV/STAGING/LIVE/SANDBOX). Resolve it now so a
+            // missing or wrong DNA setting stops start-up with a clear message instead of failing the first billing request.
+            var subscriptionLedgerScope = Services.Subscription.SubscriptionMongoConfiguration.DatabaseName(Configuration);
+            Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton(services, _ => Services.OurWorld.OurWorldHolonStore.ForHost());
+            services.AddSingleton(provider => new Services.Subscription.Ledger.LedgerStore(provider.GetRequiredService<Services.OurWorld.OurWorldHolonStore>()));
             services.AddSingleton(provider => new Services.Subscription.MongoSubscriptionUsageRepository(
-                provider.GetRequiredService<IConfiguration>(),
-                () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.UsageVisibility?.AppPayAsYouGoEnabled ?? true));
+                provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>(), subscriptionLedgerScope, TimeProvider.System,
+                initializeEmptyLedger: Services.Subscription.SubscriptionMongoConfiguration.InitializeEmptyLedger(provider.GetRequiredService<IConfiguration>()),
+                appPayAsYouGoEnabled: () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.UsageVisibility?.AppPayAsYouGoEnabled ?? true));
+            services.AddSingleton(provider => new Services.Subscription.HolonBootstrapAuthority(
+                provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
             services.AddSingleton<Services.Subscription.AccountClosureAdmissionService>();
             services.AddSingleton<Services.Subscription.ISubscriptionUsageRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.ISubscriptionBillingRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());

@@ -29,12 +29,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         private readonly bool _initializeEmptyLedger;
         private readonly PaidOveragePricing _overagePricing;
         private readonly Func<bool> _appPayAsYouGoEnabled;
-<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
         private readonly string _stripeLedgerScope;
-=======
         /// <summary>True once a unit of work has read the committed opening-balance marker (see EnsureOpeningBalanceAsync).</summary>
         private bool _openingBalanceCommitted;
->>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
 
         /// <summary>The running host: holons in the environment's one database. The database name is resolved here, eagerly,
         /// so a mis-configured host fails at start-up with a clear message; it also scopes the ledger (Stripe objects of another
@@ -44,15 +41,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             initializeEmptyLedger: SubscriptionMongoConfiguration.InitializeEmptyLedger(configuration),
             appPayAsYouGoEnabled: appPayAsYouGoEnabled) { }
 
-<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
-        public MongoSubscriptionUsageRepository(IMongoClient client, string databaseName, TimeProvider time,
-            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null,
-            Func<bool> appPayAsYouGoEnabled = null, string stripeLedgerScope = null)
-=======
         /// <param name="scope">The ledger scope stamp (the main database name, <c>oasis_ledger_scope</c>).</param>
         public MongoSubscriptionUsageRepository(LedgerStore ledger, string scope, TimeProvider time,
-            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null)
->>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
+            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null,
+            string stripeLedgerScope = null)
         {
             _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
             if (string.IsNullOrWhiteSpace(scope)) throw new ArgumentException("A ledger scope is required.", nameof(scope));
@@ -62,39 +54,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _initializeEmptyLedger = initializeEmptyLedger;
             _overagePricing = overagePricing;
             _appPayAsYouGoEnabled = appPayAsYouGoEnabled ?? (() => true);
-<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
             // Stripe reconciliation uses a logical ledger identity. Isolated fixtures may share the DNA
             // database name with dev but must never send invoice events to the hosted billing authority.
             if (stripeLedgerScope != null && (string.IsNullOrWhiteSpace(stripeLedgerScope) || stripeLedgerScope.Length > 128))
                 throw new ArgumentException("A nonempty bounded Stripe ledger identity is required.", nameof(stripeLedgerScope));
-            _stripeLedgerScope = stripeLedgerScope ?? databaseName;
-            var database = client.GetDatabase(databaseName);
-            _database = database;
-            InitializeBillingIndexes();
-            InitializeGrantIndexes();
-            InitializePlatformExposureIndexes();
-            _events = database.GetCollection<UsageEventDocument>("subscription_usage_events");
-            _buckets = database.GetCollection<SubscriptionUsageBucket>("subscription_usage_buckets");
-            _audit = database.GetCollection<SubscriptionUsageAuditEntry>("subscription_usage_audit");
-            _receipts = database.GetCollection<BsonDocument>("subscription_usage_receipts");
-            StampLegacyGrantCharges();
-            EnsureSubscriptionIndexes(_events, new[] {
-                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.OperationId), new CreateIndexOptions { Unique = true, Name = "ux_operation_id" }),
-                // Every billing transaction checks for legacy operations (no RequestFingerprint); without this it reads every event.
-                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.RequestFingerprint), new CreateIndexOptions { Name = "ix_request_fingerprint" }),
-                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.AuthorizedAtUtc), new CreateIndexOptions { Name = "ix_user_authorized" }),
-                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.Status).Ascending(x => x.ExpiresAtUtc), new CreateIndexOptions { Name = "ix_status_expiry" }),
-                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.ConsumingService).Ascending(x => x.Status).Ascending(x => x.AuthorizedAtUtc), new CreateIndexOptions { Name = "ix_service_recovery" }),
-                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.PooledAppId).Descending(x => x.AuthorizedAtUtc), new CreateIndexOptions<UsageEventDocument> { Name = "ix_pool_app_authorized", PartialFilterExpression = new MongoDB.Bson.BsonDocument("PooledAppId", new MongoDB.Bson.BsonDocument("$type", "string")) })
-            });
-            EnsureSubscriptionIndexes(_audit, new[] {
-                new CreateIndexModel<SubscriptionUsageAuditEntry>(Builders<SubscriptionUsageAuditEntry>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.OccurredAtUtc).Descending(x => x.Id), new CreateIndexOptions { Name = "ix_user_audit_cursor" }),
-                new CreateIndexModel<SubscriptionUsageAuditEntry>(Builders<SubscriptionUsageAuditEntry>.IndexKeys.Ascending(x => x.OperationId).Ascending(x => x.Kind), new CreateIndexOptions { Name = "ix_operation_audit" }),
-                new CreateIndexModel<SubscriptionUsageAuditEntry>(Builders<SubscriptionUsageAuditEntry>.IndexKeys.Ascending(x => x.Month).Ascending(x => x.UserId), new CreateIndexOptions { Name = "ix_month_reconciliation" })
-            });
-            EnsureSubscriptionIndexes(_buckets, new CreateIndexModel<SubscriptionUsageBucket>(Builders<SubscriptionUsageBucket>.IndexKeys.Ascending(x => x.UserId).Ascending(x => x.PeriodType).Ascending(x => x.Period), new CreateIndexOptions { Name = "ix_user_period", Unique = true }));
-=======
->>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
+            _stripeLedgerScope = stripeLedgerScope ?? scope;
         }
 
         public Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate)> AuthorizeAsync(
@@ -255,7 +219,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 operation.SettlementFingerprint = fingerprint;
                 operation.SettledAtUtc = now;
                 operation.ProviderReceiptsJson = JsonSerializer.Serialize(request.ProviderReceipts);
-<<<<<<< ../m3/MongoSubscriptionUsageRepository.cs.ours
                 if (platform)
                     await ResolvePlatformExposureAsync(session, operation, request, now, ct);
                 else
@@ -264,17 +227,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                         await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), DelegatedUsageGrantAccounting.SettledCharge(operation, request.ActualCostUsd.Value), now, ct);
                     await ApplyDeltaAsync(session, operation, entry, ct);
                 }
-                await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);
-                await _audit.InsertOneAsync(session, entry, cancellationToken: ct);
-                return ((SubscriptionUsageEvent)operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), false);
-=======
-                if (operation.GrantId != null)
-                    await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, request.ActualCostUsd.Value, now, ct);
-                await ApplyDeltaAsync(session, operation, entry, ct);
                 session.Replace(LedgerKinds.UsageEvents, operation);
                 session.Insert(LedgerKinds.UsageAudit, entry);
                 return (operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), false);
->>>>>>> ../m3/MongoSubscriptionUsageRepository.cs.theirs
             }, cancellationToken);
         }
 

@@ -26,7 +26,7 @@ public sealed partial class MongoSubscriptionUsageRepository
     private async Task<AccountClosureLedgerSnapshot> ReadAccountClosureLedgerInSessionAsync(
         LedgerSession session, string actor, CancellationToken token)
     {
-        string scope = _scope, ownerKey = "|" + actor + "|";
+        string scope = OverageScope, ownerKey = "|" + actor + "|";
         var subscription = await session.GetAsync(LedgerKinds.Subscriptions, actor, token);
         var ownedApps = await session.AnyAsync(LedgerKinds.AppAccounts,
             row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.OwnerAvatarIds).Contains(ownerKey), token);

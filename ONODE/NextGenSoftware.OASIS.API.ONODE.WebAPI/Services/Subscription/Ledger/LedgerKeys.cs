@@ -19,6 +19,7 @@ public static partial class LedgerKeys
     public const string AuthorizedAtUtc = "ledger_AuthorizedAtUtc";
     /// <summary>UTC ticks (long).</summary>
     public const string ExpiresAtUtc = "ledger_ExpiresAtUtc";
+    public const string ExposureReviewAtUtc = "ledger_ExposureReviewAtUtc";
     /// <summary>UTC ticks (long); 0 when not settled.</summary>
     public const string SettledAtUtc = "ledger_SettledAtUtc";
     public const string PeriodType = "ledger_PeriodType";
