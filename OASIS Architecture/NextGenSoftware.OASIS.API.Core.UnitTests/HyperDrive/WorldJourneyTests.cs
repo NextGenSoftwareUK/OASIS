@@ -801,7 +801,17 @@ public class WorldJourneyTests
         Assert.Equal(new[]{0,3},Cup(b,row:win with {Actor=b,Match=Guid.NewGuid(),At=start.AddDays(3)}).ScoredDays);
         Assert.True(Cup(a).ScoredToday);
         Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(2),null,null,out _).ScoredToday);
-        Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(7),null,null,out _).ScoredToday);
+        var history=CompetitionManager.ApplyCup(players,a,start,start.AddDays(7),null,null,out var changed);
+        Assert.False(changed);
+        Assert.False(history.ScoredToday);
+        Assert.Equal(1,history.Rank);
+        Assert.Equal(new[]{0,1},history.ScoredDays);
+        Assert.Equal(new[]{2,2},history.LeadingScores);
+        var spectator=CompetitionManager.ApplyCup(players,Guid.NewGuid(),start,start.AddDays(7),null,null,out changed);
+        Assert.False(changed);
+        Assert.False(spectator.Joined);
+        Assert.Empty(spectator.ScoredDays);
+        Assert.Equal(2,players.Count);
     }
 
     [Fact]
