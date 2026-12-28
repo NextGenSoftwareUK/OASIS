@@ -89,3 +89,31 @@ printjson({
   unbilledAppOverage: db.subscription_usage_events.countDocuments({ Status: "settled", PooledAppId: { $ne: null }, AppBillingStatementId: null })
 });
 ```
+
+## What is left before the billing release can be tested in full (28 December 2026): 1/14 done
+
+Release is at 00:00 UTC on the 1st of a month, not January 2027, so 1 February 2027 at the earliest.
+
+| # | Item | State | Blocked by |
+|---|---|---|---|
+| 1 | MFA state (area 8) | done, on Development | |
+| 2 | #842 (mint limits) on Development | open, **GitHub reports merge conflicts** | conflicts, then its checks |
+| 3 | Bring `holon-billing/money-core` up to date | not started | item 2 |
+| 4 | Ledger foundation (area 1) | built on `money-core`, not merged | item 3 |
+| 5 | Money core (area 2) | foundation and batched reads only; repository code not ported | nothing (own work) |
+| 6 | Subscriptions and orders (area 3) | not started | item 5 |
+| 7 | Checkout and release (area 4) | not started | item 6 |
+| 8 | Paid overage (area 5) | not started | item 6 |
+| 9 | Reconciliation (area 6) | not started | item 5 |
+| 10 | Opening balance and migration (area 7) | not started | item 6 |
+| 11 | Other stores in the same folders (area 9) | not started | item 5 |
+| 12 | Settle after the reply, not before it | not started (see below) | Tech Lead and reviewer |
+| 13 | Count of live grants, open reservations and unbilled overage | query written above, not run | David's yes to read live |
+| 14 | Full real-database tests, timings, reviewer and Warp | not started | items 4 to 12 |
+
+**Settlement today waits before the reply.** All seven WEB APIs use Core `Web4UsageLedgerMiddleware` (WEB4:
+`Startup.cs:1171`). It buffers the response, awaits settlement (line 158) and only then sends it (line 163). A slow billing
+store delays the reply, and a failed settlement returns 503 `SETTLEMENT_PENDING` although the work was done. Proposed:
+before the reply, save only the measured outcome on the durable queue; send the reply; then settle, with the settlement
+worker retrying. Nothing is lost or charged twice, and the allowance stays reserved until settled. It changes one thing
+callers can see: `X-OASIS-Usage-Settlement` would read `pending`, not `settled`.
