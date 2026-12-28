@@ -21,7 +21,7 @@ public sealed class HoloUnityNativeStorageConformanceTests
         var fixture=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_NATIVE_STORAGE_FIXTURE")??throw new InvalidOperationException("Owned fixture required."));
         Assert.Equal("holo-unity",Path.GetFileName(fixture));
         var reportPath=Path.Combine(fixture,sync?"sync.json":"async.json");Assert.False(File.Exists(reportPath)||File.Exists(reportPath+".next"));
-        var provider=new Provider(admin.AbsoluteUri,HoloTestDna.Create(),useHoloNetwork:false);
+        var provider=new Provider(admin.AbsoluteUri,useHoloNetwork:false,oasisDNA:HoloTestDna.Create());
         Assert.Equal(ProviderType.HoloOASIS,provider.ProviderType.Value);
         bool identityVerified=false;
         var report=await CoreStorageConformance.RunAsync(provider,"HoloOASIS.Unity","native",sync,async checkpoint=>{

@@ -62,7 +62,10 @@ public sealed class HoloEdgeRuntimeHostTests
     public async Task SuspendAndResumeKeepStableRepositoryWhileReplacingSession()
     {
         var bridge = new Bridge();
-        var host = new HoloEdgeRuntimeHost(bridge, Options(), new Factory());
+        var options = Options();
+        options.PrivateNetwork = true;      // on a shared network contents are held back before the session is looked at
+        options.NetworkSeed = "a seed of the user's own";
+        var host = new HoloEdgeRuntimeHost(bridge, options, new Factory());
         var started = await host.StartAsync();
         var repository = started.Result;
 
