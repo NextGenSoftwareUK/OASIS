@@ -37,7 +37,9 @@ GROUPS = [
     ('G', 'Cannot safely take saves (no atomic write, or confirmed writes can be lost): refillable copies only'),
     ('H', 'Atomic write not yet established: read the official pages'),
     ('I', 'Reported unable to hold records: not applicable only once the linked page is checked'),
-    ('J', 'Not a data store today (matrix role Non-storage): not applicable only with an official page'),
+    ('J', 'Not applicable: not a data store, with an official page'),
+    ('K', 'Classed Non-storage today, but the service can hold records (some only partly): needs a decision'),
+    ('L', 'Classed Non-storage, no official page opened yet: stays in the total'),
 ]
 
 
@@ -47,7 +49,9 @@ def word(value):
 
 def group(role, fact):
     if role == 'Non-storage':
-        return 'J'
+        if fact.get('can_store'):
+            return 'K'
+        return 'J' if str(fact.get('na_url') or '').startswith('http') else 'L'
     if fact.get('provider') in PUBLIC:
         return 'E'
     holds, cas, cost, ci = (word(fact.get(k)) for k in ('holds', 'cas', 'cost', 'ci'))
@@ -109,12 +113,14 @@ def main():
         f'| Taking over saves | {len(SAVES)}/{total} |',
         f'| Taking over reads | {READS}/{total} |',
         f'| Voting | {VOTES}/{total} |',
-        f'| Facts checked against the official page | {checked}/{total} |', '',
+        f'| Facts checked against the official page | {checked}/{total} |',
+        f'| Not applicable, with an official page | {len(groups["J"])}/{total} |', '',
         'The current counts are Warp\'s read of the code (28 December 2026). "Ready" will mean passing the shared '
         'conformance suite on a real engine.', '',
         '**How far to trust the facts:** a row counts as checked only when holding data, atomic write, cost and '
         'CI route were each read on an official page (other cells may not be). Unchecked rows come from search '
-        'summaries and are leads, not proof. No provider is counted as not applicable yet.', '',
+        'summaries and are leads, not proof. A provider counts as not applicable only in group J; '
+        'those pages were read through a summarising fetch tool.', '',
         '## Notes', '', *[f'- {note}' for note in NOTES], '',
         '## Groups, closest to ready first', '',
     ]
@@ -124,6 +130,14 @@ def main():
     completeness = (DOCS.parents[1] / 'Devs' / 'Provider-Completeness-Matrix.md').read_text(encoding='utf-8')
     block = completeness.split('## Stub methods by provider', 1)[1].split('## N/A verdicts', 1)[0]
     basic = re.compile(r'(Save|Load|Delete)(Soft)?(Holon|AllHolons)|DeleteHolon')
+    out += ['## Why the non-storage providers are not applicable or need a decision', '']
+    for key in ('J', 'K', 'L'):
+        for n in groups[key]:
+            f = facts[n]
+            url = str(f.get('na_url') or '')
+            link = f' ([page]({url}))' if url.startswith('http') else ''
+            out.append(f'- {n} ({key}): {str(f.get("na_reason") or "no reason recorded").strip()}{link}')
+    out.append('')
     out += ['## Group A by reach', '',
             f'Shared by several services: {shared}/{len(groups["A"])}. The rest are tied to one machine: they can take '
             'over for their own node only.', '']
