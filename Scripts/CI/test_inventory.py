@@ -1,125 +1,136 @@
 #!/usr/bin/env python3
-"""Regenerates Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md from the tracked .csproj files.
+"""Generate Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md from the .csproj files in the repository and its submodules.
 
-Every component should have a unit test project, an integration test project and a test harness. This counts them, so
-the figures are never edited by hand. Submodules must be checked out, or their projects would silently be missing, so
-the script stops if one is not.
+    python3 Scripts/CI/test_inventory.py           # rewrite the document
+    python3 Scripts/CI/test_inventory.py --check   # exit 1 if the document is out of date
 
-    python Scripts/CI/test_inventory.py          rewrite the inventory
-    python Scripts/CI/test_inventory.py --check  fail if the inventory is out of date
+The document holds no date or commit, so it changes only when the projects or their tests change.
 """
-from __future__ import annotations
-
-import collections
-import pathlib
+import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-OUT = ROOT / "Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md"
-# Not product components: archived code, documentation probes, samples, templates, fixtures and vendored libraries.
-SKIP = re.compile(r"(^|/)(Archived|Docs|Examples?|Samples?|Fixtures|TestHosts|External Libs)(/|$)|Template", re.I)
-TEST = re.compile(r"^(?P<component>.+?)\.?(?P<kind>UnitTests|IntegrationTests|TestHarness|Tests)$", re.I)
-ATTRIBUTE = re.compile(r"^\s*\[(Fact|Theory|Test|TestCase|TestMethod|DataTestMethod)\b", re.M)
-
-
-def git(*args: str) -> list[str]:
-    result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", check=True)
-    return result.stdout.splitlines()
+ROOT = Path(__file__).resolve().parents[2]
+DOCUMENT = "Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md"
+KINDS = (("unit", (".unittests", ".tests")), ("integration", (".integrationtests",)), ("harness", (".testharness",)))
+TEST_ATTRIBUTE = re.compile(r"\[\s*(?:Fact|Theory|Test|TestCase|TestMethod|DataTestMethod)\b")
+EXCLUDED = re.compile(r"(^|/)[^/]*(archived?|samples?|examples?|template)[^/]*(/|\.csproj$)", re.IGNORECASE)
 
 
-def area(path: str) -> str:
+def tracked_files(root):
+    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--recurse-submodules"],
+                            check=True, capture_output=True)
+    return [name for name in listed.stdout.decode("utf-8").split("\0") if name]
+
+
+def test_kind(name):
+    """(kind, component name) for a test project, else None."""
+    lowered = name.lower()
+    for kind, suffixes in KINDS:
+        for suffix in suffixes:
+            if lowered.endswith(suffix):
+                return kind, lowered[:-len(suffix)]
+    return None
+
+
+def area_of(path):
     parts = path.split("/")
-    return "/".join(parts[:2]) if parts[0] == "Providers" else parts[0]
+    if len(parts) > 2 and parts[0] == "Providers":
+        return "/".join(parts[:2])
+    return parts[0]
 
 
-def build() -> str:
-    missing = [line.split()[1] for line in git("submodule", "status") if line.startswith("-")]
-    if missing:
-        sys.exit("Check out these submodules first: " + ", ".join(missing))
-    files = [f for f in git("-c", "core.quotepath=false", "ls-files", "--recurse-submodules")]
-    projects = [f for f in files if f.endswith(".csproj")]
-    sources = [f for f in files if f.endswith(".cs")]
+def build_inventory(files, read_text):
+    """files: repository paths. read_text: path -> contents. Returns the component rows."""
+    projects = [path for path in files if path.endswith(".csproj") and not EXCLUDED.search(path)]
+    sources = {}
+    for path in files:
+        if path.endswith(".cs"):
+            sources.setdefault(path.rsplit("/", 1)[0] if "/" in path else "", []).append(path)
 
-    def tests_in(project: str) -> int:
-        folder = project.rsplit("/", 1)[0] + "/"
-        return sum(len(ATTRIBUTE.findall((ROOT / f).read_text(encoding="utf-8-sig", errors="replace")))
-                   for f in sources if f.startswith(folder))
+    def count_tests(project):
+        folder = project.rsplit("/", 1)[0] if "/" in project else ""
+        total = 0
+        for directory, names in sources.items():
+            if directory == folder or directory.startswith(folder + "/"):
+                total += sum(len(TEST_ATTRIBUTE.findall(read_text(name))) for name in names)
+        return total
 
-    tests: dict[tuple[str, str], list[str]] = collections.defaultdict(list)
-    components: dict[str, str] = {}
-    for project in projects:
-        name = project.rsplit("/", 1)[-1][: -len(".csproj")]
-        match = TEST.match(name)
-        if match:
-            kind = match["kind"].lower()
-            tests[(match["component"].lower(), "unittests" if kind == "tests" else kind)].append(project)
-        elif not SKIP.search(project):
-            components[name] = project.rsplit("/", 1)[0] if "/" in project else "."
+    components, tests = {}, {}
+    for project in sorted(projects):
+        name = project.rsplit("/", 1)[-1][:-len(".csproj")]
+        kind = test_kind(name)
+        if kind:
+            tests.setdefault((kind[1], kind[0]), []).append(project)
+        else:
+            components.setdefault(name.lower(), (name, project))
 
     rows = []
-    for name, path in sorted(components.items(), key=lambda item: (item[1].lower(), item[0].lower())):
-        unit, integration, harness = (tests.get((name.lower(), k), []) for k in ("unittests", "integrationtests", "testharness"))
-        rows.append((name, path,
-                     sum(map(tests_in, unit)) if unit else None,
-                     sum(map(tests_in, integration)) if integration else None,
-                     bool(harness)))
+    for key, (name, project) in sorted(components.items(), key=lambda item: item[1][1].lower()):
+        row = {"name": name, "path": project.rsplit("/", 1)[0] if "/" in project else ".", "area": area_of(project)}
+        for kind, _ in KINDS:
+            found = tests.get((key, kind))
+            row[kind] = None if not found else sum(count_tests(test) for test in found)
+        rows.append(row)
+    return rows
 
-    total = len(rows)
 
-    def have(group):
-        return (sum(r[2] is not None for r in group), sum(r[3] is not None for r in group), sum(r[4] for r in group),
-                sum(r[2] is not None and r[3] is not None and r[4] for r in group))
-
-    unit, integration, harness, all_three = have(rows)
-    areas = collections.defaultdict(list)
-    for row in rows:
-        areas[area(row[1])].append(row)
-
-    def cell(count):
-        return "-" if count is None else str(count) if count else "0 tests"
+def render(rows):
+    def done(selected, *kinds):
+        return "%d/%d" % (sum(all(row[kind] is not None for kind in kinds) for row in selected), len(selected))
 
     lines = [
-        "# Test coverage inventory",
-        "",
-        "Policy (David, 5 December 2026): every project, provider and component has a unit test project, an integration test",
-        "project and a test harness project; then code coverage goes towards 100%. Owner: Tess (Claude).",
-        "",
-        "Generated by `python Scripts/CI/test_inventory.py` from the tracked projects of this repository and the submodules it",
-        "pins. Do not edit by hand. A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`,",
-        "`.IntegrationTests` or `.TestHarness`. The numbers in the last table are test methods, which shows how much testing",
-        "exists, not line coverage: the line coverage floors are in `Scripts/CI/coverage-baseline.json`. The npm SDKs, the",
-        "JavaScript sites and the Python tools are not counted here yet.",
-        "",
-        "## Totals",
-        "",
-        "| Kind | Done/total |",
-        "|---|---|",
-        f"| Unit test project | {unit}/{total} |",
-        f"| Integration test project | {integration}/{total} |",
-        f"| Test harness project | {harness}/{total} |",
-        f"| All three | {all_three}/{total} |",
-        "",
-        "## By area",
-        "",
-        "| Area | Components | Unit | Integration | Harness |",
-        "|---|---|---|---|---|",
+        "# Test coverage inventory", "",
+        "Policy (David, 2026-12-05): every project, provider and component has a unit test project, an integration test project",
+        "and a test harness project; then code coverage goes towards 100%. Owner: Tess (Claude).", "",
+        "Generated by `python3 Scripts/CI/test_inventory.py` from the repository and the submodule commits it pins",
+        "(`.csproj` files; archived, sample, example and template projects left out). Do not edit by hand.", "",
+        "## Totals", "", "| Kind | Done/total |", "|---|---|",
+        "| Unit test project | %s |" % done(rows, "unit"),
+        "| Integration test project | %s |" % done(rows, "integration"),
+        "| Test harness project | %s |" % done(rows, "harness"),
+        "| All three | %s |" % done(rows, "unit", "integration", "harness"), "",
+        "A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or",
+        "`.TestHarness`. Test counts are test attributes in that project: how much testing exists, not line coverage (see the",
+        "coverage workflow for that). Not covered here: the npm SDKs, JavaScript sites and Python tools.", "",
+        "## By area", "", "| Area | Components | Unit | Integration | Harness |", "|---|---|---|---|---|",
     ]
-    for key, group in sorted(areas.items(), key=lambda item: (-len(item[1]), item[0])):
-        u, i, h, _ = have(group)
-        lines.append(f"| {key} | {len(group)} | {u}/{len(group)} | {i}/{len(group)} | {h}/{len(group)} |")
-    lines += ["", "## Every component", "", "`-` means the project does not exist; `0 tests` means it exists and holds none.", "",
+    areas = {}
+    for row in rows:
+        areas.setdefault(row["area"], []).append(row)
+    for area, selected in sorted(areas.items(), key=lambda item: (-len(item[1]), item[0])):
+        lines.append("| %s | %d | %s | %s | %s |" % (area, len(selected), done(selected, "unit"),
+                                                   done(selected, "integration"), done(selected, "harness")))
+    lines += ["", "## Every component", "",
+              "Unit and integration columns give the number of test methods; harness projects are console programs, shown as `yes`.",
+              "`-` means the project does not exist.", "",
               "| Component | Path | Unit | Integration | Harness |", "|---|---|---|---|---|"]
-    lines += [f"| {r[0]} | `{r[1]}` | {cell(r[2])} | {cell(r[3])} | {'yes' if r[4] else '-'} |" for r in rows]
+    for row in rows:
+        cell = lambda value: "-" if value is None else str(value)
+        lines.append("| %s | `%s` | %s | %s | %s |" % (row["name"], row["path"], cell(row["unit"]), cell(row["integration"]),
+                                                     "-" if row["harness"] is None else "yes"))
     return "\n".join(lines) + "\n"
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="fail if the document is out of date")
+    arguments = parser.parse_args()
+    status = subprocess.run(["git", "-C", str(ROOT), "submodule", "status"], check=True, capture_output=True, text=True)
+    missing = [line[42:] for line in status.stdout.splitlines() if line.startswith("-")]
+    if missing:
+        sys.exit("Submodules not checked out, so the inventory would be incomplete: " + ", ".join(missing))
+    files = tracked_files(ROOT)
+    text = render(build_inventory(files, lambda path: (ROOT / path).read_text(encoding="utf-8-sig", errors="replace")))
+    target = ROOT / DOCUMENT
+    if arguments.check:
+        if target.read_text(encoding="utf-8").replace("\r\n", "\n") != text:
+            sys.exit(DOCUMENT + " is out of date: run python3 Scripts/CI/test_inventory.py")
+        return
+    target.write_text(text, encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
-    text = build()
-    if "--check" in sys.argv:
-        if OUT.read_text(encoding="utf-8").replace("\r\n", "\n") != text:
-            sys.exit(f"{OUT.relative_to(ROOT)} is out of date: run python Scripts/CI/test_inventory.py")
-    else:
-        OUT.write_text(text, encoding="utf-8", newline="\n")
-        print("\n".join(text.split("\n")[12:22]))
+    main()

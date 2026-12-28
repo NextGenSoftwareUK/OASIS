@@ -490,3 +490,21 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Product: `Interfaces/IHolonDNATemplate.cs` and `ICelestialBodyDNATemplate.cs` were compiled instead of copied to output, so STAR could not ignite from a build or publish.
 - Test: the STAR WebAPI harness passed `--urls`, which the host overrides; it now sets `PORT`.
 - Not built or run locally (faulty memory); awaiting CI.
+### 25 Dec 2026, deleted clans - Tess (Claude)
+
+- A deleted clan was still returned: ClanManager marked it deleted but never checked the mark. Fixed in draft PR 856 (Core branch work/tess-clan-delete), with a test on LocalFile, SQLite and MongoDB.
+- Open: the test run (51822830962) is still queued, so nothing is proven; remove the temporary tess-clan-delete.yml before merge.
+
+- 25 Dec, later: ClanDeleteTests passed 3/3 on LocalFile, SQLite and MongoDB (run 51822830962). PR 856 is ready for review; its other checks have not run (queue hold).
+
+### 25 Dec 2026, clan review fixes and push guard - Tess (Claude)
+
+- PR 856: reviewer changes pushed (parent 323224345e, Core fa5b8fefca). Not compiled or run; its test run waits for the release hold to end, then the reviewer gets the SHA and counts.
+- Branch-deletion guard for .githooks/pre-push on work/tess-push-guard (a77ca7ebb3), 7/7 local tests. PR not opened; its AGENTS.md rule is only on the branch; branch_cleanup.sh syntax-checked only.
+- Batch and coverage runs on the newest commits: still to start after the hold (work/tess-reading-fixes 7f4736831a).
+
+- 25 Dec, later: the branch-deletion guard is draft PR 861. Its AGENTS.md rule is in that PR, not yet on master.
+
+- 25 Dec, run results: the clan delete test did not compile (run 51847389438, wrong mode type); fixed at bb14726650 and re-running. Batch part 0 passed; part 1 showed the known failures plus one client test needing a live WEB4, now listed as not run. Coverage, deleted-reads and batch parts 2 and 3 are still queued.
+
+- 26 Dec, coverage failures on PR 738: the gate self-test failed because the job's gate scope leaked into it, and six DynamoDB unit tests lacked transaction support in their controlled client. Both fixed on work/tess-gate-fix (db5916a66d), coverage run 51905919269. The live Blockscout test is handled by PR 668 (stopgap) or 832 (conflicting). Development itself also shows coverage drops (Web7, Web8, Web9 and several providers), still to be investigated.
