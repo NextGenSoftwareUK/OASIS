@@ -36,17 +36,14 @@ public partial class HolonRepository
                 new FindOneAndUpdateOptions<BsonDocument>{IsUpsert=true,ReturnDocument=ReturnDocument.Before},token).ConfigureAwait(false);
             if(initialize && previous!=null)throw new MongoReplicaConflictException(new[]{id});
         }
-        if(initialize)await AssertNoRetainedReceiptsAsync(session,ids,token).ConfigureAwait(false);
-    }
-
-    /// <summary>Throws unless this store can show it has never acknowledged a write of any of these records.</summary>
-    private async Task AssertNoRetainedReceiptsAsync(IClientSessionHandle session, IEnumerable<Guid> ids, CancellationToken token)
-    {
+        if(!initialize)return;
         var receipts=_dbContext.MongoDB.GetCollection<BsonDocument>("CosmicWriteReceipt");
         // Historical receipts without explicit membership cannot establish absence.
         // An explicit audited migration is required; never guess or silently adopt them.
-        // A batch's parent receipt names no record; its save and delete parts have their own receipts.
-        if(await receipts.Find(session,new BsonDocument{{"ResultJson.kind",new BsonDocument("$ne",ConditionalHolonUnitOfWorkRequest.ReceiptKind)},{"$or",new BsonArray {
+        // A batch's parent receipt names no record; its save and delete parts have their own receipts. It is stored as JSON
+        // text, so it is recognised by how that text starts.
+        var batchParent=new BsonRegularExpression("^\\{\\s*\"kind\"\\s*:\\s*\""+ConditionalHolonUnitOfWorkRequest.ReceiptKind+"\"");
+        if(await receipts.Find(session,new BsonDocument{{"ResultJson",new BsonDocument("$not",batchParent)},{"$or",new BsonArray {
             new BsonDocument("HolonIds",new BsonDocument("$not",new BsonDocument("$type","array"))),
             new BsonDocument("HolonIds",new BsonDocument("$size",0)),
             new BsonDocument("HolonIds",new BsonDocument("$elemMatch",new BsonDocument("$not",new BsonDocument("$type","string"))))
@@ -68,12 +65,7 @@ public partial class HolonRepository
                 .SingleOrDefaultAsync(cancellation).ConfigureAwait(false);
             if (head == null)
             {
-                // A record this replica has never seen arrives whole, so a later version is copied as its first one.
-                // A live record, or any retained write of it here, is this store's own lineage and stays a conflict.
-                // (A baseline has already proved that above.)
-                if (current != null || row.Version != 1 && plan.Operation==ConditionalHolonOperation.HardDelete) conflicts.Add(row.HolonId);
-                else if (!plan.IsInitialBaseline && row.Version != 1)
-                    await AssertNoRetainedReceiptsAsync(session, new[] { row.HolonId }, cancellation).ConfigureAwait(false);
+                if (current != null || !plan.IsInitialBaseline && (row.Version != 1 || row.PreviousVersionId != Guid.Empty)) conflicts.Add(row.HolonId);
                 previous.Add(row.HolonId, null); continue;
             }
             if(plan.IsInitialBaseline){conflicts.Add(row.HolonId);continue;}

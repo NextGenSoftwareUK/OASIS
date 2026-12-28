@@ -98,9 +98,7 @@ public partial class SupabaseOASIS : IBoundCommittedHolonReplicaStorageProvider
                         || head.VersionId != record.PreviousVersionId || head.Version != record.Version - 1)
                         return ReplicaFailure("COSMIC_REPLICA_LINEAGE_CONFLICT", "The Supabase replica predecessor differs from the committed source.");
                 }
-                // A record older than replication arrives whole. One this store wrote or removed itself still conflicts.
-                else if (current != null || record.Version != 1
-                    && (hardDelete || await WrittenHereAsync(storeId, record.Id, token).ConfigureAwait(false)))
+                else if (current != null || record.Version != 1)
                     return ReplicaFailure("COSMIC_REPLICA_LINEAGE_CONFLICT", "The Supabase replica requires an initial source revision.");
 
                 record.ProviderUniqueStorageKey ??= new();
@@ -176,13 +174,6 @@ public partial class SupabaseOASIS : IBoundCommittedHolonReplicaStorageProvider
         is_deleted = record.IsDeleted,
         data_json = Serialize(record)
     };
-
-    private async Task<bool> WrittenHereAsync(Guid storeId, Guid id, CancellationToken token)
-    {
-        using var written = await ReadReplicaRpcAsync("oasis_replica_record_written",
-            new { expected_store = storeId, requested_id = id }, token).ConfigureAwait(false);
-        return written.RootElement.ValueKind != JsonValueKind.False;
-    }
 
     private async Task<JsonDocument> ReadReplicaRpcAsync(string function, object args, CancellationToken token)
     {

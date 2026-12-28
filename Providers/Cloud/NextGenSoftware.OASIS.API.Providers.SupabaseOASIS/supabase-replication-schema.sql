@@ -61,28 +61,6 @@ $$;
 REVOKE ALL ON FUNCTION public.oasis_read_replica_state(uuid, uuid[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.oasis_read_replica_state(uuid, uuid[]) TO service_role;
 
--- Whether this store has itself written or removed a record. True for a different store, so a caller never assumes clean.
--- The source receipts come from supabase-outbound-schema.sql; without it this store has made no source writes.
-CREATE FUNCTION public.oasis_replica_record_written(expected_store uuid, requested_id uuid)
-RETURNS boolean
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
-AS $$
-DECLARE
-    found_it boolean := false;
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM public.oasis_storage_identity i WHERE i.slot = 1 AND i.store_id = expected_store) THEN
-        RETURN true;
-    END IF;
-    IF to_regclass('public.oasis_source_receipts') IS NOT NULL THEN
-        EXECUTE 'SELECT EXISTS (SELECT 1 FROM public.oasis_source_receipts WHERE strpos(result_json, $1) > 0)'
-            INTO found_it USING '"id":"' || requested_id::text || '"';
-    END IF;
-    RETURN found_it;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.oasis_replica_record_written(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.oasis_replica_record_written(uuid, uuid) TO service_role;
-
 -- Commit a validated replica plan only while its complete native observations still hold.
 CREATE FUNCTION public.oasis_commit_replica(
     expected_store uuid, requested_operation uuid, expected_hash text,

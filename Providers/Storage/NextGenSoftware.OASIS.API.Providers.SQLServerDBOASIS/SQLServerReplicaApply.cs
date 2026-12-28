@@ -90,11 +90,9 @@ FROM dbo.OASISReplicaHeads WITH (UPDLOCK,HOLDLOCK) WHERE Id=@Id;", connection, t
                             || evidence.VersionId != record.PreviousVersionId || evidence.Version != record.Version - 1)
                             return ReplicaFailure("COSMIC_REPLICA_LINEAGE_CONFLICT", "The SQL Server replica lineage differs from the committed source.");
                     }
+                    else if (current != null || record.Version != 1)
+                        return ReplicaFailure("COSMIC_REPLICA_LINEAGE_CONFLICT", "The SQL Server replica requires an initial source revision.");
                 }
-                // A record older than replication arrives whole. One this store wrote or removed itself still conflicts.
-                if (!hasHead && (current != null || record.Version != 1 && (plan.Operation == ConditionalHolonOperation.HardDelete
-                    || await WrittenHereAsync(connection, transaction, record.Id, token).ConfigureAwait(false))))
-                    return ReplicaFailure("COSMIC_REPLICA_LINEAGE_CONFLICT", "The SQL Server replica requires an initial source revision.");
 
                 record.ProviderUniqueStorageKey ??= new();
                 record.ProviderUniqueStorageKey[ReplicaAuthority] = record.Id.ToString("D");
@@ -177,15 +175,6 @@ VALUES (@Id,@Source,@Authority,@Json,@Digest,@Revision,@Deleted);", connection, 
     {
         if (await command.ExecuteNonQueryAsync(token).ConfigureAwait(false) != 1)
             throw new InvalidDataException("The SQL Server replica mutation did not affect exactly one row.");
-    }
-
-    private static async Task<bool> WrittenHereAsync(SqlConnection connection, SqlTransaction transaction,
-        Guid id, CancellationToken token)
-    {
-        await using var written = new SqlCommand(
-            "SELECT TOP 1 1 FROM dbo.OASISWriteReceipts WHERE ResultJson LIKE @Marker;", connection, transaction);
-        written.Parameters.Add("@Marker", SqlDbType.NVarChar, 64).Value = "%" + ConditionalHolonReceipt.RecordMarker(id) + "%";
-        return await written.ExecuteScalarAsync(token).ConfigureAwait(false) != null;
     }
 
     private static async Task DeleteCurrentHolonAsync(SqlConnection connection, SqlTransaction transaction,
