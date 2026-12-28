@@ -18,16 +18,33 @@ public sealed class NearbyGatewayTests
     };
 
     [Fact]
-    public async Task AnExchangeCarryingAGrantReachesTheHost()
+    public async Task TheGatewayForwardsAnExchangeCarryingAGrantToTheHost()
     {
         using var server = new LoopbackHostedSyncServer();
-        using var rig = await GatewayRig.StartAsync(server.BaseAddress, server.AvatarId);
+        var request = Request(server.AvatarId);
+        request.OfflineSessionGrant = Grant(server.AvatarId);
 
-        var result = await new GrantAttachingTransport(rig.Transport, Grant(server.AvatarId))
-            .ExchangeAsync(Request(server.AvatarId), CancellationToken.None);
+        var result = await Gateway(server.BaseAddress).HandleAsync(request, CancellationToken.None);
 
         Assert.False(result.IsError, result.Message);
     }
+
+    [Fact]
+    public async Task TheDeviceDoesNotSendItsGrantToTheGateway()
+    {
+        using var server = new LoopbackHostedSyncServer();
+        using var rig = await GatewayRig.StartAsync(server.BaseAddress, server.AvatarId);
+        var request = Request(server.AvatarId);
+        request.OfflineSessionGrant = Grant(server.AvatarId);
+
+        var result = await rig.Transport.ExchangeAsync(request, CancellationToken.None);
+
+        Assert.Equal("NEARBY_SESSION_FORWARDING_UNAVAILABLE", result.ErrorCode);
+        Assert.Equal(0, server.Feed.ChangeCount);
+    }
+
+    private static GrantForwardingExchangeHandler Gateway(Uri host) =>
+        new GrantForwardingExchangeHandler(new HttpClient { BaseAddress = host });
 
     [Fact]
     public async Task TheGatewayRefusesAMissingGrantAndAForeignAvatar()
@@ -46,16 +63,16 @@ public sealed class NearbyGatewayTests
     public async Task AGatewayWithoutInternetSaysSo()
     {
         var avatar = Guid.NewGuid();
-        using var rig = await GatewayRig.StartAsync(LoopbackHostedSyncServer.DeadAddress(), avatar);
+        var request = Request(avatar);
+        request.OfflineSessionGrant = Grant(avatar);
 
-        var result = await new GrantAttachingTransport(rig.Transport, Grant(avatar))
-            .ExchangeAsync(Request(avatar), CancellationToken.None);
+        var result = await Gateway(LoopbackHostedSyncServer.DeadAddress()).HandleAsync(request, CancellationToken.None);
 
         Assert.Equal("NEARBY_UPSTREAM_UNAVAILABLE", result.ErrorCode);
     }
 
     [Fact]
-    public async Task ARuntimeWithAnOfflineSessionSyncsThroughTheGateway()
+    public async Task ARuntimeWithAnOfflineSessionCannotYetSyncThroughTheGateway()
     {
         using var server = new LoopbackHostedSyncServer();
         using var rig = await GatewayRig.StartAsync(server.BaseAddress, server.AvatarId);
@@ -73,7 +90,8 @@ public sealed class NearbyGatewayTests
 
         var synced = await runtime.SetConnectivityAsync(true);
 
-        Assert.False(synced.IsError, synced.ErrorCode + " " + synced.Message);
-        Assert.Equal(1, server.Feed.ChangeCount);
+        // Nothing carrying the session leaves the device, so the gateway has nothing to forward with.
+        Assert.True(synced.IsError);
+        Assert.Equal(0, server.Feed.ChangeCount);
     }
 }

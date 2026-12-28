@@ -34,7 +34,7 @@ var messaging = new EdgeMessagingService(avatarId, new EdgeMessageStore(path),
     new EdgeRuntimeMessageCommandQueue(runtime), node, identity);
 ```
 
-A gateway device (online) runs `new NearbyPeerResponder(node, new GrantForwardingExchangeHandler(anonymousHttpClient))`. It forwards a peer's exchange to the hosted node using the **peer's own signed offline-session grant**, so the gateway holds no authority over the peer's avatar.
+A gateway device (online) runs `new NearbyPeerResponder(node, new GrantForwardingExchangeHandler(anonymousHttpClient))`. It forwards a peer's exchange to the hosted node using the **peer's own signed offline-session grant**, so the gateway holds no authority over the peer's avatar. **Not available yet:** `NearbyPeerSyncTransport` refuses to send an offline-session grant, so a device cannot use a gateway this way today.
 
 ## Security model
 

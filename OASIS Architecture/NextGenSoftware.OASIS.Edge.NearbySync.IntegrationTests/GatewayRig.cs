@@ -46,24 +46,4 @@ namespace OASIS.TestSupport
             _gatewayIdentity.Dispose();
         }
     }
-
-    /// <summary>Puts a grant on each request before the real nearby transport sends it.</summary>
-    public sealed class GrantAttachingTransport : IHyperDriveSyncTransport
-    {
-        private readonly IHyperDriveSyncTransport _inner;
-        private readonly HyperDriveOfflineSessionGrant _grant;
-
-        public GrantAttachingTransport(IHyperDriveSyncTransport inner, HyperDriveOfflineSessionGrant grant)
-        {
-            _inner = inner;
-            _grant = grant;
-        }
-
-        public Task<OASISResult<SyncExchangeResponse>> ExchangeAsync(SyncExchangeRequest request,
-            CancellationToken cancellationToken)
-        {
-            request.OfflineSessionGrant = _grant;
-            return _inner.ExchangeAsync(request, cancellationToken);
-        }
-    }
 }

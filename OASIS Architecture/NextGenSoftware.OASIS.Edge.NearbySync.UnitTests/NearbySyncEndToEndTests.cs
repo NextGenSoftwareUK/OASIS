@@ -1,4 +1,5 @@
 using FluentAssertions;
+using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.Synchronization;
 using NextGenSoftware.OASIS.Edge.NearbySync;
 using Xunit;
 using static NextGenSoftware.OASIS.Edge.NearbySync.UnitTests.NearbyTestSupport;
@@ -30,6 +31,30 @@ public class NearbySyncEndToEndTests
         result.Result.NextPullCheckpoint.Should().Be("cp:start");
         handler.Calls.Should().Be(1);
         deviceLink.FramesSent.Should().BeGreaterThan(1, "a request larger than one BLE frame is chunked");
+    }
+
+    [Fact]
+    public async Task AnExchangeCarryingAnOfflineSessionIsRefused_AndNothingIsSent()
+    {
+        var net = new LoopbackNearbyNetwork();
+        var deviceLink = net.CreateLink("device");
+        var gatewayLink = net.CreateLink("gateway");
+        net.Connect(deviceLink, gatewayLink);
+        using var deviceId = new NearbyIdentity();
+        using var gatewayId = new NearbyIdentity();
+        Pair(deviceId, AvatarId, gatewayId, Guid.NewGuid());
+        using var device = new NearbyNode(deviceId, new[] { deviceLink }, Fast);
+        using var gateway = new NearbyNode(gatewayId, new[] { gatewayLink }, Fast);
+        var handler = new EchoExchangeHandler();
+        _ = new NearbyPeerResponder(gateway, handler);
+        var request = Request();
+        request.OfflineSessionGrant = new HyperDriveOfflineSessionGrant { GrantId = "g", AvatarId = AvatarId };
+
+        var result = await new NearbyPeerSyncTransport(device, gateway.NodeId).ExchangeAsync(request, CancellationToken.None);
+
+        result.ErrorCode.Should().Be("NEARBY_SESSION_FORWARDING_UNAVAILABLE");
+        deviceLink.FramesSent.Should().Be(0);
+        handler.Calls.Should().Be(0);
     }
 
     [Fact]

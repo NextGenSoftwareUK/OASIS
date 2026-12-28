@@ -70,3 +70,6 @@ WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebA
 WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj
 Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests.csproj
 Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests.csproj
+ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager.Tests/NextGenSoftware.OASIS.ONODE.Manager.Tests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.UnitTests/NextGenSoftware.OASIS.Edge.NearbySync.UnitTests.csproj
+OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.IntegrationTests/NextGenSoftware.OASIS.Edge.NearbySync.IntegrationTests.csproj
