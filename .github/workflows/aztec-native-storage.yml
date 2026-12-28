@@ -139,7 +139,7 @@ jobs:
           dotnet test "$TESTS" --no-build -p:NativeStorageConformance=true \
             --filter "FullyQualifiedName~AztecNativeStorageConformanceTests" --logger "console;verbosity=detailed"
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$fixture/$mode.json" >/dev/null
           done
           dotnet test "$TESTS" -p:NativeStorageConformance=true --filter "FullyQualifiedName~AztecNativeCqlTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$RUNNER_TEMP/cql" --logger "trx;LogFileName=cql.trx"

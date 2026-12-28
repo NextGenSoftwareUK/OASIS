@@ -98,6 +98,6 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Native Memcached storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/oasis_storage_$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$fixture/oasis_storage_$mode.json" >/dev/null
           done
           echo "Verified both Memcached storage modes and exact native cleanup."

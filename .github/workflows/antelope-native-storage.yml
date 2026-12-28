@@ -155,10 +155,10 @@ jobs:
           if not expected <= passed:
               raise SystemExit(f"Missing native lifecycle passes: {sorted(expected - passed)}")
           PY
-          jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' \
+          jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' \
             "$fixture/results/core-storage.json" >/dev/null
           for table in avatar avatardetail holon; do
             "${cli[@]}" get table "$OASIS_ANTELOPE_ACCOUNT" "$OASIS_ANTELOPE_ACCOUNT" "$table" \
               | jq -e '(.rows | length == 0) and (.more == false)' >/dev/null
           done
-          echo "Verified 26 Antelope storage checks in $OASIS_ANTELOPE_STORAGE_MODE mode and independent native table cleanup."
+          echo "Verified 45 Antelope storage checks in $OASIS_ANTELOPE_STORAGE_MODE mode and independent native table cleanup."

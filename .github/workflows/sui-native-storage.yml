@@ -141,7 +141,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Native Sui storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$reports/core-storage-$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$reports/core-storage-$mode.json" >/dev/null
           done
           verify_empty_contract
           echo "Verified both native Sui storage modes and independently empty contract keys."

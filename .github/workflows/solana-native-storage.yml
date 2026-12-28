@@ -129,7 +129,7 @@ jobs:
             }'
           for mode in async sync; do
             report="TestResults/SolanaFreshConformance/SOLANAOASIS/$mode/report.json"
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$report" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$report" >/dev/null
             echo "$mode: 26 native checks and logical fixture cleanup passed."
           done
           fi
@@ -143,7 +143,7 @@ jobs:
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~EclipseNativeStorageConformanceTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$eclipse/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 45)' "$eclipse/$mode.json" >/dev/null
           done
           rm -rf -- "$eclipse"
           echo "Eclipse passed both storage modes against the local SVM ledger."

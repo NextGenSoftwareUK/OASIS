@@ -124,7 +124,7 @@ def run(lifecycle_only=False,core_only=False,deletion_only=False,native_data_onl
         PHASE='native-receipts'
         for mode in ('async','sync'):
             report=json.loads((owned/(mode+'.json')).read_text());identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
-            if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26 or not identity['providerKeyRoundTrip']:raise RuntimeError('Incomplete native suite or key receipt.')
+            if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=45 or not identity['providerKeyRoundTrip']:raise RuntimeError('Incomplete native suite or key receipt.')
         if not core_only and not json.loads((owned/'legacy-preservation.json').read_text()).get('preservedAndRejected'):raise RuntimeError('Legacy data-preservation check failed.')
         if not any(p.suffix=='.sqlite' for p in (owned/'native-d1').rglob('*')):raise RuntimeError('Official persistent D1 database is absent.')
         (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'officialPackage':'miniflare','version':VERSION,'npmIntegrity':locked['integrity'],'packageLockSha256':hashlib.sha256(lock).hexdigest(),'done':52,'total':52,'providerKeyModes':2,'retainedLegacyGuard':{'run':46240324621,'source':'c71d6ed0b81e249e792e2182e6e0e39c76f0b171','casePassed':True} if core_only else None,'hosted':False,'transport':'official-local-explorer-raw','scope':'Official Miniflare/workerd local D1, not hosted API/IAM/replication/durability or legacy migration acceptance.'},indent=2))

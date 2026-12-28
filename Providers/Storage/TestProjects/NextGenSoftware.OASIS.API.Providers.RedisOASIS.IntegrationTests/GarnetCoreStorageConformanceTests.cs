@@ -16,7 +16,7 @@ public sealed class GarnetCoreStorageConformanceTests
         {
             if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
                 Assert.Fail("Native Garnet CI fixture is required; no skipped native acceptance.");
-            Assert.Inconclusive("Requires the disposable native Garnet CI fixture.");
+            Assert.Fail("Not run: Requires the disposable native Garnet CI fixture.");
         }
 
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));

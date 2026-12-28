@@ -62,7 +62,7 @@ public class CoreStorageConformanceTests
                 return await provider.HardCleanup(id,synchronous);
             },expectedDefaultDeletion:"soft");
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType);
-        Assert.AreEqual(26,report.Passed.Count);Assert.AreEqual(5,report.DeletionKinds.Count);
+        Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.AreEqual(5,report.DeletionKinds.Count);
         Assert.IsTrue(report.DeletionKinds.Values.All(kind=>kind=="soft"));Assert.AreEqual(5,report.HardCleanedFixtures.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(0,backend.Items.Count);
     }

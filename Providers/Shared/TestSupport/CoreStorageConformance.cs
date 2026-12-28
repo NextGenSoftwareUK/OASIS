@@ -253,14 +253,14 @@ public static class CoreStorageConformance
             var before=Loaded(sync?p.LoadAvatar(r.ExtraIds[i]):await p.LoadAvatarAsync(r.ExtraIds[i]));Require(before.Id==r.ExtraIds[i],"fixture present before delete");
             var x=await delete(selector);Require(x!=null&&!x.IsError&&x.Result,"delete acknowledgement");
             var after=sync?p.LoadAvatar(r.ExtraIds[i]):await p.LoadAvatarAsync(r.ExtraIds[i]);
-            if(after.Result==null)Absent(after);else Require(after.Result.DeletedDate!=DateTime.MinValue,"deleted avatar is not live");
+            Require(!after.IsError&&after.Result!=null&&after.Result.DeletedDate!=DateTime.MinValue,"deleted avatar is returned with its deleted mark");
         }
         async Task DetailDeleted(int i,Func<Task<OASISResult<bool>>> delete)
         {
             var before=Loaded(sync?p.LoadAvatarDetail(r.ExtraIds[i]):await p.LoadAvatarDetailAsync(r.ExtraIds[i]));Require(before.Id==r.ExtraIds[i],"fixture present before delete");
             var x=await delete();Require(x!=null&&!x.IsError&&x.Result,"delete acknowledgement");
             var after=sync?p.LoadAvatarDetail(r.ExtraIds[i]):await p.LoadAvatarDetailAsync(r.ExtraIds[i]);
-            if(after.Result==null)Absent(after);else Require(after.Result.DeletedDate!=DateTime.MinValue,"deleted detail is not live");
+            Require(!after.IsError&&after.Result!=null&&after.Result.DeletedDate!=DateTime.MinValue,"deleted detail is returned with its deleted mark");
         }
         await Probe("DeleteAvatarByUsername",()=>AvatarDeleted(0,async s=>sync?p.DeleteAvatarByUsername(s):await p.DeleteAvatarByUsernameAsync(s),extraNames[0]));
         await Probe("DeleteAvatarByEmail",()=>AvatarDeleted(1,async s=>sync?p.DeleteAvatarByEmail(s):await p.DeleteAvatarByEmailAsync(s),extraNames[1]+"@example.invalid"));
@@ -269,6 +269,7 @@ public static class CoreStorageConformance
         await Probe("DeleteAvatarDetailByUsername",()=>DetailDeleted(4,async()=>sync?p.DeleteAvatarDetailByUsername(extraNames[4]):await p.DeleteAvatarDetailByUsernameAsync(extraNames[4])));
         foreach(var id in r.ExtraIds)
             await Probe("extra-fixture-cleanup-"+id.ToString("N"),async()=> {
+                var d=sync?p.DeleteAvatarDetail(id,softDelete:false):await p.DeleteAvatarDetailAsync(id,softDelete:false);Require(d!=null&&!d.IsError,"detail fixture cleanup");
                 var x=sync?p.DeleteAvatar(id,softDelete:false):await p.DeleteAvatarAsync(id,softDelete:false);Require(x!=null&&!x.IsError,"fixture cleanup"); },counted:false);
     }
     private static void Absent<T>(OASISResult<T> x) where T:class=>Require(x.Result==null&&!x.IsLoaded&&x.LoadedCount==0&&(!x.IsError||x.ErrorCode==OASISResultErrorCodes.RecordNotFound),"independent absence; transport failure is not proof");

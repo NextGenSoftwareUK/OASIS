@@ -76,7 +76,7 @@ def run():
     for mode in ('async','sync'):
         report=json.loads((owned/(mode+'.json')).read_text())
         identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
-        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26:raise RuntimeError('Native suite receipt incomplete.')
+        if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=45:raise RuntimeError('Native suite receipt incomplete.')
         if not identity['providerKeyRoundTrip'] or identity['remainingNativeDataNodes']!=0 or identity['retainedSchemaMarkers']!=1 or not identity['falseCodeGenerationAdmissionRemoved']:raise RuntimeError('Native identity/cleanup receipt incomplete.')
     nodes=query('MATCH (n) RETURN count(n) AS count')
     edges=query('MATCH ()-[r]->() RETURN count(r) AS count')

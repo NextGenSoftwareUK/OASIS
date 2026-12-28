@@ -84,7 +84,7 @@ public class RedisFamilyContractTests
             var report=await CoreStorageConformance.RunAsync(provider,name,"controlled",sync,Checkpoint,
                 (id,synchronous)=>synchronous?Task.FromResult(provider.DeleteHolonSoft(id,false)):provider.DeleteHolonSoftAsync(id,false),expectedDefaultDeletion:"soft");
             Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType);Assert.IsTrue(report.FixtureCleanupComplete);
-            Assert.AreEqual(26,report.Passed.Count);Assert.AreEqual(5,report.HardCleanedFixtures.Count);
+            Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.AreEqual(5,report.HardCleanedFixtures.Count);
         }finally{CryptographicOperations.ZeroMemory(key);}
     }
 }

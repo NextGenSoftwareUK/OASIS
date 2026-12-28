@@ -22,11 +22,11 @@ def validate_report(r,name,mode,suite,capability=False):
     contract=r.get('FailureContract','')
     if not isinstance(contract,str) or len(contract)>160 or any(ord(ch)<32 or ch=='|' for ch in contract):raise ValueError('Invalid contract diagnostic')
     if r['Succeeded'] and contract:raise ValueError('Successful report cannot retain a failed contract')
-    passed=r['Passed'];maximum=5 if capability else 26
+    passed=r['Passed'];checks={'core-storage-v3':45}.get(suite,26);maximum=5 if capability else checks
     if len(passed)>maximum or len(set(passed))!=len(passed):raise ValueError('Invalid or duplicate passed checks')
-    if suite=='core-storage-v2' and r['Succeeded']:
+    if suite in {'core-storage-v2','core-storage-v3'} and r['Succeeded']:
         ids={r['RootId'],r['ChildId'],r['ImportId'],*r['BatchIds']};kinds=r.get('DeletionKinds',{})
-        if len(passed)!=26 or r['CurrentCase']!='complete' or not r.get('FixtureCleanupComplete'):raise ValueError('Incomplete successful storage report')
+        if len(passed)!=checks or r['CurrentCase']!='complete' or not r.get('FixtureCleanupComplete'):raise ValueError('Incomplete successful storage report')
         if r.get('CleanupScope')!='point-and-raw-collection-interface-absence':raise ValueError('Explicit interface cleanup scope required')
         if len(ids)!=5 or set(kinds)!=ids or any(kind not in {'absent','soft'} for kind in kinds.values()):raise ValueError('Deletion lifecycle evidence required')
         expected=r.get('ExpectedDefaultDeletion')

@@ -38,7 +38,7 @@ public class S3FamilyConformanceTests
                 ? Task.FromResult(minio.DeleteHolonSoft(id, false)) : minio.DeleteHolonSoftAsync(id, false),
             expectedDefaultDeletion: minio == null ? "absent" : "soft");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
-        Assert.AreEqual(26, report.Passed.Count);
+        Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);
         AssertOnlyTombstones(client);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "controlled", minio == null ? null : async id => { var purged = await minio.DeleteHolonSoftAsync(id, false); if (purged.IsError || !purged.Result) System.Console.WriteLine($"HYPERDRIVE_CLEANUP|purge {id}|{purged.Message}"); });
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");

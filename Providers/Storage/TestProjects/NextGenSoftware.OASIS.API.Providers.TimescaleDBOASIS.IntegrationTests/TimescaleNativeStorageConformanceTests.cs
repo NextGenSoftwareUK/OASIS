@@ -16,7 +16,7 @@ public sealed class TimescaleNativeStorageConformanceTests
     {
         var fixture = Environment.GetEnvironmentVariable("OASIS_TIMESCALE_CI_FIXTURE");
         if (string.IsNullOrEmpty(fixture))
-            Assert.Inconclusive("Requires the disposable TimescaleDB CI fixture.");
+            Assert.Fail("Not run: Requires the disposable TimescaleDB CI fixture.");
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var directory = Path.GetFullPath(fixture!);
         StringAssert.StartsWith(Path.GetFileName(directory), "oasis-timescale.");

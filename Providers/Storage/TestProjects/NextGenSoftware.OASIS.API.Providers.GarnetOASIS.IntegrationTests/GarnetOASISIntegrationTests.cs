@@ -20,7 +20,7 @@ public class GarnetOASISIntegrationTests
     {
         var root = Environment.GetEnvironmentVariable("OASIS_GARNET_LIFECYCLE_REPORT_ROOT");
         if (string.IsNullOrWhiteSpace(root))
-            Assert.Inconclusive("Explicitly configure a dedicated Garnet instance and report directory.");
+            Assert.Fail("Not run: Explicitly configure a dedicated Garnet instance and report directory.");
 
         var connection = Environment.GetEnvironmentVariable("GARNET_CONN");
         Assert.IsFalse(string.IsNullOrWhiteSpace(connection), "Configure the dedicated Garnet endpoint.");
@@ -74,7 +74,7 @@ public class GarnetOASISIntegrationTests
     {
         var root = Environment.GetEnvironmentVariable("OASIS_GARNET_LIFECYCLE_REPORT_ROOT");
         if (string.IsNullOrWhiteSpace(root))
-            Assert.Inconclusive("Configure a dedicated Garnet fixture and report directory.");
+            Assert.Fail("Not run: Configure a dedicated Garnet fixture and report directory.");
 
         var connection = Environment.GetEnvironmentVariable("GARNET_CONN");
         Assert.IsFalse(string.IsNullOrWhiteSpace(connection));
@@ -133,7 +133,7 @@ public class GarnetOASISIntegrationTests
     {
         var root = Environment.GetEnvironmentVariable("OASIS_GARNET_LIFECYCLE_REPORT_ROOT");
         if (string.IsNullOrWhiteSpace(root))
-            Assert.Inconclusive("Configure a dedicated Garnet fixture and report directory.");
+            Assert.Fail("Not run: Configure a dedicated Garnet fixture and report directory.");
 
         var connection = Environment.GetEnvironmentVariable("GARNET_CONN");
         Assert.IsFalse(string.IsNullOrWhiteSpace(connection));
@@ -210,7 +210,7 @@ public class GarnetOASISIntegrationTests
     {
         var root = Environment.GetEnvironmentVariable("OASIS_GARNET_CHILD_CLEANUP_REPORT_ROOT");
         if (string.IsNullOrWhiteSpace(root))
-            Assert.Inconclusive("Explicitly configure a disposable Garnet instance and a fresh report directory.");
+            Assert.Fail("Not run: Explicitly configure a disposable Garnet instance and a fresh report directory.");
 
         var connection = Environment.GetEnvironmentVariable("GARNET_CONN");
         Assert.IsFalse(string.IsNullOrWhiteSpace(connection));
