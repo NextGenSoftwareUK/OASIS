@@ -62,7 +62,8 @@ internal static class AnchorChecks
                 OChain = new OChainSettings { Enabled = true, CoverAllHolons = true, Anchoring = new OChainAnchoringSettings { Enabled = true, Providers = { name }, LookBackHours = 2 } } } };
             HolonManager Node(SQLLiteDBOASIS own)
             {
-                var providers = new ProviderManager(own, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+                // Without a store here: the constructor would register it process-wide, where only one SQLite store fits.
+                var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
                 providers.RegisterProvider(own);
                 providers.RegisterProvider(chain);
                 return new HolonManager(own, dna, providers);
