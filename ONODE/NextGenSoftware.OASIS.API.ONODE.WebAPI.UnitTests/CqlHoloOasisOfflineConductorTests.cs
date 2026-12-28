@@ -143,6 +143,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             await TimeSavesAsync();
             await GivesUpWhenTheTurnNeverComesAsync();
             await TimeABatchAsync();
+            await StoresTheSameWithEitherSettingAsync();
             await SavesWithoutOrmReflectionAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
@@ -298,6 +299,102 @@ public sealed class CqlHoloOasisOfflineConductorTests
             Assert.False(deleted.IsError, $"delete {how}: {deleted.Message}");
             var gone = await provider.LoadHolonAsync(holon.Id);
             Assert.True(gone.IsError || gone.Result == null, $"still loads after delete {how}");
+        }
+
+        // Holons, avatars and avatar details saved with the setting off and on, each then loaded both ways: every field of the two
+        // loads must match, and the parent ids, dates and dictionaries must be what was saved. All differences are reported.
+        async Task StoresTheSameWithEitherSettingAsync()
+        {
+            var original = provider;
+            var written = new Dictionary<string, object>();
+            var loads = new Dictionary<bool, Dictionary<string, Dictionary<string, string>>>();
+            var wrong = new List<string>();
+            var when = new DateTime(2026, 12, 1, 10, 20, 30, DateTimeKind.Utc);
+
+            async Task UseAsync(bool reflection)
+            {
+                if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+                provider = new CanonicalHoloOasis("ws://127.0.0.1:65464",
+                    CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464")), useLocalNode: true, useHoloNetwork: false,
+                    useHoloNETORMReflection: reflection);
+                await ActivateAsync();
+            }
+
+            void Fill(IHolonBase record)
+            {
+                record.Id = Guid.NewGuid(); record.Name = "Either way"; record.Description = "Both settings";
+                record.CreatedByAvatarId = Guid.NewGuid(); record.CreatedDate = when; record.ModifiedByAvatarId = Guid.NewGuid();
+                record.ModifiedDate = when.AddDays(1); record.Version = 1; record.VersionId = Guid.NewGuid(); record.PreviousVersionId = Guid.NewGuid();
+                record.MetaData = new Dictionary<string, object> { ["text"] = "value", ["number"] = 7 };
+                record.ProviderUniqueStorageKey = new Dictionary<ProviderType, string> { [ProviderType.MongoDBOASIS] = "key" };
+                record.ProviderMetaData = new Dictionary<ProviderType, Dictionary<string, string>> { [ProviderType.MongoDBOASIS] = new() { ["a"] = "b" } };
+            }
+
+            try
+            {
+                foreach (var writer in new[] { false, true })
+                {
+                    await UseAsync(writer);
+                    var holon = new Holon { HolonType = HolonType.Holon, ParentHolonId = Guid.NewGuid(), ParentStarId = Guid.NewGuid(),
+                        ParentPlanetId = Guid.NewGuid(), ParentGrandSuperStarId = Guid.NewGuid(), ParentGreatGrandSuperStarId = Guid.NewGuid(), IsPublic = true };
+                    Fill(holon);
+                    var avatar = new Avatar { Username = $"either-{writer}", Email = $"either-{writer}@example.test", FirstName = "Ada", LastName = "Lovelace", Title = "Countess", AcceptTerms = true };
+                    Fill(avatar);
+                    var detail = new AvatarDetail { Username = $"detail-{writer}", Email = $"detail-{writer}@example.test", Address = "1 Street", Country = "UK" };
+                    Fill(detail);
+                    var savedHolon = await provider.SaveHolonAsync(holon, saveChildren: false);
+                    if (savedHolon.IsError) wrong.Add($"save holon, reflection {writer}: {savedHolon.Message}"); else written[$"holon {writer}"] = holon;
+                    var savedAvatar = await provider.SaveAvatarAsync(avatar);
+                    if (savedAvatar.IsError) wrong.Add($"save avatar, reflection {writer}: {savedAvatar.Message}"); else written[$"avatar {writer}"] = avatar;
+                    var savedDetail = await provider.SaveAvatarDetailAsync(detail);
+                    if (savedDetail.IsError) wrong.Add($"save avatar detail, reflection {writer}: {savedDetail.Message}"); else written[$"detail {writer}"] = detail;
+                }
+
+                foreach (var reader in new[] { false, true })
+                {
+                    await UseAsync(reader);
+                    loads[reader] = new();
+                    foreach (var (what, record) in written)
+                    {
+                        var id = ((IHolonBase)record).Id;
+                        object loaded = null; string error = null;
+                        if (record is Avatar) { var r = await provider.LoadAvatarAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
+                        else if (record is AvatarDetail) { var r = await provider.LoadAvatarDetailAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
+                        else { var r = await provider.LoadHolonAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
+                        if (error != null || loaded == null) { wrong.Add($"load {what}, reflection {reader}: {error ?? "nothing"}"); continue; }
+                        loads[reader][what] = Fields(loaded);
+                        var expected = Fields(record);
+                        foreach (var name in expected.Keys.Where(n => n.StartsWith("Parent") && n.EndsWith("Id") || n is "Name" or "Description" or "CreatedDate"
+                                     or "ModifiedDate" or "CreatedByAvatarId" or "MetaData" or "ProviderMetaData" or "Username" or "Email"))
+                            if (loads[reader][what].GetValueOrDefault(name) != expected[name])
+                                wrong.Add($"{what} read with reflection {reader}: {name} saved {expected[name]}, loaded {loads[reader][what].GetValueOrDefault(name)}");
+                    }
+                }
+
+                foreach (var (what, off) in loads[false])
+                    if (loads[true].TryGetValue(what, out var on))
+                        foreach (var name in off.Keys.Where(name => on.GetValueOrDefault(name) != off[name]))
+                            wrong.Add($"{what}: {name} loads as {off[name]} with reflection off and {on.GetValueOrDefault(name)} with it on");
+            }
+            finally
+            {
+                if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+                provider = original;
+                await ActivateAsync();
+            }
+
+            Assert.True(wrong.Count == 0, "Settings differ:\n" + string.Join("\n", wrong));
+
+            static Dictionary<string, string> Fields(object record)
+            {
+                var fields = new Dictionary<string, string>();
+                foreach (var property in record.GetType().GetProperties().Where(p => p.CanRead && p.GetIndexParameters().Length == 0))
+                {
+                    try { fields[property.Name] = System.Text.Json.JsonSerializer.Serialize(property.GetValue(record), property.PropertyType); }
+                    catch (Exception ex) { fields[property.Name] = "unreadable: " + ex.GetType().Name; }
+                }
+                return fields;
+            }
         }
 
         async Task ActivateAsync()
