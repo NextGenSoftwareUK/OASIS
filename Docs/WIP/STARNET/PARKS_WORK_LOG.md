@@ -8,5 +8,6 @@
   implementation now answer 501. Delete is unchanged.
 - Docs: Parks API page rewritten.
 - Added an integration test (real SQLite round trip).
-- Open: not compiled or run; no harness yet.
+- Added a harness (`STAR ODK/NextGenSoftware.OASIS.STAR.Parks.TestHarness`), in the solution.
+- Open: not compiled or run; no CI job runs the harness.
 - Follow-up: the own-parks list now passes `includePublic: true` (required by the list-read test); Postman park bodies updated. The npm `web5-api` SDK needs no change (routes unchanged, arguments pass through).
