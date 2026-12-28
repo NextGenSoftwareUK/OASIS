@@ -125,6 +125,7 @@ public static class Program
         await db.CreateCollectionAsync("system.profile", new CreateCollectionOptions { Capped = true, MaxSize = 200_000_000 });
         await db.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 2));
         var cpu = Process.GetCurrentProcess().TotalProcessorTime;
+        long allocated = GC.GetTotalAllocatedBytes(), paused = GC.GetTotalPauseDuration().Ticks;
         long contentions = Monitor.LockContentionCount, queued = 0;
         using var sampling = new CancellationTokenSource();
         var sampler = Task.Run(async () =>
@@ -146,6 +147,7 @@ public static class Program
             (r.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.ElementCount > 0 ? c.AsBsonDocument.GetElement(0).Name : "") + " " + r.GetValue("planSummary", "").AsString);
         foreach (var g in groups.OrderByDescending(g => g.Count()).Take(30))
             text.AppendLine($"  {g.Count() / (double)atOnce,6:F1}x {g.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce,8:F1} ms {g.Sum(r => r.GetValue("docsExamined", 0).ToInt64()) / atOnce,8} docs  {g.Key}");
+        text.AppendLine($"  allocated {(GC.GetTotalAllocatedBytes() - allocated) / 1048576.0 / atOnce:F1} MB per charge; GC pauses {TimeSpan.FromTicks(GC.GetTotalPauseDuration().Ticks - paused).TotalMilliseconds:F0} ms; server GC {System.Runtime.GCSettings.IsServerGC}");
         text.AppendLine($"  cores busy {busy:F1} of {Environment.ProcessorCount}; lock contentions {contentions}; most thread pool items waiting {queued}; " +
             $"server write conflicts {rows.Sum(x => x.GetValue("writeConflicts", 0).ToInt64())}; server lock waits {rows.Count(x => x.ToJson().Contains("timeAcquiringMicros"))}");
         // A record that many charges update is a queue: every transaction touching it conflicts with the others.
