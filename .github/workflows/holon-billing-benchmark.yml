@@ -42,7 +42,7 @@ jobs:
         # No -o: one shared output folder lets a referenced project's net10 build overwrite the one a net8 project needs.
         run: |
           dotnet build "$PROJECT" -c Release
-          dll=$(find "$(dirname "$PROJECT")/bin/Release" -name '*ONODE.WebAPI.Benchmarks.dll' | head -1)
+          dll=$(find "$PROJECT/bin/Release" -name '*ONODE.WebAPI.Benchmarks.dll' | head -1)
           [ -n "$dll" ] && echo "BENCH=$(dirname "$(realpath "$dll")")" >> "$GITHUB_ENV"
       - name: Start a single-node MongoDB replica set
         run: |
@@ -74,4 +74,4 @@ jobs:
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 9.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 10.
