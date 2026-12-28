@@ -15,12 +15,13 @@ public partial class CosmicTrackingTests
 {
     private static readonly DateTime MintNow = new(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
 
-    /// <summary>A one-record store enforcing the conditional-write contract: create-only on null, exact revision otherwise.</summary>
+    /// <summary>A store enforcing the conditional-write contract: create-only on null, exact revision otherwise.
+    /// <see cref="Record"/> is the last month record written.</summary>
     private sealed class CounterStore
     {
         public readonly object Gate = new();
+        public readonly Dictionary<Guid, (IHolon Holon, Guid Revision)> Records = new();
         public IHolon? Record;
-        public Guid Revision;
         public int Conflicts;
         public bool Down;
         public Func<int>? BeforeWrite;
@@ -64,11 +65,11 @@ public partial class CosmicTrackingTests
                 {
                     if (store.Down)
                         return new OASISResult<IHolon> { IsError = true, ErrorCode = "CONTROLLED_OUTAGE", Message = "down" };
-                    if (store.Record == null)
+                    if (!store.Records.TryGetValue(id, out var held))
                         return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "missing" };
-                    var copy = new Holon { Id = store.Record.Id, ParentHolonId = store.Record.ParentHolonId, CreatedByAvatarId = store.Record.CreatedByAvatarId,
-                        MetaData = new Dictionary<string, object>(store.Record.MetaData) };
-                    CosmicConcurrency.SetProviderRevisionId(copy, ProviderType.SQLLiteDBOASIS, store.Revision);
+                    var copy = new Holon { Id = held.Holon.Id, ParentHolonId = held.Holon.ParentHolonId, CreatedByAvatarId = held.Holon.CreatedByAvatarId,
+                        MetaData = new Dictionary<string, object>(held.Holon.MetaData) };
+                    CosmicConcurrency.SetProviderRevisionId(copy, ProviderType.SQLLiteDBOASIS, held.Revision);
                     return new OASISResult<IHolon>(copy) { IsLoaded = true };
                 }
             });
@@ -80,18 +81,22 @@ public partial class CosmicTrackingTests
                 lock (store.Gate)
                 {
                     var expected = request.Write.Conditions.Single().ExpectedRevisionId;
-                    var matches = store.Record == null ? expected == null : expected == store.Revision;
+                    var id = request.Roots.Single().Id;
+                    var matches = !store.Records.TryGetValue(id, out var held) ? expected == null : expected == held.Revision;
                     if (!matches)
                     {
                         store.Conflicts++;
                         return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = CosmicConcurrencyException.Code, Message = "stale" };
                     }
                     var root = request.Roots.Single();
-                    store.Record = new Holon { Id = root.Id, ParentHolonId = root.ParentHolonId, CreatedByAvatarId = root.CreatedByAvatarId,
+                    var written = new Holon { Id = root.Id, ParentHolonId = root.ParentHolonId, CreatedByAvatarId = root.CreatedByAvatarId,
                         MetaData = new Dictionary<string, object>(root.MetaData) };
-                    store.Revision = Guid.NewGuid();
+                    var revision = Guid.NewGuid();
+                    store.Records[root.Id] = (written, revision);
+                    if (written.MetaData.ContainsKey("mintLedger"))
+                        store.Record = written;
                     var saved = new Holon { Id = root.Id, ParentHolonId = root.ParentHolonId, CreatedByAvatarId = root.CreatedByAvatarId, MetaData = new Dictionary<string, object>(root.MetaData) };
-                    CosmicConcurrency.SetProviderRevisionId(saved, ProviderType.SQLLiteDBOASIS, store.Revision);
+                    CosmicConcurrency.SetProviderRevisionId(saved, ProviderType.SQLLiteDBOASIS, revision);
                     return new OASISResult<IEnumerable<IHolon>>(new List<IHolon> { saved }) { IsSaved = true };
                 }
             });
@@ -236,5 +241,78 @@ public partial class CosmicTrackingTests
         var view = await manager.GetMintAllowanceAsync(avatar, MintMeter.Compressed, 4, system, MintNow);
         view.Result.Used.Should().Be(4);
         view.Result.Reserved.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(8)]   // the same month, after finished operations are forgotten
+    [InlineData(12)]  // the next month, after midnight's grace
+    [InlineData(400)] // over a year later
+    public async Task AFinishedJournaledMintIsNeverCountedAgainHoweverLateTheRetry(int days)
+    {
+        var (manager, _) = CounterFixture(v2: false);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        var first = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, MintNow, retrySafe: true);
+        (await manager.SettleMintAsync(first.Result.Reservation, 1, 0, "nft-1", system, MintNow)).Result.Should().BeTrue();
+        // Another mint in the meantime prunes the first month.
+        await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-2", "other", system, MintNow.AddDays(8), retrySafe: true);
+        var later = MintNow.AddDays(days);
+        int before = (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, later)).Result.Left;
+
+        var retry = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, later, retrySafe: true);
+
+        retry.IsError.Should().BeFalse(retry.Message);
+        retry.Result.Reservation.Should().BeNull();
+        retry.Result.CompletedResult.Should().Be("nft-1");
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, later)).Result.Left.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task ALateRetryMintsTheRestAndCountsOnlyThoseInTheNewMonth()
+    {
+        var (manager, _) = CounterFixture(v2: false);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        var later = MintNow.AddDays(40);
+        var first = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 7, "key-1", "same", system, MintNow, retrySafe: true);
+        (await manager.SettleMintAsync(first.Result.Reservation, 1, 2, "one", system, MintNow)).Result.Should().BeTrue();
+
+        var retry = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 7, "key-1", "same", system, later, retrySafe: true);
+        retry.Result.Reservation.Count.Should().Be(2);
+        // The run reports all three: the replayed one and the two new ones.
+        (await manager.SettleMintAsync(retry.Result.Reservation, 3, 0, "all", system, later)).Result.Should().BeTrue();
+
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, MintNow)).Result.Used.Should().Be(1);
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, later)).Result.Used.Should().Be(2);
+        var again = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 7, "key-1", "same", system, MintNow.AddDays(70), retrySafe: true);
+        again.Result.CompletedResult.Should().Be("all");
+    }
+
+    [Fact]
+    public async Task ALateRetryWithAChangedRequestIsRefused()
+    {
+        var (manager, _) = CounterFixture(v2: false);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        var first = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "same", system, MintNow, retrySafe: true);
+        await manager.SettleMintAsync(first.Result.Reservation, 1, 0, "nft-1", system, MintNow);
+
+        var changed = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "key-1", "different", system, MintNow.AddDays(40), retrySafe: true);
+
+        changed.ErrorCode.Should().Be(MintAllowanceMonth.KeyReusedCode);
+    }
+
+    [Fact]
+    public async Task ALateRetryRefusedByTheLimitDoesNotForgetWhatWasAlreadyCounted()
+    {
+        var (manager, _) = CounterFixture(v2: false);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        var later = MintNow.AddDays(40);
+        var first = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 3, "key-1", "same", system, MintNow, retrySafe: true);
+        await manager.SettleMintAsync(first.Result.Reservation, 1, 2, "one", system, MintNow);
+        await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 3, "key-2", "other", system, later, retrySafe: true);
+
+        var refused = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 3, "key-1", "same", system, later, retrySafe: true);
+        var nextMonth = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 3, "key-1", "same", system, later.AddDays(40), retrySafe: true);
+
+        refused.ErrorCode.Should().Be(MintAllowanceMonth.LimitReachedCode);
+        nextMonth.Result.Reservation.Count.Should().Be(2);
     }
 }
