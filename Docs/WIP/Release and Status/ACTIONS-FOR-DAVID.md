@@ -1,3 +1,14 @@
+## HOLOCHAIN-NETWORK-2026-12-28 - Decide who may join the OASIS Holochain network (Cosmo (Claude))
+
+Status: waiting on David, 28 December 2026. Not urgent: nothing else waits for it.
+
+- What: OASIS can have its own Holochain network, where a computer joins only with a pass signed by an OASIS key. It would be a new, empty network that OASIS fills again from its other stores.
+- **DECISION 1: WHO MAY JOIN?** Recommended: only servers we run, to begin with. Other operators can be given a pass later, one at a time.
+- **DECISION 2: WHO HOLDS THE KEY THAT SIGNS PASSES?** Recommended: you, kept with the other OASIS secrets and never on a server.
+- People who run their own node can keep using their own network. They would need a pass from us only to join ours.
+- Details: OASISDocs, Security/HOLOOASIS-PRIVATE-DATA-DESIGN-2026-12-28.md, section 4.
+- Step: answer the two questions. The work then gets its own review before anything goes live.
+
 ## THESANDBOX-API-2026-12-28 - Low priority: TheSandbox Developer API access (Atlas (Claude))
 
 Status: nothing to do yet, 28 December 2026. Low priority.
