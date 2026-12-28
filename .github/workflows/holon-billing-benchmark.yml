@@ -51,7 +51,7 @@ jobs:
           # Exit 1 means holons were slower, which is a result; 2 is a failed benchmark.
           rc=0
           dotnet "$RUNNER_TEMP"/bench/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/run --blocks 4 --block-size 150 --warmup 50 > benchmark-results/run.log 2>&1 || rc=$?
-          grep -E "^\||at once:|retries|^ +[0-9]" benchmark-results/run.log || true
+          cat benchmark-results/run/results.md || tail -n 80 benchmark-results/run.log
           if [ $rc -gt 1 ]; then tail -50 benchmark-results/run.log; exit 1; fi
           cat benchmark-results/run/results.md >> "$GITHUB_STEP_SUMMARY"
       - name: Where the client CPU goes
@@ -67,4 +67,4 @@ jobs:
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 3.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 4.

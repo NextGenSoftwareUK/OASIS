@@ -114,10 +114,20 @@ public static class Program
         await db.CreateCollectionAsync("system.profile", new CreateCollectionOptions { Capped = true, MaxSize = 200_000_000 });
         await db.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 2));
         var cpu = Process.GetCurrentProcess().TotalProcessorTime;
+        long contentions = Monitor.LockContentionCount, queued = 0;
+        using var sampling = new CancellationTokenSource();
+        var sampler = Task.Run(async () =>
+        {
+            while (!sampling.IsCancellationRequested) { queued = Math.Max(queued, ThreadPool.PendingWorkItemCount); await Task.Delay(10); }
+        });
         var watch = Stopwatch.StartNew();
         await Task.WhenAll(Enumerable.Range(0, atOnce).Select(i => side.Charge(users[i % users.Length])));
         double wall = watch.Elapsed.TotalMilliseconds;
         double client_cpu = (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds / atOnce;
+        double busy = (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds / wall;
+        contentions = Monitor.LockContentionCount - contentions;
+        sampling.Cancel();
+        await sampler;
         await db.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
         var rows = await db.GetCollection<BsonDocument>("system.profile").Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
         var text = new StringBuilder($"{side.Name}, {atOnce} at once: {wall:F0} ms wall, {client_cpu:F0} ms client CPU per charge, {rows.Count / (double)atOnce:F1} commands and {rows.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce:F1} server ms per charge\n");
@@ -125,8 +135,34 @@ public static class Program
             (r.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.ElementCount > 0 ? c.AsBsonDocument.GetElement(0).Name : "") + " " + r.GetValue("planSummary", "").AsString);
         foreach (var g in groups.OrderByDescending(g => g.Count()).Take(30))
             text.AppendLine($"  {g.Count() / (double)atOnce,6:F1}x {g.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce,8:F1} ms {g.Sum(r => r.GetValue("docsExamined", 0).ToInt64()) / atOnce,8} docs  {g.Key}");
+        text.AppendLine($"  cores busy {busy:F1} of {Environment.ProcessorCount}; lock contentions {contentions}; most thread pool items waiting {queued}; " +
+            $"server write conflicts {rows.Sum(x => x.GetValue("writeConflicts", 0).ToInt64())}; server lock waits {rows.Count(x => x.ToJson().Contains("timeAcquiringMicros"))}");
+        // A record that many charges update is a queue: every transaction touching it conflicts with the others.
+        foreach (var g in rows.Where(x => x.GetValue("op", "").AsString == "update").GroupBy(x => x.GetValue("ns", "").AsString.Split('.', 2).Last()))
+            text.AppendLine($"  updates of {g.Key}: {g.Count()} on {g.Select(Target).Distinct().Count()} different records");
+        if (atOnce == 1)
+        {
+            text.AppendLine("  In order (ms from the first call; client = time since the previous call ended; server ms; * = in a transaction):");
+            var ordered = rows.OrderBy(x => x["ts"].ToUniversalTime()).ToList();
+            var previous = ordered.Count > 0 ? ordered[0]["ts"].ToUniversalTime() : DateTime.UtcNow;
+            var first = previous;
+            foreach (var row in ordered)
+            {
+                var at = row["ts"].ToUniversalTime();
+                var server = row.GetValue("millis", 0).ToDouble();
+                var command = row.TryGetValue("command", out var c) && c.IsBsonDocument ? c.AsBsonDocument : new BsonDocument();
+                text.AppendLine(string.Format(CultureInfo.InvariantCulture, "  {0,6:F0} client {1,4:F0} server {2,3:F0} {3} {4} {5} {6} {7}",
+                    (at - first).TotalMilliseconds, Math.Max(0, (at - previous).TotalMilliseconds - server), server,
+                    command.Contains("autocommit") ? "*" : " ", row.GetValue("op", "").AsString, row.GetValue("ns", "").AsString.Split('.', 2).Last(),
+                    command.ElementCount > 0 ? command.GetElement(0).Name : "", row.GetValue("planSummary", "").AsString));
+                previous = at;
+            }
+        }
         return text.ToString();
     }
+
+    private static string Target(BsonDocument row) =>
+        row.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.TryGetValue("q", out var q) ? q.ToString() : "";
 
     private static double Percentile(List<double> values, double q)
     {
