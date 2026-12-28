@@ -14,6 +14,17 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.UnitTests
     public class HoloOASISTests
     {
         [Fact]
+        public void AHolonsGrandAndGreatGrandSuperStarAreKeptApart()
+        {
+            var holon = new Holon { Id = Guid.NewGuid(), ParentGrandSuperStarId = Guid.NewGuid(), ParentGreatGrandSuperStarId = Guid.NewGuid() };
+
+            object converted = DataHelper.ConvertHolonToParamsObject(holon);
+
+            Assert.Equal(holon.ParentGrandSuperStarId.ToString(), Read("parentGrandSuperStarId")?.ToString());
+            object Read(string name) => converted.GetType().GetProperty(name).GetValue(converted);
+        }
+
+        [Fact]
         public void AHolonConvertsForTheConductorWithoutSaveOptions()
         {
             var holon = new Holon { Id = Guid.NewGuid(), Name = "No options" };

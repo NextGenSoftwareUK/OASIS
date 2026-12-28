@@ -745,7 +745,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
                 parentDimensionId = holon.ParentDimensionId,
                 parentGalaxyClusterId = holon.ParentGalaxyClusterId,
                 parentGalaxyId = holon.ParentGalaxyId,
-                parentGrandSuperStarId = holon.ParentGreatGrandSuperStarId,
+                parentGrandSuperStarId = holon.ParentGrandSuperStarId,
                 parentGreatGrandSuperStarId = holon.ParentGreatGrandSuperStarId,
                 parentMoonId = holon.ParentMoonId,
                 parentMultiverseId = holon.ParentMultiverseId,
