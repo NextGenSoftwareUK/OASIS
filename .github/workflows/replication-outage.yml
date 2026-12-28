@@ -56,12 +56,12 @@ jobs:
       - name: Stop MongoDB mid-run and compare the stores
         working-directory: OASIS
         env:
-          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=5000'
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=2000'
           OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
         run: |
           set -o pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
-            --filter "Category=Outage|Category=ReplicaRefillCost" -m:2 -nr:false \
+            --filter "Category=Outage|Category=ReplicaRefillCost" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-3|' "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-10|' "$RUNNER_TEMP/outage.log"
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -o pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
-            --filter "Category=SqliteOnly" -m:2 -nr:false \
+            --filter "Category=SqliteOnly" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
           grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
       - name: Copy engine and copy-back unit tests
@@ -81,11 +81,13 @@ jobs:
           set -euo pipefail
           status=0
           dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
-            --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false || status=1
+            --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
-            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests" -m:2 -nr:false || status=1
+            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests \
+            --filter "FullyQualifiedName~MongoClientTimeoutTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           exit "$status"
       - name: Core unit tests
         if: ${{ !cancelled() }}
         working-directory: OASIS
-        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none
