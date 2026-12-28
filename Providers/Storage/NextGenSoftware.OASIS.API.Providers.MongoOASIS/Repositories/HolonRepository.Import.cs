@@ -56,6 +56,21 @@ public partial class HolonRepository
             if(owned)session.StartTransaction(new TransactionOptions(readConcern:ReadConcern.Snapshot,writeConcern:WriteConcern.WMajority.With(journal:true)));
             var commitAttempted=false;var mutationsStarted=false;
             string sessionId=null;long transactionNumber=0;
+            // For an outcome that already stands: an earlier receipt, or a delivery already held in full.
+            async Task AcknowledgeWithoutWritingAsync()
+            {
+                // The validated receipt proves the original durable outcome. Closing this
+                // admission transaction cannot revoke it, or trigger a second abort attempt.
+                // Record-gate touches are aborted, never committed by receipt replay.
+                if (replica != null) markReplicaReceiptReplay?.Invoke();
+                result.Result=true; result.IsSaved=true; result.SavedCount=entries.Count;
+                try { if(owned)await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false); }
+                catch(Exception cleanup)
+                {
+                    result.IsWarning=true; result.WarningCount++; result.Exception=cleanup;
+                    result.Message="Mongo committed acknowledgement replay succeeded, but read-only transaction cleanup failed.";
+                }
+            }
             try
             {
                 await ValidateReplicaStorageBindingAsync(database, session, conditional?.ExpectedStorage, cancellation,
@@ -91,17 +106,7 @@ public partial class HolonRepository
                             throw new MongoConditionalIntentException();
                         try { conditional.ReplayReceipt(receipt["ResultJson"].AsString); }
                         catch (Exception invalid) { throw new MongoConditionalReceiptException("Stored conditional acknowledgement is invalid.", invalid); }
-                        // The validated receipt proves the original durable outcome. Closing this
-                        // admission transaction cannot revoke it, or trigger a second abort attempt.
-                        // Record-gate touches are aborted, never committed by receipt replay.
-                        if (replica != null) markReplicaReceiptReplay?.Invoke();
-                        result.Result=true; result.IsSaved=true; result.SavedCount=entries.Count;
-                        try { if(owned)await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false); }
-                        catch(Exception cleanup)
-                        {
-                            result.IsWarning=true; result.WarningCount++; result.Exception=cleanup;
-                            result.Message="Mongo committed acknowledgement replay succeeded, but read-only transaction cleanup failed.";
-                        }
+                        await AcknowledgeWithoutWritingAsync().ConfigureAwait(false);
                         return result;
                     }
                     // Positive receipt replay commits neither graph nor admission touches. For an absent receipt, a
@@ -188,7 +193,15 @@ public partial class HolonRepository
                         if(observedEntities.TryGetValue(proposal.HolonId,out var previous))
                             HolonSaveLifecycle.RequireCompatibleSave(previous.DeletedDate,previous.DeletedByAvatarId,proposal.IsActive,proposal.DeletedDate,proposal.DeletedByAvatarId);
                 if(replica!=null)
-                    await PrepareCommittedReplicaEntitiesAsync(database,session, entries, observations, replica, cancellation).ConfigureAwait(false);
+                {
+                    var held=await PrepareCommittedReplicaEntitiesAsync(database,session, entries, observations, replica, cancellation).ConfigureAwait(false);
+                    if(held!=null)
+                    {
+                        conditional.ReplayReceipt(ConditionalHolonReceipt.Write(held,replica));
+                        await AcknowledgeWithoutWritingAsync().ConfigureAwait(false);
+                        return result;
+                    }
+                }
                 var now=DateTime.UtcNow;
                 for(var index=0;index<entries.Count;index++)
                 {
@@ -236,7 +249,8 @@ public partial class HolonRepository
                 {
                     var body = bodies[holon.HolonId];
                     observations.TryGetValue(holon.HolonId, out var original);
-                    if (replica == null && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
+                    // A replica replacing a stored record must not carry the old version's seal forward.
+                    if ((replica == null || original != null) && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
                         MongoHolonSeal.Apply(body, original, MongoHolonSeal.Owner(holon.CreatedByAvatarId));
                     if (original != null)
                         MongoNativeHolonHistory.Stage(body, original);
@@ -248,16 +262,21 @@ public partial class HolonRepository
                 finalizeResponse?.Invoke(bodies);
                 var receiptJson=conditional?.CaptureReceipt(observations,bodies,now);
                 string replicationPayload=null;
+                // Listed on each delivery row; taken from what was just validated so the payload is read only once.
+                IReadOnlyList<Core.Interfaces.IHolon> replicated=null;var replicatedDelete=false;
                 if(edit?.ReplicationEnrollment!=null)
                 {
                     replicationPayload=conditional.CaptureReplicationPayload?.Invoke()
                         ?? throw new System.IO.InvalidDataException("An enrolled write requires its frozen committed payload before mutation.");
                     var delivery=CommittedHolonReplicaPayload.Read(replicationPayload);
                     if(delivery.OperationId!=edit.OperationId || delivery.ActorId!=conditional.ActorId
-                        || delivery.SourceAuthority!=edit.Authority || delivery.SourceId!=edit.ReplicationEnrollment.SourceId)
+                        || delivery.SourceAuthority!=edit.Authority || delivery.SourceId!=edit.ReplicationEnrollment.SourceId
+                        || delivery.NativeRoutes.Count>0 && !delivery.NativeRoutes.Any(route=>route.TargetId==edit.ReplicationEnrollment.TargetIds[0]))
                         throw new System.IO.InvalidDataException("The replication payload differs from its enrolled source operation.");
-                    CommittedHolonReplicaSourceValidation.Validate(delivery,bodies.Values.Select(body=>
-                        Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false)));
+                    replicated=bodies.Values.Select(body=>
+                        Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false)).ToList();
+                    replicatedDelete=delivery.Operation!=ConditionalHolonOperation.Save;
+                    CommittedHolonReplicaSourceValidation.Validate(delivery,replicated);
                 }
                 cancellation.ThrowIfCancellationRequested();
                 foreach(var entry in staged)
@@ -284,9 +303,18 @@ public partial class HolonRepository
                     }
                 }
                 if(replica!=null)
+                {
                     await WriteCommittedReplicaHeadsAsync(database,session,bodies,replica,cancellation).ConfigureAwait(false);
+                    await WriteOnwardObligationsAsync(database,session,conditional.Received,conditional.ExpectedStorage,replica,
+                        bodies,now,cancellation).ConfigureAwait(false);
+                }
                 if(replicationPayload!=null)
-                    await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,now,cancellation).ConfigureAwait(false);
+                    await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,
+                        replicated,replicatedDelete,now,cancellation).ConfigureAwait(false);
+                // An ambient transaction is committed by its owner, so it cannot be looked at again here: it always marks.
+                else if(replica==null && (!owned
+                    || await MongoDestinationBindings.HasFilledFileAsync(database,session,cancellation).ConfigureAwait(false)))
+                    await MongoDestinationBindings.UnfillUnqueuedAsync(database,session,cancellation).ConfigureAwait(false);
                 if(conditional!=null)
                 {
                     var committedReceipt=new BsonDocument{{"_id",conditional.Plan.OperationId.ToString("D")},
@@ -301,6 +329,9 @@ public partial class HolonRepository
                 transactionNumber=session.WrappedCoreSession.CurrentTransaction.TransactionNumber;
                 commitAttempted=true;
                 await session.CommitTransactionAsync(cancellation).ConfigureAwait(false);
+                // A file that registered while this unqueued batch was being written is marked now, once.
+                if(replica==null && replicationPayload==null)
+                    await MongoDestinationBindings.MarkUnqueuedWriteAsync(database,CancellationToken.None).ConfigureAwait(false);
                 result.Result=true;result.IsSaved=true;result.SavedCount=entries.Count;
             }
             catch(Exception cause)

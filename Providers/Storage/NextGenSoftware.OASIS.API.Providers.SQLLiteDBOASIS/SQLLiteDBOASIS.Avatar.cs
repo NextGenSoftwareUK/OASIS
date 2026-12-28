@@ -28,10 +28,14 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
 
             try
             {
-                if (await HasMigrationHistoryAsync())
-                    await _appDataContext.Database.MigrateAsync();
-                else
-                    await _appDataContext.Database.EnsureCreatedAsync();
+                var hasHistory = await HasMigrationHistoryAsync();
+                using (var context = NewContext())
+                {
+                    if (hasHistory)
+                        await context.Database.MigrateAsync();
+                    else
+                        await context.Database.EnsureCreatedAsync();
+                }
 
                 await EnsureRecordSchemaAsync().ConfigureAwait(false);
 
@@ -53,10 +57,14 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
 
             try
             {
-                if (HasMigrationHistory())
-                    _appDataContext.Database.Migrate();
-                else
-                    _appDataContext.Database.EnsureCreated();
+                var hasHistory = HasMigrationHistory();
+                using (var context = NewContext())
+                {
+                    if (hasHistory)
+                        context.Database.Migrate();
+                    else
+                        context.Database.EnsureCreated();
+                }
 
                 EnsureRecordSchemaAsync().GetAwaiter().GetResult();
 
@@ -74,38 +82,38 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
 
         private async Task<bool> HasMigrationHistoryAsync()
         {
-            await _appDataContext.Database.OpenConnectionAsync();
+            await using var context = NewContext();
+            await context.Database.OpenConnectionAsync();
             try
             {
-                await using var command = _appDataContext.Database.GetDbConnection().CreateCommand();
+                await using var command = context.Database.GetDbConnection().CreateCommand();
                 command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='__EFMigrationsHistory'";
                 return Convert.ToInt32(await command.ExecuteScalarAsync()) == 1;
             }
-            finally { await _appDataContext.Database.CloseConnectionAsync(); }
+            finally { await context.Database.CloseConnectionAsync(); }
         }
 
         private bool HasMigrationHistory()
         {
-            _appDataContext.Database.OpenConnection();
+            using var context = NewContext();
+            context.Database.OpenConnection();
             try
             {
-                using var command = _appDataContext.Database.GetDbConnection().CreateCommand();
+                using var command = context.Database.GetDbConnection().CreateCommand();
                 command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='__EFMigrationsHistory'";
                 return Convert.ToInt32(command.ExecuteScalar()) == 1;
             }
-            finally { _appDataContext.Database.CloseConnection(); }
+            finally { context.Database.CloseConnection(); }
         }
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
         {
-            // Do not dispose _appDataContext so the provider can be reactivated (e.g. during failover).
             IsProviderActivated = false;
             return new OASISResult<bool>(true);
         }
 
         public override OASISResult<bool> DeActivateProvider()
         {
-            // Do not dispose _appDataContext so the provider can be reactivated (e.g. during failover).
             IsProviderActivated = false;
             return new OASISResult<bool>(true);
         }

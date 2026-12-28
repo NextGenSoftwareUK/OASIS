@@ -23,11 +23,21 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
     {
         public OASISResult<bool> IsAvatarNameTaken(string claim) => ((AvatarRepository)_avatarRepository).IsAvatarNameTaken(claim);
 
-        private readonly DataContext _appDataContext;
+        // A context serves one operation at a time, and requests and background workers call this provider
+        // concurrently, so every operation gets its own context and repository. Nothing here is shared.
+        private Func<DataContext> _contextFactory;
+        private Func<IHolonRepository> _holonRepositoryFactory;
 
-        private readonly IAvatarDetailRepository _avatarDetailRepository;
-        private readonly IAvatarRepository _avatarRepository;
-        private readonly IHolonRepository _holonRepository;
+        private IAvatarDetailRepository _avatarDetailRepository => new AvatarDetailRepository(NewContext());
+        private IAvatarRepository _avatarRepository => new AvatarRepository(NewContext(), () => OASISDNA?.OASIS?.Security?.UniqueAvatarNames == true);
+        private IHolonRepository _holonRepository => _holonRepositoryFactory();
+
+        private DataContext NewContext() => _contextFactory();
+
+        private string StoreConnectionString
+        {
+            get { using var context = NewContext(); return context.Database.GetConnectionString(); }
+        }
 
         public SQLLiteDBOASIS(string connectionString)
         {
@@ -37,16 +47,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             this.ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 
             _ownConnectionString = connectionString;
-            _appDataContext = new DataContext(connectionString);
-            _avatarDetailRepository = new AvatarDetailRepository(_appDataContext);
-            _avatarRepository = new AvatarRepository(_appDataContext, () => OASISDNA?.OASIS?.Security?.UniqueAvatarNames == true);
-            _holonRepository = new HolonRepository(_appDataContext,()=>IsVersionControlEnabled);
+            _contextFactory = () => new DataContext(connectionString);
+            _holonRepositoryFactory = () => new HolonRepository(NewContext(),()=>IsVersionControlEnabled);
         }
 
         public void Dispose()
         {
             IsProviderActivated = false;
-            _appDataContext.Dispose();
             GC.SuppressFinalize(this);
         }
     }
