@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -105,17 +106,17 @@ public sealed partial class ArbitrumOASIS : OASISStorageProviderBase, IOASISLega
         {
             if (string.IsNullOrWhiteSpace(_hostURI) || string.IsNullOrWhiteSpace(_chainPrivateKey) ||
                 _chainId <= 0 || string.IsNullOrWhiteSpace(_contractAddress))
-                throw new InvalidOperationException("The Arbitrum provider requires an RPC URI, private key, chain ID and deployed contract address.");
+                throw new EvmSettingException("The Arbitrum provider requires an RPC URI, private key, chain ID and deployed contract address.");
 
-            _oasisAccount = new Account(_chainPrivateKey, _chainId);
+            _oasisAccount = EvmActivation.Signer(_chainPrivateKey, _chainId, ProviderName);
             _web3Client = NextGenSoftware.OASIS.Providers.Shared.Evm.EvmOperationRpc.Create(_oasisAccount, _hostURI);
             HexBigInteger remoteChainId = await _web3Client.Eth.ChainId.SendRequestAsync().WaitAsync(TimeSpan.FromSeconds(10));
             if (remoteChainId.Value != _chainId)
-                throw new InvalidOperationException($"Arbitrum RPC chain ID '{remoteChainId.Value}' does not match configured chain ID '{_chainId}'.");
+                throw new EvmSettingException("Arbitrum RPC chain ID does not match the configured ChainId.");
 
             string contractCode = await _web3Client.Eth.GetCode.SendRequestAsync(_contractAddress).WaitAsync(TimeSpan.FromSeconds(10));
             if (string.IsNullOrWhiteSpace(contractCode) || contractCode == "0x" || contractCode == "0x0")
-                throw new InvalidOperationException($"No contract bytecode was found at configured address '{_contractAddress}'.");
+                throw new EvmSettingException("No contract bytecode was found at the configured ContractAddress.");
 
             _contract = _web3Client.Eth.GetContract(ArbitrumContractHelper.Abi, _contractAddress);
             _contractHandler = _web3Client.Eth.GetContractHandler(_contractAddress);
@@ -129,7 +130,7 @@ public sealed partial class ArbitrumOASIS : OASISStorageProviderBase, IOASISLega
             _web3Client = null;
             _oasisAccount = null;
             IsProviderActivated = false;
-            OASISErrorHandling.HandleError(ref result, $"Error activating ArbitrumOASIS. Reason: {ex.Message}", ex);
+            OASISErrorHandling.HandleError(ref result, EvmActivation.Failure(ProviderName, ex));
         }
 
         return result;

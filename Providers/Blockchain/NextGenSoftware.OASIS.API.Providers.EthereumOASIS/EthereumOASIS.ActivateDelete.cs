@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -76,38 +77,38 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
             {
                 if (!string.IsNullOrEmpty(HostURI) && !string.IsNullOrEmpty(ChainPrivateKey) && ChainId > 0)
                 {
-                    _oasisAccount = new Account(ChainPrivateKey, ChainId);
+                    _oasisAccount = EvmActivation.Signer(ChainPrivateKey, ChainId, ProviderName);
                     Web3Client = CreateWeb3WithAccount(_oasisAccount, HostURI);
 
                     HexBigInteger remoteChainId = await Web3Client.Eth.ChainId.SendRequestAsync()
                         .WaitAsync(TimeSpan.FromSeconds(10));
 
                     if (remoteChainId == null || remoteChainId.Value != ChainId)
-                        throw new InvalidOperationException($"Ethereum RPC chain ID '{remoteChainId?.Value}' does not match configured chain ID '{ChainId}'.");
+                        throw new EvmSettingException("Ethereum RPC chain ID does not match the configured ChainId.");
 
                     if (string.IsNullOrWhiteSpace(ContractAddress))
-                        throw new InvalidOperationException("EthereumOASIS requires a deployed storage contract address.");
+                        throw new EvmSettingException("EthereumOASIS requires a deployed storage contract address.");
 
                     string contractCode = await Web3Client.Eth.GetCode.SendRequestAsync(ContractAddress)
                         .WaitAsync(TimeSpan.FromSeconds(10));
 
                     if (string.IsNullOrWhiteSpace(contractCode) || contractCode == "0x" || contractCode == "0x0")
-                        throw new InvalidOperationException($"No contract bytecode was found at configured address '{ContractAddress}'.");
+                        throw new EvmSettingException("No contract bytecode was found at the configured ContractAddress.");
 
                     _nextGenSoftwareOasisService = new NextGenSoftwareOASISService(Web3Client, ContractAddress);
                     var owner = await _nextGenSoftwareOasisService.ContractHandler
                         .QueryAsync<ContractDefinition.StorageOwnerFunction,string>(new ContractDefinition.StorageOwnerFunction())
                         .WaitAsync(TimeSpan.FromSeconds(10));
                     if (!string.Equals(owner,_oasisAccount.Address,StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("Configured Ethereum signer does not own the storage contract.");
+                        throw new EvmSettingException("Configured Ethereum signer does not own the storage contract.");
                     var protocolVersion = await _nextGenSoftwareOasisService.ContractHandler
                         .QueryAsync<ContractDefinition.StorageProtocolVersionFunction,System.Numerics.BigInteger>(new ContractDefinition.StorageProtocolVersionFunction())
                         .WaitAsync(TimeSpan.FromSeconds(10));
                     if (protocolVersion != 3)
-                        throw new InvalidOperationException($"Ethereum storage protocol version '{protocolVersion}' is unsupported; version 3 is required.");
+                        throw new EvmSettingException($"Ethereum storage protocol version '{protocolVersion}' is unsupported; version 3 is required.");
                 }
                 else
-                    throw new InvalidOperationException("EthereumOASIS requires an RPC URI, private key, and positive chain ID.");
+                    throw new EvmSettingException("EthereumOASIS requires an RPC URI, private key, and positive chain ID.");
             }
             catch (Exception ex)
             {
@@ -115,7 +116,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
                 Web3Client = null;
                 _nextGenSoftwareOasisService = null;
                 IsProviderActivated = false;
-                OASISErrorHandling.HandleError(ref result, $"Error occured in ActivateProviderAsync in EthereumOASIS Provider. Reason: {ex}", ex);
+                OASISErrorHandling.HandleError(ref result, EvmActivation.Failure(ProviderName, ex));
             }
 
             if (!result.IsError)

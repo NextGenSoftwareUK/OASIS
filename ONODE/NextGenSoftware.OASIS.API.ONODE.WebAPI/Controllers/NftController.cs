@@ -744,6 +744,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         //    return NFTManager.Instance.GetNFTProvider(nftProviderType);
         //}
 
+        [Authorize(AvatarType.Wizard)]
         [HttpGet]
         [Route("get-nft-provider-from-provider-type/{providerType}")]
         public OASISResult<IOASISNFTProvider> GetNFTProviderFromProviderType(ProviderType providerType)
