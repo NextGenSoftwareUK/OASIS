@@ -5,7 +5,6 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS/GoldskyPublicSubgraphSource.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS.csproj'
       - '.github/workflows/goldsky-native-data.yml'

@@ -7,7 +7,6 @@ on:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests/SqlServerCqlBreadthNativeTests.cs"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests/SqlServerReplicationStatusNativeTests.cs"
-      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
       - ".github/workflows/qualify-cosmic-sqlserver-breadth-native.yml"
   workflow_dispatch:
 

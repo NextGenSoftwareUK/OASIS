@@ -1113,11 +1113,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
-        // The game client stops resending on 409 and tries again on 503.
+        // The game client stops resending on 409 and 422 (no avatar detail record) and tries again on 503.
         private static OASISHttpResponseMessage<IInventoryItem> InventoryReply(OASISResult<IInventoryItem> result) => result.ErrorCode switch
         {
             NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryItemAlreadyHeldErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.Conflict),
             NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryNotStoredErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.ServiceUnavailable),
+            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.AvatarDetailNotFoundErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.UnprocessableEntity),
             _ => HttpResponseHelper.FormatResponse(result)
         };
 
@@ -1188,7 +1189,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return HttpResponseHelper.FormatResponse(new OASISResult<bool> { IsError = true, Message = "AvatarId is required but was not found. Please authenticate or provide X-Avatar-Id header." }, HttpStatusCode.BadRequest);
                 if (quantity < 1)
                     return HttpResponseHelper.FormatResponse(new OASISResult<bool> { IsError = true, Message = "Quantity must be 1 or greater." }, HttpStatusCode.BadRequest);
-                var result = await AvatarManager.RemoveItemFromAvatarInventoryAsync(AvatarId, itemId, quantity);
+                var door=Request?.Query["door"].ToString();
+                var result = string.IsNullOrEmpty(door)
+                    ? await AvatarManager.RemoveItemFromAvatarInventoryAsync(AvatarId, itemId, quantity)
+                    : await AvatarManager.ConsumeDoorKeyAsync(AvatarId,itemId,quantity,door);
                 if (starLogEnabled) StarLog($"RemoveItemFromAvatarInventory result: itemId={itemId} success={!result.IsError}");
                 return HttpResponseHelper.FormatResponse(result);
             }

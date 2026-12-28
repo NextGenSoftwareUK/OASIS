@@ -12,7 +12,6 @@ on:
       - 'Tools/NextGenSoftware.OASIS.KeyRotation/**'
       - 'Tools/NextGenSoftware.OASIS.KeyRotation.*/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
   workflow_dispatch:
 

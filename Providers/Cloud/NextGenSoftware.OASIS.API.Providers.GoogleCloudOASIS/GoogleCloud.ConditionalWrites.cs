@@ -143,6 +143,7 @@ public partial class GoogleCloudOASIS : IConditionalHolonStorageProvider
         proposal.InstanceSavedOnProviderType=new NextGenSoftware.Utilities.EnumValue<Core.Enums.ProviderType>(Core.Enums.ProviderType.GoogleCloudOASIS);
         if(plan.Operation!=ConditionalHolonOperation.Save) {
             proposal.IsActive=false;proposal.DeletedDate=now;proposal.DeletedByAvatarId=plan.ActorId;
+            NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(proposal);
         }
         proposal.ProviderUniqueStorageKey??=new();
         proposal.ProviderUniqueStorageKey[Core.Enums.ProviderType.GoogleCloudOASIS]=proposal.Id.ToString();

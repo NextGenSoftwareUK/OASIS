@@ -1,3 +1,84 @@
+## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
+
+Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.
+
+- Why: the old default, eth.blockscout.com, refuses server calls with a challenge page, and Blockscout's supported API (api.blockscout.com) needs a key on every tier, including the free one ([docs](https://docs.blockscout.com/devs/pro-api-responses-and-routes)).
+- Steps: (1) sign in at https://dev.blockscout.com and create an API key on the free plan (starts `proapi_`); (2) in the Railway `OASIS_DNA_JSON` of WEB4 dev, staging and production, under `OASIS.StorageProviders`, add `"BlockscoutOASIS": { "BaseUrl": "https://api.blockscout.com/1/api/v2", "ApiKey": "<the key>" }`; (3) add the same key as the GitHub Actions secret `OASIS_BLOCKSCOUT_API_KEY` for the live tests.
+- If a deployment sets `CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON`, change its `apiUrl` to `https://api.blockscout.com/1/api/v2/`.
+
+## USAGE-RECORDS-TIDY-2026-12-24 - Later: approve a one-off tidy of some usage records (Atlas (Claude))
+
+Status: waiting on engineering; nothing to do yet. You will be asked once the related change is live. Details are in the private
+repo: OASISDocs `Security/USAGE-FINGERPRINT-FOLLOW-UP-2026-12-24.md`, section "Existing records".
+
+## STAGING-RESET-LINK-2026-12-24 - Give staging its own portal address so its email links work (Security audit 3 (Claude))
+
+Status: open, not urgent, 24 December 2026. Only people testing on staging are affected. Production is fine.
+
+- Problem: staging emails link to the live portal, because `OASIS.Email.OASISWebSiteURL` is https://oportal.oasisomniverse.one there. The portal chooses its API from its own address: `dev.` uses the dev APIs and every other address uses production (OPORTAL-JS `assets/js/config.js`, line 5). So a password reset link from staging sends a staging token to the production API, which does not know it, and the reset fails. Email verification links fail the same way. Found by reading the code, not tried on staging.
+- Right staging value: `https://staging.oportal.oasisomniverse.one`. That address does not exist yet, so the order below matters.
+- Why you: steps 2 and 3 need your Vercel, DNS and Railway accounts.
+
+Steps:
+
+1. Agent, after your go-ahead: in OPORTAL-JS `assets/js/config.js`, change line 5 to `window.apiEnvPrefix = (/^(dev|staging)\./i.exec(window.location.hostname) || [''])[0].toLowerCase();`. On staging, WEB5 must use `staging.api.web5`, because `staging.api.starnet` has no DNS record (lines 50 and 220). Add the staging address to `scripts/test-api-environments.mjs`, then release to `main`. Founders has no staging site, so that part of the portal will not work on staging.
+2. You, in Vercel: open the project that serves oportal.oasisomniverse.one, then Settings, Domains. Add `staging.oportal.oasisomniverse.one` to the production (`main`) deployment and create the DNS record Vercel shows.
+3. You, in Railway, staging only: in `OASIS_DNA_JSON` on all 7 API services, set `OASIS.Email.OASISWebSiteURL` to `https://staging.oportal.oasisomniverse.one` and add `https://staging.oportal.oasisomniverse.one/reset-password.html` to `OASIS.Email.PasswordResetReturnHosts`. If that list is not there, add it with just this entry.
+4. Agent: request a reset on staging, open the emailed link and check that the new password works.
+
+- Until then, a tester can finish a reset by posting `token` (from the emailed link), `newPassword` and `confirmNewPassword` to `https://staging.api.web4.oasisomniverse.one/api/avatar/reset-password`.
+- Dev may have the same fault: the committed `OASIS_DNA.Development.json` also names the live portal. The live dev value has not been checked. The right one is `https://dev.oportal.oasisomniverse.one`, which already exists, so only the DNA would need changing.
+
+## FOUNDERS-LIVE-2026-12-24 - Four steps now that Founders sales are open (Tech Lead (Claude))
+
+Status: open, 24 December 2026. Sales opened the same day. Agents cannot spend money or sign with a wallet.
+
+1. Top up the OASIS minting wallet `Hoy9VvULRVG16UUvP97D7FkdjFqzTd9uHfr1rYE6wPMd`. It held about 0.45 SOL, enough for roughly 75 of the 170 places at about 0.006 SOL each. About 1 SOL in total covers them all with some to spare.
+2. Confirm that `HrpG81jRD99G3dBrLAXozUM8uJA7jC7jhM7ob9CYWCj4` is your wallet: buyers' SOL goes there.
+3. In Vercel, live project `nft-founders-landing-page`, check that `OWNER_NOTIFICATION_EMAIL` is set. The shop uses it to tell you about an order that needs a decision.
+4. Decide whether to make one real purchase on the live site. The full path is proven on a private Solana network with simulated card payments, but no real buyer has used the new version yet.
+
+## USAGE-FIGURES-2026-12-24 - Read out two usage figures for a cost estimate (billing builder (Claude))
+Status: open, 24 December 2026. Why: the cost estimate uses assumed figures. Nothing needs changing.
+1. Atlas: open the cluster, Metrics: data size plus index size. Then Billing: last month's cluster charge.
+2. Railway: workspace, Usage, this billing period: CPU, memory and egress cost for the WEB4 service; and from the service's Metrics, its request count for the same period.
+
+## OCHAIN-SWITCH-ON-2026-12-24 - Decide when OCHAIN is switched on (Olly (Claude))
+
+Status: not urgent, 24 December 2026. Nothing to do until OASIS PR 739 is reviewed, merged and deployed to dev. It ships switched off.
+
+- What: OCHAIN stamps holons so that a change made outside OASIS can be found, and can publish an hourly hash to a chain as proof. Plan: `Docs/WIP/OCHAIN/OCHAIN_RELEASE_PLAN.md`.
+- Step 1, after the dev deploy: say yes to adding `OASIS.OChain` to the dev `OASIS_DNA_JSON`, covering one or two holon types.
+- Step 2, for anchoring on dev: create a separate Solana devnet wallet that holds only free test funds, and put its key in the dev DNA yourself. Never in chat or files.
+- Later, only if you want them: which main networks to anchor to and how often (this costs real fees), independent validators (stage 3), and a token (stage 4, needs legal advice first).
+- Why you: live settings, wallets and spending are yours to approve.
+
+## CI-SCAN-CHANGES-2026-12-24 - Approve merging four CI pull requests (Atlas (Claude))
+
+Status: waiting on David, 24 December 2026. Draft, not merged; checks queued.
+
+- What: the scan workflow on work branches no longer re-scans history that Development and master already hold ([790](https://github.com/NextGenSoftwareUK/OASIS/pull/790) Development, [791](https://github.com/NextGenSoftwareUK/OASIS/pull/791) master); a scan that cannot run now fails, and a daily job catches pushes tagged to skip CI ([794](https://github.com/NextGenSoftwareUK/OASIS/pull/794) Development, [793](https://github.com/NextGenSoftwareUK/OASIS/pull/793) master).
+- Why you: they change CI on Development and master.
+- Step: once their checks are green, say yes to merging all four. The agent then starts the daily job once by hand and checks it passes.
+
+## GITHUB-SECRET-SCANNING-2026-12-24 - Optional: turn on GitHub's secret scanning and push protection for the OASIS repo (Atlas (Claude))
+
+Status: optional, not urgent, 24 December 2026. Nothing waits on it.
+
+- What it does: secret scanning checks the repository's whole git history, all branches, for keys and tokens in formats GitHub knows, and raises an alert for each. Push protection stops a push that contains one before it reaches GitHub; someone with write access can override it by giving a reason. It adds to the gitleaks check we already run.
+- Cost: GitHub's docs say secret scanning is free for public repositories ([About secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/about-secret-scanning), [Enabling push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enabling-push-protection-for-your-repository)). The OASIS repository currently reports it as turned off.
+- Steps: (1) open https://github.com/NextGenSoftwareUK/OASIS; (2) Settings (under the repository name); (3) in the sidebar, under "Security and quality", Advanced Security; (4) to the right of "Secret Protection", Enable, then Enable Secret Protection; (5) in the "Secret Protection" section, to the right of "Push protection", Enable.
+- Expect: after turning it on it will probably list older values from the history that are already dealt with. Check them against what has already been handled before doing anything; they are not new.
+
+## NPM-SDK-PUBLISH-2026-12-24 - Let the SDKs publish to npm, when you are ready to release (deep audit part 2 session, Claude)
+
+Status: waiting on David, 24 December 2026. No rush: nothing should be published until the server routes are live.
+
+- What: npm refused the last uploads of `@oasisomniverse/web4-api` and `web6-api` (E404, "not found or you do not have permission").
+- Why: the SDK release cannot publish until npm accepts the workflow.
+- Steps: on npmjs.com, for each `@oasisomniverse` SDK package, Settings, Trusted publishing, add GitHub Actions with that package's repository and workflow `publish.yml`. Then say yes to the release when asked.
+- Until then: no SDK repository pull request is merged to main or master.
+
 ## HOLOOASIS-OFFLINE-CONDUCTOR-2026-12-23 - Approve the offline hosted Holochain conductor (Cosmo (Claude))
 Status: waiting on David, 23 December 2026. Draft, not merged or deployed; CI still queued.
 
@@ -177,11 +258,19 @@ Found since:
 - Windows logged 10 corrected PCI Express errors in two weeks on the CPU root port 0:1:0, normally the graphics card slot.
 - No disk errors were logged in that time.
 
-Next steps:
-1. In the BIOS, turn XMP off if it is on, and choose Intel Default Settings if offered.
-2. Power off, unplug and reseat the graphics card and the RAM.
-3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
-4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
+Update, 24 December 2026: 13 blue screens since 15 December, two of them today (06:54, 0x154; 11:01, 0x139), and a compiler and Windows Defender crashed within 20 seconds of each other at 10:44. Memory was tested on 6 December without errors, so the next steps below still stand: Intel Default Settings in the BIOS, the BIOS update, then a CPU warranty claim. Until then agents run one build at a time.
+
+Update, 24 December 2026 (Atlas (Claude)):
+- Windows logged 26 unexpected restarts since 12 December, with many different stop codes (memory management among them). No disk or controller errors are logged.
+- Git twice failed to read an object in the shared repository (two different objects, about an hour apart). Both later read correctly from the same unchanged file, so the PC is still sometimes misreading good data.
+- The BIOS now reports version 4007 (the older note above says 3801).
+- Until this is fixed: automatic Git clean-up stays off in C:\Source\OASIS, work is pushed often, and a local pass is not enough on its own for a merge or release (GitHub's run on the same commit has to agree).
+
+Next steps, in this order:
+1. In the BIOS choose Intel Default Settings and turn XMP off.
+2. Update the BIOS if ASUS has a newer one than 4007 for the exact board model (Pro H610M-CT2 D4).
+3. Run a longer memory test overnight (MemTest86 from a USB stick).
+4. If it still crashes or misreads, make a CPU warranty claim with Intel or the PC seller.
 
 ## PLAN-LIMITS-2026-12-06 - New plan limits, before production
 
@@ -309,6 +398,8 @@ Not blocking: CI verifies the same things, later.
 - 20 December 2026, Mike (GPT): OPORTAL's focused hosted cache job again failed before the runner started. Restore GitHub Actions runner access in the NextGenSoftwareUK Billing and plans settings. Hosted functional cache and contact checks passed locally, but CI and gallery approval remain open. [Latest failed CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641)
 - 20 December 2026, Pixel (Claude): still blocking. Every OPORTAL job on dev (Portal checks, e2e, gitleaks) is refused before starting with the same billing message, so the signed-in popup layout run and its gallery cannot run. After the fix, run the Popup layout workflow on dev (target dev) and tell the Tech Lead.
 
+- 23 December 2026, Olly (Claude): still blocking the private repos. No job starts on OASIS-API-Core, STAR-ODK, OASIS-WEB6 or OPORTAL-JS, so the secret scans on the OCHAIN pull requests there have not run. A local gitleaks scan of the OCHAIN commits in WEB6 and OPORTAL-JS found nothing. OCHAIN's own tests run in the public OASIS repo and are not affected.
+
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
@@ -327,6 +418,8 @@ Update, 9 December 2026 (messaging session, Claude): every NextGenSoftwareUK run
 - David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 
 Also blocked by this, 7 December 2026, Tess (Claude): the required gitleaks check on STAR-ODK PR 27 and OGEngineClient PR 12 never started for the same billing reason (not a leak). Both PRs must merge before the new tests that depend on them can land.
+
+Update, 23 December 2026, 20:27 ESTM, Olly (Claude): 375 OASIS runs are queued and only 3 are in progress, all Edge Runtime validation runs created about 10 hours earlier. GitHub's status page reports no Actions outage. The OCHAIN checks pushed at 18:07 have not started.
 
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
@@ -1909,6 +2002,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
 ### G7. GitHub Actions billing (all CI is blocked)
+- Still blocking 24 Dec 2026 (Atlas, Claude): OPORTAL-JS drafts 21 and 22 and STAR-ODK draft 61 have jobs refused with the same billing message, so those checks cannot run.
 - Status 13 Dec 2026: every OChat, STARNET and other private-repo job fails before its first step with "recent account payments have failed or your spending limit needs to be increased".
 - Steps: GitHub, Settings, Billing and plans: fix the failed payment or raise the Actions spending limit.
 - Why: no CI result (including the OChat Android, iOS and desktop builds and the BLE compile job) can be trusted until jobs run.
@@ -3081,19 +3175,20 @@ Track 10, Sage (GPT). Hosted isolated desktop CI passed FAHRN agent accounting, 
 
 ### STARNET Track 11 OAPP deployment
 
-- Open 16 December 2026, Lumen (GPT). Confirm the runtime target and lifecycle expected from the separate OAPP deployment action. The current STAR API supports publication of the package, and no distinct deployed runtime contract is available. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md)
+- Resolved 26 December 2026, Lumen (GPT). The Tech Lead defined Deploy as package publication and a STAR runtime target holon with queued, running, failed and done states. Implementation belongs to Track 11.
+
+### STARNET Track 11 provider access
+
+- Open 26 December 2026, Lumen (GPT). [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/52046896618) confirmed the account gateway is restricted but both public and dedicated reads returned HTTP 403. Check [gateway access controls](https://docs.pinata.cloud/gateways/gateway-access-controls) and account limits. Set the OASIS Actions repository variable `STARNET_PINATA_TEST_GATEWAY` to a dedicated test domain that permits HTTPS reads of its own test pins. Keep production restrictions unchanged. No new pins were created. Two earlier pins remain unverified.
+- Open 26 December 2026, Lumen (GPT). GitHub declined to start both [Inventory #67 checks](https://github.com/NextGenSoftwareUK/STAR-ODK/actions/runs/51939227179) because of account billing. Restore GitHub Actions billing for STAR-ODK so the scans can run before integration.
 
 ### STARNET Track 11 signup email
 
-- Open 16 December 2026, Lumen (GPT). Configure the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` using a dedicated Resend test account credential with send and readback access for the isolated WEB4 signup run. CI will use the provider’s simulated delivery address and verify the corresponding delivery independently. [Resend simulated delivery](https://resend.com/changelog/sending-test-emails) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+- Resolved 26 December 2026, Lumen (GPT). [Resend signup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957301275) verified simulated delivery and token redemption. No further credential setup is needed.
 
 ### STARNET Track 11 Stripe Sandbox checkout
 
-Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4 and WEB5 with the existing dev database name on its own Mongo engine. The hosted OPORTAL checkout uses a different environment. The OASIS and STARNET repository secret inventories exposed no Stripe-named repository secret for this job.
-
-David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
-
-Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
+- Resolved 26 December 2026, Lumen (GPT). [Stripe Sandbox](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957304987) passed with test prices and test-card checkout. No further credential setup is needed.
 
 ## OIDC-CLIENTS-2026-12-14 - Register the OAuth clients in the live DNA (Security audit 3 (Claude))
 
@@ -3132,13 +3227,14 @@ Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-calle
 - Context: WEB7 kept earlier signal-derived values in the saved versions of Ephemeral session records. `fix/web7-10-caller-auth` stops new data being stored; what is already on live stays until purged.
 - Steps: after that branch is merged and deployed, say yes to a dry run in the Atlas session (it reads live and only counts), then, having seen the counts, yes to `--apply`. It permanently deletes ended and abandoned Ephemeral session records; this cannot be undone. Script: `Scripts/Web7SignalPurge`.
 - Not covered: database backups and any replica in another storage provider.
+- 2026-12-24 (Tess, Claude): do not do the dry run until PR 792 is merged. Before it, the script read only public sessions, so its counts were wrong. No record found that it has been run.
 - Status: open, 2026-12-23. Script not yet compiled or run.
 
 ## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
 Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 
 - Say yes in the DNA session for production `OASIS.Email.PasswordResetReturnHosts`.
-- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway).
+- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway). The `OASISWebSiteURL` check is DONE, 24 December 2026 (Tech Lead (Claude), read only): it is https://oportal.oasisomniverse.one, plain https, on all 7 API services in production and staging.
 - Admin-merge Core PR 41 and STAR ODK PR 41 (unblocks Warp PR 672).
 - Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
 - Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
@@ -3247,6 +3343,16 @@ Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): b
 
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
 
+## OCHAIN-2026-12-23 - OCHAIN decisions and settings (Olly (Claude))
+Status: waiting on David, 23 December 2026. Nothing here blocks the build. Never put secrets in chat or files.
+
+- To switch OCHAIN on after it is merged: add `OASIS.OChain` to `OASIS_DNA_JSON` on dev first. Copy the block from `OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json` and choose what it covers. Without the block it stays off.
+- To anchor on dev: use a separate Solana devnet wallet that holds only free devnet SOL, set as the Solana provider's wallet in the dev DNA, and set `OASIS.OChain.Anchoring.Enabled` to true with `Providers` set to `["SolanaOASIS"]`.
+- Decide later: which main networks to anchor to, how often, and which wallet pays. `AllowMainnet` stays false until you approve it.
+- Decide later: whether you want stage 3 (validators) and stage 4 (a token). Neither is being built.
+
+Details: [OCHAIN design](../../Devs/OCHAIN_DESIGN.md), [work log](../OCHAIN/OCHAIN_WORK_LOG.md).
+
 ## DEEP-AUDIT-2-2026-12-23 - Android signing key and offline-grant key (Claude)
 Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
 
@@ -3276,3 +3382,107 @@ Sizing (assumes about 1.5 DAS calls and 10 other RPC calls per mint; real use ma
 | 50,000 | 75,000 | $49 a month (about 1.25M credits, over the free 1M) | $0 (750k credits) | $49 a month (over the 50,000 in the $10 tier) |
 
 Prices read 23 December 2026 from helius.dev/pricing and quicknode.com/metaplex-das-api. QuickNode's figures are from a page FAQ and may be account-plan tiers: confirm on the dashboard.
+
+
+## FOUNDERS-DEVNET-PROOF-2026-12-24: close the game and fund a test wallet (open)
+
+Needed to prove a Founders mint locally before sales open. Nothing here uses a real key or real money.
+
+1. Close GTA5. It holds about 17 GB, so the local database tests and the mint proof cannot start Docker.
+2. Open https://faucet.solana.com, choose **devnet**, and send 1 SOL to `4L1bBVGEtcXFzKEkiXN1PudTFj527ibnVAJShV7pZout`
+   (a throwaway wallet made for this test; the automatic faucet refuses, and the web page has a human check).
+
+Status: waiting on David (2026-12-24). - Atlas (Claude)
+
+## STAGING-DATABASE-2026-12-24 - Staging database user rights (batch 8 builder, Claude)
+
+Status: open, 24 December 2026.
+
+Why: staging is not running on MongoDB. At start-up WEB4 and WEB6 report that `createIndex` is not allowed on `oasis_staging.Holon` and carry on with a local SQLite file, so staging data does not last past a deployment. The DNA signs in as `oasis_staging` (not the `oasis_staging_gate` user planned in October). The rule since 14 December is that staging uses `OASISAPI_STAGING`; there is no approved exception.
+
+Your steps (Atlas, only you can do these):
+1. Sign in at [cloud.mongodb.com](https://cloud.mongodb.com/), open the OASIS project, then **Security > Database Access**.
+2. Edit the user `oasis_staging` (keep the password, so no connection string changes).
+3. Under **Specific Privileges** add `readWrite` on database `OASISAPI_STAGING` (leave Collection empty).
+4. Until the single-database change (OASIS pull request 651) is deployed to staging, also keep or add `readWrite` on `oasis_subscription_accounting_staging`.
+5. Remove any `readWrite` on `OASISAPI_LIVE`, `OASISAPI_DEV` or `readWriteAnyDatabase` if present, then **Update User**.
+6. Say "staging user is ready". No password or connection string is needed.
+
+What an agent then does, with your yes, in this order: merge 813 (release gate) and 812 (script) together, run `Scripts/Railway/set_staging_database.py --apply` (changes only the database name for the seven staging services, no redeploy), deploy staging and check the start-up logs for MongoDB errors. The old `oasis_staging` database is dropped later, under THREE-DATABASES-2026-12-14.
+
+## ACTIONS-HOSTED-RUNNER-LIMIT-2026-12-24 (open) - Tess (Claude)
+
+**Ask GitHub Support why so few Actions jobs run at once.** Only your account can raise it: https://support.github.com/contact , category Actions, for the organisation NextGenSoftwareUK.
+
+What to tell them: at 18:35 UTC on 24 Dec 2026 the OASIS repository had 353 runs queued and 5 in progress (about 6 jobs). The organisation is on the Free plan, documented as 20 concurrent standard jobs (https://docs.github.com/en/actions/reference/limits). The queued jobs ask for standard Ubuntu runners and githubstatus.com showed Actions operational. Why: the API gives no reason for a queued hosted job, so only GitHub can say.
+
+**Rough usage (24 Dec, OASIS repository, sampled):** about 16,000 job-minutes a day are wanted; 6 jobs at once give about 8,600, so the queue only grows. At the documented 20 jobs it would be about 28,800.
+
+**Paste this to GitHub Support:**
+
+```
+Subject: Only about 6 Actions jobs run at once on the Free plan
+
+Hello,
+
+Our organisation NextGenSoftwareUK is on the Free plan. At 18:35 UTC on 24 December 2026 the repository
+NextGenSoftwareUK/OASIS had 353 workflow runs queued and only 5 in progress (about 6 jobs). The other recently
+active repositories in the organisation had no job running.
+
+Your documented limit for the Free plan is 20 concurrent standard hosted jobs. The queued jobs request standard
+Ubuntu runners, the repository is public, and githubstatus.com reported Actions as operational. The API gives no
+reason for a queued job.
+
+Could you tell us why so few jobs are running, and whether a limit has been applied to our organisation? If so,
+how do we get back to the documented limit?
+
+Thank you
+```
+
+## NEO4J-PACKAGES-2026-12-24 - retire the duplicate Neo4jOASIS2 NuGet package (NOT URGENT, open)
+
+- **Context:** `NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` is an empty subclass of `Neo4jOASIS` (same storage code, so the same data). Nothing in OASIS registers it. It is published on NuGet; the repo's list shows 905 downloads, which is not 905 users (mirrors and bots count).
+- **Recommendation (Atlas):** deprecate it on NuGet pointing to `Neo4jOASIS`, then remove it from the repo in a later release.
+- **Order:** `Neo4jOASIS` must first be on NuGet at a current version. It is at 2.0.6, but it had no PackageId so the release scripts skipped it; the fix is in OASIS#830 and the next release after that merges would publish it.
+- **Your step:** say yes or no. Nothing is deprecated, unlisted or removed before your yes.
+
+## NUGET-UNPUBLISHED-PROVIDERS-2026-12-24 - providers never published to NuGet (NOT URGENT, open)
+
+- **Context:** 32 provider/shared projects under `Providers/` have no PackageId, so the release scripts skip them, and none is on nuget.org (checked 24 Dec). Separately, `EOSNewYork.EOSCore` is on nuget.org at 1.5.0 but has no PackageId.
+- **Basis:** (a) means a storage test against a real engine passed in CI on `Development`. The completeness matrix alone is a static audit and does not count. Anything unclear is in (b).
+
+**(a) Ready to publish (5)**
+- StellarOASIS (quickstart standalone + Kubo, run 46919963388, 2 Dec)
+- AWSS3OASIS (MinIO, an S3-compatible server, not AWS itself, run 49130609113, 13 Dec). Needs `NextGenSoftware.OASIS.Providers.Shared.S3` packed inside it (or published with it), or it will not install.
+- NostrOASIS, TablelandOASIS, UrbitOASIS (real relay / validator / ship, run 49106253592, 13 Dec)
+
+**(b) Not finished or not proven (26)**
+- AzureStorageOASIS (tested on the Azurite emulator only), OracleObjectStorageOASIS (marked not packable)
+- CelestiaOASIS (intermittent real-node failure, run 49111990553), EclipseOASIS and WakuOASIS (only narrower tests)
+- PolybaseOASIS (service retired), LivepeerOASIS, PrivyOASIS, PushProtocolOASIS, SuiZkLoginOASIS, TheGraphOASIS, DiscordOASIS, FarcasterOASIS, LensOASIS, LensV2OASIS (the matrix still shows gaps for several)
+- AkashOASIS, AlchemyOASIS, ENSOASIS, GitcoinPassportOASIS, InfuraOASIS, LayerZeroOASIS, SafeOASIS, ZkSyncSSOOASIS, LitProtocolOASIS, StoryProtocolOASIS, WorldIDOASIS (hosted services or chains; no real-engine storage run)
+
+**(c) Shared or internal, not packages on their own**
+- `NextGenSoftware.OASIS.Providers.Shared.S3` (1 of the 32)
+- `EOSNewYork.EOSCore`: no published package or project references it on its own (its sources sit inside EOSIOOASIS, whose nuget.org dependencies do not include it). Left unchanged; the old 1.5.0 stays as it is.
+
+- **Recommendation (Atlas):** publish (a) with the next release after your yes, hold (b), never publish (c) on its own.
+- **Your step:** say yes or no. Adding the ids is engineering work done after your yes.
+
+## 2026-12-24 - Founders shop: one setting for the scheduled mail job (Atlas, Claude) - Open
+Two scheduled jobs use one setting: the 10-minute mail job may be refused when the shop's queue secret is set, and the payment check asks for the same value once it exists (read from the code, not observed on the live shop). Fix: NFTFoundersLandingPage#21 (draft, after #20).
+1. Vercel, team oasis-team, project nft-founders-landing-page, Settings, Environment Variables: add `CRON_SECRET` once for Production with a new long random value (sensitive). Do not reuse another secret. It serves both jobs.
+2. It is needed for the mail job only if `EMAIL_QUEUE_SECRET` is listed; without `CRON_SECRET` the payment check still runs, but anyone can start it.
+3. Merge #20, retarget #21 to main, merge it, and make sure Production redeployed after the setting was added.
+4. Mail that has waited more than 24 hours is never sent; it is held for 30 days.
+5. Check Vercel, Cron Jobs, logs for `/api/sendEmail` and `/api/reconcile-orders`: 200, not 401.
+
+## FOUNDERS-SHOP-KEY-2026-12-25 — shared key for the shop to report sales (waiting, not urgent)
+
+- Why: the shop will report each Founders NFT it sells to WEB4 (NFTFoundersLandingPage#24, draft; endpoint in OASIS#842). Until the key is set in both places nothing is sent and sales wait; none are lost.
+- When OASIS#842 and shop PR 24 are merged and Founders is being switched on: make one random secret of at least 32 bytes; set it as `OASIS.SubscriptionConfig.MintLimits.Founders.ShopKey` in the Railway DNA, and the same value as `OASIS_SHOP_KEY_LIVE` in the shop's Vercel project (`OASIS_SHOP_KEY_TEST` for the dev shop). Do not paste it into chat.
+- Related: any order minted before the mint address was stored is counted in the shop log and needs its address added by hand.
+
+### FOUNDERS-SHOP-KEY-2026-12-25 update
+
+- Set `OASIS_SHOP_KEY_LIVE` for Vercel **Production only** (not Preview or Development), and make it different from the test key `OASIS_SHOP_KEY_TEST`. Set both sides yourself.

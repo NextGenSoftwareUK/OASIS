@@ -157,7 +157,8 @@ var minimumExecutedTests = new Dictionary<string, int>(StringComparer.OrdinalIgn
     ["hosted-sync-api.trx"] = 5,
     ["karma-weighting-policy.trx"] = 2,
     ["hosted-command-executor.trx"] = 3,
-    ["web5-geohotspot-authority.trx"] = 17,
+    // 16 since the trigger journal parsing test went with the code it covered (STAR ODK 4530cfe).
+    ["web5-geohotspot-authority.trx"] = 16,
     ["quest-idempotency.trx"] = 4,
     ["ogengine-edge-client.trx"] = 9,
     ["hyperdrive-migration.trx"] = 7,

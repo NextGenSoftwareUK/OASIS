@@ -48,7 +48,6 @@ on:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/Neo4jOASIS.Cql.ProjectedSetDecoder.cs"
       - "Scripts/TestHosts/qualify_cosmic_set_publication_native.py"
       - ".github/workflows/qualify-cql-set-cardinality-native.yml"
-      - "Docker/oasis-dependency-versions.env"
   workflow_dispatch:
 
 permissions:

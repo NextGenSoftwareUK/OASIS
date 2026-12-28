@@ -133,7 +133,7 @@ public sealed class Web3CoreOASIS
         return rejected.RpcError?.Message ?? rejected.Message;
     }
 
-    private async Task<TransactionReceipt> SendInputAndWaitForReceiptAsync(TransactionInput input)
+    private async Task<TransactionReceipt> SendInputAndWaitForReceiptAsync(TransactionInput input, BigInteger? maximumFee = null)
     {
         if (_preparation.HasCurrent && !string.Equals(input.To, _contractAddress, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Contract transaction target differs from the admitted native preparation owner.");
@@ -160,11 +160,15 @@ public sealed class Web3CoreOASIS
                 new InvalidOperationException("The node rejected the gas estimate because the call would revert; nothing was submitted. Reason: " + DecodeRevertReason(rejected), rejected));
         }
         catch (Exception cause) when (cause is not Web3MutationReconciliationException) { throw new Web3MutationReconciliationException(string.Empty, null, cause); }
-        if (_useLegacyGasPricing)
+        // With one fixed gas price, gas limit times price is the most a transaction can cost, so a fee limit can be kept.
+        if (_useLegacyGasPricing || maximumFee != null)
         {
             input.GasPrice = await _web3.Eth.GasPrice.SendRequestAsync();
             if (input.GasPrice.Value <= 0)
                 throw new InvalidOperationException("The EVM RPC must quote a positive gas price for legacy transactions.");
+            if (maximumFee != null && input.Gas.Value * input.GasPrice.Value > maximumFee)
+                throw new Core.Holons.OChain.OChainException(Core.Holons.OChain.OChainException.LimitCode, "The transaction could cost "
+                    + Web3.Convert.FromWei(input.Gas.Value * input.GasPrice.Value) + ", more than the " + Web3.Convert.FromWei(maximumFee.Value) + " that is allowed. Nothing was sent.");
         }
         var signed=await _web3.TransactionManager.SignTransactionAsync(input);
         var bytes=signed.HexToByteArray();
@@ -233,6 +237,21 @@ public sealed class Web3CoreOASIS
         input.Gas=await _web3.Eth.Transactions.EstimateGas.SendRequestAsync(input);
         return await SendInputAndWaitForReceiptAsync(input);
     }
+
+    /// <summary>Sends bytes to the signing account itself: no contract is called and no value moves, only the fee is paid.</summary>
+    /// <param name="maximumFee">In wei. When given, nothing is signed or sent that could cost more.</param>
+    internal Task<TransactionReceipt> SendDataAsync(byte[] data, BigInteger? maximumFee = null)
+        => SendInputAndWaitForReceiptAsync(new TransactionInput { From = SigningAddress, To = SigningAddress, Value = new HexBigInteger(0), Data = data.ToHex(true) }, maximumFee);
+
+    /// <summary>The newest block and the newest one the chain can no longer replace. Fails when the node does not report final blocks.</summary>
+    internal async Task<(BigInteger Newest, BigInteger Final)> ReadBlockHeightsAsync()
+    {
+        var final = await _web3.Eth.Blocks.GetBlockWithTransactionsHashesByNumber.SendRequestAsync(BlockParameter.CreateFinalized());
+        if (final?.Number == null) throw new InvalidOperationException("The node does not report which blocks are final.");
+        return ((await _web3.Eth.Blocks.GetBlockNumber.SendRequestAsync()).Value, final.Number.Value);
+    }
+
+    internal Task<Transaction> ReadTransactionAsync(string hash) => _web3.Eth.Transactions.GetTransactionByHash.SendRequestAsync(hash);
 
     internal Task<TransactionReceipt> TransferErc721Async(string from, string to, BigInteger tokenId)
         => SendAndWaitForReceiptAsync(_web3.Eth.GetContract(_abi, _contractAddress).GetFunction("transferFrom"), from, to, tokenId);

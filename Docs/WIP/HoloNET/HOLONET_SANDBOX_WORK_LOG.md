@@ -243,3 +243,39 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - **23 December, HoloNET PR 38 (Cosmo (Claude)):** entry field attributes are read once per type and mapping no longer waits on a second thread (part of audit HOLO-15). Existing mapping tests; CI pending.
 
 - **23 December, socket close (Cosmo (Claude)):** two HoloNET PR 38 test failures were a shared-library bug: closing threw when the other side dropped the connection, because the handler caught a library class with the same name as the .NET exception. Fixed with a test in NextGenSoftware-Libraries PR 4; PR 38 CI uses Libraries main, so it needs that merge. CI pending.
+
+- **24 December, UI stage 4 (Cosmo (Claude)):** holochain-client-csharp PR 39 has 477/477 Firefox, WebKit and Chromium baselines and gallery. Not green: the last run passed 7 of 9 jobs; webkit desktop and phone failed on the standalone dev sandbox answering "The conductor did not answer in time" (cause not yet known). Not merged.
+
+- **24 December, sandbox false conductor error (Cosmo (Claude)):** dev logs show calls taking 10 to 22 s and queuing one at a time, so the 3 s status ping reported a busy conductor as broken. Fixed with a unit test on holochain-client-csharp PR 39 (f3ed0a57); CI pending, and the dev service needs a redeploy to run it. Why calls get that slow is still open (likely audit HOLO-6).
+
+- **24 December, sandbox slow reads (Cosmo (Claude)):** a list or board read held the one conductor slot for every item (10 to 22 s), so saves and deletes waited behind it, a likely cause of the deletes that timed out in the browser tests (not proven). Reads now take the slot one item at a time, with a unit test (holochain-client-csharp PR 39, 9d92c9d6). Not yet built by CI or deployed to the dev sandbox. Audit HOLO-6 is mostly covered by hApp PR 3 (one get per lookup, old index links removed); list paging is still open.
+
+- **24 December, Libraries PR 4 (Cosmo (Claude)):** the two failing cut-connection tests now pass in CI with a test server that resets the TCP connection. The harness then crashed cutting an already closed connection; fixed in 85777d62, CI pending.
+- **24 December, stage 4 green (Cosmo (Claude)):** with the status and slow-read fixes deployed to the dev sandbox (deploy bc97b8dc, by railway up; a push to work/sandbox-web4 did not redeploy it), all 9 browser jobs pass on holochain-client-csharp PR 39 (three sizes, three engines, 477/477 baselines). PR 39 is not merged.
+- **25 December, sandbox API tests and a test race (Cosmo (Claude)):** HoloNET PR 39 gained tests of every HTTP route through the real host (sessions, refusals, rate limit) and README notes; GitHub result still pending. Fixed a race in the idle stop integration test (status says `asleep` while processes are still stopping), on PR 39 and `work/sandbox-web4`. One Client test on Windows fails at times on a cut connection; Libraries PR 4 fixes it. OASIS PR 773 now has Development (PR 831) and the STAR ODK pin; checks pending.
+
+### 25 December 2026: HoloOASIS saved data (Cosmo (Claude))
+
+- PR 773 (hosted conductor offline) merged into Development.
+- Found: the hosted conductor wiped its state at every start, although WEB4 HoloOASIS writes to it. Fix in PR 853, port onto the live WEB4 version on `fix/holo-keep-data-live`. CI not yet read; nothing deployed.
+- Design for HoloOASIS as a HyperDrive provider: `Docs/WIP/HyperDrive-Providers/HOLOOASIS_CONDUCTOR_DESIGN.md`.
+- Draft PR 855 measures two conductors running together.
+- Open: green CI, then split the conductors, find the slow start, zome guarantees with Warp. Finish holochain-client-csharp PR 39.
+
+### 25 December 2026: sandbox board slow to read (Cosmo (Claude))
+
+- PR 39 WebKit failures: reading the board took 30 to 35 s on dev (one conductor call per message), longer than the tests wait.
+- Fix on `work/sandbox-e2e-stage4` (e99582f0) and `work/sandbox-web4` (f9162cba): each message is read once. Deployed to the dev sandbox; reads of just-posted messages take 0.3 to 0.5 s. Browser test result not yet read.
+- Kept-state start-time measurement written on `test/holo-kept-start-time` (not run yet).
+
+### 25 December 2026: web4 qualification and replica lineage (Cosmo (Claude))
+
+- Qualification run 51813504585 on Development b223a019ed failed: after the conductor was stopped at its 500 MB limit the sandbox did not come back. It passed at 263ace36, before PR 773. Cause not found; `fix/sandbox-qualification-logs` prints the answers and logs on the next run.
+- HoloOASIS zome: lineage-checked replica writes with remembered deletes on hApp `work/holo-replica-head` (4917a93f); not compiled or tested yet.
+
+### 25 December 2026: demo visitor limit (Cosmo (Claude))
+
+- A screenshot that grew 24 px showed dev WEB4 refusing a new visitor (20 an hour per address).
+- Browser tests now reuse one demo visitor per browser, size and backend (`work/sandbox-e2e-stage4` 928b7ec5); the page headline names the limit (also on dev sandbox, 503398a6). Tests not yet run.
+- The message says when to try again in OASIS-API-Core PR 98 (needs merge and pointer bump; test on `test/sandbox-limit-says-when`).
+- PR 853 and the live port: compile fix pushed (8b386f73, 94c40d71); CI runs paused by the Tech Lead, not yet green.

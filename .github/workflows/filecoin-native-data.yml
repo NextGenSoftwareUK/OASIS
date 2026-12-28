@@ -5,7 +5,6 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/filecoin-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FilecoinOASIS/LotusNativeMessageReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FilecoinOASIS.IntegrationTests/LotusNativeMessageTests.cs'

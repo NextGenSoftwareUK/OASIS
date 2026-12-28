@@ -5,7 +5,6 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS/BiconomyPublicChainSource.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.csproj'
       - '.github/workflows/biconomy-native-data.yml'
