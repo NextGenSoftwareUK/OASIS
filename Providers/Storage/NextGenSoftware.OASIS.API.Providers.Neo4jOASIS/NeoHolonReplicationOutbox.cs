@@ -36,24 +36,30 @@ public sealed partial class NeoHolonReplicationOutbox : IHolonReplicationObligat
     public Task<OASISResult<HolonDeliveryClaim>> ClaimNextAsync(string targetId,string workerId,TimeSpan leaseDuration,CancellationToken cancellationToken=default)
         =>Execute(async tx=>{
             var rows=await(await tx.RunAsync("MATCH (o:CosmicHolonOutbox {TargetId:$target}) WHERE o.DeliveryState<>'Completed' "
-                +"WITH o ORDER BY o.Sequence LIMIT 1 SET o.__deliveryLock=true REMOVE o.__deliveryLock RETURN o,"+Now+" AS now",
-                new{target=targetId}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
+                +"WITH o ORDER BY o.Sequence LIMIT $window SET o.__deliveryLock=true REMOVE o.__deliveryLock RETURN o,"+Now+" AS now",
+                new{target=targetId,window=HolonDeliveryOrdering.Window}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
             if(rows.Count==0)return (new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."},false);
-            var row=rows[0]["o"].As<INode>();var state=ValidateRow(row);var now=rows[0]["now"].As<long>();
-            if(state.State==HolonDeliveryState.Completed || state.State==HolonDeliveryState.ReconciliationRequired
-                || state.State==HolonDeliveryState.InFlight && Ticks(row,"LeaseUntilUtcTicks")>now || Ticks(row,"NextAttemptUtcTicks")>now)
-                return (new OASISResult<HolonDeliveryClaim>{Message="The oldest target obligation is blocked, leased or not yet due."},false);
-            ValidatePayload(row,state.Operation);
-            var delivery = CommittedHolonReplicaPayload.ReadForTarget(Text(row, "PayloadJson"), targetId);
-            await NeoHolonMigrationFence.AssertUnfencedAsync(tx, HolonGraphWritePlan.Create(delivery.Roots,
-                delivery.SaveChildren, delivery.Recursive, delivery.MaxChildDepth, 0).Nodes.Select(n => n.Snapshot.Id), cancellationToken).ConfigureAwait(false);
-            if(state.Attempts==int.MaxValue)throw new InvalidDataException("Outbox attempt count is exhausted.");
-            var until=checked(now+leaseDuration.Ticks);var lease=Guid.NewGuid();
-            await(await tx.RunAsync("MATCH (o:CosmicHolonOutbox {Sequence:$sequence}) SET o.DeliveryState='InFlight',"
-                +"o.LeaseToken=$lease,o.LeaseWorkerId=$worker,o.LeaseUntilUtcTicks=$until,o.AttemptCount=$attempts",
-                new{sequence=Long(row,"Sequence"),lease=lease.ToString("D"),worker=workerId,until,attempts=state.Attempts+1L}).ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
-            return (new OASISResult<HolonDeliveryClaim>(new HolonDeliveryClaim(Long(row,"Sequence"),state.Operation,targetId,workerId,lease,
-                Text(row,"PayloadJson"),state.Attempts+1,new DateTime(until,DateTimeKind.Utc))),true);
+            var blocked=new HashSet<Guid>();
+            foreach(var candidate in rows)
+            {
+                var row=candidate["o"].As<INode>();var state=ValidateRow(row);var now=candidate["now"].As<long>();
+                var held=state.State==HolonDeliveryState.ReconciliationRequired;
+                HashSet<Guid> records;
+                // A held obligation that cannot be read might name any record, so nothing passes it.
+                try{ValidatePayload(row,state.Operation);records=HolonDeliveryOrdering.Records(Text(row,"PayloadJson"),targetId);}
+                catch(InvalidDataException)when(held){break;}
+                if(held || state.State==HolonDeliveryState.Completed || state.State==HolonDeliveryState.InFlight && Ticks(row,"LeaseUntilUtcTicks")>now
+                    || Ticks(row,"NextAttemptUtcTicks")>now || records.Overlaps(blocked)){blocked.UnionWith(records);continue;}
+                await NeoHolonMigrationFence.AssertUnfencedAsync(tx, records, cancellationToken).ConfigureAwait(false);
+                if(state.Attempts==int.MaxValue)throw new InvalidDataException("Outbox attempt count is exhausted.");
+                var until=checked(now+leaseDuration.Ticks);var lease=Guid.NewGuid();
+                await(await tx.RunAsync("MATCH (o:CosmicHolonOutbox {Sequence:$sequence}) SET o.DeliveryState='InFlight',"
+                    +"o.LeaseToken=$lease,o.LeaseWorkerId=$worker,o.LeaseUntilUtcTicks=$until,o.AttemptCount=$attempts",
+                    new{sequence=Long(row,"Sequence"),lease=lease.ToString("D"),worker=workerId,until,attempts=state.Attempts+1L}).ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
+                return (new OASISResult<HolonDeliveryClaim>(new HolonDeliveryClaim(Long(row,"Sequence"),state.Operation,targetId,workerId,lease,
+                    Text(row,"PayloadJson"),state.Attempts+1,new DateTime(until,DateTimeKind.Utc))),true);
+            }
+            return (new OASISResult<HolonDeliveryClaim>{Message="The oldest target obligation is blocked, leased or not yet due."},false);
         },()=>{Identity(targetId);Identity(workerId);Duration(leaseDuration);},cancellationToken);
 
     public Task<OASISResult<bool>> RenewAsync(HolonDeliveryClaim claim,TimeSpan leaseDuration,CancellationToken cancellationToken=default)

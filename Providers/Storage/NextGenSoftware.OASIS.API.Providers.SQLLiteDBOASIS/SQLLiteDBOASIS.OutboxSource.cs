@@ -11,7 +11,7 @@ public partial class SQLLiteDBOASIS : IBoundHolonReplicationOutboxSource
     {
         if(!IsProviderActivated)return new OASISResult<IHolonReplicationReadinessOutbox>{IsError=true,ErrorCount=1,
             ErrorCode="COSMIC_OUTBOX_SOURCE_NOT_ACTIVATED",Message="Activate the pinned source provider before capturing its native outbox."};
-        try{return new OASISResult<IHolonReplicationReadinessOutbox>(new SqliteHolonReplicationOutbox(_appDataContext.Database.GetConnectionString()));}
+        try{return new OASISResult<IHolonReplicationReadinessOutbox>(new SqliteHolonReplicationOutbox(StoreConnectionString));}
         catch(Exception cause){return new OASISResult<IHolonReplicationReadinessOutbox>{IsError=true,ErrorCount=1,
             ErrorCode="COSMIC_OUTBOX_SOURCE_UNAVAILABLE",Message="The activated provider has no usable durable outbox binding.",Exception=cause};}
     }
@@ -21,7 +21,7 @@ public partial class SQLLiteDBOASIS : IBoundHolonReplicationOutboxSource
         if (!IsProviderActivated)
             return new() { IsError=true, ErrorCount=1, ErrorCode="COSMIC_OUTBOX_SOURCE_NOT_ACTIVATED",
                 Message="Activate the native provider before capturing a bound outbox." };
-        try { return new(new SqliteHolonReplicationOutbox(_appDataContext.Database.GetConnectionString(), null, expectedSource)); }
+        try { return new(new SqliteHolonReplicationOutbox(StoreConnectionString, null, expectedSource)); }
         catch (Exception cause)
         {
             return new() { IsError=true, ErrorCount=1, ErrorCode="COSMIC_OUTBOX_SOURCE_UNAVAILABLE",

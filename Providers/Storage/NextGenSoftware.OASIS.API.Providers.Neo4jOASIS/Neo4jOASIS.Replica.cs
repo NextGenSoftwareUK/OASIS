@@ -69,7 +69,9 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         }
         catch (Exception cause) when (cause is Neo4jException || cause is InvalidDataException || cause is ArgumentException)
         {
-            throw new NeoReplicaStorageBindingException(codePrefix+"_INVALID",
+            // A cluster that is unreachable or changing leader cannot be asked; that says nothing about its binding.
+            throw new NeoReplicaStorageBindingException(
+                codePrefix+(cause is ServiceUnavailableException or SessionExpiredException ? "_UNAVAILABLE":"_INVALID"),
                 "Native receiver identity could not be verified in the replica transaction.", cause);
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -108,7 +110,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
     public Task<OASISResult<IEnumerable<IHolon>>> InitializeCommittedHolonReplicaAsync(CommittedHolonReplicaRequest request,
         CancellationToken cancellationToken=default)=>ApplyReplicaAsync(request,true,null,cancellationToken);
 
-    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaAsync(CommittedHolonReplicaRequest request,bool initialize,
+    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaWriteAsync(CommittedHolonReplicaRequest request,bool initialize,
         CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken)
     {
         try
@@ -138,7 +140,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
     private async Task<List<Holon>> PrepareCommittedReplicaHolonsAsync(IAsyncTransaction transaction,List<Holon> submitted,
         Dictionary<Guid,Holon> observed,NeoAtomicHolonWrite write,CommittedHolonReplicaPlan plan,bool archive)
     {
-        var previous=new Dictionary<Guid,Holon>();var conflicts=new List<Guid>();
+        var previous=new Dictionary<Guid,Holon>();var conflicts=new List<Guid>();var held=new Dictionary<Guid,IHolon>();
         if(plan.IsInitialBaseline)
         {
             if(observed.Values.Any(value=>value!=null))throw new NeoReplicaConflictException(observed.Where(pair=>pair.Value!=null).Select(pair=>pair.Key));
@@ -152,8 +154,12 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
                 new{id=item.Id.ToString(),claim=write.Claim}).ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
             var head=row["r"].As<Neo4j.Driver.INode>();var current=observed[item.Id];
             var created=head.Properties.TryGetValue("__cosmicClaim",out var claim) && (string)claim==write.Claim;
+            // A change made on a copy is accepted when it was based on exactly the version held here now.
+            var basedOnCurrent=!plan.IsInitialBaseline && current!=null && current.VersionId!=Guid.Empty
+                && item.PreviousVersionId==current.VersionId && item.Version-1==current.Version;
             if(created)
             {
+                if(basedOnCurrent){previous.Add(item.Id,current);continue;}
                 if(current!=null || !plan.IsInitialBaseline && (item.Version!=1 || item.PreviousVersionId!=Guid.Empty))conflicts.Add(item.Id);
                 previous.Add(item.Id,null);continue;
             }
@@ -163,11 +169,26 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             var sourceId=validated.Evidence.SourceId;var sourceKind=validated.Evidence.SourceAuthority.ToString();
             var hardDeleted=validated.Evidence.HardDeleted;
             previous.Add(item.Id,current ?? stored);
+            if(plan.Operation!=ConditionalHolonOperation.HardDelete && !hardDeleted
+                && sourceId==plan.SourceId && sourceKind==plan.SourceAuthority.ToString()
+                && current!=null && current.VersionId==item.VersionId && current.Version==item.Version
+                && stored.VersionId==item.VersionId && stored.Version==item.Version
+                && CosmicConcurrency.GetProviderRevisionId(current,ReplicaProviderType.Neo4jOASIS)==revision)
+                held.Add(item.Id,stored);
+            // The same version under a different revision was rewritten here without a new version: never taken over.
+            if(basedOnCurrent && !(current.VersionId==stored.VersionId
+                && CosmicConcurrency.GetProviderRevisionId(current,ReplicaProviderType.Neo4jOASIS)!=revision))continue;
             if(sourceId!=plan.SourceId || sourceKind!=plan.SourceAuthority.ToString()
                 || item.PreviousVersionId!=stored.VersionId || item.Version-1!=stored.Version
                 || (hardDeleted ? current!=null : current==null || current.VersionId!=stored.VersionId
                     || current.Version!=stored.Version || CosmicConcurrency.GetProviderRevisionId(current,ReplicaProviderType.Neo4jOASIS)!=revision))
                 conflicts.Add(item.Id);
+        }
+        // Different content under the held VersionId is not acknowledged; those records are among the conflicts.
+        if(submitted.Count!=0 && held.Count==submitted.Count && plan.AcknowledgeHeld(held) is { } acknowledged)
+        {
+            write.HeldAcknowledgement=acknowledged;
+            return submitted;
         }
         if(conflicts.Count!=0)throw new NeoReplicaConflictException(conflicts);
         foreach(var record in submitted)
@@ -206,9 +227,10 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             new{ids=ids.Select(id=>id.ToString("D")).ToArray()}).ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
         if(history["count"].As<long>()!=0)throw new NeoReplicaConflictException(ids);
 
+        // The replica's own delivery receipts are left out: every record they name has a replica head, which is kept.
         // Explicit bounded receipt audit; no APOC dependency, metadata inference,
         // unrestricted query fallback, mutation or automatic receipt migration.
-        var cursor=await transaction.RunAsync("MATCH (r:CosmicWriteReceipt) WHERE r.ResultJson IS NOT NULL RETURN r.ResultJson AS json LIMIT 10001").ConfigureAwait(false);
+        var cursor=await transaction.RunAsync("MATCH (r:CosmicWriteReceipt) WHERE r.ResultJson IS NOT NULL AND coalesce(r.Replica,false)=false RETURN r.ResultJson AS json LIMIT 10001").ConfigureAwait(false);
         var count=0;
         while(await cursor.FetchAsync().ConfigureAwait(false))
         {
