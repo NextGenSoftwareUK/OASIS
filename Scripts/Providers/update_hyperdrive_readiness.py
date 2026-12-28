@@ -15,6 +15,16 @@ COPY = {'MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS', 'AWSOASIS', 'GoogleCloud
 SAVES = {'MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'}
 READS, VOTES = 2, 0
 
+# Networks where everything written is public, whatever the kind of store: never private data.
+PUBLIC = {'BlueSkyOASIS'}
+
+NOTES = [
+    'BlueSkyOASIS: a public network, so it can never take private data; last in the rollout.',
+    'MinIOOASIS: must still work, but the upstream project is archived ([repository](https://github.com/minio/minio)).',
+    'Rollout order for group A once the adapter interface lands: PostgreSQL, PgVector, TimescaleDB, ValKey, Neo4j2, '
+    'ArcadeDB, Qdrant, EdgeSQLite, LocalFile, MinIO. Neo4j is done with the first three native providers.',
+]
+
 GROUPS = [
     ('A', 'Atomic write, free, real engine in CI: write the adapter and pass the suite'),
     ('B', 'Atomic write, needs an account or has a free limit: adapter plus David\'s list'),
@@ -36,6 +46,8 @@ def word(value):
 def group(role, fact):
     if role == 'Non-storage':
         return 'J'
+    if fact.get('provider') in PUBLIC:
+        return 'E'
     holds, cas, cost, ci = (word(fact.get(k)) for k in ('holds', 'cas', 'cost', 'ci'))
     if holds.startswith('no'):
         return 'I'
@@ -98,6 +110,7 @@ def main():
         '**How far to trust the facts:** a row counts as checked only when holding data, atomic write, cost and '
         'CI route were each read on an official page (other cells may not be). Unchecked rows come from search '
         'summaries and are leads, not proof. No provider is counted as not applicable yet.', '',
+        '## Notes', '', *[f'- {note}' for note in NOTES], '',
         '## Groups, closest to ready first', '',
     ]
     for key, title in GROUPS:
