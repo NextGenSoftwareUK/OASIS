@@ -218,10 +218,10 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS
         { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: No on-chain identity."); return await Task.FromResult(r); }
         public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) => LoadAvatarByProviderKeyAsync(providerKey, version).Result;
         public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: No on-chain identity."); return await Task.FromResult(r); }
+        { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: No on-chain identity."); r.ErrorCode = OASISResultErrorCodes.LookupNotSupported; return await Task.FromResult(r); }
         public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => LoadAvatarByUsernameAsync(avatarUsername, version).Result;
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
-        { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: No on-chain identity."); return await Task.FromResult(r); }
+        { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: No on-chain identity."); r.ErrorCode = OASISResultErrorCodes.LookupNotSupported; return await Task.FromResult(r); }
         public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => LoadAvatarByEmailAsync(avatarEmail, version).Result;
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: No on-chain identity."); return await Task.FromResult(r); }

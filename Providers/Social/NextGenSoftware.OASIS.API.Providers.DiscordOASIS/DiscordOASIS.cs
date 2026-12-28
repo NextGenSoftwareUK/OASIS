@@ -168,7 +168,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Email lookup requires OAuth2 — use LoadAvatarByProviderKeyAsync with the user snowflake ID.");
+            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Email lookup requires OAuth2 — use LoadAvatarByProviderKeyAsync with the user snowflake ID."); result.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return await Task.FromResult(result);
         }
 

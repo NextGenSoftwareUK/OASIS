@@ -108,7 +108,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS
         { if (_evm != null) return await _evm.LoadAvatarAsync(id, version); var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "ZkSyncSSOOASIS: Use LoadAvatarByProviderKey(address)."); return await Task.FromResult(r); }
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => LoadAvatarAsync(id, version).Result;
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
-        { if (_evm != null) return await _evm.LoadAvatarByEmailAsync(avatarEmail, version); var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "ZkSyncSSOOASIS: Use LoadAvatarByProviderKey(address)."); return await Task.FromResult(r); }
+        { if (_evm != null) return await _evm.LoadAvatarByEmailAsync(avatarEmail, version); var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "ZkSyncSSOOASIS: Use LoadAvatarByProviderKey(address)."); r.ErrorCode = OASISResultErrorCodes.LookupNotSupported; return await Task.FromResult(r); }
         public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => LoadAvatarByEmailAsync(avatarEmail, version).Result;
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { if (_evm != null) return await _evm.LoadAllAvatarsAsync(version); var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "ZkSyncSSOOASIS: LoadAllAvatars not supported."); return await Task.FromResult(r); }

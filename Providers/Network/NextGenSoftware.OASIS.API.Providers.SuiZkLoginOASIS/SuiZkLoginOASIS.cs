@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
         { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Use LoadAvatarByProviderKey(suiAddress)."); return await Task.FromResult(r); }
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => LoadAvatarAsync(id, version).Result;
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
-        { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Use LoadAvatarByProviderKey(suiAddress)."); return await Task.FromResult(r); }
+        { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Use LoadAvatarByProviderKey(suiAddress)."); r.ErrorCode = OASISResultErrorCodes.LookupNotSupported; return await Task.FromResult(r); }
         public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => LoadAvatarByEmailAsync(avatarEmail, version).Result;
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: LoadAllAvatars not supported."); return await Task.FromResult(r); }
