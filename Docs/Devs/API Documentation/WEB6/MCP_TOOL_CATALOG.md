@@ -64,7 +64,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_remove_karma` | WEB4: removes karma from an avatar. karmaType is KarmaTypeNegative (e.g. 'Hacking'), sourceType is KarmaSourceType. |
 | `web4_avatar_remove_karma_from_avatar` | WEB4: removes karma from an avatar. karmaType is a KarmaTypeNegative value (e.g. 'Hacking'). karmaSourceType is a KarmaSourceType value. |
 | `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token from the web4_avatar_forgot_password email (the token works once, for 1 hour). The token is the proof: oldPassword is optional and ignored. newPassword must be at least 6 characters. A successful reset signs out every earlier session. |
-| `web4_avatar_save` | WEB4: saves (creates or updates) an avatar. avatarJson should be a JSON object with fields: Id (omit for create), Username, Email, FirstName, LastName, Password, AvatarType, etc. |
+| `web4_avatar_save` | WEB4: creates an avatar (omit Id), or updates the existing avatar with the given Id; an unknown Id is refused. avatarJson is a JSON object. An update changes only the fields sent, from: Title, FirstName, LastName, Username, Email, Password, Description, DID, DIDPublicKey, AcceptTerms, IsActive, AvatarType. Wallets, keys, tokens and metadata are never changed by this tool. |
 | `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (searchGroups with kind text/number/date, searchQuery, searchAvatars, searchHolons, etc.). Runs as the caller, like web4_search: returns holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material. |
 | `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, etc.). The session's IpAddress is your connection's address; a value in requestJson is ignored. |
 | `web4_avatar_session_get` | WEB4: retrieves all active sessions for the given avatar ID. |
@@ -248,13 +248,13 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_nft_collect` | WEB4 NFT: collects an NFT into the calling avatar's inventory. collectRequestJson fields: NFTId, Quantity (1 to 1000), and optional collection metadata. The collector is always the calling avatar. |
 | `web4_nft_collect_geo` | WEB4 NFT: collects a Geo-Spatial NFT placement for an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, Lat, Long. |
 | `web4_nft_collection_create` | WEB4 NFT: creates a new Web4 NFT collection. collectionJson fields: Name, Description, OnChainProvider, OffChainProvider, and optional metadata. |
-| `web4_nft_collection_delete` | WEB4 NFT: deletes a Web4 NFT collection you created (soft-delete by default). Set softDelete=false for a hard delete. Set deleteChildNFTs=true to also delete contained NFTs. |
+| `web4_nft_collection_delete` | WEB4 NFT: deletes a Web4 NFT collection by id. Needs a Wizard account (soft-delete by default). Set softDelete=false for a hard delete. Set deleteChildNFTs=true to also delete contained NFTs. |
 | `web4_nft_collection_load` | WEB4: loads a Web4 NFT collection by id, optionally pre-loading child NFT records. |
 | `web4_nft_collection_load_all_for_avatar` | WEB4: loads every Web4 NFT collection owned by an avatar. |
-| `web4_nft_collection_update` | WEB4 NFT: updates a Web4 NFT collection you created. updateJson fields: Id (GUID), Name, Description, and mutable metadata. |
+| `web4_nft_collection_update` | WEB4 NFT: updates a Web4 NFT collection by id. Needs a Wizard account. updateJson fields: Id (GUID), Name, Description, and mutable metadata. |
 | `web4_nft_delete` | WEB4: deletes a Web4 NFT you created (soft-delete by default). Set burnChildWeb3NFTs=true to also burn its on-chain tokens. Nothing is deleted or burnt unless you created the NFT (or are a Wizard). |
 | `web4_nft_geo_collection_status` | WEB4 NFT: returns per-avatar visibility/respawn state for up to 500 Geo-NFT placements. idsJson is a JSON array of Geo-NFT GUID strings. |
-| `web4_nft_geo_update` | WEB4 NFT: updates a Geo-Spatial NFT placement's authored metadata/rules (restricted to its creator). updateRequestJson fields: Id, Title, Description, Lat, Long, and other mutable fields. |
+| `web4_nft_geo_update` | WEB4 NFT: updates a Geo-Spatial NFT placement's authored metadata/rules. Needs a Wizard account; a placement's creator can use PUT api/nft/geo-nft/{id} through web4_api_call. updateRequestJson fields: Id, Title, Description, Lat, Long, and other mutable fields. |
 | `web4_nft_load` | WEB4: loads a Web4 NFT by its GUID id. |
 | `web4_nft_load_all` | WEB4 NFT: loads all Web4 NFTs across the OASIS network (admin/server-side use). |
 | `web4_nft_load_all_for_avatar` | WEB4: loads every Web4 NFT minted by/for an avatar. |
@@ -274,7 +274,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_oidc_discovery` | WEB4 OIDC: returns the OpenID Connect discovery document (/.well-known/openid-configuration). Requires OIDC to be enabled in OASISDNA. |
 | `web4_oidc_jwks` | WEB4 OIDC: returns the JSON Web Key Set (JWKS) used to verify OASIS-issued tokens. |
 | `web4_oidc_userinfo` | WEB4 OIDC: returns the UserInfo claims (sub, name, email, id, did, herzid, herzid_clearance) for the avatar the bearer token belongs to. |
-| `web4_oland_delete` | WEB4/OLand (Wizard only): deletes an OLand parcel by olandId. |
+| `web4_oland_delete` | WEB4/OLand: deletes an OLand parcel by olandId on behalf of avatarId. Needs a Wizard account. |
 | `web4_oland_get_price` | WEB4/OLand: gets the price for purchasing a given count of OLand parcels. couponCode is optional. |
 | `web4_oland_load` | WEB4/OLand: loads a single OLand parcel by its GUID olandId. |
 | `web4_oland_load_all` | WEB4/OLand: loads all OLand parcels in the OASIS. |
