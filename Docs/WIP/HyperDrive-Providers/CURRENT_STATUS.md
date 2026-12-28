@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+- 2026-12-27 - Retirement needs proof of replacement, Warp (Claude). Time unseen no longer retires a replica file: a host
+  switched off for days must catch up in full. Only a later file of the same declared host (`ONET.InstanceId`) does. With
+  no id, and for pre-upgrade approvals, the file is kept and a warning logged. This replaces the retirement in the entry
+  below. OPEN: CI confirmation; set `ONET.InstanceId` per host; queued rows for unproven files grow until then.
+
 - 2026-12-27 - Replaced replica file, Warp (Claude). An approval recorded before files were tracked had no file in its
   key, so it was never retired and every write queued for that file for good. It now moves to its file's key with a
   fresh grace period; its deliveries are kept when it is retired. New ReplacedReplicaFileTests covers this and a fresh
