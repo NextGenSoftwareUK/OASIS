@@ -13,6 +13,39 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void ArenaPreviewOnlyShowsOpenTeamInvitesWithoutJoining()
+    {
+        var now = DateTime.UtcNow;
+        var id = Guid.NewGuid();
+        var match = new HarmonyArenaManager.Match { Mode = "Duel", Until = now.AddMinutes(3),
+            Rival = "Private", Message = "Private", Revision = 12 };
+        match.Players.Add(new() { Owner = Guid.NewGuid() });
+        ArenaView Preview() => HarmonyArenaManager.PreviewInvitation(match, id, now);
+        var view = Preview();
+        Assert.Equal("Duel", view.Mode);
+        Assert.Equal(1, view.Heroes);
+        Assert.Equal(180, view.SecondsRemaining);
+        Assert.Null(view.Rival);
+        Assert.Null(view.Opponents);
+        Assert.Null(view.RescueTeam);
+        Assert.Empty(view.Choices);
+        Assert.Single(match.Players);
+        Assert.Equal(12, match.Revision);
+        match.Players.Add(new());
+        Assert.Null(Preview());
+        match.Mode = "Rescue";
+        Assert.Equal(2, Preview().Heroes);
+        match.Begun = true;
+        Assert.Null(Preview());
+        match.Begun = false;
+        match.Mode = "Practice";
+        Assert.Null(Preview());
+        match.Mode = "Rescue";
+        match.Until = now;
+        Assert.Null(Preview());
+    }
+
+    [Fact]
     public async Task FieldCreditSurvivesLostAcknowledgementAndStopsAfterThreeAttempts()
     {
         var ledger = new HashSet<Guid>();
