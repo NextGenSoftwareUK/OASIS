@@ -226,7 +226,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
         async Task TimeABatchAsync()
         {
             var batch = Enumerable.Range(0, 50)
-                .Select(_ => (object)DataHelper.ConvertHolonToParamsObject(new Holon { Id = Guid.NewGuid(), Name = "Batch save" })).ToArray();
+                .Select(_ => (object)new { id = Guid.NewGuid().ToString(), name = "Batch save", description = "", is_active = true, version = 1 }).ToArray();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var response = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", "save_all_holons", batch);
             Console.WriteLine($"[save timing] 50 in one save_all_holons call: {clock.Elapsed.TotalMilliseconds:F0} ms");
