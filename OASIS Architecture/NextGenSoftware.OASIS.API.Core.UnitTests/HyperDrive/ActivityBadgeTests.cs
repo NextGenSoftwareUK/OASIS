@@ -13,6 +13,41 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void RescuePreviewLeavesTheHelperSeatFreeAndKeepsTheLandmarkPrivate()
+    {
+        var now = DateTime.UtcNow;
+        var id = Guid.NewGuid();
+        var guest = Guid.NewGuid();
+        var gate = new CrossTimeManager.Gate { Keeper = Guid.NewGuid(), Until = now.AddSeconds(90),
+            Landmark = "Private", Signal = "Private", Revision = 4, Sanctuary = true };
+        CrossTimeView Preview() => CrossTimeManager.PreviewGate(gate,id,guest,now);
+        foreach(var stage in new[] {"Leaves","Flood","Shield","Defence","Rescue","Forge","Capsule"})
+        {
+            gate.Stage = stage;
+            var view = Preview();
+            Assert.Equal(stage, view.Stage);
+            Assert.Equal(90, view.RemainingSeconds);
+            Assert.Equal(id, view.SessionId);
+            Assert.Null(view.Signal);
+            Assert.Null(view.Role);
+            Assert.False(view.Sanctuary);
+            Assert.Empty(view.Actions);
+            Assert.Equal(Guid.Empty, gate.Guide);
+            Assert.Equal(4, gate.Revision);
+            Assert.Empty(gate.Receipts);
+        }
+        Assert.Null(CrossTimeManager.PreviewGate(gate,id,gate.Keeper,now));
+        Assert.Null(CrossTimeManager.PreviewGate(gate,id,guest,gate.Until));
+        gate.Guide = Guid.NewGuid();
+        Assert.Null(Preview());
+        gate.Guide = Guid.Empty;
+        gate.Stage = "Buried";
+        Assert.Null(Preview());
+        gate.Stage = "Bloom";
+        Assert.Null(Preview());
+    }
+
+    [Fact]
     public void ArenaPreviewOnlyShowsOpenTeamInvitesWithoutJoining()
     {
         var now = DateTime.UtcNow;
