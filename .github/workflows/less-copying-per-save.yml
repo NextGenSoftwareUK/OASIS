@@ -1,0 +1,52 @@
+name: Less copying per save
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/less-copying-per-save]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        working-directory: OASIS
+        run: |
+          echo "libraries=$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)" >> "$GITHUB_OUTPUT"
+          echo "holochain=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Old and new give the same records; allocation before and after
+        working-directory: OASIS
+        run: |
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 \
+            --filter "FullyQualifiedName~StoredRecordDecodeCopyTests" --logger "console;verbosity=detailed" | tee decode.log
+          grep -E "MEASURE|holon types compared|not capturable" decode.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Every Core unit test
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 --logger "console;verbosity=minimal"
