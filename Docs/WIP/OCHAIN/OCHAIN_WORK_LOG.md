@@ -183,3 +183,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - Follow-up for provider completeness (Atlas): the Optimism provider answers "not supported" to an account delete.
 - **28 December 2026, 07:10.** **The five-store deleted-record test passes: 10/10.** Run `52286307000` on `7921572e14`: holons 5/5, avatars and avatar details 5/5, on LocalFile, SQLite, MongoDB, Neo4j and PostgreSQL. PostgreSQL also uses two files from OASIS#857; the other four are OASIS#848, #859 and #862 by themselves.
   - The account-deletion tests started: run `52291565310` on `fb2b093cec`. No result yet.
+- **28 December 2026, 08:05.** **Deleting an account passes on the first five stores: 9/9 suites.** Run `52291565310` on `fb2b093cec`: account deletion 15/15 on LocalFile, SQLite, MongoDB, Neo4j and PostgreSQL; Core unit tests 6576, including 22 new ones for this change.
+  - Two provider tests expected the old refusal when an account's detail was missing or already deleted. They now expect the delete to finish (`32a7280352`).
+  - Seven stores that now record the deletion time had no test for it: Litestream, Turso, SQL Server, PlanetScale, ScyllaDB, PocketBase and Supabase. `cd69e283df` adds one shared check that reads the stored record directly. Not run yet.
+  - Next: 17 store workflows on `cd69e283df`, one at a time. 0/17 so far.
