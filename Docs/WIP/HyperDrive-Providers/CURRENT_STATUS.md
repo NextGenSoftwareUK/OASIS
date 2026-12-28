@@ -36,6 +36,8 @@
   - The outage test queued its earlier-rule retry for "now", which the outbox rejects; it now uses a later time.
   - An encrypted-storage test searched Base64 ciphertext for "Tea", which can occur by chance; the names now contain spaces.
   - The two replication workflows now have concurrency groups. OPEN: CI confirmation.
+- 2026-12-28 - SQLite context per operation on its own branch from Development (work/warp-sqlite-context), Warp (Claude):
+  claim-race, rollback-beside-readers and single-request speed tests added. OPEN: CI result.
 
 - 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
   - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
