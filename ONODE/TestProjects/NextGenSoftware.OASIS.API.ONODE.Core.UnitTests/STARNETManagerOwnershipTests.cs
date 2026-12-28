@@ -1047,6 +1047,41 @@ public sealed class STARNETManagerOwnershipTests
         world.Snapshot(other.Id).Should().Be(before);
     }
 
+    [Fact]
+    public async Task ASubQuestListMayNameAnotherAvatarsPublishedItemWithoutChangingIt()
+    {
+        using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
+        var published = world.SeedStarHolon(AvatarA, "Their published template", published: true);
+        var before = world.Snapshot(published.Id);
+        var body = new Quest { Name = "mine" };
+        body.Quests.Add(new Quest { Id = published.Id, Name = "replaced" });
+
+        var result = await world.QuestsFor(AvatarB).CreateAsync(AvatarB, "mine", "", QuestType.MainQuest, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<Quest, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false });
+
+        result.IsError.Should().BeFalse(result.Message);
+        body.Quests.Should().ContainSingle().Which.CreatedByAvatarId.Should().Be(AvatarA);
+        world.Snapshot(published.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task AChildNamingAnotherAvatarsPublishedItemIsRefusedByName()
+    {
+        using var world = new World();
+        var published = world.SeedStarHolon(AvatarA, "Their published template", published: true);
+        var before = world.Snapshot(published.Id);
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(new Holon { Id = published.Id, Name = "replaced" });
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false });
+
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        result.Message.Should().Contain(published.Id.ToString());
+        world.Snapshot(published.Id).Should().Be(before);
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     // ---- a chain the node does not name ----------------------------------------------------------------------
