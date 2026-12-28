@@ -160,3 +160,6 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - Done: the daily limits are counted only from the store currently in charge (the one every write goes to, never a named one), and an unreadable store stops the send. New test on SQLite with MongoDB as its replica (`TheDailyLimitIsNeverCountedFromAReplica`), so 39 integration tests are now expected.
   - With the deleted-records part, once the three changes have landed: a test that a deleted on-demand record and the ones after it are still counted.  - Tech Lead: no OCHAIN or anchoring setting exists on dev, staging or live, so anchoring has never been on there and no hour is anchored twice.
   - For the HyperDrive takeover work: it must change which store `ResolveRequiredProvider` gives, and only once the new store has caught up. Anchor counts and writes both use it, so anchoring then carries on without a change here.
+- **28 December 2026, 05:20.** Tess's deleted-record test (five stores, holons and avatars) checked against the owner check branch.
+  - Read through: every public holon load applies the shared rule. PostgreSQL also needs OASIS#857.
+  - Ready, not run: one test commit with the owner checks, the PostgreSQL load from #857 and Tess's test. It runs after the live release runs.
