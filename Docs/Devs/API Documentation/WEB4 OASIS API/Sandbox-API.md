@@ -13,7 +13,7 @@ Design, cleanup rules and every setting: [SANDBOX_DEMO_AVATARS.md](../../SANDBOX
 | DELETE | `/api/sandbox/session` | Bearer | Deletes the calling demo avatar and its holons from every sandbox database now. Returns `avatarRemoved`, `holonsRemoved`, `failures`, `providersSkipped` and `retained` (rows kept on purpose: subscription, usage, audit, access log, replication history). 503 means partly deleted: call again |
 | GET | `/api/sandbox/faults` | Bearer | Providers this avatar has taken offline and when each returns |
 | GET | `/api/sandbox/refusals` | Bearer | Requests each offline provider has refused for this avatar |
-| POST | `/api/sandbox/providers/{provider}/offline?seconds=30` | Bearer | Takes a provider offline for this avatar only, so HyperDrive must fail over. Seconds are clamped to the DNA limits |
+| POST | `/api/sandbox/providers/{provider}/offline?seconds=30` | Bearer | Simulates an outage: HyperDrive refuses this provider for this avatar only, so it must fail over. The database itself is not switched off. Seconds are clamped to the DNA limits |
 | POST | `/api/sandbox/providers/{provider}/online` | Bearer | Brings it back immediately |
 | POST | `/api/sandbox/native-demo` | Bearer | Idempotently writes the demo shop (customers, products, orders) so Native Data can import it |
 
