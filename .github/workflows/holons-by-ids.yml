@@ -120,6 +120,12 @@ jobs:
           dotnet test "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests" -c Release
           --filter "FullyQualifiedName~DeletedRecordAnswerFilterTests|FullyQualifiedName~HostedHolonWriteEndpointTests|FullyQualifiedName~DataController|FullyQualifiedName~ClanMutation|FullyQualifiedName~Jwt" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=api.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: WEB5 answer filter tests
+        if: ${{ !cancelled() }}
+        run: >-
+          dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests" -c Release
+          --filter "FullyQualifiedName~DeletedRecordAnswerFilterTests|FullyQualifiedName~LocalPathProjectionTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=web5.trx" --results-directory "$RUNNER_TEMP/results"
       - name: WEB6 key vault tests
         if: ${{ !cancelled() }}
         run: >-
@@ -135,7 +141,7 @@ jobs:
           expected = {"unit": {"HolonsByIdsTests": 33, "DeletedHolonTests": 14, "DeletedAvatarTests": 9},
                       "integration": {"HolonsByIdsRealProviderTests": 9, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 1},
                       "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
-                      "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
+                      "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web5": {"DeletedRecordAnswerFilterTests": 5, "LocalPathProjectionTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
           # The whole Core unit suite holds five tests that need a store or network this job does not own. Any other skip fails.
           elsewhere = {"IdleSleepNativeQualificationTests.MongoGoesQuietWhileAsleepAndTheSameClientWorksAfterWaking",
                        "IdleSleepNativeQualificationTests.RedisClosesThePoolAtIdleAndCreatesANewConnectionAfterWake",
