@@ -1,81 +1,56 @@
 # Parks API
 
-## 📋 **Table of Contents**
+A park is a real-world park or natural space, stored as a holon of type `Park`.
 
-- [Overview](#overview)
-- [Park Management](#park-management)
-- [Park Operations](#park-operations)
-- [Error Responses](#error-responses)
+All routes are under `/api/parks` on the STAR API. Writes need `Authorization: Bearer <token>`.
 
-## Overview
+## Routes
 
-The Parks API provides virtual park management for the STAR ecosystem. It handles park creation, maintenance, and visitor management.
+| Route | What it does |
+|---|---|
+| `GET /api/parks` | Parks the caller can read |
+| `GET /api/parks/{id}` | One park |
+| `GET /api/parks/nearby?latitude=&longitude=&radiusKm=10` | Parks within the radius |
+| `GET /api/parks/by-type/{type}` | Parks with that `parkType` |
+| `GET /api/parks/load-all-for-avatar` | Parks the caller created |
+| `POST /api/parks` | Creates a park |
+| `PUT /api/parks/{id}` | Updates a park; only the avatar that created it |
+| `DELETE /api/parks/{id}` | Deletes a park |
 
-## Park Management
+## Create or update
 
-### Get All Parks
-```http
-GET /api/parks
-Authorization: Bearer YOUR_TOKEN
-```
+The body carries every field. An update replaces them all.
 
-### Get Park by ID
-```http
-GET /api/parks/{parkId}
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Create Park
-```http
-POST /api/parks
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Update Park
-```http
-PUT /api/parks/{parkId}
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Delete Park
-```http
-DELETE /api/parks/{parkId}
-Authorization: Bearer YOUR_TOKEN
-```
-
-## Park Operations
-
-### Visit Park
-```http
-POST /api/parks/{parkId}/visit
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Get Park Visitors
-```http
-GET /api/parks/{parkId}/visitors
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Get Park Activity
-```http
-GET /api/parks/{parkId}/activity
-Authorization: Bearer YOUR_TOKEN
-```
-
-## Error Responses
-
-### Park Not Found
 ```json
 {
-  "result": null,
-  "isError": true,
-  "message": "Park not found"
+  "name": "Hyde Park",
+  "description": "Royal park in central London",
+  "parkName": "Hyde Park",
+  "parkType": "urban",
+  "latitude": 51.5073,
+  "longitude": -0.1657,
+  "radiusInMetres": 800,
+  "address": "",
+  "city": "London",
+  "country": "UK",
+  "postalCode": "W2 2UH",
+  "isPublic": true
 }
 ```
+
+`name` is required. `parkName` defaults to `name`.
+
+## Not available yet
+
+`create`, `{id}/load`, `load-from-path`, `load-from-published`, `{id}/publish`, `{id}/download`, `{id}/versions`,
+`{id}/version/{version}`, `{id}/edit`, `{id}/unpublish`, `{id}/republish`, `{id}/activate`, `{id}/deactivate` and
+`search` answer `501 Not Implemented` with `isError: true`.
+
+## gRPC and GraphQL
+
+`RestParksService` and the generated GraphQL operations call the same routes. The `SocialService` park calls do not
+carry parks and say so.
 
 ---
 
 ## Navigation
-
-**← Previous:** [Runtimes API](Runtimes-API.md) | **Next:** [Plugins API](Plugins-API.md) →
