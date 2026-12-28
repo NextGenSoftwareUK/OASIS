@@ -42,3 +42,9 @@ A record update on a provider without revision-checked writes is now refused and
 Karma and plain settings opt in with the warning; subscription, eggs, leagues and tournaments refuse. Later fix for karma:
 separate summed entries. Development merged in; Core 6386 passed, none failed, 5 skipped. WebAPI 2214 passed, 2 failed
 only because this worktree has no WEB6 submodule checked out; the GitHub run decides the merge.
+
+## 28 December 2026 (batch 8 builder (Claude))
+- #738 (head 80c9676f52, Core 4464640fa7): Core and WebAPI unit tests 0 failed; held until #842 is in. Open: merge
+  Development once, one full run including the MongoDB keyed record test.
+- Follow-up written on fix/audit-batch8-followups (not compiled or tested): an item used before a lost save reply is
+  checked is no longer granted again. It goes in after #738.
