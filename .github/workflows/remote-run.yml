@@ -1,0 +1,181 @@
+name: test run
+
+on:
+  push:
+    branches: [ ci/test-run-283 ]
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: solana_mint, head: 65dc96ece788be2f10f0baf0a692264468036648, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" }
+    env:
+      HEAD_SHA: ${{ matrix.head }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 7613d46146a5e83647e9308d788a9c788a24bd31
+          path: OASIS
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-ONODE-Core
+          ref: ci/inputs-run-283
+          path: in
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Prepare sources
+        env:
+          PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          AUTH=$(printf 'x-access-token:%s' "$PAT" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          exec >> "$RUNNER_TEMP/logs/prepare.log" 2>&1
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          in="$GITHUB_WORKSPACE/in"
+          cd OASIS
+          git submodule update --init --recursive --quiet
+          git fetch --quiet --no-recurse-submodules "$in/oasis.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "OASIS Architecture/NextGenSoftware.OASIS.API.Core" fetch --quiet --no-recurse-submodules "$in/core.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" fetch --quiet --no-recurse-submodules "$in/onode.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "STAR ODK" fetch --quiet --no-recurse-submodules "$in/star.bundle" 'refs/ci/*:refs/ci/*'
+          git checkout --quiet "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git submodule update --init --recursive --quiet
+          test -z "$(git status --porcelain)"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned commit
+        id: pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build the token metadata program from its published release
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/logs/program.log"
+          root="$RUNNER_TEMP/metadata"
+          mkdir -p "$root"
+          {
+            curl --fail --silent --show-error --location --max-time 600 https://github.com/solana-labs/solana/releases/download/v1.16.8/solana-release-x86_64-unknown-linux-gnu.tar.bz2 --output "$root/solana.tar.bz2"
+            tar -xjf "$root/solana.tar.bz2" -C "$root"
+            git clone --quiet --depth 1 --branch 'token-metadata@v1.14.0' https://github.com/metaplex-foundation/mpl-token-metadata "$root/source"
+            test "$(git -C "$root/source" rev-parse HEAD)" = df3e34156f0f2a90dd962058116782b54367d81c
+            "$root/solana-release/bin/cargo-build-sbf" --manifest-path "$root/source/programs/token-metadata/program/Cargo.toml" --sbf-out-dir "$root/out"
+            ls -l "$root/out"
+          } > "$log" 2>&1
+          test -s "$root/out/token_metadata.so"
+          echo "METADATA_PROGRAM=$root/out/token_metadata.so" >> "$GITHUB_ENV"
+      - name: Mint against a local validator
+        working-directory: OASIS
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          set -euo pipefail
+          logs="$RUNNER_TEMP/logs"
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-mint.XXXXXX")"
+          validator_pid=""
+          cleanup() {
+            [ -z "$validator_pid" ] || kill "$validator_pid" 2>/dev/null || true
+            docker rm -f mintdb >/dev/null 2>&1 || true
+            rm -rf -- "$fixture"
+          }
+          trap cleanup EXIT
+          docker run -d --name mintdb -p 127.0.0.1:27017:27017 mongo:8.0.15 --replSet rs0 --bind_ip_all > "$logs/db.log" 2>&1
+          for attempt in {1..60}; do docker exec mintdb mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1 && break; sleep 2; done
+          docker exec mintdb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})' >> "$logs/db.log" 2>&1
+          curl --fail --silent --show-error --location --max-time 600 https://github.com/anza-xyz/agave/releases/download/v4.3.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 --output "$fixture/agave.tar.bz2"
+          echo "c97289a8abb1d0efb497d8b5cb285baabd9b7f8ea6647f5d145c5dc8ff3611e8  $fixture/agave.tar.bz2" | sha256sum --check --quiet
+          tar -xjf "$fixture/agave.tar.bz2" -C "$fixture"
+          bin="$fixture/solana-release/bin"
+          "$bin/solana-keygen" new --silent --no-bip39-passphrase --outfile "$fixture/node.json"
+          "$bin/solana-keygen" new --silent --no-bip39-passphrase --outfile "$fixture/recipient.json"
+          node="$("$bin/solana-keygen" pubkey "$fixture/node.json")"
+          recipient="$("$bin/solana-keygen" pubkey "$fixture/recipient.json")"
+          "$bin/solana-test-validator" --ledger "$fixture/ledger" --mint "$node" \
+            --bpf-program metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s "$METADATA_PROGRAM" \
+            --bind-address 127.0.0.1 --rpc-port 18899 --faucet-port 18900 --dynamic-port-range 18901-18927 --quiet > "$logs/validator.log" 2>&1 &
+          validator_pid=$!
+          for attempt in {1..90}; do
+            slot="$(curl --silent --max-time 2 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[{"commitment":"finalized"}]}' http://127.0.0.1:18899 | jq -r '.result // 0')" || slot=0
+            if [[ "$slot" =~ ^[0-9]+$ && "$slot" -gt 0 ]]; then break; fi
+            if [[ "$attempt" == 90 ]]; then echo "the validator produced no finalized block"; exit 1; fi
+            sleep 2
+          done
+          # A throwaway key of this run's validator, in the base58 form the provider takes.
+          secret="$(python3 -c '
+          import json,sys
+          a="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+          raw=bytes(json.load(open(sys.argv[1]))); n=int.from_bytes(raw,"big"); out=""
+          while n:
+              n,d=divmod(n,58); out=a[d]+out
+          print("1"*(len(raw)-len(raw.lstrip(bytes(1))))+out)' "$fixture/node.json")"
+          echo "::add-mask::$secret"
+          export OASIS_SOLANA_MINT_RPC=http://127.0.0.1:18899 OASIS_SOLANA_MINT_KEY="$secret" OASIS_SOLANA_MINT_PUBLIC_KEY="$node" OASIS_SOLANA_MINT_RECIPIENT="$recipient"
+          export OASIS_MONGO_CONFORMANCE_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0'
+          export OASIS_MINT_DNA_TEMPLATE="$GITHUB_WORKSPACE/OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json"
+          rc=0
+          timeout 3600 dotnet test "$PROJECTS" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -nologo \
+            --filter 'FullyQualifiedName~SolanaPaidMintValidatorTests' --logger 'console;verbosity=detailed' > "$logs/mint.log" 2>&1 || rc=$?
+          grep -E "^(Passed!|Failed!)|Total tests|^ +(Passed|Failed):" "$logs/mint.log" || true
+          echo "mint test: exit $rc"
+          grep -qE "^ +Passed: 1$" "$logs/mint.log" || { echo "the mint test did not pass"; exit 1; }
+          exit $rc
+      - name: Seal logs
+        if: failure()
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/to.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIID3DCCAkSgAwIBAgIUG4GILSifGf9jBVO7cle4NjouDqQwDQYJKoZIhvcNAQEL
+          BQAwDjEMMAoGA1UEAwwDcnVuMB4XDTI2MTIyNTA5NDI0MloXDTI3MDEwMTA5NDI0
+          MlowDjEMMAoGA1UEAwwDcnVuMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEAtiIRXzZqpEy9gAhtjHbpbEciuGlN1AgCrmSl90HKR6NVanyQKh6kUjtgZR8J
+          wPT3LCtcS9PNW1gFNmSmNMXF+lwy5tm+apW7QP/58hvgdTjcu8M7Mk0HzMzHRcsp
+          Y3mcGm9Id8TjlhB/LC8wpc2OqMvELjNfQbxNRFpxl4rJyE8EiTE7gKjXykr4LfMK
+          KWzeGUGouNPuDgqczzfUPL4sP9V/5CVg1erxTVP+OqYxjW+0qGI1QvZXbzOdXdwE
+          abRO1Upn1x91ml+UJyJ+p6tmOAA0Tp7ktVX7gScfUif0VaiOuai6Eb8j8iXZpgVB
+          cAlc4oHtF5+t4zee5fmY62OSlU8gOkJtB0BQVSaZkDZPfG4W/I+tSWrsnwiuYbp1
+          4YXk28OKz12P3SeLrlm6eMP+CQfHPee3wrSqSR2Xx0l3rZnCQxlipb2zTxVzfLmz
+          G+wofjbT8W63B2Y+N0c9ZiTsh/O7f19UP3wlXmDA2fOoG/C5pJOETgheJmtElgha
+          /KJlAgMBAAGjMjAwMB0GA1UdDgQWBBSGfH9ZmhfBr+4ACPNi00EJQmYJhzAPBgNV
+          HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBgt+we2s3BHVrUUMOcUF38
+          PIp3vrTaGGczX1YncNRf66JMOPoaLPfw9s5wH5axJ3VxNYK7BTe/j2mQJEnQmXjh
+          8fsEJUDNHwWfd9iq0vLhGXsMGTkO3/4uYcyrbd0U7iJCOHWdu2Kar/dkhZwtvwDc
+          /YIg05nilHlmNYBJKTHadUmr7nhP8oY/+8Xp5bQ+VUXZpyz6wESI2Cx5h/x0Ic8q
+          bnkM6cKaDORvZIXFvHXAXWRMmqn83tleg8iaxzNapQXfaDjzlnUaPfzdGt7MqY8B
+          rf4Cpalon2yNoq1wpvCDv15/2tDmb8esEzMpK0DJhdVJZcz5+oEtdkjwBsIcXD0+
+          ZBs0hra/BuTDPLRdBqYyjBF483qHJ70M9uq7IaMI6RNQqbkZbkqaAxWJiXQ9mRHy
+          cuoKppO3TraMAZl9bxCL/s0xJtI8hPbwnF8ACPdiEUL/ZaUxh6Q6QLQ0DkWgfMVK
+          +xj2RRu4W7ixOPddj8ONpDQCwB/jcLv+EVEtk5sOEEw=
+          -----END CERTIFICATE-----
+          PEM
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/logs.tgz" logs
+          openssl cms -encrypt -binary -aes256 -in "$RUNNER_TEMP/logs.tgz" -outform DER -out "$RUNNER_TEMP/logs.enc" "$RUNNER_TEMP/to.pem"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: sealed-${{ matrix.part }}
+          path: ${{ runner.temp }}/logs.enc
+          retention-days: 7
