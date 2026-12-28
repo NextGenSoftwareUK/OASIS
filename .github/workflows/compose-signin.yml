@@ -1,0 +1,35 @@
+name: Docker Compose sign-in
+
+# Starts WEB4 and WEB5 from Docker/docker-compose.yml with a throwaway MongoDB (never a shared database) and signs in
+# to WEB5 with a test account that exists only there.
+
+on:
+  push:
+    branches: [work/single-address-rule]
+  pull_request:
+    paths:
+      - 'Docker/docker-compose.yml'
+      - 'Scripts/TestHosts/compose_signin.py'
+      - '.github/workflows/compose-signin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compose-signin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  signin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Build, start and sign in
+        env:
+          GITHUB_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: python3 -B Scripts/TestHosts/compose_signin.py
