@@ -289,3 +289,9 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 ## 28 December 2026 - memory of two conductors
 
 - CI run 51816870248: one conductor 375 MB, two 751 MB after 200 records (+376 MB). Recorded in the conductor design. The split is not started.
+
+## 28 December 2026 - conductor split: ready to build, delayed (Tech Lead)
+
+- Design: teaching conductor stays disposable (own port and folder, provider never registered for writes); HyperDrive conductor has its own port, data and keys under /data/holochain/hyperdrive, never deleted by code, and the DNA LocalNodeURI points at it. Cost: about 376 MB more.
+- Build it in the same release as the first HoloOASIS replica writes, agreed with the HyperDrive session; neither ships without the other.
+- Until then: a tested guard that refuses to share one conductor when HoloOASIS is turned on as a HyperDrive provider. Not written yet: the default DNA already names HoloOASIS in the replication, failover and load-balance lists, so the live setting is being checked first.
