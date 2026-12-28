@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
@@ -21,11 +20,10 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
             return Error("COSMIC_MODEL_INDEX_INVALID","A matching native model index specification is required.");
         try
         {
-            using var exclusive=_appDataContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             if(!IsProviderActivated)return Error("COSMIC_MODEL_INDEX_UNAVAILABLE","The SQLite provider must be activated.");
-            if(_appDataContext.Database.CurrentTransaction!=null)return Error("COSMIC_MODEL_INDEX_TRANSACTION_ACTIVE","Schema operations require a separate native owner, outside the application's held transaction.");
-            var connection=(SqliteConnection)_appDataContext.Database.GetDbConnection();var opened=connection.State!=ConnectionState.Open;
-            if(opened)await _appDataContext.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            using var context=NewContext();
+            var connection=(SqliteConnection)context.Database.GetDbConnection();var opened=connection.State!=ConnectionState.Open;
+            if(opened)await context.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 using var transaction=connection.BeginTransaction(IsolationLevel.Serializable,deferred:operation==CosmicNativeIndexOperation.Inspect);
@@ -135,7 +133,7 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return new OASISResult<CosmicNativeIndexReceipt>(new(specification,exists,exists?"Present":"Absent",changed));
             }
-            finally{if(opened)await _appDataContext.Database.CloseConnectionAsync().ConfigureAwait(false);}
+            finally{if(opened)await context.Database.CloseConnectionAsync().ConfigureAwait(false);}
         }
         catch(Exception cause){return Error("COSMIC_MODEL_INDEX_FAILED","SQLite model index operation failed.",cause);}
     }

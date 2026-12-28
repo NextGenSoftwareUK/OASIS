@@ -16,11 +16,11 @@ public partial class SQLLiteDBOASIS : ICosmicSequenceStorageProvider
     {
         var invalid = CosmicSequences.Validate(name, blockSize);
         if (invalid != null) return CosmicSequences.Error("COSMIC_SEQUENCE_INVALID", invalid);
-        if (!IsProviderActivated || _appDataContext == null)
+        if (!IsProviderActivated)
             return CosmicSequences.Error("COSMIC_AUTHORITY_UNAVAILABLE", "SQLite provider is not activated.");
         try
         {
-            await using var connection = new SqliteConnection(_appDataContext.Database.GetConnectionString());
+            await using var connection = new SqliteConnection(StoreConnectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             await using (var schema = connection.CreateCommand())
             {

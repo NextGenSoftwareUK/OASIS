@@ -32,7 +32,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
             if(isolation.IsError)return new(){IsError=true,ErrorCount=1,ErrorCode=isolation.ErrorCode,Message=isolation.Message};
             if(!IsProviderActivated)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="CQL_PROVIDER_NOT_READY",Message="Activate SQLite before opening a held transaction."};
-            var settings=new SqliteConnectionStringBuilder(_appDataContext.Database.GetDbConnection().ConnectionString);
+            var settings=new SqliteConnectionStringBuilder(StoreConnectionString);
             if(string.IsNullOrWhiteSpace(settings.DataSource)||settings.DataSource==":memory:"
                 ||settings.Mode==SqliteOpenMode.Memory&&settings.Cache!=SqliteCacheMode.Shared)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SOURCE_UNSUPPORTED",
@@ -49,7 +49,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
                 enlisted=context.Database.UseTransaction(native);
             }
             var versioning=IsVersionControlEnabled;
-            return new(new SqliteHeldTransactionCommands(this,_holonRepository,context,new HolonRepository(context,()=>versioning),
+            return new(new SqliteHeldTransactionCommands(this,_holonRepositoryFactory,context,new HolonRepository(context,()=>versioning),
                 native,enlisted,access,options));
         }
         catch(Exception cause)
@@ -137,7 +137,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
         private void RequireActive(bool requireSource=true)
         {
             if(disposed||completed||commitDispatched
-                ||requireSource&&(!provider.IsProviderActivated||!ReferenceEquals(sourceRepository,provider._holonRepository)))
+                ||requireSource&&(!provider.IsProviderActivated||!ReferenceEquals(sourceRepository,provider._holonRepositoryFactory)))
                 throw new InvalidOperationException("The held SQLite native owner is no longer active on the captured storage instance.");
         }
         private CancellationTokenSource Bounded(CancellationToken token)

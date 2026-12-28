@@ -5,7 +5,6 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.Utilities;
 using SqlContext=NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context.DataContext;
-using Repositories=NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Repositories;
 
 namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 
@@ -15,7 +14,7 @@ public partial class Web3NativeStorageTests
     {
         var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
         var type=typeof(SQLLiteDBOASIS.SQLLiteDBOASIS);
-        var db=(DbContext)type.GetField("_appDataContext",flags)!.GetValue(healthy)!;
+        using var db=(DbContext)type.GetMethod("NewContext",flags)!.Invoke(healthy,null)!;
         var connection=db.Database.GetDbConnection().ConnectionString;
         foreach(var asynchronous in new[] {false,true})
         foreach(var batch in new[] {false,true})
@@ -30,17 +29,11 @@ public partial class Web3NativeStorageTests
             if(existing) Assert.IsFalse((await healthy.SaveProviderWalletsAsync(Wallets("before committed update"))).IsError);
             var cause=new IOException("Owned wallet notification failure AFTER real commit.");
             IInterceptor interceptor=batch ? new AfterTransactionCommitFault(cause):new AfterCommitFault(cause);
-            using var context=new CommitFaultContext(connection,interceptor);
             using var provider=new SQLLiteDBOASIS.SQLLiteDBOASIS(connection);
             Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
-            // Test-only interceptor injection: all shipping repositories share the SAME existing database/context.
+            // Test-only interceptor injection: every shipping operation gets a context on the SAME existing database.
             // No production persistence implementation is overridden or copied.
-            var original=(DbContext)type.GetField("_appDataContext",flags)!.GetValue(provider)!;
-            type.GetField("_appDataContext",flags)!.SetValue(provider,context);
-            type.GetField("_avatarRepository",flags)!.SetValue(provider,new Repositories.AvatarRepository(context));
-            type.GetField("_avatarDetailRepository",flags)!.SetValue(provider,new Repositories.AvatarDetailRepository(context));
-            type.GetField("_holonRepository",flags)!.SetValue(provider,new Repositories.HolonRepository(context));
-            original.Dispose();
+            type.GetField("_contextFactory",flags)!.SetValue(provider,(Func<SqlContext>)(()=>new CommitFaultContext(connection,interceptor)));
             var wallets=Wallets("actually committed wallet");
             var result=batch ? asynchronous ? await provider.SaveProviderWalletsAsync(wallets):provider.SaveProviderWallets(wallets)
                 : asynchronous ? await provider.SaveProviderWalletsForAvatarByIdAsync(ids[0],wallets):provider.SaveProviderWalletsForAvatarById(ids[0],wallets);

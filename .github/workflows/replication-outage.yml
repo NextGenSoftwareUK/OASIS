@@ -133,6 +133,8 @@ jobs:
         run: |
           set -euo pipefail
           status=0
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.UnitTests \
+            --filter "FullyQualifiedName~SqliteConcurrentOperationTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
             --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \

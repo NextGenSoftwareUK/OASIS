@@ -99,8 +99,8 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             sqliteManager.SetAndReplaceAutoFailOverListForProviders(new[] {new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS),
                 new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS)}).IsError.Should().BeFalse();
             var sqliteRouter=new Managers.OASISHyperDrive.OASISHyperDrive(sqliteManager);
-            var control=(NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context.DataContext)typeof(NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.SQLLiteDBOASIS)
-                .GetField("_appDataContext",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(sqlite)!;
+            using var control=(NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context.DataContext)typeof(NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.SQLLiteDBOASIS)
+                .GetMethod("NewContext",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(sqlite,null)!;
             (await control.Database.ExecuteSqlInterpolatedAsync($"UPDATE Holon SET ParentHolonId={child.Id.ToString()} WHERE Id={child.Id.ToString()}")).Should().Be(1);
             try
             {
