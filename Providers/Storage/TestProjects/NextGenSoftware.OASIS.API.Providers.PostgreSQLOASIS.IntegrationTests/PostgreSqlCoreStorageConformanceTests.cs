@@ -51,7 +51,7 @@ public class PostgreSqlCoreStorageConformanceTests
             BeforeSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n",before.OrderBy(p=>p.Key).Select(p=>p.Key+":"+p.Value))))) }));
         if(!preserved){result.Succeeded=false;result.CurrentCase="existing-record-preservation";result.FailureType="System.InvalidOperationException";await Checkpoint(result);}
         Assert.IsTrue(preserved,"Every pre-existing public-table row must remain unchanged. Changed or gone: "
-            + string.Join(" | ", before.Where(pair => !after.TryGetValue(pair.Key, out var count) || count < pair.Value).Select(pair => pair.Key.Length > 300 ? pair.Key[..300] : pair.Key).Take(3)));
+            + string.Join(" | ", before.Where(pair => !after.TryGetValue(pair.Key, out var count) || count < pair.Value).Select(pair => pair.Key.Length > 1500 ? pair.Key[..1500] : pair.Key).Take(3)));
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
@@ -69,7 +69,8 @@ public class PostgreSqlCoreStorageConformanceTests
             await using var command=new NpgsqlCommand("SELECT row_to_json(t)::text FROM public."+quoting.QuoteIdentifier(table)+" t",db);
             await using var reader=await command.ExecuteReaderAsync();
             while(await reader.ReadAsync()){
-                var key=table+":"+Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(reader.GetString(0))));
+                // Kept readable, so a changed row can be named; the fixture database holds only test data.
+                var key=table+":"+reader.GetString(0);
                 rows[key]=rows.GetValueOrDefault(key)+1;
             }
         }
