@@ -55,8 +55,22 @@ jobs:
           OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
         run: |
           set -o pipefail
-          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests --filter "Category=Outage" -m:2 -nr:false \
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=Outage|Category=ReplicaRefillCost" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
+          grep -q 'REFILL_COST|RF-3|' "$RUNNER_TEMP/outage.log"
+          grep -q 'REFILL_COST|RF-10|' "$RUNNER_TEMP/outage.log"
+      - name: Copy engine and copy-back unit tests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          status=0
+          dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
+            --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false || status=1
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
+            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests" -m:2 -nr:false || status=1
+          exit "$status"
       - name: Core unit tests
         if: ${{ !cancelled() }}
         working-directory: OASIS

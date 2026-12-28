@@ -21,6 +21,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive;
 /// <summary>Stage 1 of the two-way replication design: MongoDB is stopped mid-run, saves and deletes carry on, and when
 /// it returns both stores are compared. Every step is reported; the test fails until all of them pass.
 /// Neo4j and the avatar sign-in steps join in later stages.</summary>
+[Collection("replica-mongo")]
 public sealed class OutageReplicationTests
 {
     [Fact]
