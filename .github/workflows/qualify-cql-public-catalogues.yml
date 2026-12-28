@@ -26,7 +26,7 @@ on:
         required: true
         type: string
       solana_native:
-        description: Verify the shipping Solana provider against the reviewed public mainnet catalogue
+        description: Verify the shipping Solana provider against a local test validator
         required: false
         type: boolean
         default: false
@@ -84,7 +84,12 @@ jobs:
               throw 'All 15 catalogue, admission and diagnostic cases must pass'
             }
           }
-      - name: Verify shipping Solana CQL on public mainnet
+      - name: Start a local Solana test validator
+        if: inputs.solana_native
+        working-directory: OASIS
+        shell: bash
+        run: bash Scripts/TestHosts/start_solana_test_validator.sh
+      - name: Verify shipping Solana CQL on a local test validator
         if: inputs.solana_native
         working-directory: OASIS
         shell: pwsh
@@ -93,8 +98,8 @@ jobs:
           try {
             @{
               schema = 1
-              rpcUrl = 'https://api.mainnet-beta.solana.com'
-              genesisHash = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
+              rpcUrl = $env:OASIS_SOLANA_LOCAL_RPC
+              genesisHash = $env:OASIS_SOLANA_LOCAL_GENESIS
               sourceOwner = [Guid]::NewGuid().ToString('D')
               addresses = @(
                 'SysvarC1ock11111111111111111111111111111111',
@@ -105,11 +110,11 @@ jobs:
             $env:OASIS_SOLANA_PUBLIC_ENDPOINT_NATIVE = '1'
             $env:OASIS_SOLANA_PUBLIC_SOURCE = $fixture.FullName
             dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --no-restore /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~CqlSolanaNativeEndpointTests' --results-directory TestResults/CqlPublicReadCatalogueCurrent --logger 'trx;LogFileName=solana-native.trx'
-            if ($LASTEXITCODE) { throw 'The shipping Solana public endpoint test failed.' }
+            if ($LASTEXITCODE) { throw 'The shipping Solana endpoint test failed.' }
             [xml]$report = Get-Content TestResults/CqlPublicReadCatalogueCurrent/solana-native.trx
             $counts = $report.TestRun.ResultSummary.Counters
             if ($counts.passed -ne '1' -or $counts.executed -ne '1' -or $counts.total -ne '1') {
-              throw 'The shipping Solana public endpoint test must execute and pass.'
+              throw 'The shipping Solana endpoint test must execute and pass.'
             }
           }
           finally {

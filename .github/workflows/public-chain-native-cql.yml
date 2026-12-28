@@ -75,6 +75,8 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests/EosioPublicAccountNativeTests.cs"
       - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/public-chain-native-cql.yml"
+      - "Scripts/TestHosts/start_solana_test_validator.sh"
+      - "Scripts/TestHosts/solana_rpc_tls_proxy.py"
 
 permissions:
   contents: read
@@ -129,6 +131,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      # Tests never contact a public Solana network: its job reads the same sysvar accounts from a local validator.
+      - name: Start a local Solana test validator
+        if: matrix.chain == 'solana'
+        working-directory: OASIS
+        shell: bash
+        run: bash Scripts/TestHosts/start_solana_test_validator.sh
       - name: Pin three public records and run the native catalogue test
         working-directory: OASIS
         shell: bash
@@ -159,8 +167,9 @@ jobs:
               return json.loads(raw) if raw[:1] in "{[" else raw.strip()
           owner = str(uuid.uuid4())
           if chain == "solana":
-              # Three public sysvar accounts on mainnet: no wallet, no account data, read only.
-              config = dict(schema=1, rpcUrl="https://api.mainnet-beta.solana.com", genesisHash="5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+              # Three sysvar accounts on the job's local test validator: no wallet, no account data, read only.
+              import os
+              config = dict(schema=1, rpcUrl=os.environ["OASIS_SOLANA_LOCAL_RPC"], genesisHash=os.environ["OASIS_SOLANA_LOCAL_GENESIS"],
                             addresses=["SysvarC1ock11111111111111111111111111111111", "SysvarRent111111111111111111111111111111111",
                                        "SysvarEpochSchedu1e111111111111111111111111"], sourceOwner=owner)
           elif chain == "stellar":

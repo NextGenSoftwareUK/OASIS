@@ -22,7 +22,7 @@ public sealed class SolanaPublicEndpointFactAttribute : FactAttribute
     public SolanaPublicEndpointFactAttribute()
     {
         if (Environment.GetEnvironmentVariable("OASIS_SOLANA_PUBLIC_ENDPOINT_NATIVE") != "1")
-            Skip = "Explicit public mainnet endpoint gate; reported separately from controlled tests.";
+            Skip = "Explicit live-validator endpoint gate; reported separately from controlled tests.";
     }
 }
 

@@ -13,9 +13,9 @@ public sealed class SolanaVersionedFeeReadAcceptance
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod][TestCategory("NativeFeeReadOnly")]
-    public async Task UnobservedPublicSignatureUsesSuccessfulNativeHistoryLookupWithoutSubmission()
+    public async Task UnobservedSignatureUsesSuccessfulNativeHistoryLookupWithoutSubmission()
     {
-        var endpoint=Environment.GetEnvironmentVariable("OASIS_SOLANA_READONLY_RPC_URL")??"https://api.devnet.solana.com";
+        var endpoint=Environment.GetEnvironmentVariable("OASIS_SOLANA_READONLY_RPC_URL")??"http://127.0.0.1:8899";
         var account=new Account();
         var provider=new SolanaOASIS(endpoint,account.PrivateKey.Key,account.PublicKey.Key);
         var signature=Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(new byte[64]);
@@ -27,10 +27,10 @@ public sealed class SolanaVersionedFeeReadAcceptance
     }
 
     [DataTestMethod][DataRow(0)][DataRow(1)][TestCategory("NativeFeeReadOnly")]
-    public async Task PublicFinalizedVersionedReceiptAndBridgeStatusMatchOriginalMetadataWithoutSigning(int transactionVersion)
+    public async Task FinalizedVersionedReceiptAndBridgeStatusMatchOriginalMetadataWithoutSigning(int transactionVersion)
     {
         var endpoint=Environment.GetEnvironmentVariable("OASIS_SOLANA_READONLY_RPC_URL")
-            ?? "https://api.devnet.solana.com";
+            ?? "http://127.0.0.1:8899";
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(60));
         using var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){BaseAddress=new Uri(endpoint)};
         async Task<JsonElement> Read(string method,object[] parameters)
@@ -61,7 +61,7 @@ public sealed class SolanaVersionedFeeReadAcceptance
             }
         }
         Assert.IsFalse(string.IsNullOrWhiteSpace(signature),
-            $"No v{transactionVersion} transaction in three finalized blocks; provide an existing public OASIS_SOLANA_V{transactionVersion}_READONLY_SIGNATURE. No transaction was submitted.");
+            $"No v{transactionVersion} transaction in three finalized blocks; provide an existing OASIS_SOLANA_V{transactionVersion}_READONLY_SIGNATURE. No transaction was submitted.");
         var native=await Read("getTransaction",new object[]{signature!,new{
             commitment="finalized",encoding="json",maxSupportedTransactionVersion=1}});
         Assert.AreEqual(transactionVersion,native.GetProperty("version").GetInt32());
