@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Holons;
 using System.Reflection;
 using Moq;
 using NextGenSoftware.OASIS.API.Core;
@@ -30,12 +31,15 @@ public sealed class NFTMinterSignedKeysTests : IDisposable
     public NFTMinterSignedKeysTests()
     {
         var storage = new Mock<IOASISStorageProvider>();
+        storage.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // as the real database providers are
         storage.SetupAllProperties();
         var local = storage.As<IOASISLocalStorageProvider>();
         storage.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         storage.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         storage.Object.IsProviderActivated = true;
         storage.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        storage.Setup(p => p.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id }));
+        storage.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id }));
         local.Setup(p => p.LoadProviderWalletsForAvatarByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync((Guid id) => new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(wallets.TryGetValue(id, out var w) ? w : new()));
         local.Setup(p => p.LoadProviderWalletsForAvatarById(It.IsAny<Guid>()))

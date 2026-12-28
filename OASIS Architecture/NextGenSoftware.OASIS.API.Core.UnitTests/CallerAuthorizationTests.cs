@@ -52,6 +52,8 @@ public sealed class CallerAuthorizationTests
     {
         var world = new World();
         var storage = new Mock<IOASISStorageProvider>();
+        // Stands for SQLite, which is a private account store.
+        storage.As<IPrivateAccountStore>();
         storage.SetupAllProperties();
         storage.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         storage.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -349,6 +351,22 @@ public sealed class CallerAuthorizationTests
 
         Assert.True(result.IsError);
         Assert.Equal(CallerHolonWrites.ForbiddenCode, result.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData(HolonType.Web3NFT, null)]
+    [InlineData(HolonType.Holon, "NFT.WEB3NFT")]
+    [InlineData(HolonType.Holon, "nft.nfttokenaddress")]
+    public void AnOrdinaryCallerCannotWriteOrChangeAChainNftRecord(HolonType type, string key)
+    {
+        var caller = Guid.NewGuid();
+        var record = new Holon(type) { Id = Guid.NewGuid(), CreatedByAvatarId = caller };
+        if (key != null)
+            record.MetaData = new Dictionary<string, object> { [key] = "value" };
+        var stored = new OASISResult<IHolon>(record) { IsLoaded = true };
+
+        Assert.True(CallerHolonWrites.ValidateLookup(stored, record.Id, caller).IsError);
+        Assert.False(CallerHolonWrites.ValidateLookup(stored, record.Id, caller, callerIsWizard: true).IsError);
     }
 
     [Fact]

@@ -1,6 +1,9 @@
 using FluentAssertions;
 using Moq;
 using Newtonsoft.Json;
+using NextGenSoftware.OASIS.API.Core;
+using Newtonsoft.Json.Converters;
+using NextGenSoftware.OASIS.API.Core.Interfaces.STAR;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -9,6 +12,7 @@ using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.Core.Holons;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
+using NextGenSoftware.OASIS.API.ONODE.Core.Managers.Base;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.STAR.DNA;
 using NextGenSoftware.Utilities;
@@ -261,7 +265,7 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Fact]
-    public async Task UpdateWithAForeignChildIdDoesNotWriteTheForeignHolon()
+    public async Task UpdateWithAForeignChildIdIsRefused()
     {
         using var world = new World();
         var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
@@ -272,7 +276,7 @@ public sealed class STARNETManagerOwnershipTests
         var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
 
         world.Snapshot(victim.Id).Should().Be(before);
-        result.IsError.Should().BeFalse(result.Message);
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode, result.Message);
     }
 
     [Fact]
@@ -290,16 +294,17 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Fact]
-    public async Task UpdateWithANewChildDoesNotCreateIt()
+    public async Task UpdateWithANewChildCreatesItAsTheCallers()
     {
         using var world = new World();
         var mine = world.SeedStarHolon(AvatarB, "B holon");
         var newChild = new Holon { Id = Guid.NewGuid(), Name = "smuggled in" };
         var body = BodyOf(mine, h => h.Children = new List<IHolon> { newChild });
 
-        await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
 
-        world.Contains(newChild.Id).Should().BeFalse();
+        result.IsError.Should().BeFalse(result.Message);
+        world.Contains(newChild.Id).Should().BeTrue();
     }
 
     [Fact]
@@ -384,7 +389,7 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Fact]
-    public async Task CreateDropsTheBodysChildren()
+    public async Task CreateWithAForeignChildIsRefused()
     {
         using var world = new World();
         var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
@@ -398,13 +403,13 @@ public sealed class STARNETManagerOwnershipTests
 
         var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
 
-        result.IsError.Should().BeFalse(result.Message);
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode, result.Message);
         world.Snapshot(victim.Id).Should().Be(before);
-        world.Contains(smuggled.Id).Should().BeFalse();
+        world.Contains(smuggled.Id).Should().BeFalse("nothing is written when one holon is refused");
     }
 
     [Fact]
-    public void SynchronousCreateDropsTheBodysChildren()
+    public void SynchronousCreateWithAForeignChildIsRefused()
     {
         using var world = new World();
         var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
@@ -413,7 +418,7 @@ public sealed class STARNETManagerOwnershipTests
         var result = world.ManagerFor(AvatarB).Create(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
             newHolon: new STARHolon { Name = "mine", Children = new List<IHolon> { new Holon { Id = victim.Id, Name = "overwritten by B" } } }, checkIfSourcePathExists: false);
 
-        result.IsError.Should().BeFalse(result.Message);
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode, result.Message);
         world.Snapshot(victim.Id).Should().Be(before);
     }
 
@@ -770,15 +775,379 @@ public sealed class STARNETManagerOwnershipTests
         StoredDnaOf(world, second.Id).PackageSHA256.Should().Be(new string('b', 64));
     }
 
+    [Fact]
+    public async Task AddingASubQuestWithAnotherAvatarsIdIsRefused()
+    {
+        using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var parent = world.SeedQuest(AvatarB, "My quest");
+        var before = world.Snapshot(other.Id);
+        var parentBefore = world.Snapshot(parent.Id);
+
+        var result = await world.QuestsFor(AvatarB).AddQuestAsync(AvatarB, parent.Id, new Quest { Id = other.Id, Name = "replaced" });
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+        world.Snapshot(parent.Id).Should().Be(parentBefore);
+    }
+
+    [Fact]
+    public async Task CreateIsRefusedWhileTheIdLookupFails()
+    {
+        using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
+        var id = Guid.NewGuid();
+        world.FailingIds.Add(id);
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+            {
+                STARNETHolon = new STARHolon { Id = id, Name = "mine" },
+                CheckIfSourcePathExists = false
+            });
+
+        result.IsError.Should().BeTrue();
+        world.Contains(id).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ASubQuestListNamingAnotherAvatarsQuestIsRefused()
+    {
+        using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
+        var theirs = world.SeedQuest(AvatarA, "Their quest");
+        var before = world.Snapshot(theirs.Id);
+        var body = new Quest { Name = "mine" };
+        body.Quests.Add(new Quest { Id = theirs.Id, Name = "replaced" });
+
+        var result = await world.QuestsFor(AvatarB).CreateAsync(AvatarB, "mine", "", QuestType.MainQuest, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<Quest, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false });
+
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode, result.Message);
+        world.Snapshot(theirs.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task ANewNestedHolonIsRecordedAsTheCallers()
+    {
+        using var world = new World();
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(new Holon { Id = Guid.NewGuid(), Name = "new child", CreatedByAvatarId = AvatarA });
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        body.Children[0].CreatedByAvatarId.Should().Be(AvatarB);
+    }
+
+    [Fact]
+    public async Task AnOwnerCanStillUpdateARecordWithTheirOwnChild()
+    {
+        using var world = new World();
+        var child = world.SeedOrdinaryHolon(AvatarB, "My child");
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var body = (STARHolon)world.Load(mine.Id);
+        body.Children.Add(world.Load(child.Id));
+
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeFalse(result.Message);
+    }
+
+    [Fact]
+    public async Task CreateRefusesANestedHolonOfAnotherAvatar()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var before = world.Snapshot(other.Id);
+
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task CreateSavesANestedHolonThatIsAlreadyTheirs()
+    {
+        using var world = new World();
+        var child = new Holon { Id = world.SeedOrdinaryHolon(AvatarB, "My child").Id, Name = "child" };
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(child);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(result.Result.Id);
+    }
+
+    [Fact]
+    public async Task CreateSavesANestedHolonWithAnUnusedId()
+    {
+        using var world = new World();
+        var child = new Holon { Id = Guid.NewGuid(), Name = "child" };
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(child);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(result.Result.Id);
+    }
+
+    [Fact]
+    public async Task CreateSavesANestedHolonWithNoId()
+    {
+        using var world = new World();
+        var child = new Holon { Id = Guid.Empty, Name = "child" };
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(child);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(result.Result.Id);
+    }
+
+    [Fact]
+    public async Task UpdateRefusesANestedHolonOfAnotherAvatar()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var before = world.Snapshot(other.Id);
+        var mineBefore = world.Snapshot(mine.Id);
+
+        var body = (STARHolon)world.Load(mine.Id);
+        body.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+        world.Snapshot(mine.Id).Should().Be(mineBefore);
+    }
+
+    [Fact]
+    public async Task UpdateSavesANestedHolonThatIsAlreadyTheirs()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var child = new Holon { Id = world.SeedOrdinaryHolon(AvatarB, "My child").Id, Name = "child" };
+        var manager = world.ManagerFor(AvatarB);
+        var loaded = await manager.LoadAsync(AvatarB, mine.Id);
+        loaded.IsError.Should().BeFalse(loaded.Message);
+        loaded.Result.Children.Add(child);
+
+        var result = await manager.UpdateAsync(AvatarB, loaded.Result);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(mine.Id);
+    }
+
+    [Fact]
+    public async Task UpdateSavesANestedHolonWithAnUnusedId()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var child = new Holon { Id = Guid.NewGuid(), Name = "child" };
+        var manager = world.ManagerFor(AvatarB);
+        var loaded = await manager.LoadAsync(AvatarB, mine.Id);
+        loaded.IsError.Should().BeFalse(loaded.Message);
+        loaded.Result.Children.Add(child);
+
+        var result = await manager.UpdateAsync(AvatarB, loaded.Result);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(mine.Id);
+    }
+
+    [Fact]
+    public async Task UpdateSavesANestedHolonWithNoId()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var child = new Holon { Id = Guid.Empty, Name = "child" };
+        var manager = world.ManagerFor(AvatarB);
+        var loaded = await manager.LoadAsync(AvatarB, mine.Id);
+        loaded.IsError.Should().BeFalse(loaded.Message);
+        loaded.Result.Children.Add(child);
+
+        var result = await manager.UpdateAsync(AvatarB, loaded.Result);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(mine.Id);
+    }
+
+    [Fact]
+    public void SynchronousCreateAndUpdateRefuseAnotherAvatarsNestedHolon()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var before = world.Snapshot(other.Id);
+
+        var created = new STARHolon { Name = "mine" };
+        created.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var createResult = world.ManagerFor(AvatarB).Create(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
+            newHolon: created, checkIfSourcePathExists: false);
+        var updated = (STARHolon)world.Load(mine.Id);
+        updated.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var updateResult = world.ManagerFor(AvatarB).Update(AvatarB, updated);
+
+        createResult.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        updateResult.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task ASubQuestListMayNameAnotherAvatarsPublishedItemWithoutChangingIt()
+    {
+        using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
+        var published = world.SeedStarHolon(AvatarA, "Their published template", published: true);
+        var before = world.Snapshot(published.Id);
+        var body = new Quest { Name = "mine" };
+        body.Quests.Add(new Quest { Id = published.Id, Name = "replaced" });
+
+        var result = await world.QuestsFor(AvatarB).CreateAsync(AvatarB, "mine", "", QuestType.MainQuest, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<Quest, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false });
+
+        result.IsError.Should().BeFalse(result.Message);
+        body.Quests.Should().ContainSingle().Which.CreatedByAvatarId.Should().Be(AvatarA);
+        world.Snapshot(published.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task AChildNamingAnotherAvatarsPublishedItemIsRefusedByName()
+    {
+        using var world = new World();
+        var published = world.SeedStarHolon(AvatarA, "Their published template", published: true);
+        var before = world.Snapshot(published.Id);
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(new Holon { Id = published.Id, Name = "replaced" });
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false });
+
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        result.Message.Should().Contain(published.Id.ToString());
+        world.Snapshot(published.Id).Should().Be(before);
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
+
+    // ---- a chain the node does not name ----------------------------------------------------------------------
+
+    private const string ChainRefusal = "only a Wizard can write to it";
+
+    [Theory]
+    [InlineData(ProviderType.SolanaOASIS, ProviderCategory.Blockchain, false, true)]
+    [InlineData(ProviderType.SolanaOASIS, ProviderCategory.Blockchain, true, false)]
+    [InlineData(ProviderType.IPFSOASIS, ProviderCategory.StorageAndNetwork, false, false)]
+    [InlineData(ProviderType.MongoDBOASIS, ProviderCategory.Storage, false, false)]
+    public async Task OnlyAWizardMayCreateEditCloneOrSaveOnAChainTheNodeDoesNotName(
+        ProviderType store, ProviderCategory category, bool wizard, bool refused)
+    {
+        using var world = new World(hyperDriveV2: true);
+        world.AddStore(store, category);
+        world.SignIn(AvatarA, wizard ? AvatarType.Wizard : AvatarType.User);
+        var seeded = world.SeedStarHolon(AvatarA, "A holon");
+        var manager = world.ManagerFor(AvatarA);
+
+        var outcomes = new Dictionary<string, (bool Error, string Message)>();
+        void Record<T>(string route, OASISResult<T> result) => outcomes[route] = (result.IsError, result.Message ?? "");
+
+        Record("create", await manager.CreateAsync(AvatarA, "New", "New holon", HolonType.Holon, "", providerType: store));
+        Record("edit", await manager.EditAsync(AvatarA, seeded,
+            new STARNETDNA { Id = seeded.Id, Name = "A holon", Description = "Edited", CreatedByAvatarId = AvatarA, VersionSequence = 1 }, store)); // an edit that changes nothing writes nothing
+        Record("clone", await manager.CloneAsync(AvatarA, seeded.Id, "Copy", store));
+        Record("COSMIC save", await new CosmicSaves(world.Store, AvatarA, world.Dna)
+            .Save(new Holon { Name = "A record", HolonType = HolonType.Holon }, AvatarA, store));
+
+        foreach (var (route, outcome) in outcomes)
+            outcome.Message.Contains(ChainRefusal).Should().Be(refused,
+                $"{route} (error {outcome.Error}, {world.WritesTo(store)} writes to {store}): {outcome.Message}");
+        if (refused)
+        {
+            outcomes.Values.Should().OnlyContain(outcome => outcome.Error);
+            world.WritesTo(store).Should().Be(0);
+        }
+        else
+        {
+            string.Join(" | ", outcomes.Where(o => o.Value.Error).Select(o => o.Key + ": " + o.Value.Message)).Should().BeEmpty();
+            world.WritesTo(store).Should().BeGreaterThan(0);
+        }
+    }
+
+    private sealed class CosmicSaves : COSMICManagerBase
+    {
+        public CosmicSaves(IOASISStorageProvider store, Guid avatarId, OASISDNA dna) : base(store, avatarId, dna) { }
+
+        public Task<OASISResult<Holon>> Save(Holon holon, Guid avatarId, ProviderType providerType) =>
+            SaveHolonAsync<Holon>(holon, avatarId, providerType);
+    }
 
     private sealed class World : IDisposable
     {
         private readonly Dictionary<Guid, (Type Type, string Json)> _store = new();
         private readonly Mock<IOASISStorageProvider> _provider = new();
-        private static readonly JsonSerializerSettings Json = new() { ReferenceLoopHandling = ReferenceLoopHandling.Ignore };
+        private static readonly JsonSerializerSettings Json = new() { ReferenceLoopHandling = ReferenceLoopHandling.Ignore, Converters = { new QuestConverter() } };
 
-        public World()
+        private readonly Dictionary<ProviderType, Mock<IOASISStorageProvider>> _stores = new();
+        private readonly IAvatar? _previousAvatar = OASISRequestContext.CurrentAvatar;
+        private readonly Guid? _previousAvatarId = OASISRequestContext.CurrentAvatarId;
+        private readonly bool _v2;
+        private readonly OASISDNA? _holonDna, _avatarDna;
+
+        public World(bool hyperDriveV2 = false)
         {
             var dna = new OASISDNA
             {
@@ -794,44 +1163,79 @@ public sealed class STARNETManagerOwnershipTests
             ProviderManager.Instance.OverrideProviderType = false;
             Dna = dna;
 
-            _provider.SetupAllProperties();
-            _provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
-            _provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
-            _provider.Object.ProviderName = "starnet-ownership-test";
-            _provider.Object.IsProviderActivated = true;
-            _provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-            _provider.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
-            // Create looks up the creating avatar.
-            _provider.Setup(x => x.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>()))
-                .Returns((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id, Username = "author", Email = "author@example.org", AvatarType = new EnumValue<AvatarType>(AvatarType.User) }) { IsLoaded = true });
-            _provider.Setup(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
-                .ReturnsAsync((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id, Username = "author", Email = "author@example.org", AvatarType = new EnumValue<AvatarType>(AvatarType.User) }) { IsLoaded = true });
+            _stores[ProviderType.MongoDBOASIS] = _provider;
+            Configure(_provider, ProviderType.MongoDBOASIS, ProviderCategory.Storage);
             ProviderManager.Instance.IsAutoFailOverEnabled = ProviderManager.Instance.IsAutoReplicationEnabled = ProviderManager.Instance.IsAutoLoadBalanceEnabled = false;
             ProviderManager.Instance.RegisterProvider(_provider.Object);
             ProviderManager.Instance.SetAndActivateCurrentStorageProvider(_provider.Object);
             typeof(AvatarManager).GetField("_instance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, null);
+            if (hyperDriveV2)
+            {
+                dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
+                ProviderManager.Instance.RegisterProvider(_provider.Object);
+                ProviderManager.Instance.SetAndActivateCurrentStorageProvider(ProviderType.MongoDBOASIS);
+                _v2 = true;
+                (_holonDna, _avatarDna) = (HolonManager.Instance.OASISDNA, AvatarManager.Instance.OASISDNA);
+                HolonManager.Instance.OASISDNA = dna;
+                AvatarManager.Instance.OASISDNA = dna;
+            }
+        }
 
-            _provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
-                .Returns((IHolon h, bool saveChildren, bool recursive, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h, saveChildren, recursive)));
-            _provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
-                .ReturnsAsync((IHolon h, bool saveChildren, bool recursive, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h, saveChildren, recursive)));
-            _provider.Setup(x => x.LoadHolon(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+        private void Configure(Mock<IOASISStorageProvider> provider, ProviderType type, ProviderCategory category)
+        {
+            provider.SetupAllProperties();
+            provider.Object.ProviderType = new EnumValue<ProviderType>(type);
+            provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(category);
+            provider.Object.ProviderName = "starnet-ownership-test";
+            provider.Object.IsProviderActivated = true;
+            provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+            provider.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+
+            provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .Returns((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
+            provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .ReturnsAsync((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
+            provider.Setup(x => x.LoadHolon(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .Returns((Guid id, bool a, bool b, int c, bool d, bool e, int v) => LoadById(id));
-            _provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int v) => LoadById(id));
             // Test holons have no stored children.
-            _provider.Setup(x => x.LoadHolonsForParent(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            provider.Setup(x => x.LoadHolonsForParent(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .Returns(() => new OASISResult<IEnumerable<IHolon>>(new List<IHolon>()));
-            _provider.Setup(x => x.LoadHolonsForParentAsync(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            provider.Setup(x => x.LoadHolonsForParentAsync(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .ReturnsAsync(() => new OASISResult<IEnumerable<IHolon>>(new List<IHolon>()));
-            _provider.Setup(x => x.LoadHolonsByMetaData(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            provider.Setup(x => x.LoadHolonsByMetaData(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .Returns((string k, string v, HolonType t, bool a, bool b, int c, int d, bool e, bool f, int g) => Query(t, new Dictionary<string, string> { [k] = v }));
-            _provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .ReturnsAsync((string k, string v, HolonType t, bool a, bool b, int c, int d, bool e, bool f, int g) => Query(t, new Dictionary<string, string> { [k] = v }));
-            _provider.Setup(x => x.LoadHolonsByMetaData(It.IsAny<Dictionary<string, string>>(), It.IsAny<MetaKeyValuePairMatchMode>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            provider.Setup(x => x.LoadHolonsByMetaData(It.IsAny<Dictionary<string, string>>(), It.IsAny<MetaKeyValuePairMatchMode>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .Returns((Dictionary<string, string> m, MetaKeyValuePairMatchMode mode, HolonType t, bool a, bool b, int c, int d, bool e, bool f, int g) => Query(t, m));
-            _provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<Dictionary<string, string>>(), It.IsAny<MetaKeyValuePairMatchMode>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<Dictionary<string, string>>(), It.IsAny<MetaKeyValuePairMatchMode>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .ReturnsAsync((Dictionary<string, string> m, MetaKeyValuePairMatchMode mode, HolonType t, bool a, bool b, int c, int d, bool e, bool f, int g) => Query(t, m));
+
+            OASISResult<IAvatar> Caller(Guid id) => new(new Avatar { Id = id, Username = "author", Email = "author@example.org", AvatarType = new EnumValue<AvatarType>(AvatarType.User) }) { IsLoaded = true };
+            provider.Setup(x => x.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns((Guid id, int v) => Caller(id));
+            provider.Setup(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync((Guid id, int v) => Caller(id));
+        }
+
+        public IOASISStorageProvider Store => _provider.Object;
+
+        /// <summary>Registers another store over the same records; the Mongo store is already there.</summary>
+        public void AddStore(ProviderType type, ProviderCategory category)
+        {
+            if (_stores.ContainsKey(type)) return;
+            var added = _stores[type] = new Mock<IOASISStorageProvider>();
+            Configure(added, type, category);
+            ProviderManager.Instance.UnRegisterProvider(type);
+            ProviderManager.Instance.RegisterProvider(added.Object);
+        }
+
+        public int WritesTo(ProviderType type) => _stores[type].Invocations.Count(call => call.Method.Name.StartsWith("SaveHolon"));
+
+        public void SignIn(Guid avatarId, AvatarType type)
+        {
+            OASISRequestContext.CurrentAvatarId = avatarId;
+            OASISRequestContext.CurrentAvatar = new Avatar { Id = avatarId, AvatarType = new EnumValue<AvatarType>(type) };
         }
 
         public OASISDNA Dna { get; }
@@ -839,6 +1243,24 @@ public sealed class STARNETManagerOwnershipTests
         public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
+
+        public HashSet<Guid> FailingIds { get; } = new();
+
+        public QuestManager QuestsFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
+
+        public Quest SeedQuest(Guid owner, string name)
+        {
+            var quest = new Quest { Id = Guid.NewGuid(), Name = name, CreatedByAvatarId = owner };
+            quest.MetaData["STARNETHolonId"] = quest.Id.ToString();
+            quest.MetaData["VersionSequence"] = 1;
+            quest.STARNETDNA = new STARNETDNA { Id = quest.Id, Name = name, CreatedByAvatarId = owner, VersionSequence = 1 };
+            return Seed(quest);
+        }
+
+        private sealed class QuestConverter : CustomCreationConverter<IQuest>
+        {
+            public override IQuest Create(Type objectType) => new Quest();
+        }
         public void Replace(IHolon holon) => Put(holon);
         public string Snapshot(Guid id) => _store[id].Json;
         public Holon Load(Guid id) => (Holon)JsonConvert.DeserializeObject(_store[id].Json, _store[id].Type, Json)!;
@@ -855,6 +1277,7 @@ public sealed class STARNETManagerOwnershipTests
         }
 
         private OASISResult<IHolon> LoadById(Guid id) =>
+            FailingIds.Contains(id) ? new OASISResult<IHolon> { IsError = true, Message = "The store did not answer." } :
             _store.TryGetValue(id, out var e)
                 ? new OASISResult<IHolon>((IHolon)JsonConvert.DeserializeObject(e.Json, e.Type, Json)!)
                 : new OASISResult<IHolon> { IsError = true, Message = "No Holon Found.", ErrorCode = OASISResultErrorCodes.RecordNotFound };
@@ -911,6 +1334,14 @@ public sealed class STARNETManagerOwnershipTests
         // A seeded record is one a provider has already stored: version 1 and no longer new.
         private T Seed<T>(T holon) where T : IHolon { holon.Version = 1; holon.VersionId = Guid.NewGuid(); holon.IsNewHolon = false; Put(holon); return holon; }
 
-        public void Dispose() { }
+        public void Dispose()
+        {
+            OASISRequestContext.CurrentAvatar = _previousAvatar;
+            OASISRequestContext.CurrentAvatarId = _previousAvatarId;
+            foreach (var type in _stores.Keys.Where(type => type != ProviderType.MongoDBOASIS))
+                ProviderManager.Instance.UnRegisterProvider(type);
+            if (_v2)
+                (HolonManager.Instance.OASISDNA, AvatarManager.Instance.OASISDNA) = (_holonDna!, _avatarDna!);
+        }
     }
 }

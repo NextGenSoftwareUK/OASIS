@@ -65,6 +65,13 @@ internal sealed class SolanaLegacyTokenClient(Solnet.Rpc.IRpcClient _rpcClient)
         return account;
     }
 
+    /// <summary>True when the owner's associated token account holds the one token, finalized.</summary>
+    internal async Task<bool> HoldsNftAsync(PublicKey owner,PublicKey mint)
+    {
+        var account=AssociatedTokenAccountProgram.DeriveAssociatedTokenAccount(owner,mint);
+        return (await ReadLegacyTokenAccountAsync(account,mint,owner,true))?.Amount==1;
+    }
+
     internal async Task<string> BurnLegacySplAsync(Account signer,PublicKey mint,decimal amount)
     {
         var decimals=await ReadLegacyMintDecimalsAsync(mint);var raw=SplRawAmount(amount,decimals);

@@ -33,7 +33,7 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
     ///
     /// Auth: Authorization: Bearer {apiKey}
     /// </summary>
-    public class XataOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public class XataOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider
     {
         /// <summary>
         /// When true this provider stores a new record per save and links to the previous

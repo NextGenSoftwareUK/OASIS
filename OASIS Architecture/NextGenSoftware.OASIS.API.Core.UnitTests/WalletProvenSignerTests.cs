@@ -51,7 +51,7 @@ public sealed class WalletProvenSignerTests
         var fixture = new Fixture();
         var stored = new Dictionary<ProviderType, List<IProviderWallet>> { [chain] = wallets.ToList() };
         var storage = new Mock<IOASISStorageProvider>(); storage.SetupAllProperties();
-        var local = storage.As<IOASISLocalStorageProvider>();
+        var local = storage.As<IOASISLocalStorageProvider>(); storage.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // a private local store, as SQLite is
         storage.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         storage.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         storage.Object.ProviderName = "proven-signer-test"; storage.Object.IsProviderActivated = true;
@@ -147,6 +147,25 @@ public sealed class WalletProvenSignerTests
 
         Assert.True(result.IsError);
         Assert.Contains("watch-only", result.Message);
+        Assert.Equal(0, f.Sends);
+    }
+
+    [Theory]
+    [InlineData(AvatarType.User, true)]
+    [InlineData(AvatarType.Wizard, false)]
+    public async Task OnlyAWizardCanSendBetweenTwoChains(AvatarType callerType, bool refused)
+    {
+        var avatarId = Guid.NewGuid();
+        var f = Build(avatarId, ProviderType.SuiOASIS, Proven(avatarId, ProviderType.SuiOASIS, "own"));
+        IAvatar caller = new Avatar { Id = avatarId, Username = "caller", AvatarType = new EnumValue<AvatarType>(callerType) };
+        f.Storage.Setup(p => p.LoadAvatarAsync(avatarId, It.IsAny<int>())).ReturnsAsync(() => new OASISResult<IAvatar>(caller));
+        var request = Send("own", null);
+        request.ToProvider = new EnumValue<ProviderType>(ProviderType.EthereumOASIS);
+
+        var result = await f.Manager.SendTokenAsync(avatarId, request);
+
+        Assert.Equal(refused, result.ErrorCode == WalletManager.CrossChainSendRefusedCode);
+        Assert.Equal(refused, result.Message?.Contains(WalletManager.CrossChainSendRequiresWizardMessage) == true);
         Assert.Equal(0, f.Sends);
     }
 

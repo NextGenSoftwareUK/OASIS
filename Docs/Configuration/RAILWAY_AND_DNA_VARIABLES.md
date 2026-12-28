@@ -122,6 +122,7 @@ All keys sit under `OASIS`. Each setting has a typed default in its C# class in
 | `OChain` | OCHAIN stamps: which holons are covered, replica checks and repair, subtree limit, and `Anchoring` (hourly roots written to test chains). No secrets. Off by default. |
 | `ONET` | Peer network node identity and bootstrap servers. |
 | `Cql`, `NativeImport`, `Sandbox` | CQL read behaviour, native import limits and encryption key, demo sandbox. |
+| `NFT` | Minting: per-request maximums, chains and stores for paid plans. |
 | `AccessLog`, `VersionPurge`, `Logging`, `ErrorHandling` | Operations. |
 | `DataPermissions`, `Terms`, `Web6`, `OLand`, `DataDirectory`, `OASISAPIURL`, `OASISSystemAccountId`, `NetworkId` | Feature and identity settings. |
 

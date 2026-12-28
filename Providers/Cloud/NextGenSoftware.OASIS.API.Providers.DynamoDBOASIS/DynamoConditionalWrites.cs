@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 
-public partial class DynamoDBOASIS : IConditionalHolonStorageProvider, IBoundAtomicHolonReplicationStorageProvider
+public partial class DynamoDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IConditionalHolonStorageProvider, IBoundAtomicHolonReplicationStorageProvider
 {
     private const string ConditionalReceiptTable="OasisHolonWriteReceipts";
     public OASISResult<IEnumerable<IHolon>> ExecuteConditionalHolonWrite(ConditionalHolonWriteRequest request)

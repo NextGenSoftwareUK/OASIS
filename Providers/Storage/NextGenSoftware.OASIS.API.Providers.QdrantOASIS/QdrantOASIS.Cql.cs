@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS;
 
-public partial class QdrantOASIS : ICosmicQueryStorageProvider
+public partial class QdrantOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static QdrantOASIS ForOwnedSandboxQueries(string key, Guid probeId)
         => new OwnedSandboxReadSource(key, probeId);

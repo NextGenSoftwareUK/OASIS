@@ -64,7 +64,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_remove_karma` | WEB4: removes karma from an avatar. karmaType is KarmaTypeNegative (e.g. 'Hacking'), sourceType is KarmaSourceType. |
 | `web4_avatar_remove_karma_from_avatar` | WEB4: removes karma from an avatar. karmaType is a KarmaTypeNegative value (e.g. 'Hacking'). karmaSourceType is a KarmaSourceType value. |
 | `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token from the web4_avatar_forgot_password email (the token works once, for 1 hour). The token is the proof: oldPassword is optional and ignored. newPassword must be at least 6 characters. A successful reset signs out every earlier session. |
-| `web4_avatar_save` | WEB4: saves (creates or updates) an avatar. avatarJson should be a JSON object with fields: Id (omit for create), Username, Email, FirstName, LastName, Password, AvatarType, etc. |
+| `web4_avatar_save` | WEB4: creates an avatar (omit Id), or updates the existing avatar with the given Id; an unknown Id is refused. avatarJson is a JSON object. An update changes only the fields sent, from: Title, FirstName, LastName, Username, Email, Password, Description, DID, DIDPublicKey, AcceptTerms, IsActive, AvatarType. Wallets, keys, tokens and metadata are never changed by this tool. |
 | `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (searchGroups with kind text/number/date, searchQuery, searchAvatars, searchHolons, etc.). Runs as the caller, like web4_search: returns holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material. |
 | `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, etc.). The session's IpAddress is your connection's address; a value in requestJson is ignored. |
 | `web4_avatar_session_get` | WEB4: retrieves all active sessions for the given avatar ID. |
@@ -151,8 +151,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_geo_nft_load_all` | WEB4 NFT: loads all Geo-Spatial NFTs across the OASIS network (admin/server-side use). |
 | `web4_geo_nft_load_all_for_avatar` | WEB4: loads every Geo-Spatial NFT owned by/minted for an avatar. |
 | `web4_geo_nft_load_all_for_mint_address` | WEB4 NFT: loads all Geo-Spatial NFTs associated with a given on-chain mint wallet address. |
-| `web4_geo_nft_load_near_location` | WEB4: finds Geo-Spatial NFTs within a radius of a coordinate. latLocation and longLocation are integer degrees × 1e6 (micro-degrees). radiusMetres is the search radius. |
-| `web4_geo_nft_mint_and_place` | WEB4: mints a Geo-Spatial NFT and pins it to a geographic coordinate in one step. Only a Wizard can mint. mintAndPlaceRequestJson fields: Title, Description, Lat, Long, OnChainProvider, OffChainProvider, NFTStandardType. |
+| `web4_geo_nft_load_near_location` | WEB4: finds Geo-Spatial NFTs within a radius of a coordinate. latLocation and longLocation are degrees, decimals included. radiusMetres is the search radius. |
+| `web4_geo_nft_mint_and_place` | WEB4: mints a Geo-Spatial NFT as you and pins it to a coordinate, counted against your plan. Lat and Long are degrees, decimals included. IdempotencyKey is required: a new one for each new mint, the same one to retry that mint. Paid plans mint on SolanaOASIS with the SPL standard, save to MongoDBOASIS or IPFSOASIS and keep metadata off chain. mintAndPlaceRequestJson example: {"Title":"My NFT","Description":"...","Symbol":"ABC","NumberToMint":1,"OnChainProvider":"SolanaOASIS","OffChainProvider":"MongoDBOASIS","NFTOffChainMetaType":"OASIS","NFTStandardType":"SPL","StoreNFTMetaDataOnChain":false,"IdempotencyKey":"make-one-per-mint","GeoNFTMetaDataProvider":"MongoDBOASIS","Lat":51.5074,"Long":-0.1278} |
 | `web4_gift_get_history` | WEB4: gets gift transaction history for an avatar. limit defaults to 50, offset defaults to 0. |
 | `web4_gift_get_my_gifts` | WEB4: gets all gifts for an avatar by GUID id. |
 | `web4_gift_get_stats` | WEB4: gets gift statistics (sent, received, opened counts, etc.) for an avatar by GUID id. |
@@ -260,7 +260,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_nft_load_all_for_avatar` | WEB4: loads every Web4 NFT minted by/for an avatar. |
 | `web4_nft_load_all_for_mint_address` | WEB4 NFT: loads all Web4 NFTs associated with a given on-chain mint wallet address. |
 | `web4_nft_load_by_hash` | WEB4 NFT: loads a Web4 NFT by its on-chain hash (mint address / transaction hash). |
-| `web4_nft_mint` | WEB4: mints a new Web4 NFT. Only a Wizard can mint (others get NFT_MINT_REQUIRES_WIZARD), and one request creates at most the node's OASIS.NFT.MaximumNumberToMint NFTs (default 1024). mintRequestJson fields: Title, Description, Price, NumberToMint, OnChainProvider (e.g. 'Solana'), OffChainProvider (e.g. 'IPFSOASIS', 'PinataOASIS', 'ArweaveOASIS'), NFTStandardType (e.g. 'Metaplex'), StoreNFTMetaDataOnChain. |
+| `web4_nft_mint` | WEB4: mints a new Web4 NFT as you, counted against your plan. IdempotencyKey is required: a new one for each new mint, the same one to retry that mint. Paid plans mint on SolanaOASIS with the SPL standard, save to MongoDBOASIS or IPFSOASIS and keep metadata off chain. mintRequestJson example: {"Title":"My NFT","Description":"...","Symbol":"ABC","NumberToMint":1,"OnChainProvider":"SolanaOASIS","OffChainProvider":"MongoDBOASIS","NFTOffChainMetaType":"OASIS","NFTStandardType":"SPL","StoreNFTMetaDataOnChain":false,"IdempotencyKey":"make-one-per-mint"} |
 | `web4_nft_send` | WEB4: sends (transfers) a Web4 NFT to another wallet. sendRequestJson fields: NFTId (GUID), ToWalletAddress or ToAvatarId, optionally Message. |
 | `web4_notification_get` | WEB4: retrieves the calling avatar's notifications, newest first (paginated). |
 | `web4_notification_mark_read` | WEB4: marks a set of the calling avatar's notifications as read. notificationIdsJson is a JSON array of GUID strings. |
@@ -274,7 +274,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_oidc_discovery` | WEB4 OIDC: returns the OpenID Connect discovery document (/.well-known/openid-configuration). Requires OIDC to be enabled in OASISDNA. |
 | `web4_oidc_jwks` | WEB4 OIDC: returns the JSON Web Key Set (JWKS) used to verify OASIS-issued tokens. |
 | `web4_oidc_userinfo` | WEB4 OIDC: returns the UserInfo claims (sub, name, email, id, did, herzid, herzid_clearance) for the avatar the bearer token belongs to. |
-| `web4_oland_delete` | WEB4/OLand (Wizard only): deletes an OLand parcel by olandId. |
+| `web4_oland_delete` | WEB4/OLand: deletes an OLand parcel by olandId on behalf of avatarId. Needs a Wizard account. |
 | `web4_oland_get_price` | WEB4/OLand: gets the price for purchasing a given count of OLand parcels. couponCode is optional. |
 | `web4_oland_load` | WEB4/OLand: loads a single OLand parcel by its GUID olandId. |
 | `web4_oland_load_all` | WEB4/OLand: loads all OLand parcels in the OASIS. |

@@ -26,7 +26,7 @@ public sealed class SubscriptionPlanCatalogueTests
         result.Single(x => x.Id == "free").PriceMonthly.Should().Be(0);
         prices.Verify(x => x.GetAsync("free", It.IsAny<CancellationToken>()), Times.Never);
         prices.Verify(x => x.GetAsync("enterprise", It.IsAny<CancellationToken>()), Times.Never);
-        SubscriptionPlanCatalogue.Definitions.Single(x => x.Id == "bronze").Currency.Should().Be("USD");
+        SubscriptionPlanCatalogue.Definitions.Single(x => x.Id == "bronze").Currency.Should().Be("GBP");
         SubscriptionPlanCatalogue.Definitions.Single(x => x.Id == "bronze").PriceMonthly.Should().Be(0);
     }
 

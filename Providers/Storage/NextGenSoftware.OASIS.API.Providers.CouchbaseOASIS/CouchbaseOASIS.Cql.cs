@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS;
 
-public partial class CouchbaseOASIS : ICosmicQueryStorageProvider
+public partial class CouchbaseOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static CouchbaseOASIS ForOwnedSandboxQueries(string password, Guid probeId)
         => new OwnedSandboxReadSource(password, probeId);

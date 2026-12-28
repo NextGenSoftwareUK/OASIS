@@ -136,14 +136,9 @@ jobs:
           cp /tmp/production.gitmodules .gitmodules
           cp /tmp/production-dependency-versions.env Docker/oasis-dependency-versions.env
           git show "origin/${SOURCE_REF}:Docker/oasis-dependency-versions.env" > /tmp/development-dependency-versions.env
-          for key in LIBRARIES_REPO LIBRARIES_COMMIT HOLOCHAIN_REPO HOLOCHAIN_COMMIT; do
-            value=$(sed -n "s/^${key}=//p" /tmp/development-dependency-versions.env)
-            if [ -z "$value" ]; then
-              echo "::error::Development dependency manifest is missing ${key}."
-              exit 1
-            fi
-            sed -i "s#^${key}=.*#${key}=${value}#" Docker/oasis-dependency-versions.env
-          done
+          # Every sibling pin (a repository with no parent gitlink: libraries, Holochain client, HoloNET sandbox
+          # and any added later) comes from the Development manifest, including keys master does not have yet.
+          python3 Scripts/sync_railway_dependency_manifest.py --siblings-from /tmp/development-dependency-versions.env
           git add .gitmodules Docker/oasis-dependency-versions.env
           git submodule sync --recursive
 

@@ -16,5 +16,20 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// OLand.MaximumParcelsPerOrder. A value below 1 means the default.
         /// </summary>
         public int MaximumNumberToMint { get; set; } = DefaultMaximumNumberToMint;
+
+        /// <summary>The value <see cref="PaidPlanMaximumNumberToMint"/> takes when the DNA leaves it out or sets it below 1.</summary>
+        public const int DefaultPaidPlanMaximumNumberToMint = 10;
+
+        /// <summary>The most NFTs one request may create for an avatar that is not a Wizard. Below 1 means the default.</summary>
+        public int PaidPlanMaximumNumberToMint { get; set; } = DefaultPaidPlanMaximumNumberToMint;
+
+        /// <summary>The chains (ProviderType names) an avatar that is not a Wizard may mint on, because this node pays the
+        /// fee. An array, so a configured list replaces the default rather than adding to it.</summary>
+        public string[] PaidPlanMintChains { get; set; } = { "SolanaOASIS" };
+
+        /// <summary>Where the data of an NFT minted by an avatar that is not a Wizard may be saved. A chain here would be a
+        /// transaction this node pays for.</summary>
+        public string[] PaidPlanMintStorageProviders { get; set; } =
+            { "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" };
     }
 }

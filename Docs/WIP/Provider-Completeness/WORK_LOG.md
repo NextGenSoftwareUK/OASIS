@@ -539,6 +539,20 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Open: the on-chain avatar data follow-up (above). Native-coin bridge withdraw and deposit on the EVM providers, and the Web3Core NFT deposit (an operator mint), still need a reviewed escrow design. On a minter-signed OLAND chain (Ethereum, Optimism legacy) the buyer needs a custodial signing wallet; the default chain, Solana, is not affected. Some non-key uses of the signed-in avatar remain (holon save attribution, provider delete attribution, some WEB4 controllers). The save path also clears wallet private keys on the in-memory avatar. The Web3Core test that imports finalized Ethereum blocks needs a configured chain. Docs are on this branch only until it is merged to Development and master. Not yet run in CI.
 - 2026-12-22 Atlas (Claude): fixed two Development failures that blocked PR 613. (1) Security Scan: the NuGet audit was right, not broken. YamlDotNet 13.7.1 (High, GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) came from holochain-client-csharp, where no code uses it; removed in holochain-client-csharp PR 8 (client builds in Release). The OASIS gitlink and Railway manifest for that repo move after Tech Lead merges PR 8. (2) MongoDB ConcurrentSavesOfOneHolon_BothSucceed: MongoNativeRecordWriter replaces a record only if it is still the exact document it observed, because history, seal and children derive from that observation, so two simultaneous saves can both observe one document and the loser gets the typed OASIS_LIFECYCLE_CONFLICT. Both-succeed needs a retry loop, which the owner's commit d4eb68785c deliberately avoids for revision conflicts. Tech Lead chose to change the test to the real contract (at most one typed conflict, stored record consistent): OASIS PR 708. Local compile blocked by the Core pin being behind (IOASISAvatarNameStore; Warp's PR 707 bumps it), so CI after that bump is the evidence. PR 613 (be4b3b5697 merged to 5e00d75844) waits on these, the Core/STAR ODK pins and Tess's PR 632.
 
+## 23 December 2026: Solana compressed NFTs, mint and load - Atlas (Claude)
+
+Built on branch `work/atlas-solana-cnft` (Bubblegum v2): `Compressed` and `IdempotencyKey` on mint requests, one
+resolver (`NftCompression.ResolveCompressed`), hand-built `mintV2` checked byte for byte against the official SDK,
+a signed-transaction journal in a `nftMintAttempt` system holon written before sending, next-tree switch and 90%
+warning, DAS load, DNA settings in every copy, operator script `Scripts/Solana/cnft`, unit, integration and harness
+tests, and the `solana-compressed-nft` workflow (local validator, real programs).
+
+Still open:
+- The workflow has not run yet; the on-chain mint is unproven until it passes.
+- Compressed transfer and burn are a later stage.
+- NFTFoundersLandingPage `lib/mint.js` must send `Compressed: false` before a tree is set in the DNA.
+- No test of the holon journal itself or of the DAS load against a real DAS service.
+- Creating the live tree and collection, and going to production, need David's yes.
 ## 2026-12-23 to 2026-12-24 - Atlas (Claude): audit batch 16, Mongo version records, Solana bridge and compressed NFTs
 
 - PR 727 (Mongo version records): CI found two real faults (version collection created mid-transaction; an overlapping holon save lost the compare-and-set). Both fixed, C# Mongo tests passed; migration-test CI step fixed (ed9f4751cd). Merges after Core 56 and STAR-ODK 47.
@@ -548,6 +562,10 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
 - Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
 
+## 2026-12-24 - Atlas (Claude): compressed NFT transfer and burn (PR 814)
+
+- SOLANAOASIS send and burn now handle a compressed asset id (Bubblegum transferV2/burnV2, proofs from DAS, byte for byte against the official SDK). Owner-only signing; owner read before every send; stale proof retried at most 5 times; unknown outcome never resent.
+- Local-validator round trip added (mint to buyer; mint to OASIS wallet then transfer; burn by buyer; refusals), with a test index (Scripts/Solana/cnft/local-das.mjs) built from the chain's own events. Real DAS services remain unproven. CI result not yet seen.
 ## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
 - AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
 
@@ -593,6 +611,17 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 - Draft OASIS#840 (stacked on OASIS#836 at 7571349cca, head 6ad84d5cc8), tests only: one shared five-case receiver contract for DynamoDB, Firestore, Supabase, IPFS, Oracle and SQL Server, run by the new `replica-receivers.yml`, one provider at a time.
 - Status: written 6/6, passed on CI 0/6. Nothing compiled or run locally; CI has to prove the build and every case.
+## 2026-12-24 - Atlas (Claude): compressed NFT retry safety (PR 814)
+
+- Fixed: a mint with no idempotency key got a random journal key, so a retry minted again; default batch entries shared one key and journal, so a batch made one NFT; a failed status read or a lagging node could end in a plain failure or a second signature; transfer/burn trusted the index after an unknown send; a compressed mint without a recipient went to the OASIS wallet.
+- Added: retry, concurrency and batch tests through NFTManager on SQLite; lost-reply round trip on the private chain.
+- NOT built or tested locally (builds paused after PC crashes); GitHub CI is the first build. The normal (uncompressed) Solana mint has no attempt journal: open follow-up.
+
+## 2026-12-24 - Atlas (Claude): retries of Solana mints
+
+- OASIS#814: only a request with an IdempotencyKey is treated as a retry of a compressed mint; identical keyless orders each mint.
+- Stacked PR: the normal Solana mint now records the signed transaction before sending (when a key is given) and checks it on retry.
+- Not built or tested locally (local builds paused); CI is the first build.
 
 - 2026-12-25 Atlas (Claude): fixed the map platform unit workflow, red on Development since 13 December (OASIS#841, draft): the shared job checked out without submodules, and four fixture tests ran without their files. Untested locally; the PR run is the check. Also noted: OASIS#613 (Decentraland) already has a green real Catalyst run (49125825869, 13 Dec) and is mergeable; OASIS#840 (replica receivers) awaits its CI. Most remaining completeness stubs need vendor test accounts or an official N/A citation.
 

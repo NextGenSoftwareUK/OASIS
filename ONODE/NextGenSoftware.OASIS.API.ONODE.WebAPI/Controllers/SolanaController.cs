@@ -13,7 +13,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
     public class SolanaController : OASISControllerBase
     {
         private readonly ISolanaService _solanaService;
@@ -30,11 +29,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns>Mint NFT Transaction Hash</returns>
         [HttpPost]
         [Route("Mint")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         public async Task<OASISResult<MintNftResult>> MintNft([FromBody] MintWeb3NFTRequest request)
         {
             if (request == null)
                 return new OASISResult<MintNftResult> { IsError = true, Message = "The request body is required. Please provide a valid Mint Web3 NFT request (e.g. Mint Public Key, Mint Decimals)." };
-            return await _solanaService.MintNftAsync(request);
+            string refusal = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.NftMintPermission
+                .RefuseSolanaMintAsync(AvatarId, request.CollectionPublicKey);
+            if (refusal != null)
+                return new OASISResult<MintNftResult> { IsError = true, Message = refusal };
+            return await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(AvatarId).CountDirectMintAsync(() => _solanaService.MintNftAsync(request));
         }
 
         /// <summary>
@@ -45,6 +49,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns>Send Transaction Hash</returns>
         [HttpPost]
         [Route("Send")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Sending from this server's wallet needs a Wizard account.")]
         public async Task<OASISResult<SendTransactionResult>> SendTransaction([FromBody] SendTransactionRequest request)
         {
             if (request == null)

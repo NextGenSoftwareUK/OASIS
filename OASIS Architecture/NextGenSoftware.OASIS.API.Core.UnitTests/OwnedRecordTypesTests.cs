@@ -24,5 +24,14 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             using (SystemHolonWrites.Enter())
                 SystemHolonWrites.Demand(holon);
         }
+
+        [Theory]
+        [InlineData(OwnedRecordTypes.NftMintAttempt)]
+        [InlineData("founderRecord")]
+        public void AnOrdinarySaveCannotCarryAKeyAManagerReadsBy(string key)
+        {
+            var holon = new Holon { Id = Guid.NewGuid(), MetaData = new Dictionary<string, object> { [key] = "{}" } };
+            Assert.Throws<SystemHolonWriteDeniedException>(() => SystemHolonWrites.Demand(holon));
+        }
     }
 }

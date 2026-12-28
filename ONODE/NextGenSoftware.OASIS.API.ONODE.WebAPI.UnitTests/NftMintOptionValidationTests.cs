@@ -20,12 +20,12 @@ public class NftMintOptionValidationTests
     }
 
     [Fact]
-    public void OnlyWizardCanSupplyMintActorAndMissingCallerIsNeverReplaced()
+    public void OnlyWizardCanSupplyAnotherMintActorAndMissingCallerIsNeverReplaced()
     {
         var caller = Guid.NewGuid(); var other = Guid.NewGuid();
         Assert.Equal(other, ResolveActor(caller, true, other.ToString()));
-        foreach (var supplied in new[] { caller.ToString(), other.ToString() })
-            Assert.IsType<UnauthorizedAccessException>(Assert.Throws<System.Reflection.TargetInvocationException>(() => ResolveActor(caller, false, supplied)).InnerException);
+        Assert.Equal(caller, ResolveActor(caller, false, caller.ToString()));
+        Assert.IsType<UnauthorizedAccessException>(Assert.Throws<System.Reflection.TargetInvocationException>(() => ResolveActor(caller, false, other.ToString())).InnerException);
         Assert.IsType<UnauthorizedAccessException>(Assert.Throws<System.Reflection.TargetInvocationException>(() => ResolveActor(Guid.Empty, true, other.ToString())).InnerException);
     }
 

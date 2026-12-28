@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS;
 
 /// <summary>OASIS records over OCI objects. Shared storage owns record/identity/query/history
 /// behavior; private storage owns encryption and opaque keyed indexes. No bucket is created.</summary>
-public sealed class OracleObjectStorageOASIS : KeyValueStorageProviderBase,IDisposable
+public sealed class OracleObjectStorageOASIS : KeyValueStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore,IDisposable
 {
     private readonly PersistedPrivateKeyValueBackend _private;
     private readonly ObjectStorageClient _client;

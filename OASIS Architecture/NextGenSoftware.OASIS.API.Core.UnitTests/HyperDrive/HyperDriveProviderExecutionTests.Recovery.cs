@@ -38,6 +38,50 @@ public sealed partial class HyperDriveProviderExecutionTests
         engine.GetFailoverOverride(ProviderType.LocalFileOASIS).Should().Be(ProviderType.AzureStorageOASIS);
     }
 
+    [Fact]
+    public async Task PredictiveFailoverOnlyChoosesRegisteredProvidersFromTheNodesFailoverList()
+    {
+        var manager=new ProviderManager(null,CreateDna(NextGenSoftware.OASIS.API.DNA.HyperDriveModes.V2));
+        manager.RegisterProvider(CreateActiveProvider(ProviderType.LocalFileOASIS,"primary").Object);
+        manager.RegisterProvider(CreateActiveProvider(ProviderType.SQLLiteDBOASIS,"unlisted").Object);
+        var engine=PredictiveFailoverEngine.ForProviderManager(manager);
+        void Name(params ProviderType[] failover)=>manager.PublishRoutingOverrides(
+            new Core.Configuration.ProviderRoutingOverrides(failoverProviders:failover)).IsError.Should().BeFalse();
+
+        // Ethereum and IPFS are named but not registered; SQLite is registered but not named.
+        Name(ProviderType.LocalFileOASIS,ProviderType.EthereumOASIS,ProviderType.IPFSOASIS);
+        (await engine.InitiatePreventiveFailoverAsync(new() {ProviderType.LocalFileOASIS})).IsError.Should().BeFalse();
+        engine.GetFailoverOverride(ProviderType.LocalFileOASIS).Should().Be(ProviderType.Default);
+
+        Name(ProviderType.LocalFileOASIS,ProviderType.SQLLiteDBOASIS);
+        (await engine.InitiatePreventiveFailoverAsync(new() {ProviderType.LocalFileOASIS})).IsError.Should().BeFalse();
+        engine.GetFailoverOverride(ProviderType.LocalFileOASIS).Should().Be(ProviderType.SQLLiteDBOASIS);
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task APredictiveOverrideNeverSendsARequestToAChainTheNodeDoesNotName(bool asynchronous)
+    {
+        var id=Guid.NewGuid();
+        var primary=CreateActiveProvider(ProviderType.LocalFileOASIS,"primary");
+        var chain=CreateActiveProvider(ProviderType.SolanaOASIS,"chain");
+        chain.Object.ProviderCategory=new NextGenSoftware.Utilities.EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
+        primary.Setup(p=>p.LoadAvatar(id,0)).Returns(new OASISResult<IAvatar>(new Avatar {Id=id,Username="primary"}));
+        primary.Setup(p=>p.LoadAvatarAsync(id,0)).ReturnsAsync(new OASISResult<IAvatar>(new Avatar {Id=id,Username="primary"}));
+        var manager=new ProviderManager(null,CreateDna(NextGenSoftware.OASIS.API.DNA.HyperDriveModes.V2)) {IsAutoFailOverEnabled=false};
+        manager.RegisterProvider(primary.Object);manager.RegisterProvider(chain.Object);
+        var engine=PredictiveFailoverEngine.ForProviderManager(manager);
+        await (Task)typeof(PredictiveFailoverEngine).GetMethod("ExecutePreventiveFailoverAsync",
+            System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(engine,new object[] {ProviderType.LocalFileOASIS,ProviderType.SolanaOASIS})!;
+        var router=new OASISHyperDrive(manager);
+        var request=new StorageOperationRequest {Operation="LoadAvatar",AvatarId=id,PreferredProvider=ProviderType.LocalFileOASIS};
+        var read=asynchronous ? await router.RouteRequestAsync<IAvatar>(request) : router.RouteRequest<IAvatar>(request);
+        read.Result.Username.Should().Be("primary",read.Message);
+        chain.Verify(p=>p.LoadAvatar(id,0),Times.Never);
+        chain.Verify(p=>p.LoadAvatarAsync(id,0),Times.Never);
+    }
+
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public async Task PredictiveRecoveryRetriesAfterIntervalAndClearsOnlyAfterSuccess(bool asynchronous)

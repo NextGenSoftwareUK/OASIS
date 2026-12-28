@@ -17,7 +17,7 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
 {
-    public partial class AzureCosmosDBOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class AzureCosmosDBOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly Uri serviceEndpoint;
         private readonly string authKey;

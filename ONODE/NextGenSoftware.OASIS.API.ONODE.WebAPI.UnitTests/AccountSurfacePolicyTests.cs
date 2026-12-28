@@ -44,6 +44,7 @@ public class AccountSurfacePolicyTests
     {
         IAvatar? stored = null;
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.MongoDBOASIS));
         provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
@@ -227,6 +228,7 @@ public class AccountSurfacePolicyTests
         private static IOASISStorageProvider Provider(ProviderType type)
         {
             var provider = new Mock<IOASISStorageProvider>();
+            provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
             provider.SetupAllProperties();
             provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(type));
             provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));

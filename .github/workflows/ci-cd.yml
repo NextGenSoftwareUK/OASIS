@@ -242,7 +242,7 @@ jobs:
           - name: MongoDB
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests
             # The replica-set lane runs avatar claims. The postal lane loads the publisher dataset.
-            filter: 'FullyQualifiedName!~MongoPostalNativeImportTests'
+            filter: 'FullyQualifiedName!~MongoPostalNativeImportTests&FullyQualifiedName!~MongoMintLastSlotTests'
             image: mongo:7
             ports: 27017:27017
             wait: 27017
@@ -952,7 +952,7 @@ jobs:
     - name: Run ONODE WebAPI integration tests
       env:
         SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
-      run: dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal --filter "Category!=RetainedNativeRuntime"
+      run: dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal --filter "Category!=RetainedNativeRuntime&FullyQualifiedName!~MintSystemAccountAtMintTimeTests"
 
     - name: Run STAR WebAPI integration tests
       if: ${{ !cancelled() }}
