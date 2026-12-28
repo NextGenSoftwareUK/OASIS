@@ -1,3 +1,4 @@
+using NextGenSoftware.Holochain.HoloNET.Client;
 using System;
 using System.Text.Json;
 using System.Threading;
@@ -13,6 +14,12 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
     {
         private const string HYPERDRIVE_ZOME = "oasis";
         private const string APPLY_HYPERDRIVE_MUTATION = "apply_hyperdrive_mutation";
+
+        /// <summary>
+        /// One write at a time: every instance writes to one agent's source chain, and Holochain rejects a write whose chain
+        /// moved while it was being made, so two at once would lose one of them.
+        /// </summary>
+        internal static readonly SemaphoreSlim SourceChain = new(1, 1);
 
         public string ReplicationTargetId => "HoloOASIS";
 
@@ -53,17 +60,26 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
                 cancellationToken.ThrowIfCancellationRequested();
                 BeforeWrite?.Invoke(item.EntityId, item.Kind == SyncOperationKind.Delete);
-                var response = await HoloNETClientAppAgent.CallZomeFunctionAsync(HYPERDRIVE_ZOME,
-                    APPLY_HYPERDRIVE_MUTATION, new
-                    {
-                        operation_id = item.OperationId.ToString("D"),
-                        avatar_id = item.AvatarId.ToString("D"),
-                        entity_id = item.EntityId.ToString("D"),
-                        entity_type = item.EntityType,
-                        kind = (byte)item.Kind,
-                        version_id = item.VersionId.ToString("D"),
-                        payload_json = item.PayloadJson
-                    }).ConfigureAwait(false);
+                ZomeFunctionCallBackEventArgs response;
+                await SourceChain.WaitAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    response = await HoloNETClientAppAgent.CallZomeFunctionAsync(HYPERDRIVE_ZOME,
+                        APPLY_HYPERDRIVE_MUTATION, new
+                        {
+                            operation_id = item.OperationId.ToString("D"),
+                            avatar_id = item.AvatarId.ToString("D"),
+                            entity_id = item.EntityId.ToString("D"),
+                            entity_type = item.EntityType,
+                            kind = (byte)item.Kind,
+                            version_id = item.VersionId.ToString("D"),
+                            payload_json = item.PayloadJson
+                        }).ConfigureAwait(false);
+                }
+                finally
+                {
+                    SourceChain.Release();
+                }
                 cancellationToken.ThrowIfCancellationRequested();
                 if (response == null || response.IsError)
                 {

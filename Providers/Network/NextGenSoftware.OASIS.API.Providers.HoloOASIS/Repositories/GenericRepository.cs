@@ -162,6 +162,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<T> result = new OASISResult<T>();
 
+            await CanonicalHoloOasis.SourceChain.WaitAsync();
             try
             {
                 ZomeFunctionCallBackEventArgs response = null;
@@ -235,6 +236,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"An unknwon error has occured saving {hcObjectType} with id {holon.Id} and name {holon.Name} in the SaveAsync method in HoloOASIS Provider. Reason: {ex}");
             }
+            finally
+            {
+                CanonicalHoloOasis.SourceChain.Release();
+            }
 
             return result;
         }
@@ -243,6 +248,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<T> result = new OASISResult<T>();
 
+            CanonicalHoloOasis.SourceChain.Wait();
             try
             {
                 IHoloNETAuditEntryBase hcObject = null;
@@ -315,6 +321,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"An unknwon error has occured saving {hcObjectType} with id {holon.Id} and name {holon.Name} in the Save method in HoloOASIS Provider. Reason: {ex}");
             }
+            finally
+            {
+                CanonicalHoloOasis.SourceChain.Release();
+            }
 
             return result;
         }
@@ -324,6 +334,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             OASISResult<IHolon> result = new OASISResult<IHolon>();
             string errorMessage = $"An unknwon error has occured deleting the {hcObjectType} with {fieldName} {fieldValue} in the DeleteAsync method in HoloOASIS Provider. Reason:";
 
+            await CanonicalHoloOasis.SourceChain.WaitAsync();
             try
             {
                 CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);
@@ -355,6 +366,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"{errorMessage} {ex}");
             }
+            finally
+            {
+                CanonicalHoloOasis.SourceChain.Release();
+            }
 
             return result;
         }
@@ -363,6 +378,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<IHolon> result = new OASISResult<IHolon>();
 
+            CanonicalHoloOasis.SourceChain.Wait();
             try
             {
                 CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);
@@ -393,6 +409,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             catch (Exception ex)
             {
                 OASISErrorHandling.HandleError(ref result, $"An unknwon error has occured deleting the {hcObjectType} with {fieldName} {fieldValue} in the Delete method in HoloOASIS Provider. Reason: {ex}");
+            }
+            finally
+            {
+                CanonicalHoloOasis.SourceChain.Release();
             }
 
             return result;
