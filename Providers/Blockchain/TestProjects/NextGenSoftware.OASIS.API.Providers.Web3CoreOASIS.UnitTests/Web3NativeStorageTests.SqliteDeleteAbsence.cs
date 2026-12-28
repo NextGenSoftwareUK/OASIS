@@ -29,16 +29,24 @@ public partial class Web3NativeStorageTests
             var before=manager.PerformanceMonitor.GetMetrics(Core.Enums.ProviderType.PolygonOASIS)?.TotalRequests ?? 0;
             var request=new Core.StorageOperationRequest {Operation=selector,AvatarId=id,Username=avatar.Username,Email=avatar.Email,ProviderKey=id.ToString(),SoftDelete=soft,PreferredProvider=Core.Enums.ProviderType.SQLLiteDBOASIS,PreparedExecution=context};
             var result=asynchronous ? await router.RouteRequestAsync<bool>(request):router.RouteRequest<bool>(request);
+            if(missingDetail)
+            {
+                // A missing detail never keeps the account live: SQLite deletes it, and Polygon gets the same deletion time.
+                Assert.IsFalse(result.IsError,result.Message);Assert.IsTrue(result.Result);Assert.IsTrue(result.IsDeleted);
+                Assert.IsTrue(Core.Helpers.AvatarTombstoneEvidence.TryGet(result,out var tombstone));
+                var deleted=await sqlite.LoadAvatarAsync(id);Assert.IsFalse(deleted.IsError,deleted.Message);
+                Assert.IsFalse(deleted.Result.IsActive);Assert.AreEqual(tombstone.DeletedAtUtc,deleted.Result.DeletedDate);
+                var pair=await native.ReadAvatarPairAsync((uint)Core.Utilities.HashUtility.GetNumericHash(id.ToString()));
+                foreach(var record in new IHolonBase[] {polygon.DecodePrivateEntity<Avatar>("avatar",pair.Avatar),polygon.DecodePrivateEntity<AvatarDetail>("detail",pair.Detail)})
+                {Assert.IsFalse(record.IsActive);Assert.AreEqual(tombstone.DeletedAtUtc,record.DeletedDate);}
+                Assert.IsFalse((await polygon.DeleteAvatarAsync(id,false)).IsError); // Explicit owned fixture teardown after assertions.
+                continue;
+            }
             Assert.IsTrue(result.IsError,result.Message);Assert.IsFalse(result.Result);Assert.IsFalse(result.IsDeleted);Assert.IsNull(result.Exception);
-            Assert.AreEqual(missingDetail ? Core.Helpers.StorageLifecycleConflictException.ErrorCode:OASISResultErrorCodes.RecordNotFound,result.ErrorCode);
+            Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,result.ErrorCode);
             Assert.AreEqual(before,manager.PerformanceMonitor.GetMetrics(Core.Enums.ProviderType.PolygonOASIS)?.TotalRequests ?? 0);
             var untouched=await polygon.LoadAvatarAsync(id);Assert.IsFalse(untouched.IsError,untouched.Message);Assert.IsTrue(untouched.Result.IsActive);
             var detail=await polygon.LoadAvatarDetailAsync(id);Assert.IsFalse(detail.IsError,detail.Message);Assert.IsTrue(detail.Result.IsActive);Assert.AreEqual(95L,detail.Result.XP);
-            if(missingDetail)
-            {
-                var preserved=await sqlite.LoadAvatarAsync(id);Assert.IsFalse(preserved.IsError,preserved.Message);
-                Assert.IsTrue(preserved.Result.IsActive);Assert.AreEqual(DateTime.MinValue,preserved.Result.DeletedDate);
-            }
             var attempt=(await store.GetAsync(handle.OperationId,default)).ProviderAttempts.Single();Assert.AreEqual("SQLLiteDBOASIS",attempt.Provider);Assert.IsNull(attempt.NativePreparation);
             Assert.IsFalse((await polygon.DeleteAvatarAsync(id,false)).IsError); // Explicit owned fixture teardown after assertions.
         }

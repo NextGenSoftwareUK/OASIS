@@ -349,6 +349,24 @@ public class IPFSNativeStorageTests
                 await provider.SaveAvatarDetailToFile(conflictDetail);
                 ownedCids.Add(conflictDetail.ProviderUniqueStorageKey[ProviderType.IPFSOASIS]); ownedCids.Add(dna.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress);
                 var conflictRoot=dna.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress;
+                if(!conflictingAvatar)
+                {
+                    // Only the account can conflict: a detail deleted on its own takes the account's deletion time.
+                    var accountTombstone=new AvatarTombstone(conflictId,DateTime.UtcNow,Guid.NewGuid());
+                    var finished=await provider.ApplyAvatarTombstoneAsync(accountTombstone);
+                    Assert.False(finished.IsError,finished.Message); Assert.True(finished.Result);
+                    ownedCids.Add(dna.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress);
+                    var finishedAvatar=(await provider.LoadAvatarAsync(conflictId)).Result;
+                    var finishedDetail=(await provider.LoadAvatarDetailAsync(conflictId)).Result;
+                    foreach(var record in new NextGenSoftware.OASIS.API.Core.Interfaces.IHolonBase[] {finishedAvatar,finishedDetail})
+                    {
+                        ownedCids.Add(record.ProviderUniqueStorageKey[ProviderType.IPFSOASIS]);
+                        Assert.False(record.IsActive); Assert.Equal(accountTombstone.DeletedAtUtc,record.DeletedDate);
+                        Assert.Equal(accountTombstone.DeletedByAvatarId,record.DeletedByAvatarId);
+                    }
+                    Assert.Equal(246,finishedDetail.XP);
+                    continue;
+                }
                 var rejected=await provider.ApplyAvatarTombstoneAsync(new AvatarTombstone(conflictId,DateTime.UtcNow,Guid.NewGuid()));
                 Assert.True(rejected.IsError); Assert.IsType<NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException>(rejected.Exception);
                 Assert.Equal(NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException.ErrorCode,rejected.ErrorCode);
