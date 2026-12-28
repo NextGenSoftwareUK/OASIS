@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -165,4 +166,47 @@ public static class CoreStorageConformance
     private static T Loaded<T>(OASISResult<T> x) where T:class {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.LoadedCount==1&&x.Result!=null,"single read acknowledgement/count");return x.Result;}
     private static List<IHolon> Collection(OASISResult<IEnumerable<IHolon>> x) {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.Result!=null,"collection acknowledgement");var rows=x.Result.ToList();Require(x.LoadedCount==rows.Count,"collection count");return rows;}
     private static void Detail(IAvatarDetail d,Guid id)=>Require(d.Id==id&&d.Karma==17&&d.XP==31,"avatar detail payload");
+}
+
+/// <summary>For stores that mark a deleted account with a flag: the stored record must also say when it was deleted.</summary>
+public static class AccountDeletionTimeCheck
+{
+    /// <param name="storedJson">Reads the account's stored JSON straight from the store, deleted or not.</param>
+    public static async Task RunAsync(IOASISStorageProvider provider, bool synchronous, Func<Guid,Task<string>> storedJson)
+    {
+        if (!provider.IsProviderActivated)
+        {
+            var active = await provider.ActivateProviderAsync();
+            Require(!active.IsError && provider.IsProviderActivated, "activation: " + active.Message);
+        }
+        var id = Guid.NewGuid();
+        var name = "deletion-time-" + id.ToString("N");
+        var saved = await provider.SaveAvatarAsync(new Avatar { Id = id, IsActive = true, Username = name, Email = name + "@example.invalid" });
+        Require(!saved.IsError, "save: " + saved.Message);
+        try
+        {
+            var before = DateTime.UtcNow;
+            var deleted = synchronous ? provider.DeleteAvatar(id, softDelete: true) : await provider.DeleteAvatarAsync(id, softDelete: true);
+            var after = DateTime.UtcNow;
+            Require(!deleted.IsError && deleted.Result, "delete: " + deleted.Message);
+
+            using var record = JsonDocument.Parse(await storedJson(id));
+            var root = record.RootElement;
+            Require(root.GetProperty("username").GetString() == name, "the rest of the record is kept");
+            Require(root.TryGetProperty("isActive", out var live) && live.ValueKind == JsonValueKind.False, "the record is no longer active");
+            Require(root.TryGetProperty("deletedDate", out var stored) && stored.ValueKind == JsonValueKind.String, "the deletion time is stored");
+            var time = stored.GetDateTimeOffset().UtcDateTime;
+            Require(time >= before.AddSeconds(-1) && time <= after.AddSeconds(1), $"the deletion time is right: {time:O}, expected {before:O} to {after:O}");
+        }
+        finally
+        {
+            var removed = await provider.DeleteAvatarAsync(id, softDelete: false);
+            Require(!removed.IsError, "fixture cleanup: " + removed.Message);
+        }
+    }
+
+    private static void Require(bool condition, string what)
+    {
+        if (!condition) throw new InvalidOperationException("Account deletion time: " + what);
+    }
 }

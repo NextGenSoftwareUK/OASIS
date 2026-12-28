@@ -88,6 +88,13 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests
                 $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}; {report.Passed.Count} checks passed.");
             Assert.AreEqual(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
             Assert.IsTrue(report.FixtureCleanupComplete);
+            await AccountDeletionTimeCheck.RunAsync(_provider, synchronous, async id =>
+            {
+                var filter = Uri.EscapeDataString($"oasis_id='{id:D}'");
+                var rows = await client.GetFromJsonAsync<JsonElement>($"/api/collections/oasis_avatars/records?filter={filter}&perPage=2");
+                Assert.AreEqual(1, rows.GetProperty("items").GetArrayLength());
+                return rows.GetProperty("items")[0].GetProperty("data_json").GetString()!;
+            });
 
             async Task<JsonElement?> FindTombstoneAsync(Guid id)
             {
