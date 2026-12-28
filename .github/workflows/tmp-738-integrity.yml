@@ -1,0 +1,104 @@
+name: Temporary Solution Integrity for 738
+on:
+  push:
+    branches: [ ci/738-integrity ]
+permissions:
+  contents: read
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24.x'
+jobs:
+  solution-integrity:
+    name: Solution Integrity
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: OASIS
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Ignore rules must track source code and keep key files out
+        run: |
+          python3 Scripts/check_ignored_source_files.py
+          python3 -B -m unittest discover -s Scripts/tests -p "test_check_ignored_source_files.py"
+
+      - name: Every project must be in a solution
+        run: python3 Scripts/check_solution_coverage.py
+
+      - name: Submodule pointers must match the branch rule
+        continue-on-error: true
+        # master pins each submodule at its main; Development pins each at its Development.
+        # Master deploys to Azure, so a pointer off main would ship unreleased code.
+        env:
+          OASIS_TARGET_BRANCH: Development
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          if [ "$OASIS_TARGET_BRANCH" = "Development" ]; then
+            export OASIS_SUBMODULE_BRANCH=Development
+          else
+            export OASIS_SUBMODULE_BRANCH=main
+          fi
+          git submodule foreach --quiet 'git fetch --unshallow origin "+refs/heads/$OASIS_SUBMODULE_BRANCH:refs/remotes/origin/$OASIS_SUBMODULE_BRANCH" --quiet 2>/dev/null || git fetch origin "+refs/heads/$OASIS_SUBMODULE_BRANCH:refs/remotes/origin/$OASIS_SUBMODULE_BRANCH" --quiet'
+          python3 Scripts/check_submodule_branches.py "$(git rev-parse HEAD)" "$OASIS_TARGET_BRANCH"
+
+      - name: Railway Dockerfiles must use the shared dependency manifest
+        run: python3 Scripts/validate_railway_dependency_manifest.py
+
+      - name: Railway dependency manifest must match deployment-branch gitlinks
+        run: python3 Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+
+      - name: WEB6 generated MCP catalog and provider counts must match the code
+        run: |
+          python3 WEB6/Scripts/generate_mcp_tool_catalog.py
+          python3 WEB6/Scripts/generate_provider_counts.py --check
+          git -C WEB6 diff --exit-code -- NextGenSoftware.OASIS.MCP.Server/MCP_TOOL_CATALOG.md npm/MCP_TOOL_CATALOG.md
+
+      - name: Solutions must parse
+        run: |
+          for sln in "The OASIS - NoTests.sln" "The OASIS.sln"; do
+            echo "::group::$sln"
+            dotnet sln "$sln" list > /dev/null
+            echo "::endgroup::"
+          done
+
+      - name: Full production build must have zero errors
+        run: dotnet build "The OASIS - NoTests.sln" --configuration Release -warnaserror:none
+
+      # Compiling is not enough for GraphQL: HotChocolate builds each schema at runtime, so a package or
+      # binding regression only shows up when the schema is built. Build, execute and introspect all of
+      # WEB4-WEB10 from the production registrations.
+      - name: Every Web API GraphQL schema must build, execute and introspect
+        run: dotnet run --project Tests/CompatibilitySchemas/CompatibilitySchemas.csproj --configuration Release -- . artifacts/compatibility-schemas
