@@ -1,4 +1,5 @@
-﻿using NextGenSoftware.OASIS.API.Core;
+﻿using NextGenSoftware.OASIS.Providers.Shared.Evm;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
@@ -63,17 +64,17 @@ public partial class Web3CoreOASISBaseProvider
         try
         {
             if (string.IsNullOrWhiteSpace(_hostURI) || string.IsNullOrWhiteSpace(_chainPrivateKey) || string.IsNullOrWhiteSpace(_contractAddress))
-                throw new InvalidOperationException("The EVM provider requires an RPC URI, private key and deployed contract address.");
+                throw new EvmSettingException($"{ProviderName} requires an RPC URI, private key and deployed contract address.");
 
-            var account = new Account(_chainPrivateKey,_expectedChainId);
+            var account = EvmActivation.Signer(_chainPrivateKey, _expectedChainId, ProviderName);
             _web3Client = NextGenSoftware.OASIS.Providers.Shared.Evm.EvmOperationRpc.Create(account, _hostURI);
             HexBigInteger remoteChainId = await _web3Client.Eth.ChainId.SendRequestAsync().WaitAsync(TimeSpan.FromSeconds(10));
             if (_expectedChainId.HasValue && remoteChainId.Value != _expectedChainId.Value)
-                throw new InvalidOperationException($"EVM RPC chain ID '{remoteChainId.Value}' does not match expected chain ID '{_expectedChainId.Value}'.");
+                throw new EvmSettingException($"{ProviderName} RPC chain ID does not match the expected chain ID.");
 
             string contractCode = await _web3Client.Eth.GetCode.SendRequestAsync(_contractAddress).WaitAsync(TimeSpan.FromSeconds(10));
             if (string.IsNullOrWhiteSpace(contractCode) || contractCode == "0x" || contractCode == "0x0")
-                throw new InvalidOperationException($"No contract bytecode was found at configured address '{_contractAddress}'.");
+                throw new EvmSettingException($"{ProviderName}: no contract bytecode was found at the configured ContractAddress.");
 
             _web3CoreOASIS = new(_chainPrivateKey, _hostURI, _contractAddress, Web3CoreOASISBaseProviderHelper.Abi,
                 _expectedChainId, UseLegacyGasPricing, EstimateContractGas);
@@ -85,7 +86,7 @@ public partial class Web3CoreOASISBaseProvider
             _web3CoreOASIS = null;
             _web3Client = null;
             IsProviderActivated = false;
-            OASISErrorHandling.HandleError(ref result, $"Error activating {ProviderName} through Web3CoreOASIS. Reason: {ex.Message}", ex);
+            OASISErrorHandling.HandleError(ref result, EvmActivation.Failure(ProviderName, ex));
         }
 
         return result;
