@@ -401,4 +401,99 @@ public class NFTMintPermissionTests
             ProviderManager.Instance.UnRegisterProvider(ProviderType.EthereumOASIS);
         }
     }
+
+    [Fact]
+    public async Task APlanUserCannotNameAChainAsTheStoreOfAnImportPlacementOrUpdate()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+
+        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(user), user, ProviderType.SolanaOASIS))
+            (await call()).Code.Should().Be(NFTManager.StorageNotOnPlanErrorCode, route);
+        world.Writes.Should().Be(0);
+    }
+
+    [Fact]
+    public void EveryNftARequestWouldCreateIsCounted()
+    {
+        var unset = new MintWeb3NFTRequest();
+        static long Count(int number, params IMintWeb3NFTRequest[] entries) =>
+            NFTManager.CountPlannedMints(new MintWeb4NFTRequest { NumberToMint = number, Web3NFTs = entries.ToList() });
+
+        Count(7).Should().Be(7);
+        Count(5, new MintWeb3NFTRequest { NumberToMint = 1 }).Should().Be(5);
+        // An entry without a count may take the one an earlier entry set.
+        Count(3, new MintWeb3NFTRequest { NumberToMint = 100 }, unset, unset).Should().Be(300);
+        Count(int.MaxValue, unset, unset).Should().BeGreaterThan(int.MaxValue);
+    }
+
+    // The REST filter picks the status from the code, so placing a geo-NFT must carry the mint's code through.
+    [Fact]
+    public async Task MintingAndPlacingAGeoNftKeepsTheCodeOfARefusedMint()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+
+        var result = await world.NFTs(user).MintAndPlaceWeb4GeoNFTAsync(
+            new MintAndPlaceWeb4GeoSpatialNFTRequest
+            {
+                MintedByAvatarId = user,
+                NumberToMint = 1,
+                OnChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.EthereumOASIS),
+                OffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS)
+            });
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
+        world.Writes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task OneRequestCreatesAtMostTheMaximumForTheCaller()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        var wizard = world.NewWizard();
+        world.SignIn(user);
+        var nfts = world.NFTs(user);
+
+        var tooMany = Request(user);
+        tooMany.NumberToMint = 11;
+        var result = await nfts.MintNftAsync(tooMany);
+        result.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        result.Message.Should().Contain("at most 10");
+
+        var perEntry = Request(user);
+        perEntry.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 6 }, new MintWeb3NFTRequest { NumberToMint = 5 } };
+        (await nfts.MintNftAsync(perEntry)).ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        world.Writes.Should().Be(0);
+
+        var atTheLimit = Request(user);
+        atTheLimit.NumberToMint = 10;
+        (await nfts.MintNftAsync(atTheLimit)).ErrorCode.Should().NotBe(NFTManager.MintQuantityOutOfRangeErrorCode);
+
+        world.SignIn(wizard);
+        var overTheServerLimit = Request(wizard);
+        overTheServerLimit.NumberToMint = 1025;
+        var refused = await world.NFTs(wizard).MintNftAsync(overTheServerLimit);
+        refused.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        refused.Message.Should().Contain("1024");
+    }
+
+    [Theory]
+    [InlineData(ProviderType.Default, false)]
+    [InlineData(ProviderType.None, false)]
+    [InlineData(ProviderType.MongoDBOASIS, false)]
+    [InlineData(ProviderType.SolanaOASIS, true)]
+    public async Task OrdinaryStoresStayOpenToEveryoneAndAWizardMayNameAChain(ProviderType store, bool wizardOnly)
+    {
+        using var world = new NFTTestWorld();
+        var caller = wizardOnly ? world.NewWizard() : Guid.NewGuid();
+        world.SignIn(caller);
+
+        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(caller), caller, store))
+            (await call()).Code.Should().NotBe(NFTManager.StorageNotOnPlanErrorCode, route);
+    }
 }
