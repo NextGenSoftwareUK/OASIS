@@ -8,10 +8,10 @@ OASIS stores everything as holons: versioned, nested (holons inside holons), lin
 
 ## Value proposition
 
-Every piece of data in OASIS can prove it has not been tampered with, including its full history and everything inside it, on any database or chain, with no extra work for developers.
+Every piece of data in OASIS can be checked for tampering, including its stored history and everything inside it, with no extra work for developers. What a check proves, and what it cannot, is in "What each layer detects": `Verified` is only answered to someone who kept an earlier root or commitment outside the database.
 
 - **Automatic:** developers save holons as normal and the proof comes for free; most tamper-proofing needs special code or a separate blockchain.
-- **Works everywhere:** the proof holds whether the data lives in MongoDB, IPFS, Holochain or any other provider.
+- **Works everywhere:** the proof of a holon as it is now holds whether the data lives in MongoDB, IPFS, Holochain or any other provider.
 - **Fractal:** prove one small item, or a whole app or avatar, with one root.
 - **Cheap:** anchor one root hash now and then, instead of putting every record on-chain and paying a fee for each.
 - **A chain of chains:** each holon has its own version chain, its children's chains feed into it, and the roots are anchored across many public chains at once, using them as independent witnesses rather than competing with them.
@@ -40,7 +40,7 @@ Build implications (stages 1-2): HyperDrive replica reads and repair must check 
 - **Games and the metaverse (Our World, STARNET):** proof of ownership of items, quests and achievements across games.
 - **NFTs and digital assets:** the asset's data, not just its token, is provably unchanged.
 - **AI:** proof of which data an AI used or produced.
-- **Identity and reputation:** avatar karma and history that cannot be quietly edited.
+- **Identity and reputation:** avatar karma and history where a quiet edit can be found.
 - **Science and research:** datasets with provable integrity.
 
 ## What already exists (build on it, do not duplicate it)
@@ -105,7 +105,9 @@ These are design figures. The measured before and after numbers go in the work l
 - **Cycles:** a walk that meets a holon twice stops with `OCHAIN_CYCLE` and names the holon. It never returns a partial root as if it were complete.
 - **Moved child:** its `ParentHolonId` changes, so its own hash changes and the roots of both the old and the new parent change when next computed. Older anchored proofs stay valid for the state they recorded.
 - **Deleted child:** a soft-deleted child leaves the tree, so the parent's root changes. Earlier proofs still verify.
-- **Child without a stamp:** it is included as a node with a zero commitment, so adding or removing one changes the root, and the result is `Partial` with a count. Current-only holons (`oasis_revision_history` = `current-only`) are left out of the tree completely, because they change constantly.
+- **A deleted or current-only child** is not part of the root, but the check still reads it and compares its stamp, so marking a child like that in the database does not hide it. A mismatch is `Broken`; a current-only holon that still has a stamp is `Suspect`, because OASIS never stamps one. Children below it are not followed. MongoDB and SQLite return such children; other providers may leave deleted ones out. A child whose record was removed, or moved to another parent, can only be found by comparing with an earlier root.
+- **Child without a stamp:** it is included as a node with a zero commitment, so adding or removing one changes the root, and the result is `Partial` with a count. Current-only holons (`oasis_revision_history` = `current-only`) are left out of the root, because they change constantly.
+- **Versions from before OCHAIN was on:** they have no stamp and cannot be checked, so the result is `Partial` with a count, never `Verified`.
 - **Limits:** a walk stops with a clear error above `MaxSubtreeHolons` (default 10,000). It never truncates.
 
 ### 3. What is hashed
@@ -156,21 +158,25 @@ Merkle trees split at the largest power of two below the count, as in RFC 6962. 
 
 DNA section `OASIS.OChain`, everything off by default. A holon is covered when `Enabled` is true and any of these holds: `CoverAllHolons`, its owner is in `CoveredAvatarIds`, the calling app is in `CoveredAppIds`, its type is in `CoveredHolonTypes`, or it already has a stamp (so its chain does not get gaps).
 
-Never covered: current-only holons, and OCHAIN's own anchor and claim records. When OCHAIN is off, a save removes any old stamp from the version it writes, because a stamp that no longer matches would look like tampering.
+Never covered: current-only holons, and OCHAIN's own anchor and claim records. When OCHAIN is off, a save removes any old stamp from the version it writes, because a stamp that no longer matches would look like tampering. Those versions are `Suspect` once OCHAIN is on again, so do not switch it off and on casually. While it is off, checks and proofs answer `OCHAIN_OFF` without reading anything.
 
 ### 6. History, existing holons and existing seals
 
 - **Version records:** the stamp is part of the holon's metadata, so it is archived with each version whether versions sit inside the document (today) or in separate records (PR 727). History is read through the existing provider interfaces, so OCHAIN does not depend on either layout.
 - **Existing holons** are never stamped in the background. That would certify content that may already have been changed. The chain starts at the next save, and earlier versions are reported as unprotected.
-- **Pruned or purged history:** missing oldest versions are reported as "history starts at sequence N". A gap in the middle, a missing stamp after a stamped version, or a history that starts again is `Suspect`.
+- **Earlier versions can only be checked or proved if the provider keeps them.** MongoDB always does. SQLite and most others do only with `IsVersionControlEnabled`, which is off by default. Without it the current version is still verified, and `HistoryStartsAtSequence` says where the stored history begins.
+- **Reading a tree:** one query for each level, by the stored parent id, never from the children saved inside a parent's record, because those can miss holons that were saved on their own. MongoDB gets an index on the parent id on a node that has OCHAIN on. Other providers than MongoDB and SQLite are read one parent at a time.
+- **Pruned or purged history:** missing oldest versions are reported as "history starts at sequence N". A gap in the middle, a missing stamp after a stamped version, or a history that starts again is `Suspect`. A gap is what a provider has after it was down while another took the saves; the answer names the missing versions and suggests `includeReplicas`. A version that does not follow the one stored straight before it is `Broken`.
 - **Two saves at the same moment** on a provider without a revision check can both follow the same version. That is reported as a fork, not as tampering. MongoDB re-links the stamp inside its compare-and-swap, so it does not fork.
 - **Existing keyed seals (used by Piper) do not change.** They keep their fields, keys, switches and verification. MongoDB makes the keyed seal after the OCHAIN stamp, so on a holon with both, the seal also covers the stamp.
-- **Rolling back to an older version** by deleting the newest ones cannot be seen from the holon alone. An anchor shows it.
+- **Rolling back to an older version** by deleting the newest ones, or rewriting the whole history, cannot be seen from the holon alone, and an anchor does not show it either: an anchor proves that a version existed, not that a later one was removed, and it holds no holon ids. The caller has to say what they saw before. `knownCommitment` on the verify call must be in the history that leads to the current version, or the answer is `Broken`. `knownRoot` only says whether the tree changed, because ordinary saves change it too.
 
 ### 7. HyperDrive and CQL
 
 - When OCHAIN is enabled, HyperDrive checks the stamp of every stamped holon it reads. The check is CPU only. A mismatch gives `OCHAIN_REPLICA_BROKEN`, and the read moves to the next provider.
 - HyperDrive repairs a broken copy only from a good copy that is the very version the broken copy's stamp names, or the direct successor of it (`seq` one higher and `prev` equal to it). It writes once and reports the repair in the result.
+- The repair replaces only the exact record that was read as broken. The provider compares it inside the same atomic write (`OChainRepair.Require`), so a save that arrives in between is never undone; the repair is skipped and reported. Only MongoDB and SQLite can do this today (`IOChainRepairStorageProvider`). On any other provider a broken copy stays out of use, is reported, and is replaced by the holon's next save.
+- After a repair the broken record stays in the version archive beside the good one. History checks and proofs use the good one, and a broken record with an intact twin is not a break.
 - Any other good copy may belong to a different history. HyperDrive then changes nothing and reports `OCHAIN_REPLICA_CONFLICT`.
 - **Two copies that both match their stamps but differ** at the same `seq`, or where the later one does not link back to the other, are a conflict. Nothing is ever healed from either. `includeReplicas` on the verify call reports it, and names a trusted provider only when exactly one copy has a valid keyed seal. From stage 2 an anchor can decide it too.
 - A holon that also has a keyed version seal may refuse the repair write, because the seal protects its history. The repair is then reported as failed and the broken copy stays out of use.
@@ -187,19 +193,34 @@ The stamp has no key and its salt is stored beside it. Anyone who can write to a
 | Deleted or brought back in the database | Found | Found | Found | Found |
 | Stamp removed | Not found | Found (`Suspect`) | Found | Found |
 | Stamp recalculated after an edit | Not found | Found where the next version or another copy still links to the old one (`Broken` or `Conflict`) | Found, unless the key is stolen too | Found for anything anchored before the edit |
-| Whole history rewritten on every provider | Not found | Not found | Found, unless the key is stolen too | Found for anything anchored before |
+| Whole history rewritten on every provider | Not found | Not found | Found, unless the key is stolen too | Found for a version that keeps its old hour. Not found when the times are new: the next run anchors the false history |
+| Newest versions removed and an older one put back, everywhere | Not found | Not found | Not found | Not found |
+| A child marked deleted or current-only in the database, and changed | Found (MongoDB, SQLite) | Found | Found | Found |
+| An anchor record removed | Not applicable | Not applicable | Not applicable | `Suspect` when a later hour was anchored, otherwise `Partial` |
+
+The two rows for a rewritten history and a rollback are both found when the caller gives a `knownCommitment` from before.
+
+**`Verified` and `Consistent`.** Those two rows cannot be found from stored data, so a check that only used stored data never answers `Verified`. It answers `Consistent`, and `notProven` says what is open. It becomes `Verified` when the caller's `knownRoot` is still the root, or their `knownCommitment` is still the current commitment and the holon was checked alone (`includeSubtree=false`). A commitment covers one holon, so it cannot show that a holon below was removed. Anchors do not turn it into `Verified`: they prove that a version existed, not that it is the newest. The verifier itself can only return `Consistent`; one last step (`OChainVerifier.Conclude`) decides `Verified`, so no other path can say it.
 
 A covered holon that has lost its stamp is suspect, never simply unprotected, wherever its version history or another copy shows that it had one. A plain read of one copy without a stamp cannot tell; the verify call can. It searches the history of at most 100 unstamped holons in a subtree and counts the rest in `historiesNotChecked`.
 
 ### 8. Anchoring
 
 - **What is anchored:** for each finished UTC hour, the commitments of the holons whose newest stamp is in that hour. The cost follows the number of changes, not the size of OASIS. Because each stamp includes the previous one, anchoring the newest also proves the earlier ones. This replaces the separate roots per avatar, per OAPP and for the whole OASIS.
-- **Finding the hour's changes:** the lookup is an equality on `oasis_ochain_window`. It runs on the primary store. MongoDB serves it from a partial index that holds only stamped holons, created when a node has OCHAIN on, and a test reads the query plan to prove it. SQLite and the key-value providers read every holon for any metadata lookup, so they are suitable as the anchor job's source only for small stores.
-- **On demand:** any holon's subtree root can be anchored as its own batch.
-- **Record:** one holon per batch with the root, the leaves (32 bytes each, at most 65,536 per batch), the hour, and for each chain the provider, network, transaction id, time and status. A failed chain is retried on its own without repeating the others.
-- **Several nodes:** a claim holon with an expiry stops two nodes anchoring the same hour. It is deleted when the batch is saved.
+- **Finding the hour's changes:** the lookup is an equality on `oasis_ochain_window`. It runs on the primary store. MongoDB serves it from a partial index that holds only stamped holons, created when a node has OCHAIN on, and a test reads the query plan to prove it. SQLite reads its one local table. Both return only the stamps, deleted holons included. No other provider can be the anchor job's source yet: the job stops with `OCHAIN_ANCHORING_OFF` and says so.
+- **Chains:** any EVM provider built on `Web3CoreOASIS` (its chain id must be in the DNA) and Solana. A node registers the providers named in `Anchoring.Providers` for anchoring alone. Do not add them to a replication or failover list for this: that would copy holons to the chain. Use a separate wallet that holds only fees. On Solana each anchor also adds a transaction to that wallet's history, which the storage provider has to read past.
+- **On demand:** any holon's subtree root can be anchored as its own batch. Its id is made from the UTC day and a number, so the day's anchors can be found and counted.
+- **Record:** one holon per batch with the root, the leaves (32 bytes each, at most 65,536 per batch), the hour, and for each chain the provider, network, transaction id, time and status. It names no holon and no avatar. Only OCHAIN can save one. A failed chain is retried on its own without repeating the others: by the next run for an hourly batch, and by a Wizard with the anchor's id for an on-demand one, which reuses the record. Records older than `LookBackHours` are not sent again.
+- **Several nodes:** the record is its own claim, so there is no separate claim holon. The hour and part number give its id, and it is created only if absent, before anything is sent. A node then takes a ten-minute lease on each chain with a revision-checked update. All parts of a busy hour are created in one write.
+- **A send that could not be confirmed:** the transaction id is kept and looked up before anything is sent again. If the chain never had it, the same root is sent again. The worst case is the same root on the chain twice, which costs one extra fee and harms nothing.
+- **Final, not just included:** a chain can replace its newest blocks. An EVM anchor stays `Sent` until the node reports its block as final (local development chains, which call every block final, also need two more blocks). Then it is `Anchored` and is not looked at again. A node that cannot report final blocks is refused before anything is sent. Solana memos are read only when finalized.
+- **Limits on spending:** a batch is sent to one chain at most `MaxAttemptsPerAnchor` times (default 5), and at most `MaxTransactionsPerDay` transactions (default 48) are sent in any 24 hours, hourly and on-demand together. The count comes from the send times in the anchor records, so there is no separate counter. A node writes its send down first and counts after that, so two nodes cannot both take the last one. A node that is down or on the wrong network is not an attempt. A Wizard may retry past the attempt limit, never past the daily one.
+- **Missing anchors:** with `includeAnchors` a version without a final anchor is never `Verified` or `Consistent`. It is `Partial` when its hour is not due, anchoring may have been off, or no chain could be asked; and `Suspect` when the record is missing although a later hour was anchored, was changed, does not hold the stamp, or is not on the chain.
+- **Late saves:** the job waits five minutes after the hour ends. A save stored later than that is not in its hour's anchor. The next version of the holon covers it, and until then a check with `includeAnchors` reports it as `Suspect`.
+- **What the check finds:** someone who can write to the database can make a new valid stamp, but cannot put it in an hour that is already anchored. Forging an anchor needs the node's own chain key, because both chains check who sent the transaction. An anchor proves that something existed by the time of its transaction, so a record that was removed and made again proves only the later time. In a conflict between providers, the copy whose stamp is anchored is named as the trusted one.
 - **Chain text:** `oasis-ochain:1:<root as 64 hex characters>`, 79 bytes. It fits a Solana memo, EVM transaction data and a Bitcoin `OP_RETURN`.
 - **Mainnet guard:** a provider must report which network it is connected to. Anything not recognised as a test or local network is refused unless `AllowMainnet` is true, which needs David's approval.
+- **Main network fee limits:** `MainnetMaxFeePerTransaction` and `MainnetMaxFeePerDay`, in the chain's coin, both 0 by default, so `AllowMainnet` alone spends nothing. The most a send may cost is written in the anchor record before sending and lowered to the real fee afterwards, and the day's total is counted from those records. EVM sends use one fixed gas price, so gas limit times price is the most they can cost. Only chains where that is the whole fee are allowed; Base, Optimism and others that add a fee for the chain below them are refused. Someone who can delete anchor records can also lower this count, so keep only a small balance in the anchoring wallet.
 
 ## APIs and surfaces
 
