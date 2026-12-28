@@ -56,3 +56,18 @@ Written, not compiled or tested. Core: the holon usage outbox from `chore/three-
 waiting. Open: tests for 50 at once at the limit, a crash between reply and settling, a double retry, a slow and a failed
 store; proof that a second store takes the save; the failed-request path still settles before its reply; SDK and portal
 readers of the header (none found in this repository's JavaScript so far; the SDK repositories are not checked).
+
+## 2026-12-28: pushed, and what comes next (stopped here for usage)
+
+Pushed on `billing/settle-after-reply` (parent and Core): settle after reply, holon outbox, `OldBillingImport.cs`, test files
+moved to the holon outbox, condition tests. One test run dispatched, not read: 52341458705. Nothing has compiled yet.
+
+Required by David for this release (via the Tech Lead), not started:
+1. Second store: if the current store fails, the next healthy one in the failover list takes the save and the customer gets
+   the reply; no provider names; two stores never accept the same unit of a limit; a retry never charges again. Use Warp's
+   shared failover and copy-back. **First** send the Tech Lead and reviewer one page: limit checks with a store down, coming
+   back, and with only a slightly old copy; what can go wrong and by how much. Refuse only when no store can answer.
+2. The import also moves subscription records, paid invoices, grants and app billing records; repeatable, old records
+   untouched, counted and compared (found, imported, skipped, different). Live only with David's yes.
+3. Prove with MongoDB, SQLite and Neo4j, each with the first store switched off mid-charge.
+No further speed work.
