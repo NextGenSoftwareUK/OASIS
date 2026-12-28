@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+- 2026-12-27 - Replaced replica file, Warp (Claude). An approval recorded before files were tracked had no file in its
+  key, so it was never retired and every write queued for that file for good. It now moves to its file's key with a
+  fresh grace period; its deliveries are kept when it is retired. New ReplacedReplicaFileTests covers this and a fresh
+  file at the same path (settings off). OPEN: CI confirmation; Atlas smoke test before deploying the Mongo change.
+
 - 2026-12-27 - SQLite shared context, Warp (Claude). The SQLite provider served every request and background delivery
   from one database context, which allows one operation at a time. Each operation now gets its own context and
   repository; a wallet batch keeps one context for its transaction.
