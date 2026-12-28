@@ -17,6 +17,91 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void AvatarDetailCombinesSavedSkillsWithoutChangingImportedRanksAndCardsRespectSharing()
+    {
+        var owner=Guid.NewGuid();
+        var item=Guid.NewGuid();
+        STARNETHolon Record(bool story,object state)=>new STARNETHolon(HolonType.Custom){
+            Id=AvatarProgressionManager.SourceId(owner,story),ParentHolonId=owner,CreatedByAvatarId=owner,
+            CustomHolonType=story?JourneyManager.Kind:"OurWorld.Character.v1",IsPublic=false,
+            MetaData=new Dictionary<string,object>{{"payload",Newtonsoft.Json.JsonConvert.SerializeObject(state)}}};
+        var character=Record(false,new {Gear=new {Helm=item.ToString()},Learned=new[]{"Heal","Spark"},
+            Bar=new[]{"Heal",null},Talents=new[]{"Deep Healing"}});
+        var journey=Record(true,new WorldJourney{Known=new List<string>{"6.0","6.1","8.0"}});
+        var value=AvatarProgressionManager.Project(owner,character,journey);
+        var detail=new AvatarDetail{Id=owner,Username="Moss",XP=80,Email="hidden@example.invalid",
+            MetaData=new Dictionary<string,object>{{"other","keep"}}};
+        detail.Skills.Fishing=7;
+        detail.Inventory=new List<IInventoryItem>{new InventoryItem{Id=item,Name="Gold Hat",Quantity=1}};
+        detail.Achievements=new List<IAchievement>{new Achievement{Name="First Walk",Description="private trail"}};
+        detail.Spells.Add(new Spell{Name="Sunrise"});
+        Assert.True(AvatarProgressionManager.Set(detail,value));
+        Assert.False(AvatarProgressionManager.Set(detail,value));
+        Assert.Equal("keep",detail.MetaData["other"]);
+        Assert.Equal(7,detail.Skills.Fishing);
+        Assert.Equal("Sunrise",detail.Spells.Single().Name);
+        var reloaded=new AvatarDetail{MetaData=Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string,object>>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(detail.MetaData))};
+        Assert.Equal("Heal",reloaded.GameProgression.EquippedSpells[0]);
+        Assert.Equal("Deep Healing",reloaded.GameProgression.Specialisations.Single());
+        Assert.Equal("Levitation",reloaded.GameProgression.Discoveries.Single(x=>x.Id=="6.1").Name);
+        Assert.Equal("Technology",reloaded.GameProgression.Discoveries.Single(x=>x.Id=="8.0").Discipline);
+        Assert.Null(AvatarManager.BuildPlayerCard(detail,HolonAccessRights.None));
+        var fields=new Dictionary<string,HolonPermission>{{"Username",HolonPermission.Read}};
+        var rights=new HolonAccessRights(HolonPermission.None,fields);
+        var minimal=AvatarManager.BuildPlayerCard(detail,rights);
+        Assert.Null(minimal.XP);
+        Assert.Empty(minimal.Equipment);
+        Assert.Empty(minimal.Spells);
+        Assert.Empty(minimal.Trophies);
+        foreach(var key in new[]{"XP","Equipment","Skills","GameProgression","Achievements","Spells"})
+            fields[key]=HolonPermission.Read;
+        var card=AvatarManager.BuildPlayerCard(detail,new HolonAccessRights(HolonPermission.None,fields));
+        Assert.Equal(80,card.XP);
+        Assert.Contains("Helm • Gold Hat",card.Equipment);
+        Assert.Contains("Heal (equipped)",card.Spells);
+        Assert.Contains("Sunrise",card.Spells);
+        Assert.Contains("First Walk",card.Trophies);
+        string json=Newtonsoft.Json.JsonConvert.SerializeObject(card);
+        foreach(var secret in new[]{item.ToString(),owner.ToString(),"private trail","hidden@example.invalid","payload"})
+            Assert.DoesNotContain(secret,json);
+        character.IsPublic=true;
+        Assert.Throws<FormatException>(()=>AvatarProgressionManager.Project(owner,character,journey));
+        character.IsPublic=false;
+        journey.CreatedByAvatarId=Guid.NewGuid();
+        Assert.Throws<FormatException>(()=>AvatarProgressionManager.Project(owner,character,journey));
+    }
+
+    [Fact]
+    public void SpecialisedCareStillNeedsAVisitAndAwardsOneTrainingDay()
+    {
+        var pet=new Pet{Element="Earth",Progress=new PetProgress(),Level=99,Experience=9840};
+        var now=DateTime.UtcNow;
+        var skills=new WorldJourney{Chapter=5,Known=new List<string>{"1.0","1.1","1.2","1.3","27.2",
+            "26.0","26.1","26.2","26.3","26.4"}};
+        var park=new PlaceVisitRecord{Category="Park",VisitedUtc=now.AddSeconds(-91)};
+        string Care(string action,out int points)=>PetProgress.DailyCare(pet,action,now,skills,new[]{park},out points);
+        Assert.NotNull(Care("Explore",out var xp));
+        Assert.Equal(0,xp);
+        Assert.Equal(0,pet.Progress.Crystals);
+        Assert.Null(Care("Feed",out xp));
+        Assert.Equal(3,pet.Progress.Friendship);
+        Assert.Null(Care("Train",out xp));
+        Assert.Equal(65,xp);
+        PetProgress.Award(pet,xp);
+        Assert.Equal(9900,pet.Experience);
+        Assert.NotNull(Care("Train",out xp));
+        Assert.Equal(1,pet.Progress.Training);
+        park.LastPresenceUtc=now;
+        Assert.Null(Care("Explore",out xp));
+        Assert.Equal(65,xp);
+        Assert.NotNull(Care("Explore",out xp));
+        Assert.Equal(1,pet.Progress.Crystals);
+        Assert.Equal(1,pet.Progress.NatureDays);
+        Assert.Equal(7,pet.Progress.Friendship);
+    }
+
+    [Fact]
     public void EveryJourneyBranchSupportsHybridBuildsAndDependencyAwareRefunds()
     {
         Assert.Equal(36,WorldJourney.Tree.Length);

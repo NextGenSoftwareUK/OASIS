@@ -36,6 +36,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class AvatarProfileController : OASISControllerBase
     {
         [Authorize]
+        [HttpPost("progression/sync")]
+        [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+        public Task<OASISResult<AvatarGameProgression>> SyncGameProgression()
+            => AvatarProgressionManager.SyncAsync(AvatarId);
+
+        [Authorize]
+        [HttpGet("player-card/{username}")]
+        [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+        public Task<OASISResult<PlayerCard>> PlayerCardByUsername(string username)
+            => Program.AvatarManager.PlayerCardAsync(AvatarId,username);
+
+        [Authorize]
         [HttpGet("achievements")]
         [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
         public Task<OASISResult<List<KarmaManager.Badge>>> Achievements()
