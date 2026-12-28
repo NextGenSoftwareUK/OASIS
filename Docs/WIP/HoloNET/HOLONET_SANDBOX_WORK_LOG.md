@@ -311,3 +311,15 @@ Wait for the collections, lists and X-5 releases, then on that commit cherry-pic
 2. 6aba53ab56, 177e227b5f (guard, review fixes, one write at a time; branch fix/holo-guard-and-review).
 
 Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopmentConductorTests, CqlHoloOasisOfflineConductorTests (live keeps the kept-record test in DevelopmentConductorTests, so move those asserts there), HoloNETSandboxController, Program.cs, HoloOasisDevelopmentConductor, HoloOasisOnDemand, HoloOASIS.HyperDriveReplication.cs, GenericRepository.cs and the provider README. Then signing and the conductor test green, the reviewer, and David's yes. Any rollback after release must keep this change.
+
+## 28 December 2026 - save timings and reviewer follow-ups
+
+- Real conductor: a save alone, median 60 and 114 ms in two runs; 50 at once all done in 3.3 and 4.6 s.
+- Reviewer cleared 177e227b for Development (not for live). Follow-ups done at 7dd58f1f (fix/holo-followups): a write waits at most 90 s, the teaching-save error says why. 19/19 and 8/8.
+- Before each deploy: check HoloOASIS is in no HyperDrive list in force, including the four AutoFailOverProvidersFor lists.
+- Before HoloOASIS joins a list: confirm with the HyperDrive session that saves do not wait for the copy. The live port list above gains 7dd58f1f.
+
+## 28 December 2026 - batch saving, findings only
+
+- The zome has save_all_holons(Vec<Holon>) already; HoloOASIS does not call it (one call per holon). It creates only, and succeeds or fails as a whole. HyperDrive filling uses apply_hyperdrive_mutation, one item per call, which would need a batch zome function and a new DNA hash. The time saved is not measured.
+- Development gets 7dd58f1f after #842 and the reviewer. Live port waits for the Tech Lead's base commit: 9ba9e8de99 then 239228fbb3 release first, then Warp's delivery release. HoloOASIS joins no live list until Warp traces the V2 outbox.
