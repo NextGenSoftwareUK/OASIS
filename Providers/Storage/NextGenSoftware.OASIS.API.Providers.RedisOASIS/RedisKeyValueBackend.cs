@@ -130,8 +130,9 @@ internal sealed class RedisKeyValueBackend(
         if(servers.Count==0)return new KeyValueDurability(false,"No connected primary to ask whether it saves to disk.");
         foreach(var server in servers)
         {
-            var persistence=await server.InfoAsync("persistence",CommandFlags.DemandMaster);
-            var appendOnly=persistence.SelectMany(section=>section).FirstOrDefault(line=>line.Key=="aof_enabled").Value;
+            // Sent as a raw command: the typed INFO call needs an administrative connection.
+            var persistence=(string?)await server.ExecuteAsync("INFO","persistence")??string.Empty;
+            var appendOnly=persistence.Split('\n').Select(line=>line.Trim()).FirstOrDefault(line=>line.StartsWith("aof_enabled:",StringComparison.Ordinal))?.Substring("aof_enabled:".Length);
             // Snapshots alone lose what was acknowledged since the last one.
             if(appendOnly!="1")return new KeyValueDurability(false,appendOnly==null
                 ?"The server does not report whether it keeps an append-only file."
