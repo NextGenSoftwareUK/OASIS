@@ -349,3 +349,9 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - Proof: real conductor 8/8 (run 52303183105); HoloOASIS unit tests 18 passed, 2 skipped because they need a running conductor (run 52327106052).
 - Package versions and notes prepared, nothing published: HoloOASIS 2.0.9, HoloNET ORM 4.6.7. Publishing needs David's yes. HoloNET packages are normally released together at one version, so decide whether the ORM ships alone.
 - Open: review; merge to Development after #842 with 1eb9a01451 first; merge the ORM branch and repin; the no-source fallback in HoloOASIS.csproj still references ORM 4.4.0 until 4.6.7 is published; the two skipped unit tests should move to a conductor-backed project.
+
+## 28 December 2026 - shared sealer in Core, first two uses in HoloOASIS (Cosmo)
+- Core has one sealer for stores that several parties share (`SharedStoreSealer`, Core branch `feat/shared-store-sealer`), so other providers can use it too.
+- HoloOASIS uses it for replicated records, avatars and avatar details (branch `feat/shared-store-sealing`, dbfdf70f47). It needs a data encryption key in the DNA and refuses the save without one.
+- Tests are written; CI is queued, so nothing is proven yet. Not merged, not live.
+- Open: private holons, a list of previous keys, code review. The network question for David is HOLOCHAIN-NETWORK-2026-12-28 in ACTIONS-FOR-DAVID.
