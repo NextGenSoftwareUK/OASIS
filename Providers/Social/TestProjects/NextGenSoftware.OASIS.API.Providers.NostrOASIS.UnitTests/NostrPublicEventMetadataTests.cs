@@ -159,7 +159,7 @@ public sealed class NostrPublicEventMetadataTests
 
     [DataTestMethod]
     [DataRow("fragmented")] [DataRow("closed")] [DataRow("binary")] [DataRow("subscription")]
-    [DataRow("notice")] [DataRow("auth")] [DataRow("utf8")] [DataRow("frames")]
+    [DataRow("notice")] [DataRow("auth")] [DataRow("auth-challenge")] [DataRow("auth-required")] [DataRow("utf8")] [DataRow("frames")]
     [DataRow("message-size")] [DataRow("total-size")] [DataRow("event-count")]
     public async Task SocketReadRequiresMatchedEoseWithinEveryBound(string scenario)
     {
@@ -176,6 +176,14 @@ public sealed class NostrPublicEventMetadataTests
         else if (scenario == "subscription") socket.Message("[\"EOSE\",\"foreign\"]");
         else if (scenario == "notice") socket.Message("[\"NOTICE\",\"blocked\"]");
         else if (scenario == "auth") socket.Message("[\"AUTH\",\"unit\"]");
+        else if (scenario == "auth-challenge")
+        {
+            socket.Message("[\"AUTH\",\"challenge\"]"); socket.Message(frame); socket.Message("[\"EOSE\",\"unit\"]");
+        }
+        else if (scenario == "auth-required")
+        {
+            socket.Message("[\"AUTH\",\"challenge\"]"); socket.Message("[\"CLOSED\",\"unit\",\"auth-required: sign in\"]");
+        }
         else if (scenario == "utf8") socket.Frames.Enqueue(new(new byte[] { 0xff }));
         else if (scenario == "event-count") for (int x = 0; x < 9; x++) socket.Message(frame);
         else
@@ -198,12 +206,12 @@ public sealed class NostrPublicEventMetadataTests
         try
         {
             var result = await NostrPublicRelayRead.ReadConnectedAsync(socket, ids, "unit", default);
-            Assert.AreEqual("fragmented", scenario);
+            Assert.IsTrue(scenario is "fragmented" or "auth-challenge", scenario);
             Assert.AreEqual(1, result.Count);
             Assert.AreEqual(ids[0], NostrPublicEventVerification.Parse(result[0]).Id);
         }
         catch (Exception error) when (error is InvalidDataException or DecoderFallbackException)
-        { Assert.AreNotEqual("fragmented", scenario, error.ToString()); }
+        { Assert.IsFalse(scenario is "fragmented" or "auth-challenge", error.ToString()); }
         Assert.AreEqual(1, socket.Sent.Count);
         using var sent = JsonDocument.Parse(socket.Sent[0]);
         Assert.AreEqual("REQ", sent.RootElement[0].GetString());

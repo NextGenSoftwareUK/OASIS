@@ -7,6 +7,8 @@ public sealed class CqlAskRequest
 {
     public string Question { get; set; } = string.Empty;
     public bool Execute { get; set; } = true;
+    /// <summary>Adds each row's OCHAIN status and proof. Only for questions answered with whole holons.</summary>
+    public bool IncludeProofs { get; set; }
     /// <summary>Limits drafting to one provider; used with VirtualMappingId or PublicExample.</summary>
     public string? Provider { get; set; }
     /// <summary>A saved virtual mapping the statement must use (MongoDB, SQLite or Neo4j).</summary>

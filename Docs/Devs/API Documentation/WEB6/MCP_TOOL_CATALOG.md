@@ -1,17 +1,17 @@
 # OASIS MCP Tool Catalog
 
-This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 519 callable commands shipped across WEB4–WEB10.
+This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 526 callable commands shipped across WEB4–WEB10.
 
 | Layer | Tools | Scope |
 |---|---:|---|
-| WEB4 | 353 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
+| WEB4 | 360 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
 | WEB5 | 97 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
 | WEB6 | 44 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
 | WEB7 | 9 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
 | WEB8 | 10 | Galactic mesh nodes, routing, relay and protocol translation |
 | WEB9 | 3 | Singularity state and convergence |
 | WEB10 | 3 | Source connection and universal state |
-| **Total** | **519** | |
+| **Total** | **526** | |
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
@@ -19,7 +19,7 @@ Every command carries the MCP tool annotations `readOnlyHint`, `destructiveHint`
 
 MCP callers are already signed in by their bearer token, so there is no sign-in or token command. Results never carry passwords, session or access tokens, second sign-in step secrets or recovery codes, private keys or recovery phrases; wallet private keys stay available to their owner through the REST API only.
 
-## WEB4 commands (353)
+## WEB4 commands (360)
 
 | Command | Description |
 |---|---|
@@ -112,8 +112,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_competition_rank` | WEB4: gets a specific avatar's rank in a competition. Returns their leaderboard entry with rank, score and stats. |
 | `web4_competition_stats` | WEB4: gets competition statistics for an avatar — their rank entry plus their league for a given competition and season. |
 | `web4_competition_tournaments` | WEB4: gets active tournaments for a competition type. competitionType defaults to Karma. |
-| `web4_cql_ask` | WEB4 COSMIC: drafts CQL from a plain-language question using WEB6 and runs it unless execute is false. provider and virtualMappingId optionally scope the question. |
-| `web4_cql_sql` | WEB4 COSMIC: runs a SQL-like CQL statement, e.g. SELECT * FROM MongoDBOASIS LIMIT 5. parametersJson is an optional JSON object of named parameters. Set execute to false to return the compiled query without running it. |
+| `web4_cql_ask` | WEB4 COSMIC: drafts CQL from a plain-language question using WEB6 and runs it unless execute is false. provider and virtualMappingId optionally scope the question. includeProofs adds each row's OCHAIN stamp check. |
+| `web4_cql_sql` | WEB4 COSMIC: runs a SQL-like CQL statement, e.g. SELECT * FROM MongoDBOASIS LIMIT 5. parametersJson is an optional JSON object of named parameters. Set execute to false to return the compiled query without running it. includeProofs adds each row's OCHAIN stamp check. |
 | `web4_cross_time_turn` | WEB4: plays a private Green Gate turn as the signed-in caller. Use action Read for a snapshot, or TendSeed to water Fern's seed once a day after rescuing Fern. Keep the same operationId on a retry. Never share a session code publicly. |
 | `web4_data_get_provider_key` | WEB4: loads a holon by its provider-specific storage key (e.g. a Holochain DNA hash). Returns the holon or an error. |
 | `web4_data_load` | WEB4: loads a custom value by key from the current avatar's data store. avatarId must match the authenticated avatar. |
@@ -264,6 +264,13 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_nft_send` | WEB4: sends (transfers) a Web4 NFT to another wallet. sendRequestJson fields: NFTId (GUID), ToWalletAddress or ToAvatarId, optionally Message. |
 | `web4_notification_get` | WEB4: retrieves the calling avatar's notifications, newest first (paginated). |
 | `web4_notification_mark_read` | WEB4: marks a set of the calling avatar's notifications as read. notificationIdsJson is a JSON array of GUID strings. |
+| `web4_ochain_anchor` | WEB4 OCHAIN: returns one anchor. Set checkChains to read its transaction from the chain and compare the root. |
+| `web4_ochain_anchor_now` | WEB4 OCHAIN: anchors a holon and everything below it on every configured chain now. Wizard only. Each chain charges a transaction fee, and the answer can take a minute. |
+| `web4_ochain_anchor_proof` | WEB4 OCHAIN: proves one saved version of a holon (0 is the current one) up to a root that is on a chain. Leave anchorId empty for the hourly anchors. For an on-demand anchor give its anchorId, and rootHolonId when a holon above this one was anchored. |
+| `web4_ochain_anchor_retry` | WEB4 OCHAIN: tries an anchor that is not final yet again. A sent transaction is looked up, and is sent again for another fee only when the chain does not have it. Wizard only. |
+| `web4_ochain_anchors` | WEB4 OCHAIN: lists the anchors of one UTC hour, given as yyyyMMddHH: the batch root, how many holon versions it covers and the transaction on each chain. |
+| `web4_ochain_proof` | WEB4 OCHAIN: returns a proof that one saved version of a holon (0 is the current one) belongs to a subtree root. rootHolonId optionally names a holon above it. The proof can be checked without OASIS. |
+| `web4_ochain_verify` | WEB4 OCHAIN: checks that a holon, everything below it and its saved versions still match their stamps, and names the first that does not. Consistent means the stored data agrees with itself; notProven says what that cannot show. Verified is only answered when knownRoot (or knownCommitment for a holon checked alone) is still the current one. Set includeReplicas to compare the copies on the other providers; a conflict is reported and never repaired. Set includeAnchors to look for each version in the anchor of its hour on the chain. Set knownCommitment to a commitment you saw earlier (64 hex characters) to find a holon that was put back to an older version, and knownRoot to learn whether the tree changed since. |
 | `web4_oidc_discovery` | WEB4 OIDC: returns the OpenID Connect discovery document (/.well-known/openid-configuration). Requires OIDC to be enabled in OASISDNA. |
 | `web4_oidc_jwks` | WEB4 OIDC: returns the JSON Web Key Set (JWKS) used to verify OASIS-issued tokens. |
 | `web4_oidc_userinfo` | WEB4 OIDC: returns the UserInfo claims (sub, name, email, id, did, herzid, herzid_clearance) for the avatar the bearer token belongs to. |
