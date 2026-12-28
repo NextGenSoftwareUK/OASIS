@@ -14,11 +14,11 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed partial class HyperDriveProviderExecutionTests
 {
-    // A load-balanced read served by a replica that never received the write must not report
-    // "not found": the primary is asked before the empty answer is returned.
+    // Nothing shows how far behind a replica is, so a read that names no store is not balanced onto one:
+    // a replica that never received the write cannot answer it "not found".
     [Theory]
     [InlineData("sync")] [InlineData("async")]
-    public async Task EmptyReplicaReadIsConfirmedAgainstThePrimary(string mode)
+    public async Task BalancedReadNamingNoStoreGoesToTheCurrentStore(string mode)
     {
         var dna=CreateDna(HyperDriveModes.V2);dna.OASIS.SubscriptionConfig.PlanType="Gold";
         var providers=new ProviderManager(null,dna){IsAutoFailOverEnabled=false,IsAutoLoadBalanceEnabled=true,IsAutoReplicationEnabled=false};
@@ -46,7 +46,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.IsError.Should().BeFalse();
         result.Result.Should().NotBeNull();
         result.Result.Id.Should().Be(id);
-        replica.Invocations.Count(call=>call.Method.Name is "LoadHolon" or "LoadHolonAsync").Should().Be(1);
+        primary.Invocations.Count(call=>call.Method.Name is "LoadHolon" or "LoadHolonAsync").Should().Be(1);
+        replica.Invocations.Count(call=>call.Method.Name is "LoadHolon" or "LoadHolonAsync").Should().Be(0);
     }
     [Theory]
     [InlineData("sync", "outage")]
@@ -61,7 +62,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     [InlineData("sync", "healthy-empty")]
     [InlineData("async", "healthy-empty")]
     [InlineData("load-balance", "healthy-empty")]
-    public async Task ReplicaAbsenceRequiresASuccessfulPrimaryConfirmation(string mode, string condition)
+    public async Task BalancedReadReportsTheCurrentStoresOutcomeNotAReplicaMiss(string mode, string condition)
     {
         var dna = CreateDna(HyperDriveModes.V2);
         dna.OASIS.SubscriptionConfig.PlanType = "Gold";
@@ -97,11 +98,11 @@ public sealed partial class HyperDriveProviderExecutionTests
             : await router.LoadBalanceRequestAsync<IHolon>(request);
 
         result.Result.Should().BeNull();
-        result.IsError.Should().Be(condition != "healthy-empty", "a replica miss cannot prove absence while its primary is unavailable or refuses the read");
+        result.IsError.Should().Be(condition != "healthy-empty", "a replica miss cannot prove absence while the current store is unavailable or refuses the read");
         if (condition != "healthy-empty") result.ErrorCode.Should().Be(expectedCode);
         if (cause != null) result.Exception.GetBaseException().Should().BeSameAs(cause);
-        foreach (var provider in new[] { primary, replica })
-            provider.Invocations.Count(call => call.Method.Name is "LoadHolon" or "LoadHolonAsync").Should().Be(1);
+        primary.Invocations.Count(call => call.Method.Name is "LoadHolon" or "LoadHolonAsync").Should().Be(1);
+        replica.Invocations.Count(call => call.Method.Name is "LoadHolon" or "LoadHolonAsync").Should().Be(0);
     }
 
     [Theory]

@@ -7,6 +7,9 @@
 - 2026-12-28 - Warp (Claude), same branch (Core f712f9a07e): the outage refusals are removed. Failover reads and writes
   follow the base rules; a write that cannot be queued for a copy is written unqueued and logged. Not compiled or tested.
   OPEN: the two removed settings are still in two STAR DNA copies.
+- 2026-12-28 - Warp (Claude), same branch: outage run on fd1bc72167 failed. A save of a holon read straight from a store
+  was refused (fixed in Core); 14 Core tests still expected reads to be balanced onto a replica (updated to the base
+  rule). Not compiled or tested locally. OPEN: CI result.
 - 2026-12-28 - SQLite context per operation on its own branch from Development (work/warp-sqlite-context), Warp (Claude):
   claim-race, rollback-beside-readers and single-request speed tests added. OPEN: CI result.
 
