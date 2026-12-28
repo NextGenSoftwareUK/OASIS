@@ -46,3 +46,7 @@
 - 27 December: LocalFile passed sign-up, sign-in, save and load on CI; the list failure was the test not naming the owner.
   A missing using broke the next run; fixed (832f0bd364). Development merged (bc7749c77d), STAR ODK branch fix/650-keep-stores
   (57989c58d2) must merge to STAR ODK Development before #650. Checks on the merged tree are queued on test/650-upgrade.
+- 27 December: LocalFile activation crash (WEB6 OrchestratorAdapterOwnershipTests). The null was in ProviderManager, which
+  read OASISDNA.OASIS.StorageProviders without checking it; LocalFile itself was not at fault, and Development had the same
+  fault. Fixed in Core fix/650-localfile-activation (c23ee13f8a) with tests in Core.UnitTests (287157e434). Not yet run on CI
+  (waiting for WEB6 run 52217127155 to start). Core branch must merge to Core Development before #650.
