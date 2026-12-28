@@ -107,8 +107,12 @@ internal static class NostrPublicRelayRead
             using var document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 24 });
             var frame = document.RootElement;
             if (frame.ValueKind != JsonValueKind.Array || frame.GetArrayLength() < 2 ||
-                frame[0].ValueKind != JsonValueKind.String || frame[1].ValueKind != JsonValueKind.String ||
-                frame[1].GetString() != subscription)
+                frame[0].ValueKind != JsonValueKind.String || frame[1].ValueKind != JsonValueKind.String)
+                throw new InvalidDataException("Unexpected relay subscription/envelope; no partial selection.");
+            // NIP-42: a relay may offer an authentication challenge at any time. It belongs to no subscription and needs
+            // no answer for public reads; a relay that requires authentication closes the request, which is refused below.
+            if (frame[0].GetString() == "AUTH" && frame.GetArrayLength() == 2) continue;
+            if (frame[1].GetString() != subscription)
                 throw new InvalidDataException("Unexpected relay subscription/envelope; no partial selection.");
             if (frame[0].GetString() == "EVENT" && frame.GetArrayLength() == 3)
             {

@@ -633,3 +633,13 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 ## 2026-12-25 - Missing provider test projects - Atlas (Claude)
 
 Wrote 22 unit, integration and harness projects for 11 provider components (HoloOASIS Desktop/Unity/Edge, Apollo, ARC Membrane, ONION, Neo4j driver, shared S3/Maps/CrossChain/KeyValueStorage) and added them to The OASIS.sln: draft OASIS#847, with one batch workflow, provider-test-projects.yml. 11/11 written, 0/11 built or run (all pushes [skip ci]). Open: run the workflow when runners free up (HoloOASIS and ONION tests are only compiled there). Not covered: EOSNewYork.EOSCore (not in the solution, unreferenced, uses OASIS Core without a reference; repair or removal needs a decision) and zkPassOASIS.LiveVerification (a test tool the inventory counts as a component).
+
+### 25 December 2026 - two provider workflows red on Development - Atlas (Claude)
+
+- IPFS native engine: the conformance step ran two one-off tests that reconcile records retained on one machine. The step now leaves out their two categories; the tests are kept.
+- Social native CQL: `nos.lol` now sends a NIP-42 `["AUTH", challenge]` frame on connect (checked with a read-only query), and the relay reader refused any frame not naming its subscription. The reader now passes over the challenge; a relay that requires authentication still closes the request, which is refused. Unit cases added for both.
+- Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
+
+### 27 December 2026 - conflicts with Development resolved - Atlas (Claude)
+
+- Merged Development into OASIS#762, #777, #830 and #847 (all [skip ci]; not built or run). #727 left until Core#56 and STAR-ODK#47 are in.
