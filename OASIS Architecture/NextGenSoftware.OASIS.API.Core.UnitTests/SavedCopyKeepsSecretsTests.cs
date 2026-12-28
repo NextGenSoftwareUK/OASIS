@@ -18,11 +18,11 @@ public sealed class SavedCopyKeepsSecretsTests
 {
     private const ProviderType Chain = ProviderType.TRONOASIS;
 
-    public static TheoryData<HyperDriveModes, bool, string> Cases
+    public static TheoryData<string, bool, string> Cases
     {
         get
         {
-            var data = new TheoryData<HyperDriveModes, bool, string>();
+            var data = new TheoryData<string, bool, string>();
             foreach (var mode in new[] { HyperDriveModes.V2, HyperDriveModes.Legacy })
                 foreach (var sync in new[] { true, false })
                     foreach (var path in new[] { "first", "failover", "replica" })
@@ -33,7 +33,7 @@ public sealed class SavedCopyKeepsSecretsTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task SavingAHiddenCopyKeepsTheStoredSecrets(HyperDriveModes mode, bool sync, string path)
+    public async Task SavingAHiddenCopyKeepsTheStoredSecrets(string mode, bool sync, string path)
     {
         var id = Guid.NewGuid();
         var stored = new Avatar
