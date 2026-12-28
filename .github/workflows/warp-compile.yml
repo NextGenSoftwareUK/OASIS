@@ -68,6 +68,9 @@ jobs:
         working-directory: OASIS
         run: |
           set -uo pipefail
+          curl --fail --silent --show-error --location --max-time 30 -o "$RUNNER_TEMP/Chinook.sqlite" "https://raw.githubusercontent.com/lerocha/chinook-database/7f67772503d71ba90f19283c38e93923addb43fa/ChinookDatabase/DataSources/Chinook_Sqlite.sqlite" || exit 1
+          echo "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15  $RUNNER_TEMP/Chinook.sqlite" | sha256sum -c || exit 1
+          export OASIS_SQLITE_CHINOOK_FILE="$RUNNER_TEMP/Chinook.sqlite"
           failed=0
           for project in "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.UnitTests; do
             dotnet test "$project" -c Release -m:2 -nr:false --blame-hang-timeout 8m || failed=1
