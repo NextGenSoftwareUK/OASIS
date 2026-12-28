@@ -103,7 +103,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             {
                 if (providerList != null)
                 {
-                    string[] providers = providerList.Split(",");
+                    // A blank list is an empty list (for example replication with no second store yet). A missing
+                    // list, or a blank entry inside a list, is still an error.
+                    string[] providers = string.IsNullOrWhiteSpace(providerList) ? Array.Empty<string>() : providerList.Split(",");
 
                     foreach (string provider in providers)
                     {
