@@ -102,6 +102,7 @@ public static class Program
                 report.Append(await Profile(client, holonDatabase, holon, users, atOnce));
                 report.Append(await Profile(client, leanDatabase, lean, users, atOnce));
             }
+            report.AppendLine().Append(await LegacyCheckCost(client, "bench_scan_" + suffix));
             report.AppendLine($"Ledger retries: {holon.Retries} (lean {lean.Retries}); minimum worker threads: {minThreads}.");
             Console.WriteLine(report.ToString());
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), report.ToString());
@@ -185,6 +186,46 @@ public static class Program
 
     private static string Target(BsonDocument row) =>
         row.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.TryGetValue("q", out var q) ? q.ToString() : "";
+
+    /// <summary>The billing check for legacy operations, on a grown events collection, without and with its index.</summary>
+    private static async Task<string> LegacyCheckCost(MongoClient client, string database)
+    {
+        var events = client.GetDatabase(database).GetCollection<BsonDocument>("subscription_usage_events");
+        var filter = new BsonDocument("RequestFingerprint", BsonNull.Value);
+        var text = new StringBuilder("| Events | Check without index ms | Check with index ms | Index build s | Index MB | Data MB |\n|---|---|---|---|---|---|\n");
+        var payload = new string('x', 900);
+        int held = 0;
+        try
+        {
+            async Task<double> Median()
+            {
+                var times = new List<double>();
+                for (int i = 0; i < 9; i++)
+                {
+                    var watch = Stopwatch.StartNew();
+                    await events.Find(filter).Limit(1).AnyAsync();
+                    times.Add(watch.Elapsed.TotalMilliseconds);
+                }
+                return Percentile(times, 0.5);
+            }
+            foreach (var size in new[] { 1_000, 100_000, 1_000_000 })
+            {
+                for (; held < size; held += 1000)
+                    await events.InsertManyAsync(Enumerable.Range(0, 1000).Select(_ => new BsonDocument
+                    { { "RequestFingerprint", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N") }, { "Payload", payload } }));
+                double without = await Median();
+                var build = Stopwatch.StartNew();
+                await events.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(new BsonDocument("RequestFingerprint", 1), new CreateIndexOptions { Name = "ix_request_fingerprint" }));
+                double seconds = build.Elapsed.TotalSeconds;
+                var stats = await client.GetDatabase(database).RunCommandAsync<BsonDocument>(new BsonDocument("collStats", events.CollectionNamespace.CollectionName));
+                text.AppendLine(string.Format(CultureInfo.InvariantCulture, "| {0} | {1:F1} | {2:F2} | {3:F1} | {4:F0} | {5:F0} |", size, without, await Median(),
+                    seconds, stats["indexSizes"]["ix_request_fingerprint"].ToDouble() / 1048576, stats["size"].ToDouble() / 1048576));
+                await events.Indexes.DropOneAsync("ix_request_fingerprint");
+            }
+        }
+        finally { await client.DropDatabaseAsync(database); }
+        return text.ToString();
+    }
 
     private static double Percentile(List<double> values, double q)
     {
