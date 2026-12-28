@@ -50,11 +50,38 @@ public class PostgreSqlCoreStorageConformanceTests
             BeforeCount=before.Values.Sum(),AfterCount=after.Values.Sum(),Preserved=preserved,
             BeforeSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n",before.OrderBy(p=>p.Key).Select(p=>p.Key+":"+p.Value))))) }));
         if(!preserved){result.Succeeded=false;result.CurrentCase="existing-record-preservation";result.FailureType="System.InvalidOperationException";await Checkpoint(result);}
-        Assert.IsTrue(preserved,"Every pre-existing public-table row must remain unchanged. Changed or gone: "
-            + string.Join(" | ", before.Where(pair => !after.TryGetValue(pair.Key, out var count) || count < pair.Value).Select(pair => pair.Key.Length > 1500 ? pair.Key[..1500] : pair.Key).Take(3)));
+        Assert.IsTrue(preserved,"Every pre-existing public-table row must remain unchanged. "+Differences(before,after));
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
+    }
+
+    // Names each changed row and the columns and record fields that differ, or says it is gone.
+    private static string Differences(Dictionary<string,int> before, Dictionary<string,int> after)
+    {
+        static (string Table, JsonElement Row) Parse(string key) => (key[..key.IndexOf(':')], JsonDocument.Parse(key[(key.IndexOf(':')+1)..]).RootElement);
+        static Dictionary<string,string> Fields(JsonElement row)
+        {
+            var fields=new Dictionary<string,string>();
+            foreach(var column in row.EnumerateObject())
+                if(column.Name=="data_json" && column.Value.ValueKind==JsonValueKind.String)
+                    foreach(var field in JsonDocument.Parse(column.Value.GetString()!).RootElement.EnumerateObject()) fields["data_json."+field.Name]=field.Value.GetRawText();
+                else fields[column.Name]=column.Value.GetRawText();
+            return fields;
+        }
+        static string Cut(string value) => value.Length > 90 ? value[..90] : value;
+        var changed=before.Where(pair=>!after.TryGetValue(pair.Key,out var count)||count<pair.Value).Select(pair=>Parse(pair.Key)).ToList();
+        var lines=changed.Take(4).Select(old=>
+        {
+            var id=old.Row.TryGetProperty("id",out var value)?value.GetRawText():"?";
+            var now=after.Keys.Select(Parse).Where(x=>x.Table==old.Table&&x.Row.TryGetProperty("id",out var other)&&other.GetRawText()==id).ToList();
+            var was=Fields(old.Row);
+            var name=was.GetValueOrDefault("data_json.Name")+" "+was.GetValueOrDefault("data_json.Description");
+            if(now.Count==0) return $"{old.Table} {id} [{Cut(name)}] GONE";
+            var is_=Fields(now[0].Row);
+            return $"{old.Table} {id} [{Cut(name)}] "+string.Join("; ",was.Keys.Union(is_.Keys).Where(f=>was.GetValueOrDefault(f)!=is_.GetValueOrDefault(f)).Select(f=>$"{f}: {Cut(was.GetValueOrDefault(f)??"-")} -> {Cut(is_.GetValueOrDefault(f)??"-")}"));
+        });
+        return $"{changed.Count} changed or gone: "+string.Join(" || ",lines);
     }
 
     private static async Task<Dictionary<string,int>> Snapshot(string connection)
