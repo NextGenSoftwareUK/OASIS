@@ -1,3 +1,11 @@
+## HYPERDRIVE-ACCOUNTS-2026-12-28 - Later: accounts and paid plans for provider readiness (Atlas (Claude))
+
+Status: nothing to do yet, 28 December 2026. One list for every provider that needs an account or money, so you are asked once.
+
+- Why: the new readiness rollout needs a real engine for each provider. Some are hosted only, or free with a limit, or paid only.
+- Current candidates (first research pass, not yet checked against official pages): groups B and C in [HYPERDRIVE_READINESS.md](../HyperDrive-Providers/HYPERDRIVE_READINESS.md).
+- Steps: none now. Atlas will confirm prices and free limits on each official page and then list the exact sign-ups here.
+
 ## REPLICA-FILE-RETIRE-2026-12-28 - Later: approve retiring one old SQLite replica approval on production (Warp (Claude))
 
 Status: nothing to do yet, 28 December 2026. It needs stage 1 of two-way replication deployed first, which needs your own yes. Retiring is a second, separate yes, and an agent can run it for you.
