@@ -180,7 +180,7 @@ internal static class CqlRequestCapture
             Ordering = value.Ordering == null ? null : Array(value.Ordering, 4, term => term == null
                 ? throw new ArgumentException("Missing row ordering.")
                 : new CqlV1Ordering { Field = term.Field, Descending = term.Descending }),
-            Skip = value.Skip, Take = value.Take, IncludeMetadata = value.IncludeMetadata,
+            Skip = value.Skip, Take = value.Take, IncludeMetadata = value.IncludeMetadata, IncludeProofs = value.IncludeProofs,
             MaximumDurationMilliseconds = value.MaximumDurationMilliseconds,
             Filters = Array(value.Filters, 64, Filter), AnyOf = Array(value.AnyOf, 64, Filter),
             AnyChildren = Array(value.AnyChildren, 8, group => group == null

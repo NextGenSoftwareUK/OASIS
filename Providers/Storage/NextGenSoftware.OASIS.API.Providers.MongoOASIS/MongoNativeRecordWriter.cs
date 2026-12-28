@@ -97,6 +97,7 @@ internal static partial class MongoNativeRecordWriter
             }
             PrepareIdentity(holon);
             if (typeof(T) == typeof(Holon)) RotateHolonRevision((Holon)(object)holon);
+            MongoOChainStamp.Relink(holon,observed);
             // Complete serialization before dispatch for inserts AND replacements. The
             // exact prepared BSON is what the SDK writes; no second serialization pass.
             validatingPayload=true;
@@ -169,6 +170,7 @@ internal static partial class MongoNativeRecordWriter
     {
         PrepareIdentity(record);
         RotateHolonRevision(record);
+        MongoOChainStamp.Relink(record,observed);
         var body=SerializePayload(collection,record);
         if(observed!=null)
         {
