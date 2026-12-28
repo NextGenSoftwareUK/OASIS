@@ -36,6 +36,7 @@ public class PostgreSqlRecordStoreNativeTests
     {
         var capabilities = (await Store()).RecordStoreCapabilities;
         Assert.IsTrue(capabilities.SurvivesRestart);
+        Assert.IsTrue(capabilities.IsShared);
         Assert.IsTrue(capabilities.HasLinearizableReads);
         Assert.IsTrue(capabilities.CanVote);
     }

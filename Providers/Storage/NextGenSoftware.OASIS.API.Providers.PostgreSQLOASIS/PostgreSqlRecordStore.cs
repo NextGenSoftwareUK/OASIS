@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS oasis_records (
         {
             SurvivesRestart = durable,
             IsPrivate = true,
+            // A database server reached over the network: every service sees the same data.
+            IsShared = true,
             HasAtomicWrites = primary,
             HasLinearizableReads = primary,
             ListsAreImmediate = primary,
