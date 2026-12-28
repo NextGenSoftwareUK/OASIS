@@ -125,7 +125,8 @@ public class SuiHttpPreparedTests
             using var request=new HttpRequestMessage(HttpMethod.Post,"/native-storage"){Content=new StringContent("{}",Encoding.UTF8,"application/json")};
             request.Headers.Authorization=new("Bearer","local-http-test-only");request.Headers.Add("Idempotency-Key","local-http-native");
             using var response=await client.SendAsync(request,token);var responseBody=await response.Content.ReadAsStringAsync(token);
-            Assert.AreEqual(HttpStatusCode.ServiceUnavailable,response.StatusCode,responseBody);StringAssert.Contains(responseBody,"SETTLEMENT_PENDING");
+            Assert.AreEqual(HttpStatusCode.OK,response.StatusCode,responseBody);StringAssert.Contains(responseBody,"native execution complete");
+            Assert.AreEqual("pending",response.Headers.GetValues("X-OASIS-Usage-Settlement").Single());
             Assert.AreEqual(1,endpoints);Assert.AreEqual(1,prices.Calls);Assert.IsNotNull(operationId);
             await app.StopAsync(token);
             var reopened=new MongoUsageOutboxStore(connection,database);var pending=await reopened.GetAsync(operationId,token);
