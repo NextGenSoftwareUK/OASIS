@@ -1,3 +1,11 @@
+## STAR-DNA-REPUBLISH-2026-12-27 - Approve republishing the STAR DNA package, after #650 is merged (batch 8 builder (Claude))
+
+Status: nothing to do yet. You will be asked once OASIS#650 is merged and green.
+
+- Why: the published `NextGenSoftware.OASIS.STAR.DNA` package (up to 2.0.8 on nuget.org) carries old default settings. The corrected templates keep existing installs on their current store (MongoDB, LocalFile, SQLite). The package contents have not been downloaded and checked.
+- Why you: publishing to nuget.org needs your yes.
+- Step then: say yes, and an agent bumps the version and runs the publish.
+
 ## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
 
 Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.
