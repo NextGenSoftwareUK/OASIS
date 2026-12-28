@@ -17,6 +17,35 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void EveryJourneyBranchSupportsHybridBuildsAndDependencyAwareRefunds()
+    {
+        Assert.Equal(36,WorldJourney.Tree.Length);
+        for(int b=0;b<WorldJourney.Tree.Length;b++)
+        {
+            int other=WorldJourney.Tree[b].Alternative;
+            Assert.NotEqual(b,other);
+            var state=new WorldJourney{Chapter=2};
+            void Learn(int path,int tier)
+            {
+                Assert.True(state.Apply(WorldJourney.Key(path,tier),state.Revision,Guid.NewGuid()));
+                Assert.True(state.Valid());
+            }
+            Learn(other,0);
+            Learn(other,1);
+            for(int t=2;t<5;t++) Learn(b,t);
+            Assert.Equal(4,state.Refund(WorldJourney.Key(other,1)).Count);
+            Learn(b,0);
+            Learn(b,1);
+            Assert.Single(state.Refund(WorldJourney.Key(other,1)));
+            Assert.True(state.Apply("refund/"+WorldJourney.Key(other,1),state.Revision,Guid.NewGuid()));
+            Assert.True(state.Valid());
+            Assert.Contains(WorldJourney.Key(b,4),state.Known);
+            Assert.Equal(2,state.Points());
+            Assert.Contains(WorldJourney.Affinity,chapter=>chapter.Contains(b));
+        }
+    }
+
+    [Fact]
     public void HealPreviewMatchesTheWholeTurnEvenNearFullEnergy()
     {
         foreach(var mode in new[]{"Rescue","Restore","Practice","Duel"})
