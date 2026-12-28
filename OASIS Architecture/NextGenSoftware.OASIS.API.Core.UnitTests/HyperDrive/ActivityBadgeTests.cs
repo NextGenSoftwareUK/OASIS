@@ -118,6 +118,33 @@ public sealed class ActivityBadgeTests
     }
 
     [Fact]
+    public void CollectionResetsPartialGoalsEvenOnQuietDaysAndKeepsPastWins()
+    {
+        var day=new DateTime(2026,1,31,12,0,0,DateTimeKind.Utc);
+        var steps=Enumerable.Range(0,5).Select(_=>new KarmaTransaction{
+            Id=Guid.NewGuid(),Timestamp=day,PositiveActivity="Walking100Steps",Amount=10,
+            SourceType=NextGenSoftware.OASIS.API.Core.Enums.KarmaSourceType.Game}).ToArray();
+        var yoga=new PlaceVisitRecord{Id=Guid.NewGuid(),Category="Yoga",ActivityCompletedUtc=day};
+        var nature=new[]{new KarmaManager.NatureCredit(day.Date,3600)};
+        var progress=new Dictionary<string,int>();
+        void Check(int offset)=>KarmaManager.JourneyBadges(steps,new[]{yoga},nature,progress,day.AddDays(offset)).ToList();
+        Check(0);
+        Assert.Equal(48,progress.Count);
+        Assert.Equal(50,progress["journey.week.0"]);
+        Assert.Equal(50,progress["journey.week.10"]);
+        Assert.Equal(100,progress["journey.week.6"]);
+        Check(1);
+        Assert.Equal(0,progress["journey.week.0"]);
+        Assert.Equal(0,progress["journey.month.0"]);
+        Assert.Equal(100,progress["journey.week.6"]);
+        Check(13);
+        Assert.Equal(25,progress["journey.fortnight.0"]);
+        Check(14);
+        Assert.Equal(0,progress["journey.fortnight.0"]);
+        Assert.Equal(50,progress["journey.lifetime.0"]);
+    }
+
+    [Fact]
     public void NatureWindowDropsDayFifteenAndSplitsMidnight()
     {
         var day=new DateTime(2026,2,1,0,0,5,DateTimeKind.Utc);
