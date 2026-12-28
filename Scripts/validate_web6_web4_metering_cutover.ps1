@@ -44,7 +44,7 @@ $required = [ordered]@{
     'WEB6/NextGenSoftware.OASIS.Web6.WebAPI/Services/Web6DelegatedExecution.cs' = @('BeginDelegatedAsync','Web6ProviderUsage.OpenScope','CompleteOrReconcileAsync')
     'OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/Web4UsageExecution.cs' = @('AuthorizeUsageAsync','AuthorizeDelegatedUsageAsync','StartUsageAsync','TryBeginAsync')
     'OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/Web4UsageSettlementWorker.cs' = @('SettleUsageAsync','AcknowledgeAsync','USAGE_PROVIDER_RECONCILIATION_REQUIRED')
-    'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.cs' = @('WithTransactionAsync','ux_operation_id','SameAuthorization','SettlementFingerprint')
+    'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.cs' = @('TransactAsync','session.Insert(LedgerKinds.UsageEvents','SameAuthorization','SettlementFingerprint')
 }
 foreach ($entry in $required.GetEnumerator()) {
     $path = Join-Path $root $entry.Key
