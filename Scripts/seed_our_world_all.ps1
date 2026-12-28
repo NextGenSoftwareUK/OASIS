@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Seeds every Our World development GeoNFT, GeoHotSpot and quest fixture in dependency order.
+Seeds the development story. Pass -TestFixtures for the original technical matrix descriptions.
 .DESCRIPTION
 Runs the canonical resumable seeders for the five Anorak GeoNFTs, the complete
 GeoNFT/quest test matrix, the complete GeoHotSpot quest matrix, the original Anorak
@@ -13,6 +13,7 @@ param(
     [string]$CredentialPath = (Join-Path $env:LOCALAPPDATA 'OASIS/our-world-geonft-seed.credential.clixml'),
     [double]$Latitude = 31.54998,
     [double]$Longitude = 74.27728,
+    [switch]$TestFixtures,
     [switch]$PlanOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -33,10 +34,12 @@ if ($PlanOnly) { $common.PlanOnly = $true }
 Invoke-SeedScript 'seed_our_world_geonfts.ps1' ($common + @{ OutputPath=$anorakManifest })
 
 $questMatrix = @{ Web4BaseUrl=$Web4BaseUrl; Web5BaseUrl=$Web5BaseUrl; CredentialPath=$CredentialPath; Latitude=$Latitude; Longitude=$Longitude }
+if (!$TestFixtures) { $questMatrix.Story=$true }
 if ($PlanOnly) { $questMatrix.PlanOnly = $true }
 Invoke-SeedScript 'seed_our_world_quest_test_matrix.ps1' $questMatrix
 
 $hotSpotMatrix = @{ Web4BaseUrl=$Web4BaseUrl; Web5BaseUrl=$Web5BaseUrl; CredentialPath=$CredentialPath; GeoNFTManifestPath=$matrixManifest; Latitude=$Latitude; Longitude=$Longitude }
+if (!$TestFixtures) { $hotSpotMatrix.Story=$true }
 if ($PlanOnly) { $hotSpotMatrix.PlanOnly = $true }
 Invoke-SeedScript 'seed_our_world_geohotspot_quest_matrix.ps1' $hotSpotMatrix
 
@@ -45,6 +48,7 @@ if ($PlanOnly) { $treeQuest.PlanOnly = $true }
 Invoke-SeedScript 'seed_our_world_tree_quest.ps1' $treeQuest
 
 $talkingTrees = @{ Web4BaseUrl=$Web4BaseUrl; Web5BaseUrl=$Web5BaseUrl; CredentialPath=$CredentialPath; Latitude=$Latitude; Longitude=$Longitude }
+if (!$TestFixtures) { $talkingTrees.LinkStory=$true }
 if ($PlanOnly) { $talkingTrees.PlanOnly = $true }
 Invoke-SeedScript 'seed_our_world_talking_tree_quests.ps1' $talkingTrees
 

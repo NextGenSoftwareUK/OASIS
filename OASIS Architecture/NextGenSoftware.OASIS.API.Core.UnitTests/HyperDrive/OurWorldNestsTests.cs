@@ -54,6 +54,24 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void CrossTimeRequiresAConfirmedProfileForTheRequestedAvatar()
+    {
+        var actor=Guid.NewGuid();
+        var profile=new OASISResult<IAvatarDetail>{Result=new AvatarDetail{Id=actor}};
+        Assert.True(AvatarManager.ConfirmedProfile(profile,actor));
+        Assert.False(AvatarManager.ConfirmedProfile(profile,Guid.NewGuid()));
+        Assert.False(AvatarManager.ConfirmedProfile(null,actor));
+        profile.IsWarning=true;
+        Assert.False(AvatarManager.ConfirmedProfile(profile,actor));
+        profile.IsWarning=false;
+        profile.IsError=true;
+        Assert.False(AvatarManager.ConfirmedProfile(profile,actor));
+        profile.IsError=false;
+        profile.Result=null;
+        Assert.False(AvatarManager.ConfirmedProfile(profile,actor));
+    }
+
+    [Fact]
     public void CleanupSharesDailyCapAndNeverReplaysOrGoesPastReady()
     {
         var now = new DateTime(2026,12,23,15,0,0,DateTimeKind.Utc);
@@ -262,6 +280,31 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Equal(6,PetNest.Shelf(1));
     }
 
+    [Fact]
+    public void ComboPreviewBelongsToTheCurrentTurnAndDoesNotSpendTheLastCharge()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(1),PreviousElement="Fire"};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Water","Air"},Pets=new Guid[2]});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Earth","Fire","Ether"},Pets=new Guid[3]});
+        Assert.Equal("Steam",HarmonyArenaManager.PulsePreview(m,0,now));
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,1,now));
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,0,m.Until));
+        m.Mode="Duel";
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,0,now));
+        m.Mode="Rescue";
+        m.Charged.UnionWith(new[]{"Air","Fire","Earth","Ether"});
+        Assert.Equal("Cosmic",HarmonyArenaManager.PulsePreview(m,0,now));
+        Assert.Equal(4,m.Charged.Count);
+        Assert.False(m.CosmicUsed);
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        Assert.True(m.CosmicUsed);
+        Assert.Contains("Cosmic",m.Message);
+        Assert.Equal("Nature",HarmonyArenaManager.PulsePreview(m,1,now));
+        m.Finished=true;
+        Assert.Null(HarmonyArenaManager.PulsePreview(m,1,now));
+    }
+
     [Theory]
     [InlineData("Air","Water","Storm")]
     [InlineData("Shadow","Light","Eclipse")]
@@ -270,14 +313,32 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
         m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{first}});
-        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"},Role="Healer"});
         m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{second}});
         HarmonyArenaManager.Move(m,0,"Pulse");
+        Assert.Equal(81,m.Target);
         HarmonyArenaManager.Move(m,1,"Guard");
+        Assert.Equal(76,m.Target);
         HarmonyArenaManager.Move(m,2,"Pulse");
         Assert.Contains(name,m.Message);
         Assert.DoesNotContain("Cosmic",m.Message);
         Assert.Equal(49,m.Target);
+    }
+
+    [Fact]
+    public void DefaultDefenderAddsFiveToGuardWithoutConsumingStorm()
+    {
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Air"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Water"}});
+        Assert.Equal("Defender",m.Players[1].Role);
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        HarmonyArenaManager.Move(m,1,"Guard");
+        Assert.Equal(71,m.Target);
+        HarmonyArenaManager.Move(m,2,"Pulse");
+        Assert.Contains("Storm",m.Message);
+        Assert.Equal(44,m.Target);
     }
 
     [Fact]
@@ -469,24 +530,765 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task ShooterHostCreditsConfirmedDeathsOnceAcrossReloads()
+    {
+        var actor=Guid.NewGuid();
+        var friend=Guid.NewGuid();
+        var enemy=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"shooter-round");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var settings=new HolonManager(null,dna,providers);
+        var end=new DateTimeOffset(2026,12,20,0,0,0,TimeSpan.Zero);
+        var at=end.AddTicks(-1);
+        var seats=new Dictionary<int,CompetitionManager.ShooterSeat>{
+            [0]=new(actor,Guid.Empty,1),[1]=new(friend,Guid.Empty,1),[2]=new(enemy,Guid.Empty,2)};
+        var kill=new CompetitionManager.ShooterDeath(Guid.NewGuid(),0,null,"guardian",at);
+        var frag=new CompetitionManager.ShooterDeath(Guid.NewGuid(),0,2,null,at);
+        var deaths=new[]{kill,frag,kill,frag,frag with {Life=Guid.NewGuid(),Victim=0},
+            frag with {Life=Guid.NewGuid(),Victim=1},kill with {Life=Guid.NewGuid(),Killer=null}};
+        foreach(var game in new[]{CompetitionManager.CombatGame.ODoom,CompetitionManager.CombatGame.OQuake})
+        {
+            var round=new CompetitionManager.ShooterRound(Guid.NewGuid(),game,end.AddMinutes(-1),end,seats,deaths,true,false);
+            void Reject(CompetitionManager.ShooterRound bad)=>Assert.Throws<InvalidOperationException>(()=>
+                CompetitionManager.AdjudicateShooter(bad,end));
+            Reject(round with {Replay=true});
+            Reject(round with {Ranked=false});
+            Reject(round with {Game=CompetitionManager.CombatGame.OurWorld});
+            Reject(round with {Deaths=new[]{kill,kill with {Killer=2}}});
+            Reject(round with {Deaths=new[]{frag with {Victim=99}}});
+            Reject(round with {Deaths=new[]{frag with {At=end}}});
+            Reject(round with {Deaths=new[]{frag with {Monster="guardian"}}});
+            var result=await CompetitionManager.ForData(settings).RecordShooterRoundAsync(round);
+            Assert.False(result.IsError,result.Message);
+            Assert.Equal(2,result.Result.Credits.Length);
+            var retry=await CompetitionManager.ForData(settings).RecordShooterRoundAsync(
+                round with {Deaths=deaths.Reverse().ToArray()});
+            Assert.False(retry.IsError,retry.Message);
+        }
+        var read=await CompetitionManager.ForData(new HolonManager(null,dna,providers)).CombatWeekAsync(actor,at.UtcDateTime);
+        Assert.False(read.IsError,read.Message);
+        foreach(var row in read.Result.Standings)
+            Assert.Equal(row.Clan || row.Game=="OurWorld" ? 0 : 1,row.Best);
+        var reset=await CompetitionManager.ForData(settings).CombatWeekAsync(actor,end.UtcDateTime);
+        Assert.All(reset.Result.Standings,row=>Assert.Equal(0,row.Competitors));
+        var teammate=await CompetitionManager.ForData(settings).CombatWeekAsync(friend,at.UtcDateTime);
+        Assert.All(teammate.Result.Standings,row=>Assert.Equal(0,row.Best));
+    }
+
+    [Fact]
+    public async Task EggRegistrationRetriesAgainstTheWinningProviderRevision()
+    {
+        var actor=Guid.NewGuid();
+        var friend=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"egg-registration-conflict");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var settings=new HolonManager(null,dna,providers);
+        var now=DateTime.UtcNow;
+        var game=new Tournament{CreatedBy=actor,Name="Two explorers",CompetitionType=CompetitionType.EggCollection,
+            MaxParticipants=2,Status=TournamentStatus.Registration,RegistrationStart=now.AddHours(-1),
+            RegistrationEnd=now.AddMinutes(5),StartDate=now.AddMinutes(10),EndDate=now.AddHours(1)};
+        Assert.False((await CompetitionManager.ForData(settings).SaveTournamentAsync(game)).IsError);
+        int attempts=0;
+        var result=await settings.UpdateEggCatalogRecordAsync(actor,current=>{
+            var games=Newtonsoft.Json.JsonConvert.DeserializeObject<List<Tournament>>(current["entries"].ToString());
+            if(++attempts==1)
+            {
+                // A second service commits between the authority read and conditional write.
+                var other=StoredRecordJson.DeserializeStored<Holon>(StoredRecordJson.Serialize(stored.Values.Single()));
+                CompetitionManager.JoinEggEvent(new List<Tournament>{game},game.Id,friend,now);
+                other.MetaData["entries"]=Newtonsoft.Json.JsonConvert.SerializeObject(new[]{game});
+                CosmicConcurrency.SetProviderRevisionId(other,ProviderType.IPFSOASIS,Guid.NewGuid());
+                stored[other.Id]=other;
+            }
+            CompetitionManager.JoinEggEvent(games,game.Id,actor,now);
+            return (games,Newtonsoft.Json.JsonConvert.SerializeObject(games));
+        });
+        Assert.False(result.IsError,result.Message);
+        Assert.Equal(2,attempts);
+        var saved=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
+        Assert.Equal(new[]{friend,actor},saved.Result.Single().Participants.Select(p=>p.AvatarId).ToArray());
+    }
+
+    [Fact]
+    public async Task WaitingGuestsCanWithdrawWithoutCancellingTheHostInvitation()
+    {
+        var host=Guid.NewGuid();
+        var guest=Guid.NewGuid();
+        var teammate=Guid.NewGuid();
+        var id=Guid.NewGuid();
+        var match=new HarmonyArenaManager.Match {Mode="Rescue",Revision=3,Until=DateTime.UtcNow.AddMinutes(10)};
+        var joined=Guid.NewGuid();
+        match.Receipts[joined]=guest+"|Join|3|";
+        foreach(var actor in new[]{host,guest,teammate})
+            match.Players.Add(new HarmonyArenaManager.Side{Owner=actor,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Water"}});
+        var row=new STARNETHolon(HolonType.GameSession){Id=id,CreatedByAvatarId=host,MetaData=new Dictionary<string,object>{
+            [OwnedRecordTypes.EntityTypeKey]=OwnedRecordTypes.HarmonyArena,
+            [HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(match)}};
+        CosmicConcurrency.SetProviderRevisionId(row,ProviderType.IPFSOASIS,Guid.NewGuid());
+        var stored=new Dictionary<Guid,IHolon>{{id,row}};
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"arena-withdraw");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        Task<OASISResult<ArenaView>> Turn(Guid actor,string action,Guid op)=>
+            HarmonyArenaManager.PlayWithStoreAsync(actor,new ArenaCommand{
+                SessionId=id,OperationId=op,Action=action,Revision=3},new HolonManager(null,dna,providers));
+        // A missed visit and an unavailable service must both leave the same turn playable.
+        var begin=new ArenaCommand{SessionId=id,OperationId=Guid.NewGuid(),Action="Begin",Revision=3};
+        foreach(string failure in new[]{"outage","timeout","warning","missing","expired","future"})
+        {
+            bool outage=failure is "outage" or "timeout" or "warning";
+            var firstFix=new PlaceVisitRecord{Category="Park",VisitedUtc=DateTime.UtcNow};
+            var result=await HarmonyArenaManager.PlayWithStoreAsync(host,begin,new HolonManager(null,dna,providers),
+                owner=>{
+                    bool second=owner==teammate;
+                    if(second && failure=="timeout") throw new TimeoutException();
+                    // Simulate a slow second lookup without sleeping in the test.
+                    if(second && failure=="expired") firstFix.VisitedUtc=DateTime.UtcNow.AddSeconds(-91);
+                    if(second && failure=="future") firstFix.VisitedUtc=DateTime.UtcNow.AddMinutes(2);
+                    return Task.FromResult(new OASISResult<List<PlaceVisitRecord>>{
+                        IsError=second && failure=="outage",IsWarning=second && failure=="warning",
+                        Result=second && failure=="missing" ? new() :
+                            new(){second ? new PlaceVisitRecord{Category="Park",VisitedUtc=DateTime.UtcNow}:firstFix}
+                    });
+                });
+            Assert.True(result.IsError);
+            Assert.Equal(outage?"ARENA_VISITS_UNAVAILABLE":"ARENA_NATURE_REQUIRED",result.ErrorCode);
+            Assert.DoesNotContain(teammate.ToString(),result.Message);
+            Assert.Null(result.Result);
+            Assert.Equal(3,(await Turn(host,"Read",Guid.NewGuid())).Result.Revision);
+        }
+        // Lost reply after saving a seat, before the avatar settings write.
+        var bookmarks=new HolonManager(null,dna,providers);
+        var newer=Guid.NewGuid();
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,newer));
+        Assert.True((await Turn(teammate,"Join",joined)).IsError);
+        Assert.False((await Turn(teammate,"Read",joined)).IsError);
+        Assert.Equal(Guid.Empty,await HarmonyArenaManager.LastTeamAsync(bookmarks,teammate));
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var recovered=await Turn(guest,attempt==0?"Read":"Join",joined);
+            Assert.False(recovered.IsError,recovered.Message);
+            Assert.Equal(3,recovered.Result.Heroes);
+            Assert.Equal(3,recovered.Result.Revision);
+            var history=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
+            Assert.Equal(new[]{newer,id},HarmonyArenaManager.RecentTeams(history.Result).ToArray());
+        }
+        var full=Enumerable.Range(0,HarmonyArenaManager.TeamHistoryLimit).Select(_=>Guid.NewGuid()).ToArray();
+        foreach(var other in full.Take(4)) Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,other));
+        var overflow=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
+        Assert.Equal(full.Take(4).Reverse().ToArray(),HarmonyArenaManager.RecentTeams(overflow.Result).ToArray());
+        Assert.Contains(id,HarmonyArenaManager.SavedTeams(overflow.Result));
+        var resumed=await Turn(guest,"Resume",Guid.NewGuid());
+        Assert.False(resumed.IsError,resumed.Message);
+        Assert.Equal(id,resumed.Result.SessionId);
+        foreach(var other in full.Skip(4)) Assert.True(await HarmonyArenaManager.RememberTeamAsync(bookmarks,guest,other));
+        var crowded=await Turn(guest,"Read",joined);
+        Assert.Contains("Keep the code",crowded.Result.Message);
+        var retained=await bookmarks.ReadAllSettingsFromWriteAuthorityAsync(guest,"HarmonyArena");
+        Assert.Equal(full.Reverse().Take(4).ToArray(),HarmonyArenaManager.RecentTeams(retained.Result).ToArray());
+        Assert.Equal(full.Reverse().ToArray(),HarmonyArenaManager.SavedTeams(retained.Result).ToArray());
+        Assert.Contains("Withdraw",(await Turn(guest,"Read",Guid.NewGuid())).Result.Choices);
+        Assert.True((await Turn(host,"Withdraw",Guid.NewGuid())).IsError);
+        Assert.True((await Turn(guest,"Leave",Guid.NewGuid())).IsError);
+        var receipt=Guid.NewGuid();
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var left=await Turn(guest,"Withdraw",receipt);
+            Assert.False(left.IsError,left.Message);
+            Assert.Equal("Withdrawn",left.Result.Mode);
+            Assert.Equal(4,left.Result.Revision);
+            Assert.Null(left.Result.Species);
+            Assert.Empty(left.Result.Choices);
+        }
+        var recoveredExit=await Turn(guest,"Read",receipt);
+        Assert.False(recoveredExit.IsError,recoveredExit.Message);
+        Assert.Equal("Withdrawn",recoveredExit.Result.Mode);
+        Assert.Equal(4,recoveredExit.Result.Revision);
+        Assert.Null(recoveredExit.Result.Species);
+        Assert.Empty(recoveredExit.Result.Choices);
+        Assert.True((await Turn(Guid.NewGuid(),"Read",receipt)).IsError);
+        Assert.True((await HarmonyArenaManager.PlayWithStoreAsync(guest,new ArenaCommand{
+            SessionId=id,OperationId=receipt,Action="Read",Revision=2},bookmarks)).IsError);
+        Assert.True((await Turn(guest,"Read",Guid.NewGuid())).IsError);
+        Assert.True((await Turn(guest,"Join",joined)).IsError);
+        Assert.True((await Turn(teammate,"Withdraw",receipt)).IsError);
+        var lobby=(await Turn(host,"Read",Guid.NewGuid())).Result;
+        Assert.False(lobby.Finished);
+        Assert.Equal(2,lobby.Heroes);
+        Assert.Contains("Light Boss",lobby.Choices);
+        var current=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(
+            stored[id].MetaData[HarmonyArenaManager.Key].ToString()!)!;
+        current.Players.Add(match.Players[1]);
+        current.Revision++;
+        stored[id].MetaData[HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(current);
+        var again=(await Turn(guest,"Withdraw",receipt)).Result;
+        Assert.Equal(3,(await Turn(guest,"Read",receipt)).Result.Heroes);
+        Assert.Equal(3,again.Heroes);
+        Assert.False(again.Finished);
+        // The same operation can now start the refreshed team once and only once.
+        begin.Revision=current.Revision;
+        int checks=0;
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            var started=await HarmonyArenaManager.PlayWithStoreAsync(host,begin,bookmarks,owner=>{
+                checks++;
+                return Task.FromResult(new OASISResult<List<PlaceVisitRecord>>{Result=new(){
+                    new PlaceVisitRecord{Id=Guid.NewGuid(),Category="Park",VisitedUtc=DateTime.UtcNow.AddHours(-1),
+                        LastPresenceUtc=DateTime.UtcNow.AddSeconds(-5)}
+                }});
+            });
+            Assert.False(started.IsError,started.Message);
+            Assert.Equal(current.Revision+1,started.Result.Revision);
+            Assert.Contains("Pulse",started.Result.Choices);
+            Assert.Equal(3,checks);
+        }
+    }
+
+    [Fact]
+    public async Task SimultaneousArenaExitsKeepOneReceiptAndRefreshBothPlayers()
+    {
+        var host=Guid.NewGuid();
+        var friend=Guid.NewGuid();
+        var id=Guid.NewGuid();
+        var match=new HarmonyArenaManager.Match {Mode="Duel",Begun=true,Revision=3,Until=DateTime.UtcNow.AddMinutes(10)};
+        foreach(var owner in new[]{host,friend})
+            match.Players.Add(new HarmonyArenaManager.Side {Owner=owner,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Water"}});
+        match.Players[0].Species=new[]{"Dragon"};
+        match.Players[1].Species=new[]{"Fox","Owl"};
+        match.Players[1].Pets=new[]{Guid.NewGuid(),Guid.NewGuid()};
+        match.Players[1].Elements=new[]{"Water","Air"};
+        match.Players[1].Levels=new[]{4,5};
+        match.Players[1].Active=1;
+        var row=new STARNETHolon(HolonType.GameSession) {Id=id,CreatedByAvatarId=host,
+            MetaData=new Dictionary<string,object>{
+                [OwnedRecordTypes.EntityTypeKey]=OwnedRecordTypes.HarmonyArena,
+                [HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(match)}};
+        CosmicConcurrency.SetProviderRevisionId(row,ProviderType.IPFSOASIS,Guid.NewGuid());
+        var stored=new Dictionary<Guid,IHolon>{{id,row}};
+        var snapshot=StoredRecordJson.Serialize(row);
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"arena-exit-race");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        Task<OASISResult<ArenaView>> Turn(Guid actor,string action,Guid operation)=>
+            HarmonyArenaManager.PlayWithStoreAsync(actor,new ArenaCommand{
+                SessionId=id,OperationId=operation,Action=action,Revision=3},new HolonManager(null,dna,providers));
+        var hostBoard=(await Turn(host,"Read",Guid.NewGuid())).Result;
+        Assert.Equal("Owl",hostBoard.Opponents.Single(p=>p.Active).Species);
+        Assert.Equal(5,hostBoard.Opponents.Single(p=>p.Active).Level);
+        var friendBoard=(await Turn(friend,"Read",Guid.NewGuid())).Result;
+        Assert.Equal("Dragon",Assert.Single(friendBoard.Opponents).Species);
+        Assert.True((await Turn(Guid.NewGuid(),"Read",Guid.NewGuid())).IsError);
+        string payload=Newtonsoft.Json.JsonConvert.SerializeObject(hostBoard);
+        Assert.DoesNotContain(friend.ToString(),payload);
+        foreach(var pet in match.Players[1].Pets) Assert.DoesNotContain(pet.ToString(),payload);
+        Assert.Null(HarmonyArenaManager.OpposingTeam(match,0,match.Until));
+        Assert.Null(hostBoard.RescueTeam);
+        match.Mode="Restore";
+        match.Turn=1;
+        match.LightCasters.Add(host);
+        var seats=HarmonyArenaManager.RescueTeam(match,0,match.Until.AddSeconds(-1));
+        Assert.True(seats[0].You && seats[0].CastLight && !seats[0].TakingTurn);
+        Assert.True(!seats[1].You && !seats[1].CastLight && seats[1].TakingTurn);
+        Assert.Equal("Air",seats[1].Element);
+        var projection=Newtonsoft.Json.JsonConvert.SerializeObject(seats);
+        Assert.DoesNotContain(host.ToString(),projection);
+        Assert.DoesNotContain(friend.ToString(),projection);
+        foreach(var pet in match.Players.SelectMany(p=>p.Pets)) Assert.DoesNotContain(pet.ToString(),projection);
+        Assert.Null(HarmonyArenaManager.RescueTeam(match,0,match.Until));
+        Assert.Null(HarmonyArenaManager.RescueTeam(match,2,match.Until.AddSeconds(-1)));
+        var first=Guid.NewGuid();
+        var left=await Turn(friend,"Leave",first);
+        Assert.False(left.IsError,left.Message);
+        Assert.Null(left.Result.Opponents);
+        bool stale=true;
+        provider.Setup(x=>x.LoadHolonAsync(id,It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),
+            It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>())).ReturnsAsync(()=>{
+                var current=stale ? StoredRecordJson.DeserializeStored<Holon>(snapshot) : stored[id];
+                stale=false;
+                return new OASISResult<IHolon>(current){IsLoaded=true};
+            });
+        var race=await Turn(host,"Leave",Guid.NewGuid());
+        Assert.True(race.IsError);
+        Assert.Contains("Refresh",race.Message);
+        Assert.Equal(2,provider.Invocations.Count(v=>v.Method.Name=="ExecuteConditionalHolonWriteAsync"));
+        Assert.False(stale);
+        foreach(var actor in new[]{host,friend})
+        {
+            var refreshed=await Turn(actor,"Read",Guid.NewGuid());
+            Assert.False(refreshed.IsError,refreshed.Message);
+            Assert.True(refreshed.Result.Finished);
+            Assert.Equal(4,refreshed.Result.Revision);
+            Assert.Empty(refreshed.Result.Choices);
+        }
+        Assert.True((await Turn(Guid.NewGuid(),"Read",Guid.NewGuid())).IsError);
+        Assert.Equal(4,(await Turn(friend,"Leave",first)).Result.Revision);
+        var saved=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(
+            stored[id].MetaData[HarmonyArenaManager.Key].ToString()!);
+        Assert.Equal(first,Assert.Single(saved!.Receipts.Keys));
+        // Simulate a completed duel with a lost acknowledgement for just the host.
+        saved.Abandoned=false;
+        saved.CompletedUtc=DateTime.UtcNow;
+        saved.Round=3;
+        saved.Target=0;
+        saved.Celebrated.Add(host);
+        saved.RewardMessages[host]="Personal reward";
+        stored[id].MetaData[HarmonyArenaManager.Key]=Newtonsoft.Json.JsonConvert.SerializeObject(saved);
+        var collected=(await Turn(host,"Read",Guid.NewGuid())).Result;
+        var pending=(await Turn(friend,"Read",Guid.NewGuid())).Result;
+        Assert.True(collected.Celebrated);
+        Assert.Equal("Personal reward",collected.Message);
+        Assert.False(pending.Celebrated);
+        Assert.NotEqual("Personal reward",pending.Message);
+    }
+
+    [Fact]
+    public void RelayParkRequiresARecentVisitToAReviewedPark()
+    {
+        var now=DateTime.UtcNow;
+        var park=new PlaceVisitRecord {Id=Guid.NewGuid(),PlaceId="fern",Category="Park",VisitedUtc=now};
+        Assert.True(CrossTimeManager.RelaySite(park,"oak; fern",now));
+        Assert.False(CrossTimeManager.RelaySite(park,"fern-valley",now));
+        Assert.False(CrossTimeManager.RelaySite(park,null,now));
+        Assert.False(CrossTimeManager.RelaySite(park,"fern",now.AddSeconds(91)));
+        park.Category="Shop";
+        Assert.False(CrossTimeManager.RelaySite(park,"fern",now));
+    }
+
+    [Fact]
+    public async Task HomeCapsulesSurviveReopeningWithAnotherManagerAndHideOtherPlayersPlans()
+    {
+        var keeper=Guid.NewGuid();
+        var stranger=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"home-plans");
+        provider.Setup(x=>x.LoadHolonsForParentAsync(It.IsAny<Guid>(),HolonType.Portal,false,false,0,0,true,false,0))
+            .ReturnsAsync((Guid parent,HolonType type,bool children,bool recursive,int depth,int current,bool keepGoing,bool providerChildren,int version)=>
+                new OASISResult<IEnumerable<IHolon>>(stored.Values.Where(p=>p.ParentHolonId==parent && p.HolonType==type).ToList()){IsLoaded=true});
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var bags=new Dictionary<Guid,IAvatarDetail>();
+        provider.Setup(x=>x.LoadAvatarDetailAsync(It.IsAny<Guid>(),0)).ReturnsAsync((Guid player,int version)=>
+            new OASISResult<IAvatarDetail>(bags[player]){IsLoaded=true});
+        provider.Setup(x=>x.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail detail)=>{
+            bags[detail.Id]=detail;
+            return new OASISResult<IAvatarDetail>(detail){IsSaved=true};
+        });
+        foreach(var actor in new[]{keeper,stranger}) bags[actor]=new AvatarDetail{Id=actor};
+        Task<OASISResult<CrossTimeView>> Turn(Guid actor,Guid id,string action,int revision=0,Guid operation=default)=>
+            CrossTimeManager.PlayWithStoreAsync(actor,new CrossTimeCommand{
+                SessionId=id,OperationId=operation==Guid.Empty?Guid.NewGuid():operation,Action=action,Revision=revision},new HolonManager(null,dna,providers),new AvatarManager(null,dna,providers));
+        var ids=new List<Guid>();
+        for(int i=0;i<6;i++)
+        {
+            var actor=i==5?stranger:keeper;
+            var id=Guid.NewGuid();
+            if(actor==keeper) ids.Add(id);
+            int revision=0;
+            foreach(var step in new[]{"Sanctuary","Align","TreeHelp","Power","TreeHelp"})
+            {
+                var moved=await Turn(actor,id,step,revision);
+                Assert.False(moved.IsError,step+" "+moved.Message);
+                revision=moved.Result.Revision;
+            }
+            var lifted=await Turn(actor,id,"Lift",revision);
+            Assert.False(lifted.IsError,"Lift "+lifted.Message);
+            Assert.True(lifted.Result.FernMemory);
+            var forged=await Turn(actor,id,"TreeHelp",lifted.Result.Revision);
+            Assert.False(forged.IsError,"forged"+" "+forged.Message);
+            var buried=await Turn(actor,id,"TreeHelp",forged.Result.Revision);
+            Assert.False(buried.IsError,"buried"+" "+buried.Message);
+            Assert.Equal("Buried",buried.Result.Stage);
+        }
+        Assert.Single(bags[keeper].Inventory.Where(item=>item.Name=="Fern the Stegosaurus"));
+        var search=await Turn(keeper,Guid.Empty,"LocateHome");
+        Assert.False(search.IsError,"search"+" "+search.Message);
+        Assert.Equal("Buried",search.Result.Stage);
+        Assert.Equal(ids.OrderBy(id=>id).ToArray(),search.Result.RecentRescues.Select(row=>row.SessionId).ToArray());
+        var last=search.Result.RecentRescues.Last();
+        var reopened=await Turn(keeper,last.SessionId,"Read");
+        Assert.False(reopened.IsError,"reopened"+" "+reopened.Message);
+        Assert.Equal("Keeper",reopened.Result.Role);
+        Assert.Contains("Unearth",reopened.Result.Actions);
+        Assert.True((await Turn(stranger,last.SessionId,"Read")).IsError);
+        var bloom=await Turn(keeper,last.SessionId,"Unearth",reopened.Result.Revision);
+        Assert.False(bloom.IsError,"Unearth "+bloom.Message);
+        Assert.Equal("Bloom",bloom.Result.Stage);
+        var operation=Guid.NewGuid();
+        var found=await Turn(keeper,last.SessionId,"FindKey",bloom.Result.Revision,operation);
+        Assert.False(found.IsError,"FindKey "+found.Message);
+        Assert.True(found.Result.KeyCollected);
+        var retry=await Turn(keeper,last.SessionId,"FindKey",bloom.Result.Revision,operation);
+        Assert.False(retry.IsError,retry.Message);
+        Assert.True(retry.Result.KeyCollected);
+        Assert.Equal(found.Result.Revision,retry.Result.Revision);
+        Assert.Equal(1,Assert.Single(bags[keeper].Inventory.Where(item=>item.Name=="Gold Key")).Quantity);
+        Assert.Equal(1,Assert.Single(bags[keeper].Inventory.Where(item=>item.Name=="Spiral Workshop Blueprint")).Quantity);
+        var story=await Turn(keeper,Guid.Empty,"Story");
+        Assert.False(story.IsError,story.Message);
+        Assert.True(story.Result.FernMemory);
+        Assert.True(story.Result.GoldInBag);
+        Assert.False(story.Result.GoldSpent);
+        Assert.True(CrossTimeManager.CarriesKey(bags[keeper].Inventory,true));
+        Assert.False(CrossTimeManager.CarriesKey(bags[stranger].Inventory,true));
+        var remaining=await Turn(keeper,Guid.Empty,"LocateHome");
+        Assert.Equal(4,remaining.Result.RecentRescues.Length);
+        var inventory=new AvatarManager(null,dna,providers);
+        var gold=bags[keeper].Inventory.Single(item=>item.Name=="Gold Key").Id;
+        Assert.True((await inventory.ConsumeDoorKeyAsync(keeper,gold,1,"gold")).IsError);
+        Assert.True(CrossTimeManager.CarriesKey(bags[keeper].Inventory,true));
+        var silver=await inventory.AddItemToAvatarInventoryAsync(keeper,new InventoryItem{
+            Name="Silver Key",GameSource="ODOOM",ItemType=InventoryItemType.KeyItem,Quantity=1,Stack=false
+        },operationId:Guid.NewGuid());
+        Assert.False(silver.IsError,silver.Message);
+        Assert.True((await inventory.ConsumeDoorKeyAsync(keeper,silver.Result.Id,1,"silver")).Result);
+        Assert.True((await inventory.ConsumeDoorKeyAsync(keeper,gold,1,"gold")).Result);
+        var finished=await Turn(keeper,Guid.Empty,"Story");
+        Assert.False(finished.IsError,finished.Message);
+        Assert.True(finished.Result.SilverSpent && finished.Result.GoldSpent);
+        Assert.False(finished.Result.SilverInBag || finished.Result.GoldInBag);
+        // Simulate a provider returning the Keeper's completed door receipts to another player.
+        var originalBag=bags[stranger];
+        bags[stranger]=bags[keeper];
+        var wrongProfile=await Turn(stranger,Guid.Empty,"Story");
+        Assert.True(wrongProfile.IsError);
+        Assert.Null(wrongProfile.Result);
+        var mismatchedInventory=new AvatarManager(null,dna,providers);
+        var wrongBag=await mismatchedInventory.GetAvatarInventoryAsync(stranger);
+        Assert.True(wrongBag.IsError);
+        Assert.False(wrongBag.Result?.Any()==true);
+        var wrongGrant=await mismatchedInventory.AddItemToAvatarInventoryAsync(stranger,new InventoryItem{
+            Name="Misrouted test item",GameSource="Our World",ItemType=InventoryItemType.KeyItem,Quantity=1
+        });
+        Assert.True(wrongGrant.IsError);
+        Assert.DoesNotContain(bags[keeper].Inventory,item=>item.Name=="Misrouted test item");
+        bags[stranger]=originalBag;
+        var strangerStory=await Turn(stranger,Guid.Empty,"Story");
+        Assert.False(strangerStory.IsError,strangerStory.Message);
+        Assert.False(strangerStory.Result.SilverSpent || strangerStory.Result.GoldSpent);
+        var child=Guid.NewGuid();
+        bags[child]=new AvatarDetail{Id=child};
+        // A family reply is a fixed event, never a client-supplied recipient or message.
+        const string links="OASIS_APPROVED_OAK_LINKS", adults="OASIS_RIFT_STORY_AVATARS";
+        var priorLinks=Environment.GetEnvironmentVariable(links);
+        var priorAdults=Environment.GetEnvironmentVariable(adults);
+        try
+        {
+            Environment.SetEnvironmentVariable(adults,keeper.ToString());
+            Environment.SetEnvironmentVariable(links,$"{child}={keeper}");
+            var invited=await Turn(child,Guid.Empty,"Story");
+            Assert.False(invited.IsError,invited.Message);
+            Assert.True(invited.Result.OakInvitationReady);
+            Assert.False(invited.Result.RiftStoryEnabled);
+            var invitation=invited.Result.OakInvitationId!.Value;
+            Assert.NotEqual(keeper,invitation);
+            Assert.True((await Turn(child,invitation,"ReplyOak")).IsError);
+            Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
+            var childStore=new HolonManager(null,dna,providers);
+            var rescue=await childStore.SaveSettingsConditionallyAsync(child,"CrossTimeStory",_ =>
+                new OASISResult<Dictionary<string,object>> {Result=new(){{"fern","rescued"}}});
+            Assert.True(rescue.Result,rescue.Message);
+            for(int repeat=0;repeat<2;repeat++)
+            {
+                Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
+                Assert.True((await Turn(child,Guid.NewGuid(),"ReplyOak")).IsError);
+                var reply=await Turn(child,invitation,"ReplyOak");
+                Assert.False(reply.IsError,reply.Message);
+                Assert.True(reply.Result.OakReplySent);
+                Assert.Equal(1,(await Turn(keeper,Guid.Empty,"Story")).Result.OakLeaves);
+            }
+            Environment.SetEnvironmentVariable(links,null);
+            Assert.True((await Turn(child,invitation,"ReplyOak")).IsError);
+            Assert.Null((await Turn(child,Guid.Empty,"Story")).Result.OakInvitationId);
+            Assert.True((await Turn(child,Guid.Empty,"ReplyOak")).IsError);
+            Assert.Equal(0,(await Turn(keeper,Guid.Empty,"Story")).Result.OakLeaves);
+            Assert.False((await Turn(child,Guid.Empty,"Story")).Result.OakReplySent);
+            Assert.True((await Turn(keeper,Guid.Empty,"RelayHome")).IsError);
+            var radio=new HolonManager(null,dna,providers);
+            var doorId=Guid.NewGuid();
+            var host=await radio.SaveSettingsConditionallyAsync(keeper,"CrossTimeStory",_=>new(){Result=new(){
+                ["rift.CellDefended"]=Guid.NewGuid().ToString("N"),["rift.Powered"]=Guid.NewGuid().ToString("N"),
+                ["rift.Escaped"]=Guid.NewGuid().ToString("N"),["rift.BlueDoor"]=doorId.ToString("N"),["rift.end"]="1"
+            }});
+            Assert.False(host.IsError,host.Message);
+            Assert.True((await Turn(child,Guid.Empty,"RelayHome")).IsError);
+            Assert.True((await Turn(keeper,Guid.Empty,"RelayPark")).IsError);
+            Assert.True((await Turn(keeper,Guid.Empty,"SendRelay",4)).IsError);
+            Assert.False((await Turn(keeper,Guid.Empty,"Story")).Result.BlueDoorPending);
+            Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",5)).IsError);
+            int step=0;
+            foreach(var action in new[]{"RelayHome","ClearWrapper","ClearCan","ClearBag","SendRelay"})
+            {
+                var next=await Turn(keeper,Guid.Empty,action,step);
+                Assert.False(next.IsError,next.Message);
+                Assert.Equal(step+1,next.Result.RelayProgress);
+                Assert.Equal(step==4,next.Result.BlueInBag);
+                var repeat=await Turn(keeper,Guid.Empty,action,step++);
+                Assert.False(repeat.IsError,repeat.Message);
+            }
+            var card=Assert.Single(bags[keeper].Inventory.Where(i=>i.Name=="Blue Access Card"));
+            Assert.True(CrossTimeManager.BlueReceipt(bags[keeper].MetaData,doorId,out var awarded));
+            Assert.Equal(card.Id,awarded);
+            var now=DateTimeOffset.UtcNow;
+            var open=new CrossTimeManager.RiftEvent(Guid.NewGuid(),keeper,"ODOOM","BlueOpened",now,now);
+            Task<string> Host(CrossTimeManager.RiftEvent e)=>CrossTimeManager.SaveCheckpointWithStoreAsync(e,radio,inventory);
+            Assert.Equal("invalid",await Host(open with { Started=now.AddMinutes(-1) }));
+            Assert.Equal("invalid",await Host(open with { Game="OQUAKE" }));
+            Assert.Equal("pending",await Host(open with { Step="Displaced" }));
+            Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,Guid.NewGuid())).IsError);
+            Assert.True((await inventory.RemoveItemFromAvatarInventoryAsync(keeper,card.Id)).IsError);
+            Assert.False(AvatarManager.PlanAvatarTransfer(bags[keeper].Inventory,card.Name,card.Id,1,out _,out _));
+            Assert.False(AvatarManager.PlanAvatarTransfer(bags[keeper].Inventory,card.Name,null,1,out _,out _));
+            var ordinary=new NextGenSoftware.OASIS.API.Core.Objects.InventoryItem {
+                Id=Guid.NewGuid(),Name="Blue Keycard",Quantity=1,GameSource="ODOOM",ItemType=InventoryItemType.KeyItem
+            };
+            Assert.True(AvatarManager.PlanAvatarTransfer(new IInventoryItem[]{ordinary},ordinary.Name,ordinary.Id,1,out _,out _));
+            Assert.True(bags[keeper].Inventory.Remove(card));
+            var afterUse=await Turn(keeper,Guid.Empty,"SendRelay",4);
+            Assert.False(afterUse.Result.BlueInBag);
+            Assert.False(afterUse.Result.BlueDoorPending);
+            Assert.Equal(5,afterUse.Result.RelayProgress);
+            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Name=="Blue Access Card");
+            var attempt=System.IO.Path.Combine(System.IO.Path.GetTempPath(),open.Id.ToString("D")+".rift");
+            try
+            {
+                await System.IO.File.WriteAllTextAsync(attempt,System.Text.Json.JsonSerializer.Serialize(open));
+                Assert.Equal("invalid",await RankedRoundWorker.ImportRift(attempt,DateTimeOffset.UtcNow,Host));
+                Assert.False(System.IO.File.Exists(attempt));
+                Assert.True(System.IO.File.Exists(attempt+".invalid"));
+            }
+            finally
+            {
+                System.IO.File.Delete(attempt);
+                System.IO.File.Delete(attempt+".invalid");
+            }
+            Assert.True((await Turn(child,Guid.Empty,"RecoverCard",5)).IsError);
+            Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",4)).IsError);
+            Assert.False(await inventory.RecoverRelayCardAsync(keeper,Guid.NewGuid()));
+            for(int recoveryAttempt=0;recoveryAttempt<2;recoveryAttempt++)
+            {
+                var restored=await Turn(keeper,Guid.Empty,"RecoverCard",5);
+                Assert.False(restored.IsError,restored.Message);
+                Assert.True(restored.Result.BlueInBag);
+                Assert.Equal(card.Id,Assert.Single(bags[keeper].Inventory.Where(CrossTimeManager.IsRelayCard)).Id);
+            }
+            open=open with {Id=Guid.NewGuid()};
+            // Simulate a lost reply between the inventory save and story write.
+            Assert.True((await inventory.UseRelayCardAsync(keeper,card.Id,doorId)).Result);
+            var confirming=(await Turn(keeper,Guid.Empty,"Story")).Result;
+            Assert.True(confirming.BlueDoorPending);
+            Assert.False(confirming.BlueInBag);
+            Assert.Equal("BlueDoor",confirming.RiftCheckpoint);
+            Assert.True((await Turn(keeper,Guid.Empty,"RecoverCard",5)).IsError);
+            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Id==card.Id);
+            Assert.Equal("saved",await Host(open));
+            Assert.Equal("saved",await Host(open));
+            Assert.Equal("duplicate",await Host(open with {Id=Guid.NewGuid()}));
+            var opened=(await Turn(keeper,Guid.Empty,"Story")).Result;
+            Assert.Equal("BlueOpened",opened.RiftCheckpoint);
+            Assert.False(opened.BlueDoorPending);
+            Assert.Equal("saved",await Host(open with {Id=Guid.NewGuid(),Step="Displaced"}));
+            Assert.Equal("Displaced",(await Turn(keeper,Guid.Empty,"Story")).Result.RiftCheckpoint);
+            Assert.DoesNotContain(bags[keeper].Inventory,i=>i.Id==card.Id);
+            Assert.True((await Turn(keeper,Guid.Empty,"SendRelay",4)).IsError);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(links,priorLinks);
+            Environment.SetEnvironmentVariable(adults,priorAdults);
+        }
+        var replay=await Turn(keeper,last.SessionId,"FindKey",bloom.Result.Revision,operation);
+        Assert.False(replay.IsError,replay.Message);
+        Assert.True(replay.Result.KeyCollected);
+        Assert.False(CrossTimeManager.CarriesKey(bags[keeper].Inventory,true));
+    }
+
+    [Fact]
+    public async Task SanctuaryKeepsFirstGuideWhenTwoHostsObserveAnEmptyRole()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var other=Guid.NewGuid();
+        var id=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"cross-time-race");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        Task<OASISResult<CrossTimeView>> Turn(Guid actor,string action,Guid operation)=>
+            CrossTimeManager.PlayWithStoreAsync(actor,new CrossTimeCommand{
+                SessionId=id,OperationId=operation,Action=action},new HolonManager(null,dna,providers));
+        var opening=Guid.NewGuid();
+        var opened=await Turn(keeper,"Sanctuary",opening);
+        Assert.False(opened.IsError,opened.Message);
+        var snapshot=StoredRecordJson.Serialize(stored[id]);
+        var first=Guid.NewGuid();
+        var joined=await Turn(guide,"Join",first);
+        Assert.False(joined.IsError,joined.Message);
+        // Simulate both optional bookmark writes being lost after the gate committed.
+        foreach(var key in stored.Keys.Where(k=>k!=id).ToArray()) stored.Remove(key);
+        var links=new HolonManager(null,dna,providers);
+        Assert.False((await Turn(keeper,"Read",first)).IsError);
+        Assert.False((await Turn(guide,"Read",Guid.NewGuid())).IsError);
+        Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(links,keeper,false));
+        Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(links,guide,true));
+        Assert.False((await Turn(keeper,"Read",opening)).IsError);
+        Assert.False((await Turn(guide,"Read",first)).IsError);
+        Assert.Equal(id,await CrossTimeManager.LastGateAsync(links,keeper,false));
+        Assert.Equal(id,await CrossTimeManager.LastGateAsync(links,guide,true));
+        var newer=Guid.NewGuid();
+        Assert.True(await CrossTimeManager.RememberGateAsync(links,guide,true,newer));
+        Assert.False((await Turn(guide,"Read",first)).IsError);
+        Assert.Equal(newer,await CrossTimeManager.LastGateAsync(links,guide,true));
+        for(int i=0;i<4;i++)
+        {
+            newer=Guid.NewGuid();
+            Assert.True(await CrossTimeManager.RememberGateAsync(links,guide,true,newer));
+        }
+        Assert.False((await Turn(guide,"Read",first)).IsError);
+        var history=await links.ReadAllSettingsFromWriteAuthorityAsync(guide,"CrossTime");
+        Assert.Equal(new[]{newer,id},CrossTimeManager.RecentGates(history.Result,true).Take(2));
+        // Deliver the earlier observation to the racing host. Writes still see the live revision.
+        bool stale=true;
+        provider.Setup(x=>x.LoadHolonAsync(id,It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),
+            It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>())).ReturnsAsync(()=>{
+                var row=stale ? StoredRecordJson.DeserializeStored<Holon>(snapshot) : stored[id];
+                stale=false;
+                return new OASISResult<IHolon>(row){IsLoaded=true};
+            });
+        Assert.True((await Turn(other,"Join",Guid.NewGuid())).IsError);
+        Assert.False(stale);
+        var replay=await Turn(guide,"Join",first);
+        Assert.False(replay.IsError,replay.Message);
+        Assert.Equal(2,replay.Result.Revision);
+        Assert.Equal(guide,CrossTimeManager.ReadGate(stored[id],id).Guide);
+    }
+
+    [Fact]
+    public async Task OvernightAdventureReturnsUsePrivateDailyStampsWithoutChangingVisitRewards()
+    {
+        var actor=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"adventure-days");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        HolonManager Restart()=>new HolonManager(null,dna,providers);
+        var start=new DateTime(2026,12,31,23,59,0,DateTimeKind.Utc);
+        var visit=new PlaceVisitRecord{Id=Guid.NewGuid(),VisitedUtc=start,Karma=50,Category="Park",PlaceId="private-place"};
+        Task<bool> Save(int minutes)=>KarmaManager.RememberAdventureReturnAsync(Restart(),actor,visit,start.AddMinutes(minutes));
+        Assert.True(await Save(0));
+        Assert.Empty(stored);
+        visit.Category="Shop";
+        Assert.False(await Save(1));
+        visit.Category="Forest";
+        Assert.True(await Save(1));
+        Assert.True(await Save(2));
+        Assert.True(await Save(1441));
+        Assert.Single(stored);
+        var state=await Restart().ReadAllSettingsFromWriteAuthorityAsync(actor,KarmaManager.AdventureSettings);
+        Assert.Equal(new[]{start.AddMinutes(1),start.AddMinutes(1441)},KarmaManager.AdventureReturns(state.Result));
+        string raw=state.Result[KarmaManager.AdventureCheckIns].ToString();
+        Assert.DoesNotContain(visit.PlaceId,raw);
+        Assert.DoesNotContain(visit.Id.ToString(),raw);
+        Assert.Equal(50,visit.Karma);
+        Assert.Equal(start,visit.VisitedUtc);
+    }
+
+    [Fact]
     public async Task OurWorldNestUsesActiveVisitsAndHatchesOnlyOnce()
     {
         var avatarId = Guid.NewGuid();
-        var stored = new Dictionary<Guid,string>();
+        var stored = new Dictionary<Guid,IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
+        bool refuseBook=false;
+        bool refuseProjection=false;
+        bool injectConcurrentFind=false;
+        bool injectConcurrentCare=false;
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored,
+            row=>refuseBook && row.MetaData?.ContainsKey("fern")==true ? "Offline story book" :
+                refuseProjection && row.MetaData?.ContainsKey("entries")==true ? "Simulated lost event projection" : null);
         Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
-        OASISResult<IHolon> Read(Guid id)=>stored.TryGetValue(id,out var json)
-            ?new OASISResult<IHolon>(Decode(json)) {IsLoaded=true}
+        OASISResult<IHolon> Read(Guid id)
+        {
+            if(injectConcurrentCare && stored.TryGetValue(id,out var book) && book.MetaData.ContainsKey("fern"))
+            {
+                injectConcurrentCare=false;
+                var other=Decode(StoredRecordJson.Serialize(book));
+                other.MetaData["seed"]=CrossTimeManager.TendSeed(null!,DateTime.UtcNow);
+                other.MetaData["otherPage"]="kept";
+                CosmicConcurrency.SetProviderRevisionId(other,ProviderType.IPFSOASIS,Guid.NewGuid());
+                stored[id]=other;
+                return new OASISResult<IHolon>(book){IsLoaded=true};
+            }
+            if(injectConcurrentFind && stored.TryGetValue(id,out var original) && original.MetaData.ContainsKey("collection"))
+            {
+                injectConcurrentFind=false;
+                var next=Decode(StoredRecordJson.Serialize(original));
+                var bag=Newtonsoft.Json.JsonConvert.DeserializeObject<List<Egg>>(next.MetaData["collection"].ToString());
+                bag.Add(new Egg{Id=Guid.NewGuid(),AvatarId=avatarId,Name="Other device",DiscoveryMethod=EggDiscoveryMethod.PetExpedition});
+                next.MetaData["collection"]=Newtonsoft.Json.JsonConvert.SerializeObject(bag);
+                CosmicConcurrency.SetProviderRevisionId(next,ProviderType.IPFSOASIS,Guid.NewGuid());
+                stored[id]=next;
+                return new OASISResult<IHolon>(original){IsLoaded=true};
+            }
+            return stored.TryGetValue(id,out var json)
+            ?new OASISResult<IHolon>(Decode(StoredRecordJson.Serialize(json))) {IsLoaded=true}
             :new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound};
+        }
         OASISResult<IHolon> Save(IHolon row,bool children)
         {
             Assert.Equal(!stored.ContainsKey(row.Id),children);
-            stored[row.Id]=StoredRecordJson.Serialize(row);
-            return new OASISResult<IHolon>(Decode(stored[row.Id])) {IsSaved=true,SavedCount=1};
+            stored[row.Id]=Decode(StoredRecordJson.Serialize(row));
+            return new OASISResult<IHolon>(Decode(StoredRecordJson.Serialize(stored[row.Id]))) {IsSaved=true,SavedCount=1};
         }
         provider.Setup(value=>value.LoadHolon(It.IsAny<Guid>(),false,true,0,true,false,0))
             .Returns((Guid id,bool a,bool b,int c,bool d,bool e,int f)=>Read(id));
@@ -515,8 +1317,21 @@ public sealed partial class HyperDriveProviderExecutionTests
         rescued.FernRescued=true;
         Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
         Assert.False(await CrossTimeManager.HasFernMemoryAsync(settings,witness));
+        var firstGate=Guid.NewGuid();
+        int Credits()=>stored.Values.Sum(row=>row.MetaData?.Keys.Count(key=>key.StartsWith("dino_"))??0);
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,firstGate));
+        Assert.Equal(0,Credits());
         rescued.GuideAtRescue=true;
-        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId));
+        refuseBook=true;
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,firstGate));
+        Assert.Equal(1,Credits());
+        refuseBook=false;
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,firstGate));
+        Assert.Equal(1,Credits());
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness,Guid.NewGuid()));
+        Assert.Equal(2,Credits());
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId,firstGate));
+        Assert.Equal(3,Credits());
         Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
         Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
         Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,Guid.NewGuid()));
@@ -527,22 +1342,34 @@ public sealed partial class HyperDriveProviderExecutionTests
         var stranger=await CrossTimeManager.SeedAsync(settings,Guid.NewGuid(),true);
         Assert.True(stranger.IsError);
         Assert.Null((await CrossTimeManager.SeedAsync(settings,witness,false)).Result);
+        injectConcurrentCare=true;
         var tended=await CrossTimeManager.SeedAsync(settings,witness,true);
+        Assert.False(injectConcurrentCare);
         Assert.False(tended.IsError,tended.Message);
+        Assert.False(tended.IsSaved);
+        var afterRace=await bookStore.ReadAllSettingsFromWriteAuthorityAsync(witness,"CrossTimeStory");
+        Assert.Equal("kept",afterRace.Result["otherPage"].ToString());
         Assert.Equal(1,CrossTimeManager.ReadSeed(tended.Result).Days);
         Assert.Equal(tended.Result,(await CrossTimeManager.SeedAsync(bookStore,witness,true)).Result);
         Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,witness));
         // A solo park rescue never opens a gate. Fern in the bag is enough to start the seed.
         var solo=Guid.NewGuid();
         InventoryItem Bag(string name,string game="Our World",int count=1) => new InventoryItem {
-            Name=name, GameSource=game, Quantity=count, ItemType=InventoryItemType.QuestItem };
+            Id=Guid.NewGuid(), Name=name, GameSource=game, Quantity=count, ItemType=InventoryItemType.QuestItem };
         foreach(var bag in new[] { null, Array.Empty<InventoryItem>(), new[]{Bag("Gold Key")},
-            new[]{Bag("Fern the Stegosaurus","ODOOM")}, new[]{Bag("Fern the Stegosaurus",count:0)} })
+            new[]{new InventoryItem{Id=Guid.Empty,Name="Fern the Stegosaurus",GameSource="Our World",Quantity=1,ItemType=InventoryItemType.QuestItem}}, new[]{Bag("Fern the Stegosaurus","ODOOM")}, new[]{Bag("Fern the Stegosaurus",count:0)} })
             Assert.False(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,bag));
         Assert.True((await CrossTimeManager.SeedAsync(settings,solo,true)).IsError);
         Assert.True(await CrossTimeManager.RememberOwnedFernAsync(settings,solo,new[]{Bag("Gold Key"),Bag("Fern the Stegosaurus")}));
         Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,solo));
         Assert.Equal(1,CrossTimeManager.ReadSeed((await CrossTimeManager.SeedAsync(bookStore,solo,true)).Result).Days);
+        var malformed=await settings.SaveSettingsConditionallyAsync(solo,"CrossTimeStory",_ =>
+            new OASISResult<Dictionary<string,object>>{Result=new(){{"seed","unreadable"}}});
+        Assert.True(malformed.Result);
+        Assert.True((await CrossTimeManager.SeedAsync(bookStore,solo,false)).IsError);
+        Assert.True((await CrossTimeManager.SeedAsync(bookStore,solo,true)).IsError);
+        var unchanged=await settings.ReadAllSettingsFromWriteAuthorityAsync(solo,"CrossTimeStory");
+        Assert.Equal("unreadable",unchanged.Result["seed"].ToString());
         var keeperGate=Guid.NewGuid();
         var guideGate=Guid.NewGuid();
         Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,false,keeperGate));
@@ -550,21 +1377,54 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Equal(keeperGate,await CrossTimeManager.LastGateAsync(settings,avatarId,false));
         Assert.Equal(guideGate,await CrossTimeManager.LastGateAsync(settings,avatarId,true));
         Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(settings,Guid.NewGuid(),true));
+        // The Guide's book write was lost. A newer invitation must not hide the crossing.
+        var helper=Guid.NewGuid();
+        var oldGate=Guid.NewGuid();
+        var newer=Guid.NewGuid();
+        var crossing=new CrossTimeManager.Gate {Keeper=avatarId,Guide=helper,Revision=8,
+            Stage="Forge",FernRescued=true,GuideAtRescue=true};
+        var portal=new STARNETHolon(HolonType.Portal){Id=oldGate,ParentHolonId=avatarId,CreatedByAvatarId=avatarId,
+            MetaData=new Dictionary<string,object>{{CrossTimeManager.Key,Newtonsoft.Json.JsonConvert.SerializeObject(crossing)}}};
+        CosmicConcurrency.SetProviderRevisionId(portal,ProviderType.IPFSOASIS,Guid.NewGuid());
+        stored[oldGate]=portal;
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,helper,true,oldGate));
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,helper,true,newer));
+        Assert.True(await CrossTimeManager.RepairGuidePageAsync(bookStore,helper));
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(settings,helper));
+        Assert.Equal(newer,await CrossTimeManager.LastGateAsync(bookStore,helper,true));
+        var visitor=Guid.NewGuid();
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,visitor,true,oldGate));
+        Assert.False(await CrossTimeManager.RepairGuidePageAsync(bookStore,visitor));
+        Assert.False(await CrossTimeManager.HasFernMemoryAsync(settings,visitor));
         var teamId=Guid.NewGuid();
         Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
         Assert.Equal(teamId,await HarmonyArenaManager.LastTeamAsync(settings,avatarId));
+        var secondTeam=Guid.NewGuid();
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,secondTeam));
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
+        var savedTeams=await settings.ReadAllSettingsFromWriteAuthorityAsync(avatarId,"HarmonyArena");
+        Assert.Equal(new[]{teamId,secondTeam},HarmonyArenaManager.RecentTeams(savedTeams.Result).ToArray());
         Assert.Equal(Guid.Empty,await HarmonyArenaManager.LastTeamAsync(settings,Guid.NewGuid()));
         EggsManager Restart() => new EggsManager(null,dna,providerManager);
         Task<OASISResult<Egg>> Collect(Guid visit) => Restart().DiscoverEggAsync(avatarId,
             EggType.Bronze,"Egg",visit,"Our World Nest",EggDiscoveryMethod.OurWorldNest);
         (await Collect(Guid.NewGuid())).IsError.Should().BeTrue();
-        var game=new Tournament {Name="Hatchling relay",CompetitionType=CompetitionType.EggCollection,
-            Status=TournamentStatus.Active,StartDate=DateTime.UtcNow.AddMinutes(-1),EndDate=DateTime.UtcNow.AddHours(1),
-            RegistrationStart=DateTime.UtcNow.AddHours(-2),RegistrationEnd=DateTime.UtcNow.AddHours(-1),
-            Participants=new(){new TournamentParticipant {AvatarId=avatarId,JoinedAt=DateTime.UtcNow.AddHours(-1)}}};
+        var game=new Tournament {Name="Hatchling relay",CreatedBy=Guid.NewGuid(),CompetitionType=CompetitionType.EggCollection,
+            Status=TournamentStatus.Registration,StartDate=DateTime.UtcNow.AddHours(1),EndDate=DateTime.UtcNow.AddHours(2),
+            RegistrationStart=DateTime.UtcNow.AddHours(-2),RegistrationEnd=DateTime.UtcNow.AddMinutes(10)};
         var events=CompetitionManager.ForData(settings);
         Assert.False((await events.SaveTournamentAsync(game)).IsError);
-        var egg = (await Collect(visits[0].Id)).Result;
+        Assert.True((await events.JoinTournamentAsync(avatarId,game.Id,CompetitionType.EggCollection)).Result);
+        game.Status=TournamentStatus.Active;
+        game.RegistrationEnd=DateTime.UtcNow.AddMinutes(-2);
+        game.StartDate=DateTime.UtcNow.AddMinutes(-1);
+        Assert.False((await events.SaveTournamentAsync(game)).IsError);
+        refuseProjection=true;
+        var first=await Collect(visits[0].Id);
+        Assert.False(first.IsError,first.Message);
+        Assert.True(first.IsWarning);
+        var egg=first.Result;
+        refuseProjection=false;
         egg.Nest.Size.Should().Be("Tiny");
         async Task<long> Points()
         {
@@ -572,15 +1432,29 @@ public sealed partial class HyperDriveProviderExecutionTests
                 .GetLeaderboardAsync(CompetitionType.EggCollection,SeasonType.Weekly);
             return board.Result.Single(r => r.AvatarId == avatarId).Score;
         }
+        var missing=await events.GetLeaderboardAsync(CompetitionType.EggCollection,SeasonType.Weekly);
+        Assert.Empty(missing.Result);
+        async Task<long> StoredEventScore()
+        {
+            var live=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
+            Assert.False(live.IsError,live.Message);
+            return Assert.Single(Assert.Single(live.Result).Participants).Score;
+        }
+        Assert.Equal(0L,await StoredEventScore());
+        // The discovery retry repairs the event and five seasonal boards without another egg.
+        (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         var score = await Points();
         score.Should().BePositive();
+        Assert.Equal(score,await StoredEventScore());
+        foreach(var season in new[]{SeasonType.Daily,SeasonType.Weekly,SeasonType.Monthly,SeasonType.Quarterly,SeasonType.Yearly})
+        {
+            var loaded=await events.GetLeaderboardAsync(CompetitionType.EggCollection,season);
+            Assert.Equal(score,Assert.Single(loaded.Result).Score);
+        }
         (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         (await Points()).Should().Be(score);
-        var live=(await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection)).Result.Single();
-        Assert.Equal(score,live.Participants.Single().Score);
-        // Simulate a lost projection. Refresh recovers from the same provider and stays idempotent.
-        live.Participants.Single().Score=0;
-        Assert.False((await events.SaveTournamentAsync(live)).IsError);
+        // Repeated discovery and opening Events must not credit a second find.
+        Assert.Equal(score,await StoredEventScore());
         for(int retry=0;retry<2;retry++)
         {
             var cards=await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId);
@@ -588,7 +1462,19 @@ public sealed partial class HyperDriveProviderExecutionTests
             Assert.Equal(score,cards.Result.Single().Score);
         }
         (await Restart().HatchEggAsync(avatarId,egg.Id)).IsError.Should().BeTrue();
-        (await Collect(visits[1].Id)).IsError.Should().BeFalse();
+        refuseProjection=true;
+        injectConcurrentFind=true;
+        var second=await Collect(visits[1].Id);
+        Assert.False(injectConcurrentFind);
+        Assert.Single((await Restart().GetAllEggsAsync(avatarId)).Result.Where(e=>e.Name=="Other device"));
+        refuseProjection=false;
+        Assert.False(second.IsError,second.Message);
+        Assert.Equal(score,await Points());
+        Assert.Equal(score,await StoredEventScore());
+        var repaired=await events.MyEggEventsAsync(avatarId);
+        Assert.False(repaired.IsError,repaired.Message);
+        Assert.Equal(score+EggsManager.CalculateEggScore(second.Result),await Points());
+        Assert.Equal(await Points(),await StoredEventScore());
         (await Collect(visits[2].Id)).IsError.Should().BeFalse();
         (await Collect(visits[3].Id)).IsError.Should().BeTrue();
         var collection = (await Restart().GetAllEggsAsync(avatarId)).Result;
@@ -657,5 +1543,28 @@ public sealed partial class HyperDriveProviderExecutionTests
         }
         // An expedition egg never adds points to a nature tournament.
         Assert.Equal(before,await EventScore());
+
+        // A second companion in a shared nest owns its own care receipt. Simulate
+        // losing the response, reopening the collection and retrying from another device.
+        var shared=(await Restart().GetAllEggsAsync(avatarId)).Result;
+        var nest=shared.Single(e=>e.Id==egg.Id);
+        var sibling=nest.Nest.Hatch(Guid.NewGuid(),DateTime.UtcNow);
+        nest.HatchedPets.Add(sibling);
+        await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(shared));
+        var rename=new SanctuaryCommand {PetId=sibling.Id,OperationId=Guid.NewGuid(),Action="Name",Choice="Pip"};
+        var renamed=await Restart().CareAsync(avatarId,rename);
+        Assert.False(renamed.IsError,renamed.Message);
+        var replay=await Restart().CareAsync(avatarId,rename);
+        Assert.False(replay.IsError,replay.Message);
+        Assert.Equal(1,replay.Result.Progress.Revision);
+        var restored=(await Restart().GetAllEggsAsync(avatarId)).Result.Single(e=>e.Id==egg.Id).HatchedPets;
+        Assert.Equal(2,restored.Count);
+        Assert.Equal(home.OperationId,restored.Single(p=>p.Id==pet.Id).Progress.LastOperation);
+        var savedSibling=restored.Single(p=>p.Id==sibling.Id);
+        Assert.Equal("Pip",savedSibling.Name);
+        Assert.Equal(rename.OperationId,savedSibling.Progress.LastOperation);
+        Assert.Equal(1,savedSibling.Progress.Revision);
+        rename.Choice="Luna";
+        Assert.True((await Restart().CareAsync(avatarId,rename)).IsError);
     }
 }

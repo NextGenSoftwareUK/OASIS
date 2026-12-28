@@ -36,7 +36,7 @@ $objectives = @(for ($i=0; $i -lt $placements.Count; $i++) {
     $activateEvents = @()
     if ($i -eq 0) {
         $activateEvents = @(
-            @{ eventType='ShowNarration'; targetGame='Our World'; narrationText="Anorak:`n`nFind and collect $($placements.Count) tokens of nature's regenerative power.`n`nEach token you find will help heal our world." },
+            @{ eventType='ShowNarration'; targetGame='Our World'; narrationText="Anorak:`n`nA crack in time has opened beneath the oldest trees. Collect $($placements.Count) tree tokens to help Anorak follow a tiny footprint back to the Jurassic age." },
             @{ eventType='ShowImage'; targetGame='Our World'; imageUrl='oasis://our-world/anorak'; imageTitle='Anorak' },
             @{ eventType='PlayAudio'; targetGame='Our World'; audioUrl='oasis://our-world/anorak-welcome'; audioTitle='Anorak welcomes you' }
         )
@@ -62,7 +62,7 @@ $objectives = @(for ($i=0; $i -lt $placements.Count; $i++) {
 })
 $quest = @{
     name = 'Restoration of Harmony: Find the Endangered Trees'
-    description = "Find and collect $($placements.Count) tokens of nature's regenerative power.`n`nEach token you find will help heal our world."
+    description = "A crack in time has opened beneath the oldest trees. Collect $($placements.Count) tree tokens to help Anorak follow a tiny footprint back to the Jurassic age."
     gameSource = 'Our World'; status = 1; objectives = $objectives
     rewardKarma = 150; rewardXP = 250
     metaData = @{ 'OurWorld.StartupSequence' = 'anorak-trees' }

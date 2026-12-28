@@ -8,6 +8,7 @@ HoloOASIS is a HyperDrive provider for auto-replication, failover and load balan
 - **Teaching:** disposable, its own port and folder, its own provider instance that is never registered for writes.
 - **HyperDrive:** its own port, data and keys under `/data/holochain/hyperdrive`, never deleted by code. The DNA `LocalNodeURI` points at it.
 - Measure the memory of both running together on WEB4 in CI before splitting.
+- Measured 28 December (run 51816870248, PR 855, Linux runner): teaching conductor alone 375 MB; both, after 200 records, 751 MB. The second adds about 376 MB.
 
 ## Identity and network
 - One data set and agent key per host, treated like SQLite. A network seed per environment, kept with the DNA secrets.

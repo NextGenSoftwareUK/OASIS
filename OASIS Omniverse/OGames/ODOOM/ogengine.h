@@ -94,6 +94,14 @@ typedef void (*ogengine_operation_callback_t)(ogengine_result_t result, int oper
 ogengine_result_t ogengine_init(const ogengine_config_t* config);
 /** Configure the integrated Edge runtime before ogengine_init. Additive/versioned so the original init ABI remains stable. */
 ogengine_result_t ogengine_configure_edge(const ogengine_edge_config_t* config);
+/* Nonblocking Rescue Cup HUD. 0 polls, 1 reads, 2 joins the displayed week,
+ * 3 hides, 4 shows the weekly Karma league, 5 shared sprint, 6/7 ODOOM monsters/frags,
+ * 8/9 OQUAKE monsters/frags. Actions 11-15 read the clan versions of 5-9.
+ * Action 10 is reserved. Returns ASCII bytes written, excluding NUL. Capacity at least 96. */
+/* 17-21 read weekly, monthly, quarterly, annual and ongoing adventures. */
+int ogengine_rescue_cup_hud(int action, char* text, size_t capacity);
+/* Read the Cup first. Supply a UTF-8 clan name and a 96-byte HUD buffer. */
+int ogengine_rescue_cup_clan(const char* name, size_t length, char* text, size_t capacity);
 /** Read current connectivity/synchronization state without blocking. */
 ogengine_result_t ogengine_get_edge_status(ogengine_edge_status_t* status);
 /** Bit 0: Edge included in this release. Bit 1: enabled for this session. */

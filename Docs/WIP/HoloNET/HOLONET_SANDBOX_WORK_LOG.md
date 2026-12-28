@@ -279,3 +279,85 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - Browser tests now reuse one demo visitor per browser, size and backend (`work/sandbox-e2e-stage4` 928b7ec5); the page headline names the limit (also on dev sandbox, 503398a6). Tests not yet run.
 - The message says when to try again in OASIS-API-Core PR 98 (needs merge and pointer bump; test on `test/sandbox-limit-says-when`).
 - PR 853 and the live port: compile fix pushed (8b386f73, 94c40d71); CI runs paused by the Tech Lead, not yet green.
+
+## 28 December 2026 - keep-data fix green
+
+- PR 853 at 89f9c375: real-conductor run 52219447634 and Solution Integrity run 52229957035 passed (only the submodule pointer step failed, accepted by the Tech Lead). The kept-record test no longer boots OASIS for the whole test process. Sent to the Tech Lead to merge.
+- Live port e17ca9e809: signing and conductor qualification 19/19 (run 52229943056); the workflow expected a stale count. Sent to the reviewer. A live release needs David's yes. Rollback c9fb4fc885 wipes HoloOASIS state at start.
+- Open: correct the expected count in Development's signing workflow after the merge; split the two conductors; slow-start cause; qualification regression.
+
+## 28 December 2026 - memory of two conductors
+
+- CI run 51816870248: one conductor 375 MB, two 751 MB after 200 records (+376 MB). Recorded in the conductor design. The split is not started.
+
+## 28 December 2026 - conductor split: ready to build, delayed (Tech Lead)
+
+- Design: teaching conductor stays disposable (own port and folder, provider never registered for writes); HyperDrive conductor has its own port, data and keys under /data/holochain/hyperdrive, never deleted by code, and the DNA LocalNodeURI points at it. Cost: about 376 MB more.
+- Build it in the same release as the first HoloOASIS replica writes, agreed with the HyperDrive session; neither ships without the other.
+- Until then: a tested guard that refuses to share one conductor when HoloOASIS is turned on as a HyperDrive provider. Not written yet: the default DNA already names HoloOASIS in the replication, failover and load-balance lists, so the live setting is being checked first.
+
+## 28 December 2026 - guard, review fixes and concurrent saves (177e227b, fix/holo-guard-and-review)
+
+- V2 mode replaces the old failover, replication and load-balance lists, so live cannot reach HoloOASIS through them. The four sign-in and account-check lists stay old; on live, staging and dev none names HoloOASIS (Tech Lead read).
+- Guard: nothing is written to the shared conductor while a HyperDrive list in force names HoloOASIS. Teaching records cannot be overwritten. The state marker is locked.
+- Found by test: two saves at once collided on the Holochain source chain and one was lost. Writes now go one at a time.
+- Signing and conductor 19/19 (run 52247938828), offline conductor 8/8 (run 52247937034). With the reviewer and Tech Lead; live port waits for the live WEB4 commit.
+
+## 28 December 2026 - what the live port needs (not started: the Tech Lead names the commit)
+
+Wait for the collections, lists and X-5 releases, then on that commit cherry-pick, in order:
+
+1. 4167cb0251, 94c40d7123, 76181bad86, e17ca9e809 (the keep-data change, already ported onto c9fb4fc885; branch fix/holo-keep-data-live).
+2. 6aba53ab56, 177e227b5f (guard, review fixes, one write at a time; branch fix/holo-guard-and-review).
+
+Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopmentConductorTests, CqlHoloOasisOfflineConductorTests (live keeps the kept-record test in DevelopmentConductorTests, so move those asserts there), HoloNETSandboxController, Program.cs, HoloOasisDevelopmentConductor, HoloOasisOnDemand, HoloOASIS.HyperDriveReplication.cs, GenericRepository.cs and the provider README. Then signing and the conductor test green, the reviewer, and David's yes. Any rollback after release must keep this change.
+
+## 28 December 2026 - save timings and reviewer follow-ups
+
+- Real conductor: a save alone, median 60 and 114 ms in two runs; 50 at once all done in 3.3 and 4.6 s.
+- Reviewer cleared 177e227b for Development (not for live). Follow-ups done at 7dd58f1f (fix/holo-followups): a write waits at most 90 s, the teaching-save error says why. 19/19 and 8/8.
+- Before each deploy: check HoloOASIS is in no HyperDrive list in force, including the four AutoFailOverProvidersFor lists.
+- Before HoloOASIS joins a list: confirm with the HyperDrive session that saves do not wait for the copy. The live port list above gains 7dd58f1f.
+
+## 28 December 2026 - batch saving, findings only
+
+- The zome has save_all_holons(Vec<Holon>) already; HoloOASIS does not call it (one call per holon). It creates only, and succeeds or fails as a whole. HyperDrive filling uses apply_hyperdrive_mutation, one item per call, which would need a batch zome function and a new DNA hash. The time saved is not measured.
+- Development gets 7dd58f1f after #842 and the reviewer. Live port waits for the Tech Lead's base commit: 9ba9e8de99 then 239228fbb3 release first, then Warp's delivery release. HoloOASIS joins no live list until Warp traces the V2 outbox.
+
+## 28 December 2026 - correction: older lists do name HoloOASIS
+
+- Correction to any note here that says live lists do not name HoloOASIS. The V2 lists and the four AutoFailOverProvidersFor lists do not; the older StorageProviders failover, load-balance, local failover and replication lists (replication off) do, on dev, staging and live for WEB4, WEB5 and WEB6 (Tech Lead read).
+- 7dd58f1f waits for #842 and for Warp to trace whether anything still reads the older lists with V2 on.
+- Warp: on live a plain save copies inline today, so it would wait for a HoloOASIS copy. The V2 outbox is not yet traced.
+
+## 28 December 2026 - sandbox qualification passes again
+
+- Run 51813504585 (b223a019) failed on 25 December; the next two runs on Development passed: 51850145445 (1efe85c2) and 52198284762 (e1cc370c). Not reproduced since, cause never found. If it recurs, merge fix/sandbox-qualification-logs (7f0994dd) first so the run says why.
+
+## 28 December 2026 - conversion crash, batch time and reflection-off saves
+
+- 1eb9a014 (no more crash converting a holon without save options) compiles and passes the HoloOASIS unit tests (19/19); cleared for Development after #842. It replaces 7dd58f1f. Not for live.
+- 541fafa4 on top: the grand superstar id is no longer filled from the great grand one (20/20). No real data known to be affected.
+- Timing: 50 single saves 4.7 s; 50 new holons in one save_all_holons call 3.0 s (small payload). Not worth a new DNA hash for that alone.
+- Open: with HoloNETORMUseReflection false (the DNA default) holon saves failed on the conductor. Fix 681306f5 (fix/holo-reflection-off) is in test.
+- All HoloOASIS 2.0.x packages on NuGet were published after the crashing code was written (packages not opened).
+
+### 28 December 2026: saving with ORM reflection off (Cosmo)
+
+- Published HoloOASIS 2.0.8 has the fault: with HoloNETORMUseReflection off (the default) a holon cannot be saved (run 52292202927).
+- Fixed on `fix/holo-orm-save` (da6f86d9ac) and HoloNET-ORM `fix/audit-params` (403bdf70): holons, avatars and avatar details save and load the same with the setting off or on; metadata dictionaries now load back. Avatar details are always saved through the ORM mapping. No DNA hash change.
+- Proof: real conductor 8/8 (run 52303183105); HoloOASIS unit tests 18 passed, 2 skipped because they need a running conductor (run 52327106052).
+- Package versions and notes prepared, nothing published: HoloOASIS 2.0.9, HoloNET ORM 4.6.7. Publishing needs David's yes. HoloNET packages are normally released together at one version, so decide whether the ORM ships alone.
+- Open: review; merge to Development after #842 with 1eb9a01451 first; merge the ORM branch and repin; the no-source fallback in HoloOASIS.csproj still references ORM 4.4.0 until 4.6.7 is published; the two skipped unit tests should move to a conductor-backed project.
+
+## 28 December 2026 - shared sealer in Core, first two uses in HoloOASIS (Cosmo)
+- Core has one sealer for stores that several parties share (`SharedStoreSealer`, Core branch `feat/shared-store-sealer`), so other providers can use it too.
+- HoloOASIS uses it for replicated records, avatars and avatar details (branch `feat/shared-store-sealing`, dbfdf70f47). It needs a data encryption key in the DNA and refuses the save without one.
+- Tests are written; CI is queued, so nothing is proven yet. Not merged, not live.
+- Open: private holons, a list of previous keys, code review. The network question for David is HOLOCHAIN-NETWORK-2026-12-28 in ACTIONS-FOR-DAVID.
+
+## 28 December 2026 - install samples keep an installed app (Cosmo)
+- HoloNET up to 4.6.6 deletes an app that is already installed, unless `uninstallhAppIfAlreadyInstalled: false` is passed. Every published sample now passes it, with a short warning: README, getting started, client guide, app generation guide, docs site, tutorial and home page.
+- The new default (keep the app, delete only when asked) is in holochain-client-csharp PR 38, now with a real-conductor test: install, save, install again, same agent and record.
+- PR 38 needs NextGenSoftware-Libraries PR 4 merged first: it fixes a disconnect error that fails PR 38's test suite. The next HoloNET release therefore needs a Libraries release with it. CI on the two together is running.
+- Open: the guides in the holochain-open-dev repo change when PR 38 merges. Nothing is published.

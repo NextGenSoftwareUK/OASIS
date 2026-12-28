@@ -3,6 +3,16 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Gardens;
 
 public sealed class GardenRulesTests
 {
+    [Theory]
+    [InlineData("Park",true)]
+    [InlineData("Forest",true)]
+    [InlineData("Woodland",true)]
+    [InlineData("Stream",false)]
+    [InlineData("River",false)]
+    [InlineData("Farm",false)]
+    public void PlantSearchAndWriteShareTheNatureAreaList(string category,bool allowed)
+        => Assert.Equal(allowed,GardenRules.CanPlantAt(category));
+
     [Fact]
     public void GardenChecksOwnerFollowingAndExpeditionBeforeGivingBonus()
     {

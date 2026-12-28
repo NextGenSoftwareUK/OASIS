@@ -1,3 +1,52 @@
+## HOLOCHAIN-NETWORK-2026-12-28 - Decide who may join the OASIS Holochain network (Cosmo (Claude))
+
+Status: waiting on David, 28 December 2026. Not urgent: nothing else waits for it.
+
+- What: OASIS can have its own Holochain network, where a computer joins only with a pass signed by an OASIS key. It would be a new, empty network that OASIS fills again from its other stores.
+- **DECISION 1: WHO MAY JOIN?** Recommended: only servers we run, to begin with. Other operators can be given a pass later, one at a time.
+- **DECISION 2: WHO HOLDS THE KEY THAT SIGNS PASSES?** Recommended: you, kept with the other OASIS secrets and never on a server.
+- People who run their own node can keep using their own network. They would need a pass from us only to join ours.
+- Details: OASISDocs, Security/HOLOOASIS-PRIVATE-DATA-DESIGN-2026-12-28.md, section 4.
+- Step: answer the two questions. The work then gets its own review before anything goes live.
+
+## THESANDBOX-API-2026-12-28 - Low priority: TheSandbox Developer API access (Atlas (Claude))
+
+Status: nothing to do yet, 28 December 2026. Low priority.
+
+- Why: TheSandbox reads are likely broken. The code calls `https://api.sandbox.game/v1`, but the official base is different ([developer site](https://developers.sandbox.game/api/)). The Developer API is read-only ([what it is](https://developers.sandbox.game/what-is)) and access needs approval. This has not been tested with a real call; the endpoint list returned 503 when checked.
+- Steps, when you want TheSandbox working: apply for Developer API access on the developer site with your own account, then tell Atlas it is granted. Do not paste keys into chat or the repo.
+
+## METABRICKS-PASSWORD-2026-12-28 - Change the password of the Metabricks site account (Atlas (Claude))
+
+Status: waiting on David, 28 December 2026.
+
+- Steps: (1) read the private note `OASISDocs/Security/Site-Account-Password-2026-12-28.md`; (2) set the new password on the hosting services it lists, before changing it on the account; (3) change it on the account; (4) tell the Tech Lead it is done.
+
+## HYPERDRIVE-ACCOUNTS-2026-12-28 - Later: accounts and paid plans for provider readiness (Atlas (Claude))
+
+Status: nothing to do yet, 28 December 2026. One list for every provider that needs an account or money, so you are asked once.
+
+- Why: the new readiness rollout needs a real engine for each provider. Some are hosted only, or free with a limit, or paid only.
+- Current candidates (first research pass, not yet checked against official pages): groups B and C in [HYPERDRIVE_READINESS.md](../HyperDrive-Providers/HYPERDRIVE_READINESS.md).
+- Steps: none now. Atlas will confirm prices and free limits on each official page and then list the exact sign-ups here.
+
+## REPLICA-FILE-RETIRE-2026-12-28 - Later: approve retiring one old SQLite replica approval on production (Warp (Claude))
+
+Status: nothing to do yet, 28 December 2026. It needs stage 1 of two-way replication deployed first, which needs your own yes. Retiring is a second, separate yes, and an agent can run it for you.
+
+- Why: production still queues every write for the old SQLite file (`/app/OASISSQLLiteDB.db`, replaced by `/data/OASISSQLLiteDB.db`). That file is gone, so those entries can never be delivered and the queue keeps growing.
+- Command, in the WEB4 production service shell (it reads `OASIS_DNA_JSON` already set there). The first form only lists approvals and changes nothing; the second shows one; the third applies it:
+
+```
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id>
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id> --apply <your avatar id>
+```
+
+- Effect of `--apply`: new writes stop queueing for that one approval. Every held and pending entry is kept, nothing is delivered or deleted, and the approval records who retired it and when. The held entries (including the ones numbered in POST-RELEASE-2026-11-24) are not touched.
+- Safeguards: it refuses a file seen in the last 24 hours, so run it at least 24 hours after the stage 1 deploy.
+- Tested on a real MongoDB replica set in CI (run 52219382863, unit, integration and harness). Not yet run on any deployed service.
+
 ## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
 
 Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.
@@ -644,6 +693,8 @@ After staging passes, I will send the exact GitHub run link. Sign in as **dellam
 The gate promotes the same source SHA and pinned dependencies, not a byte-identical prebuilt container image. Live end-to-end proof remains incomplete until staging, your approval and production acceptance all pass.
 
 ### 5. Separate remaining task: OurWorld Unity Cloud
+
+- Open 27 December 2026, Gaia (GPT). The existing Actions billing issue also prevents [Our World #29](https://github.com/NextGenSoftwareUK/Our-World/pull/29) from running Unity Play Mode. [The Unity job](https://github.com/NextGenSoftwareUK/Our-World/runs/161236209970) was rejected before runner startup. Check the organisation’s Billing and plans for failed payments or an Actions spending limit. Once resolved, Gaia can verify the latest branch in CI. No Unity credentials are needed in chat.
 
 Follow [the detailed OurWorld access guide](<../Our World/OURWORLD_UNITY_CLOUD_ACCESS.md>). Owner actions:
 
@@ -2574,7 +2625,7 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 
 ## Add the Atlas smoke-test secret
 
-- Status: open, 29 November 2026. You approved the small Atlas smoke test.
+- Status: CLOSED, 28 December 2026. David dropped this test; MongoDB changes are checked on dev instead. No secret is needed. The steps below are kept for history only.
 - Step 1, MongoDB Atlas > Database Access > Add New Database User: password user, e.g. `ci-smoke`, with only the
   built-in role `readWrite` on the database `oasis_ci_smoke` (specific privilege, no cluster-wide role). `readWrite` is
   needed because activating the provider creates its indexes in that database.
@@ -3493,3 +3544,53 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 ### FOUNDERS-SHOP-KEY-2026-12-25 update
 
 - Set `OASIS_SHOP_KEY_LIVE` for Vercel **Production only** (not Preview or Development), and make it different from the test key `OASIS_SHOP_KEY_TEST`. Set both sides yourself.
+
+## BLOCKSCOUT-API-KEY-2026-12-28: free Blockscout API key (Cosmo (Claude))
+
+- Status: open (28 December 2026).
+- Why: Blockscout's public explorers now answer keyless requests with HTTP 403 (a Cloudflare challenge), so BlockscoutOASIS cannot activate and the weekly "Cross-chain tracker capability probes" run fails (52312942333). Blockscout's docs say every tier, free included, now needs a key: https://docs.blockscout.com/devs/pro-api
+- Steps: create a free account at Blockscout's developer portal (linked from that page), make an API key, and add it as the repository secret `BLOCKSCOUT_API_KEY` in NextGenSoftwareUK/OASIS. Do not paste it in chat or commit it.
+- Then (engineering): point BlockscoutOASIS at the keyed API, add the key to the DNA copies, and rerun the probe. The free tier does not cover Base.
+
+## KARMA-WEIGHTING-VOTES-2026-12-28 - Should karma weighting votes change the points? (Atlas (Claude))
+
+Not urgent, 28 December 2026. Votes are recorded, but they don't change the points. Should they?
+
+### RETIRE-OLD-PORTALS-2026-12-28 — Retire three older portals? (Open) — Atlas (Claude)
+
+**Why:** they are older copies of the portal. They have not been rewritten for the new WEB4 address setting.
+
+- **Oportal-Old: still in use.** It serves https://oportal.oasisweb4.com (checked 28 December 2026: the served page matches this repo exactly). Retiring it would stop that address working, unless it is first pointed at the current portal.
+- **OASISPortalDashboard:** no published address or deployment record found on GitHub. Vercel was not readable, so check there for a project.
+- **oasisweb4 repo, the OPORTAL folder inside the ONODE web app:** the repo's last production deployment was 24 November 2025 (https://oasisweb4.vercel.app). Whether any running ONODE serves the folder was not checked.
+
+**Steps:** say for each one "retire" or "keep". For Oportal-Old, also say whether oportal.oasisweb4.com should move to the current portal.
+
+### METABRICKS-RELAUNCH-2026-12-28 — Approve the MetaBricks relaunch plan (Open) — Atlas (Claude)
+
+**Today:** https://metabricks.xyz still serves a site (checked 28 December 2026), but its backend on Heroku is gone (404), so buying and claiming cannot work. That domain was set up by a former business partner and you may not control it (GoDaddy, behind Cloudflare, runs to 13 August 2027), so the new site uses nothing on it.
+
+**Plan**
+- Host on Vercel at **metabricks.oasisomniverse.one**, with everything else.
+- No server of its own: WEB4 for sign-in, minting and storage (bricks, orders and claims as holons), plus Vercel functions for Stripe checkout and its signed webhook. To be proven in the dev build.
+- Images and metadata: re-pin to our own IPFS if the originals can be fetched; otherwise a new Pinata account. No link to metabricks.xyz in any new metadata.
+- Upgrade from Angular 15 and Node 18. Unit, integration and Playwright tests, busy indicators, test accounts, Stripe test mode and Solana devnet first.
+- The one DNS record to add at NameSilo will be written here only when the dev version is ready for you to look at.
+- The build waits until the security work no longer needs the build queue.
+
+**Things the former partner may have set up** (from public DNS and the repo; nothing signed in to, no balances checked)
+
+| Item | Move it, or new? |
+|---|---|
+| metabricks.xyz domain, its Cloudflare DNS and email routing (support@metabricks.xyz) | Not needed; use new address and email |
+| Old AWS servers | Gone; new setup |
+| Heroku backends | Gone; replaced by Vercel functions |
+| Pinata | New account and keys if used at all |
+| NFT creator address in the metadata, 85ArqfA2fy8spGcMGsSW7cbEJAWj26vewmmoG2bwkgT9 | **Is this yours?** If not, it cannot be changed on already-minted NFTs without the update authority key |
+| NFT contract owner and update authority | Not yet established from the chain; if not yours, mint a new collection |
+| Royalty and payment addresses | No fixed payment address found in the code; none will be used until you confirm it |
+| Stripe | New account unless you already have the login |
+| Discord (discord.gg/metabricks) and any other social accounts | Keep only if you can administer them; otherwise new |
+
+**Needs your yes, in one list:** (1) your answer on the creator address and which of the accounts above you can sign in to; (2) a new MetaBricks account on WEB4; (3) a Stripe account and, later, live keys; (4) Pinata, only if our IPFS is not enough; (5) later: a funded mainnet minting wallet, launch, the first real payment and the first real mint. Vercel and WEB4 add no new paid service.
+

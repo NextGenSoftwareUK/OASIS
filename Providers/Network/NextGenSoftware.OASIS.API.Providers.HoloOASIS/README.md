@@ -21,3 +21,7 @@ Make sure you check out the Overview and Benefits Of Building On The WEB 4 OASIS
 | `Public` | Holochain's public bootstrap and relay servers, so the conductor can reach other peers. |
 
 Conductors you run yourself keep whatever network their own configuration gives them.
+
+## WEB4's hosted conductor keeps saved data
+
+The conductor's state is wiped at a start only while `/data/COSMIC/HoloOasisCql/state-kind` says `teaching-only`. The first other save or delete through HoloOASIS changes it to `holds-data` before anything is written; if that cannot be recorded, the change is refused. State with no such record is kept. Opening kept state can take several minutes, and the status says so.

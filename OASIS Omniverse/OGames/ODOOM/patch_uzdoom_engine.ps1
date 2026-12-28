@@ -541,6 +541,12 @@ const char *P_GetKeyNameForLock (int locknum)
 "@
         $akChanged = $true
     }
+    # Normalize legacy templates too. A local key must never start a shared spend.
+    $localFirst = $akContent -replace '(?m)^([ \t]*)(if \(UZDoom_STAR_CheckDoorAccess\(owner, keynum, remote\)\) return true;)(\r?\n)([ \t]*)(if \(lock->check\(owner\)\) return true;)', '$1$5$3$4$2'
+    if ($localFirst -cne $akContent) {
+        $akContent = $localFirst
+        $akChanged = $true
+    }
     if ($akChanged) {
         Set-Content $aKeysCpp $akContent -NoNewline
         $changes += "a_keys (STAR door check only on player use)"
