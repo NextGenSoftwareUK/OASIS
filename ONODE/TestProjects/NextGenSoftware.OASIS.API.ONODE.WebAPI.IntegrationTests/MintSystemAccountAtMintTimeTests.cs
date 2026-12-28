@@ -17,6 +17,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 // Live boots for admitted storage (PREPARED_STORAGE_ADMISSION_JSON), which skips the start-up lookup of the system account, so
 // the DNA's id is empty when the first mint arrives. Runs against a real, throwaway MongoDB replica set; never the shared cluster.
+[Collection("ProviderManager")]
 public class MintSystemAccountAtMintTimeTests
 {
     // One settings object for both modes: the shared HolonManager keeps the one it was first given.
