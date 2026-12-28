@@ -154,7 +154,7 @@ public static class Program
         }
         string report = text.ToString() + lists;
         Console.WriteLine(report);
-        File.WriteAllText(Path.Combine(output, "split.md"), report);
+        System.IO.File.WriteAllText(Path.Combine(output, "split.md"), report);
     }
 
     private static async Task<string> Profile(MongoClient client, string database, ISide side, string[] users, int atOnce)
