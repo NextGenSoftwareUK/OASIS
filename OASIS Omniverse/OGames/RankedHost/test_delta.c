@@ -50,6 +50,22 @@ int main(int argc,char **argv)
     assert(lab_use(&s,0,ms,msg));
     assert(!lab_use(&s,1,s.expires,msg) && !s.seat.avatar[0]);
     lab_close(&s);
+    // Rejoin after the door opened or after the final checkpoint was saved.
+    for(int stage=6;stage<=7;stage++){
+        assert(lab_start(&s,argv[1]));
+        assert(!lab_use(&s,0,ms,msg) && s.seat.code[0]);
+        char request[1024],claim[1024];
+        assert(lab_seat_paths(s.root,s.seat.code,request,claim));
+        FILE* f=fopen(claim,"wbx");
+        assert(f);
+        assert(fprintf(f,"221ac186-0f93-47ca-86b3-cb8e05c2c92a%d",stage)==37);
+        assert(fclose(f)==0);
+        ms+=1000;
+        assert(lab_poll(&s,ms,msg) && s.seat.progress==stage);
+        assert(lab_use(&s,0,ms,msg) && !s.pending.utc);
+        if(stage==7) assert(lab_use(&s,1,ms,msg) && !s.pending.utc && strstr(msg,"8/8"));
+        lab_close(&s);
+    }
     // An expired prompt must not silently mint a fresh code or spend a card.
     assert(lab_start(&s,argv[1]));
     assert(!lab_use(&s,0,ms,msg) && s.seat.code[0]);
