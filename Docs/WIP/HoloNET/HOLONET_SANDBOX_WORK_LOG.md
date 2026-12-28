@@ -341,3 +341,11 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - Timing: 50 single saves 4.7 s; 50 new holons in one save_all_holons call 3.0 s (small payload). Not worth a new DNA hash for that alone.
 - Open: with HoloNETORMUseReflection false (the DNA default) holon saves failed on the conductor. Fix 681306f5 (fix/holo-reflection-off) is in test.
 - All HoloOASIS 2.0.x packages on NuGet were published after the crashing code was written (packages not opened).
+
+### 28 December 2026: saving with ORM reflection off (Cosmo)
+
+- Published HoloOASIS 2.0.8 has the fault: with HoloNETORMUseReflection off (the default) a holon cannot be saved (run 52292202927).
+- Fixed on `fix/holo-orm-save` (da6f86d9ac) and HoloNET-ORM `fix/audit-params` (403bdf70): holons, avatars and avatar details save and load the same with the setting off or on; metadata dictionaries now load back. Avatar details are always saved through the ORM mapping. No DNA hash change.
+- Proof: real conductor 8/8 (run 52303183105); HoloOASIS unit tests 18 passed, 2 skipped because they need a running conductor (run 52327106052).
+- Package versions and notes prepared, nothing published: HoloOASIS 2.0.9, HoloNET ORM 4.6.7. Publishing needs David's yes. HoloNET packages are normally released together at one version, so decide whether the ORM ships alone.
+- Open: review; merge to Development after #842 with 1eb9a01451 first; merge the ORM branch and repin; the no-source fallback in HoloOASIS.csproj still references ORM 4.4.0 until 4.6.7 is published; the two skipped unit tests should move to a conductor-backed project.
