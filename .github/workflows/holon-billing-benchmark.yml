@@ -54,31 +54,22 @@ jobs:
           mkdir -p benchmark-results
           # Exit 1 means holons were slower, which is a result; 2 is a failed benchmark.
           rc=0
-          dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/run --blocks 4 --block-size 150 --warmup 50 > benchmark-results/run.log 2>&1 || rc=$?
+          dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/run --blocks 2 --block-size 100 --warmup 20 > benchmark-results/run.log 2>&1 || rc=$?
           cat benchmark-results/run/results.md || tail -n 80 benchmark-results/run.log
           if [ $rc -gt 1 ]; then tail -50 benchmark-results/run.log; exit 1; fi
           cat benchmark-results/run/results.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Where the client CPU goes
+      - name: One lean charge at a time, processor time and memory by source line
         run: |
           dotnet tool install --global dotnet-trace
           export PATH="$PATH:$HOME/.dotnet/tools"
-          for side in lean raw; do
-            dotnet-trace collect --profile dotnet-sampled-thread-time -o benchmark-results/$side.nettrace --show-child-io -- \
-              dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-$side --only $side --blocks 4 --block-size 150 --warmup 50 > benchmark-results/traced-$side.log 2>&1 || true
-            dotnet-trace convert benchmark-results/$side.nettrace --format Speedscope -o benchmark-results/$side
-            echo "===== CPU, $side only ====="
-            python3 Scripts/Benchmarks/summarize_cpu_trace.py benchmark-results/$side.speedscope.json 40 | tee benchmark-results/cpu-$side.txt
-          done
-      - name: One lean charge at a time, processor time and memory by source line
-        run: |
           dotnet build Scripts/Benchmarks/TraceHotspots -c Release
           dotnet-trace collect --profile dotnet-sampled-thread-time --providers Microsoft-Windows-DotNETRuntime:0x20001:5 \
             -o benchmark-results/one.nettrace --show-child-io -- \
-            dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-one --only lean --at-once 1 --blocks 2 --block-size 150 --warmup 50 > benchmark-results/traced-one.log 2>&1 || true
+            dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-one --only lean --at-once 1 --blocks 1 --block-size 100 --warmup 20 > benchmark-results/traced-one.log 2>&1 || true
           dotnet run --project Scripts/Benchmarks/TraceHotspots -c Release --no-build -- benchmark-results/one.nettrace "$BENCH" 30 | tee benchmark-results/hotspots.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 12.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 13.
