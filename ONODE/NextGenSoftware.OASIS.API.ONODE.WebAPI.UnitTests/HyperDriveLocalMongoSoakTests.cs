@@ -31,7 +31,7 @@ public sealed class HyperDriveLocalMongoSoakTests
         string name="hd_soak_"+Guid.NewGuid().ToString("N")[..20];
         var database=client.GetDatabase(name);
         var prior=OASISDNAManager.OASISDNA;
-        var dna=new OASISDNA();
+        var dna=new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
         dna.OASIS.HyperDriveMode=HyperDriveModes.V2;
         dna.OASIS.OASISHyperDriveConfig=new OASISHyperDriveConfig{EnableHostedSync=true};
         var provider=new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS(connection,name);

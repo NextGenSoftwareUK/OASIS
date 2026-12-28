@@ -105,7 +105,7 @@ public class HolonPurgeTests
         var d = new VersionPurgeSettings();
         Assert.False(d.Enabled); Assert.False(d.ApplyToAll); Assert.Equal(30, d.PurgeAfterDays); Assert.Equal(25, d.BatchSize);
         Assert.Equal(300, d.CycleSeconds); Assert.Equal(0, d.BackupRetentionDays);
-        Assert.False(new OASISDNA().OASIS.VersionPurge.Enabled);
+        Assert.False((new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } }).OASIS.VersionPurge.Enabled);
         Assert.Null(new AppUsageOverrides().VersionPurgeEnabled);
     }
 

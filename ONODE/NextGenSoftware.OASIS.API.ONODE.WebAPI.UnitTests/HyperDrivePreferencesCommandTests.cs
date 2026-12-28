@@ -15,7 +15,7 @@ public sealed class HyperDriveCommandExecutorTests
 {
     private static OASISDNA CreateHyperDriveV2Dna()
     {
-        var dna = new OASISDNA();
+        var dna = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
         dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
         return dna;
     }
@@ -27,7 +27,7 @@ public sealed class HyperDriveCommandExecutorTests
 
         Assert.Throws<ArgumentNullException>(() => new HyperDriveCommandExecutor(provider.Object, null!));
         var error = Assert.Throws<ArgumentException>(() =>
-            new HyperDriveCommandExecutor(provider.Object, new OASISDNA()));
+            new HyperDriveCommandExecutor(provider.Object, new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } }));
         Assert.Contains(HyperDriveModes.V2, error.Message);
     }
 

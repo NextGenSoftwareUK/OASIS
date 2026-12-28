@@ -66,7 +66,7 @@ internal sealed class OidcTestHost : IDisposable
     /// provider that stored its refresh credential (here the local file store).</param>
     public OidcTestHost(Action<OidcSettings>? configure = null, string mode = HyperDriveModes.Legacy)
     {
-        Dna = new OASISDNA();
+        Dna = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
         Dna.OASIS.HyperDriveMode = mode;
         Dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         Dna.OASIS.Email ??= new EmailSettings();

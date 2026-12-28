@@ -82,7 +82,7 @@ public sealed class AvatarAuthDetailsReplyTests
         provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar value) =>
         { fixture.Committed = value; return new OASISResult<IAvatar>(value) { IsSaved = true }; });
 
-        var dna = new OASISDNA();
+        var dna = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
         dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
         dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         dna.OASIS.Security = new SecuritySettings { HideVerificationToken = dnaHidesToken, HideRefreshTokens = true };

@@ -21,7 +21,7 @@ public class HoloNETSandboxControllerTests : IDisposable
     private readonly OASISDNA original = OASISDNAManager.OASISDNA;
     private readonly Guid visitor = Guid.NewGuid();
 
-    public HoloNETSandboxControllerTests() => OASISDNAManager.OASISDNA = new OASISDNA();
+    public HoloNETSandboxControllerTests() => OASISDNAManager.OASISDNA = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
 
     public void Dispose()
     {

@@ -107,7 +107,7 @@ public sealed class DirectProviderUseTests
 
         public Node()
         {
-            var dna = new OASISDNA();
+            var dna = new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
             dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
             dna.OASIS.StorageProviders ??= new StorageProviderSettings();
             dna.OASIS.StorageProviders.ActivateProviderTimeOutSeconds = 10;

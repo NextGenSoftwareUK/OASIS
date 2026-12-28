@@ -139,7 +139,7 @@ public class ApiKeyMiddlewareKeyTests
             _savedDna = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA;
             NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA ??= new NextGenSoftware.OASIS.API.DNA.OASISDNA
             {
-                OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings() }
+                OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings() }
             };
             var security = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA!.OASIS!.Security!;
             _savedRequire = security.RequireApiKey;

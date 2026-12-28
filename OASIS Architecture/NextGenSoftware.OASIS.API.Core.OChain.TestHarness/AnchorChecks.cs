@@ -258,7 +258,7 @@ internal static class AnchorChecks
     private static async Task ForgeAsync(SQLLiteDBOASIS forger, IHolon original, string from, string to, Guid avatar)
     {
         await forger.ActivateProviderAsync();
-        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders = new StorageProviderSettings(), OChain = new OChainSettings { Enabled = true, CoverAllHolons = true } } };
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, StorageProviders = new StorageProviderSettings(), OChain = new OChainSettings { Enabled = true, CoverAllHolons = true } } };
         var providers = new ProviderManager(forger, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         var saved = await new HolonManager(forger, dna, providers).SaveHolonAsync(new Holon { Id = original.Id, Name = "forged", ParentHolonId = original.ParentHolonId, IsActive = true }, avatar, saveChildren: false);
         Check("the forger saved a valid record", !saved.IsError, saved.Message);

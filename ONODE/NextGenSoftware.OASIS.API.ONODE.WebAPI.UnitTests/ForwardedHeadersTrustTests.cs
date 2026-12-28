@@ -21,7 +21,7 @@ public sealed class ForwardedHeadersTrustTests : IDisposable
     private readonly NextGenSoftware.OASIS.API.DNA.OASISDNA _previousDna = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA;
 
     // Hosts load their DNA before the pipeline is built; building it without one is an error (see the tests at the end).
-    public ForwardedHeadersTrustTests() => NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = new NextGenSoftware.OASIS.API.DNA.OASISDNA();
+    public ForwardedHeadersTrustTests() => NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = new NextGenSoftware.OASIS.API.DNA.OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } };
     public void Dispose() { if (_previousDna != null) NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = _previousDna; }
 
     private static async Task<HttpContext> SendAsync(string remote, Action<HttpRequest> headers)
@@ -180,7 +180,7 @@ public sealed class ForwardedHeadersHostWiringTests
     {
         var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA
         {
-            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings() }
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy, Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings() }
         };
         dna.OASIS.Security.TrustedProxyNetworks = null;
         Assert.Throws<InvalidOperationException>(() => NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.TrustedNetworksOf(dna));

@@ -17,8 +17,8 @@ public class ProviderHostingTests
     [Fact]
     public void DefaultsKeepEveryProviderAvailable()
     {
-        Assert.Equal(ProviderConnectionMode.External, ProviderHosting.ModeOf(new OASISDNA(), "IPFSOASIS"));
-        Assert.True(ProviderHosting.CanHost(new OASISDNA(), "IPFSOASIS", out _));
+        Assert.Equal(ProviderConnectionMode.External, ProviderHosting.ModeOf(new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } }, "IPFSOASIS"));
+        Assert.True(ProviderHosting.CanHost(new OASISDNA { OASIS = { HyperDriveMode = NextGenSoftware.OASIS.API.DNA.HyperDriveModes.Legacy } }, "IPFSOASIS", out _));
         Assert.True(ProviderHosting.CanHost(Dna("Sidecar"), "IPFSOASIS", out _));
     }
 
