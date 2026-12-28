@@ -13,18 +13,27 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDestinationLifecycle
 {
-    public Task<OASISResult<HolonReplicaFileState>> RenewDestinationAsync(CosmicStorageIdentity target, TimeSpan retireAfter,
+    public async Task<OASISResult<HolonReplicaFileState>> RenewDestinationAsync(CosmicStorageIdentity target, TimeSpan retireAfter,
         CancellationToken cancellationToken = default)
-        => Mutate(async session => {
-            var state = await MongoDestinationBindings.RenewAsync(_database, session, _expectedSource, target,
-                retireAfter, cancellationToken).ConfigureAwait(false);
-            return (new OASISResult<HolonReplicaFileState>(state), true);
-        }, cancellationToken, () => {
-            ArgumentNullException.ThrowIfNull(target);
-            if (_expectedSource == null || target.Authority == _expectedSource.Authority)
-                throw new ArgumentException("A native-bound source and a different target are required.", nameof(target));
-            if (retireAfter < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(retireAfter));
-        });
+    {
+        // A refill batch updates the same approval document while this runs. A write conflict aborts the transaction
+        // before commit, so it is run again; otherwise that pass would write no caught-up mark for the file.
+        for (var attempt = 1; ; attempt++)
+        {
+            var renewed = await Mutate(async session => {
+                var state = await MongoDestinationBindings.RenewAsync(_database, session, _expectedSource, target,
+                    retireAfter, cancellationToken).ConfigureAwait(false);
+                return (new OASISResult<HolonReplicaFileState>(state), true);
+            }, cancellationToken, () => {
+                ArgumentNullException.ThrowIfNull(target);
+                if (_expectedSource == null || target.Authority == _expectedSource.Authority)
+                    throw new ArgumentException("A native-bound source and a different target are required.", nameof(target));
+                if (retireAfter < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(retireAfter));
+            }).ConfigureAwait(false);
+            if (!renewed.IsError || renewed.ErrorCode != "COSMIC_OUTBOX_CONCURRENT_WRITE" || attempt == 5) return renewed;
+            await Task.Delay(TimeSpan.FromMilliseconds(20 * attempt), cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     public Task<OASISResult<IReadOnlyList<HolonReplicationDestinationBinding>>> ReadDestinationBindingsAsync(
         ProviderType targetAuthority, CancellationToken cancellationToken = default)

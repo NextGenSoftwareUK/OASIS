@@ -1,4 +1,5 @@
 name: Replica takes a record it has never seen
+# Also proves the replica receivers: held content is checked before a delivery is acknowledged.
 
 on:
   pull_request:
