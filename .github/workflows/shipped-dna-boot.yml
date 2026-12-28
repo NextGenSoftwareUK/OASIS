@@ -71,7 +71,7 @@ jobs:
         working-directory: OASIS
         env:
           DNA: ${{ matrix.dna }}
-        run: timeout 600 dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness" -c Release -- --shipped-dna "$DNA" LocalFileOASIS
+        run: timeout 600 dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness" -c Release -- --shipped-dna "$DNA" SQLLiteDBOASIS
 
   defaults:
     name: Typed HyperDrive defaults
