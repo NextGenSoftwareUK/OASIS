@@ -50,3 +50,6 @@ jobs:
       - name: Every Core unit test
         working-directory: OASIS
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 --logger "console;verbosity=minimal"
+      - name: Shared storage tests (write plans and receipts)
+        working-directory: OASIS
+        run: dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests -m:2 --logger "console;verbosity=minimal"

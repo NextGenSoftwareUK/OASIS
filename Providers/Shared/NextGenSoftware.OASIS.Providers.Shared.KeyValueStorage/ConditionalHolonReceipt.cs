@@ -134,9 +134,28 @@ public static class ConditionalHolonReceipt
     // Integrity checksum, NOT a keyed signature or protection against an authorized database attacker.
     private static string Digest(JObject document)
     {
-        var body=new JObject{["format"]=document["format"]?.DeepClone(),["operation"]=document["operation"]?.DeepClone(),["intent"]=document["intent"]?.DeepClone(),["roots"]=document["roots"]?.DeepClone(),["nodes"]=document["nodes"]?.DeepClone()};
-        if(document.Value<int>("format")==4)body["delta"]=document["delta"]?.DeepClone();
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body.ToString(Formatting.None))));
+        // Hashes the digested members as compact JSON straight into the hash: the same bytes as serialising a copy of
+        // them, without the copy, the text and the byte array.
+        using var hash=SHA256.Create();
+        using(var stream=new CryptoStream(Stream.Null,hash,CryptoStreamMode.Write))
+        {
+            using var text=new StreamWriter(stream,new UTF8Encoding(false),1024,leaveOpen:true);
+            using(var writer=new JsonTextWriter(text){CloseOutput=false})
+            {
+                writer.WriteStartObject();
+                foreach(var name in new[]{"format","operation","intent","roots","nodes"})Member(writer,document,name);
+                if(document.Value<int>("format")==4)Member(writer,document,"delta");
+                writer.WriteEndObject();
+            }
+            text.Flush();
+            stream.FlushFinalBlock();
+        }
+        return Convert.ToHexString(hash.Hash);
+    }
+    private static void Member(JsonTextWriter writer,JObject document,string name)
+    {
+        writer.WritePropertyName(name);
+        if(document[name] is JToken value)value.WriteTo(writer);else writer.WriteNull();
     }
     private static Guid Identity(JToken value)=>Guid.TryParse(value?.Value<string>(),out var id)&&id!=Guid.Empty?id:throw new InvalidDataException("Receipt identity must be a nonempty GUID.");
 }

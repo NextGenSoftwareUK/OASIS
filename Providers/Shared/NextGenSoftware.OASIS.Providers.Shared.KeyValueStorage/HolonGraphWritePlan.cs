@@ -97,7 +97,7 @@ public static class HolonGraphWritePlan
                     throw new ArgumentException("Captured logical roles differ from the selected native graph.");
                 nodes[index]=node with { RelationshipManifest=manifest, CapturedChildSelection=membership };
             }
-            OasisJson.Serialize(node.Snapshot);
+            StoredRecordJson.EnsureSerializable(node.Snapshot);
         }
         return (roots,nodes);
     }
