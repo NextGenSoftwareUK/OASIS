@@ -261,7 +261,7 @@ public partial class NEAROASIS
             if (loaded.IsError || loaded.Result == null) return loaded;
             if (loaded.Result is not Holon holon)
                 throw new InvalidOperationException("The stored NEAR holon could not be materialized as a Holon record.");
-            holon.DeletedDate = DateTime.UtcNow;
+            holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
             var saved = await SaveHolonRecordAsync(loaded.Result);
             if (saved.IsError) return saved;
             result.Result = saved.Result;

@@ -629,3 +629,9 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - sign: HTTP 403 from mainnet-rpc.sign.global. ensoffchain: HTTP 429 from the public ENS off-chain endpoint. bittensor: HTTP 503 from the OnFinality public RPC. All passed on 13-14 December; no code change. Open: confirm on the next run that they pass again.
 - eigenlayer: HTTP 403 (Cloudflare) from eth.blockscout.com. OASIS#834 moves the probe to api.blockscout.com; needs the Blockscout key (BLOCKSCOUT-API-KEY in David's actions).
 - Cosmo told.
+
+### 25 December 2026 - two provider workflows red on Development - Atlas (Claude)
+
+- IPFS native engine: the conformance step ran two one-off tests that reconcile records retained on one machine. The step now leaves out their two categories; the tests are kept.
+- Social native CQL: `nos.lol` now sends a NIP-42 `["AUTH", challenge]` frame on connect (checked with a read-only query), and the relay reader refused any frame not naming its subscription. The reader now passes over the challenge; a relay that requires authentication still closes the request, which is refused. Unit cases added for both.
+- Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
