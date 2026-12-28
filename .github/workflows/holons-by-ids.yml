@@ -147,7 +147,7 @@ jobs:
           import sys, pathlib
           import xml.etree.ElementTree as ET
           expected = {"unit": {"HolonsByIdsTests": 33, "DeletedHolonTests": 14, "DeletedAvatarTests": 9},
-                      "integration": {"HolonsByIdsRealProviderTests": 9, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 1},
+                      "integration": {"HolonsByIdsRealProviderTests": 12, "DeletedRecordsRealProviderTests": 10, "MessagingSqliteTests": 1},
                       "clans": {"ClanDeleteTests": 6}, "neo4j": {"Neo4jHolonBatchReadTests": 1}, "children": {"": 1},
                       "api": {"DeletedRecordAnswerFilterTests": 5, "HostedHolonWriteEndpointTests": 1}, "web5": {"DeletedRecordAnswerFilterTests": 5, "LocalPathProjectionTests": 1}, "web6": {"KeyVaultManagerTests": 1}}
           # The whole Core unit suite holds five tests that need a store or network this job does not own. Any other skip fails.
