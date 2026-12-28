@@ -1,3 +1,20 @@
+## REPLICA-FILE-RETIRE-2026-12-28 - Later: approve retiring one old SQLite replica approval on production (Warp (Claude))
+
+Status: nothing to do yet, 28 December 2026. It needs stage 1 of two-way replication deployed first, which needs your own yes. Retiring is a second, separate yes, and an agent can run it for you.
+
+- Why: production still queues every write for the old SQLite file (`/app/OASISSQLLiteDB.db`, replaced by `/data/OASISSQLLiteDB.db`). That file is gone, so those entries can never be delivered and the queue keeps growing.
+- Command, in the WEB4 production service shell (it reads `OASIS_DNA_JSON` already set there). The first form only lists approvals and changes nothing; the second shows one; the third applies it:
+
+```
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id>
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id> --apply <your avatar id>
+```
+
+- Effect of `--apply`: new writes stop queueing for that one approval. Every held and pending entry is kept, nothing is delivered or deleted, and the approval records who retired it and when. The held entries (including the ones numbered in POST-RELEASE-2026-11-24) are not touched.
+- Safeguards: it refuses a file seen in the last 24 hours, so run it at least 24 hours after the stage 1 deploy.
+- Tested on a real MongoDB replica set in CI (run 52219382863, unit, integration and harness). Not yet run on any deployed service.
+
 ## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
 
 Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.
