@@ -105,7 +105,8 @@ static int ow_publish(const char *dir,const char *id,const char *suffix,
     char tmp[4096],path[4096];
     int n=snprintf(path,sizeof path,"%s/%s.%s",dir,id,suffix);
     if (n<0 || (size_t)n+5>sizeof tmp) return 0;
-    snprintf(tmp,sizeof tmp,"%s.tmp",path);
+    memcpy(tmp,path,(size_t)n);
+    memcpy(tmp+n,".tmp",sizeof ".tmp");
     FILE *f=fopen(tmp,"wbx");
     if (!f) return 0;
     int ok=write_record(f,data) && fflush(f)==0;
