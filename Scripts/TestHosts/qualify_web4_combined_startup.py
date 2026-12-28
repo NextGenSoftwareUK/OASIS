@@ -8329,6 +8329,11 @@ db.adminCommand({listDatabases: 1}).databases.forEach(entry => {
 });
 """
                 print(docker('exec', mongo, 'mongosh', '--quiet', '--eval', blocked_rows, check=False, timeout=30).stdout, flush=True)
+                # What the Neo4j replica holds, and what the outbox says it delivered, to compare holon ids.
+                outbox_rows = "db.adminCommand({listDatabases:1}).databases.forEach(d => db.getSiblingDB(d.name).CosmicHolonOutbox.find({}).limit(60).forEach(r => print('OUTBOX ' + JSON.stringify(r, (k, v) => /payload|snapshot|json|secret|token|password|key/i.test(k) ? undefined : v).slice(0, 900))))"
+                print(docker('exec', mongo, 'mongosh', '--quiet', '--eval', outbox_rows, check=False, timeout=30).stdout[:40000], flush=True)
+                print(docker('exec', neo, 'cypher-shell', '-u', 'neo4j', '-p', neo_password, 'MATCH (h:Holon) RETURN "HOLON", h.Id, h.Name, h.HolonType LIMIT 80', check=False, timeout=30).stdout[:20000], flush=True)
+                print(docker('exec', neo, 'cypher-shell', '-u', 'neo4j', '-p', neo_password, 'MATCH (r:CosmicReplicaHead) RETURN "HEAD", r.HolonId, r.HardDeleted LIMIT 80', check=False, timeout=30).stdout[:20000], flush=True)
             if browser.returncode and not browser.stdout.strip():
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-40000:])
             proof = json.loads(browser.stdout)
