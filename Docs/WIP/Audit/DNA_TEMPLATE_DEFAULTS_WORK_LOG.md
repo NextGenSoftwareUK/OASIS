@@ -43,3 +43,6 @@
 - HyperDrive controller fallbacks report V2, not Legacy.
 - Open: CI proof of LocalFile as main store, upgrade test with saved data (MongoDB and LocalFile), reviewer, one full run.
 - STAR.DNA must not be republished until this is merged.
+- 27 December: LocalFile passed sign-up, sign-in, save and load on CI; the list failure was the test not naming the owner.
+  A missing using broke the next run; fixed (832f0bd364). Development merged (bc7749c77d), STAR ODK branch fix/650-keep-stores
+  (57989c58d2) must merge to STAR ODK Development before #650. Checks on the merged tree are queued on test/650-upgrade.
