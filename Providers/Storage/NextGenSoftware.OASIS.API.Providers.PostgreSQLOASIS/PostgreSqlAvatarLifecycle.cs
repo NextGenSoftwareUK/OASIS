@@ -17,14 +17,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 public partial class PostgreSQLOASIS
 {
     private static bool IsLifecycleConflict(Exception cause)=>cause is StorageLifecycleConflictException||cause is PostgresException {SqlState:"40001" or "40P01"};
-    private static async Task<T?> ReadVisibleAvatarRecordAsync<T>(Guid id,string json,int version) where T:class,IHolonBase
+    private static async Task<T?> ReadVisibleAvatarRecordAsync<T>(Guid id,string json,int version,bool returnDeleted=false) where T:class,IHolonBase
     {
         if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
         var document=StoredDocument(json);
         var current=await RecordHistory.ReadAsync(id,document,0,Core.Serialization.StoredRecordJson.DeserializeStored<T>);
-        // Current deletion visibility applies to all ordinary profile reads, including
-        // numbered requests. Archives remain durable, not a way to expose a deleted account.
-        if(current.IsDeleted)return null;
+        // A load by id returns the current deleted record with its mark. Listings and lookups do not.
+        // Archived versions of a deleted account are never returned: they would look like a live one.
+        if(current.IsDeleted)return returnDeleted&&(version==0||current.Version==version)?current:null;
         return version==0||current.Version==version?current:await RecordHistory.ReadAsync(id,document,version,Core.Serialization.StoredRecordJson.DeserializeStored<T>);
     }
 
