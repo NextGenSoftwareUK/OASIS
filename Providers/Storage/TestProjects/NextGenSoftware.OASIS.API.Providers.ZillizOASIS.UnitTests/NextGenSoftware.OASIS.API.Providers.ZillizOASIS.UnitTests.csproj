@@ -15,4 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.ZillizOASIS\NextGenSoftware.OASIS.API.Providers.ZillizOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/FailedLookupConformance.cs" Link="TestSupport/FailedLookupConformance.cs" />
+  </ItemGroup>
 </Project>

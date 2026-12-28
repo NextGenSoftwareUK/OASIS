@@ -19,4 +19,7 @@
   <ItemGroup>
     <Compile Include="../../../Shared/TestSupport/NativeConnectionProbe.cs" Link="TestSupport/NativeConnectionProbe.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/FailedLookupConformance.cs" Link="TestSupport/FailedLookupConformance.cs" />
+  </ItemGroup>
 </Project>

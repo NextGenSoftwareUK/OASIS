@@ -19,4 +19,7 @@
     <Compile Include="../../../Shared/TestSupport/NativeStorageCqlConformance.cs" Link="TestSupport/NativeStorageCqlConformance.cs" />
     <Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/FailedLookupConformance.cs" Link="TestSupport/FailedLookupConformance.cs" />
+  </ItemGroup>
 </Project>

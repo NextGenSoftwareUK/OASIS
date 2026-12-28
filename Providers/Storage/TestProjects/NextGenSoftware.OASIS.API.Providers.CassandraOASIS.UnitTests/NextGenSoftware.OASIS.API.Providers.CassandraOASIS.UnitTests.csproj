@@ -16,4 +16,7 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.CassandraOASIS\NextGenSoftware.OASIS.API.Providers.CassandraOASIS.csproj" />
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/FailedLookupConformance.cs" Link="TestSupport/FailedLookupConformance.cs" />
+  </ItemGroup>
 </Project>

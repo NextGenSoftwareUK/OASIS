@@ -18,4 +18,7 @@
   <ItemGroup>
     <Compile Include="../../../Shared/TestSupport/CloudStorageDiscoveryAssertions.cs" Link="TestSupport/CloudStorageDiscoveryAssertions.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/FailedLookupConformance.cs" Link="TestSupport/FailedLookupConformance.cs" />
+  </ItemGroup>
 </Project>
