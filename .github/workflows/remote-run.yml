@@ -1,0 +1,183 @@
+name: test run
+
+on:
+  push:
+    branches: [ ci/test-run-270 ]
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: kept4, head: 399e27c1115157bac2396b0b4bdf360a836307d2, projects: "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" }
+          - { part: kept5, head: e5bdb6533b75a952e24a067a2f15905deb4e3bc4, projects: "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" }
+          - { part: live_web4, head: c9fb4fc885a5d94865f89e626511f4b93c8c3be8, projects: "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" }
+          - { part: live_web5, head: 57134eb596915e1aaed941b2dc87840f57df725c, projects: "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" }
+    env:
+      HEAD_SHA: ${{ matrix.head }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 7613d46146a5e83647e9308d788a9c788a24bd31
+          path: OASIS
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-ONODE-Core
+          ref: ci/inputs-run-270
+          path: in
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Prepare sources
+        env:
+          PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          AUTH=$(printf 'x-access-token:%s' "$PAT" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          exec >> "$RUNNER_TEMP/logs/prepare.log" 2>&1
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          in="$GITHUB_WORKSPACE/in"
+          cd OASIS
+          git submodule update --init --recursive --quiet
+          git fetch --quiet --no-recurse-submodules "$in/oasis.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "OASIS Architecture/NextGenSoftware.OASIS.API.Core" fetch --quiet --no-recurse-submodules "$in/core.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" fetch --quiet --no-recurse-submodules "$in/onode.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "STAR ODK" fetch --quiet --no-recurse-submodules "$in/star.bundle" 'refs/ci/*:refs/ci/*'
+          git checkout --quiet "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git submodule update --init --recursive --quiet
+          test -z "$(git status --porcelain)"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned commit
+        id: pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the tests that need a test environment
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          logs="$RUNNER_TEMP/logs"
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-env.XXXXXX")"
+          server_pid=""
+          cleanup() {
+            [ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null || true
+            docker rm -f envdb >/dev/null 2>&1 || true
+            rm -rf -- "$fixture"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --max-time 60 -o "$fixture/zips.json" https://media.mongodb.org/zips.json
+          (cd "$fixture" && printf '%s\n' 'cdf2c8f4fdbbbecbc8283a4f21746e62957e6aca492df9e97eb9c2817a4ecc6e  zips.json' | sha256sum --check --quiet)
+          chmod 644 "$fixture/zips.json"
+          docker run -d --name envdb -p 127.0.0.1:27017:27017 --mount "type=bind,src=$fixture/zips.json,dst=/fixture/zips.json,readonly" mongo:8.0.15 --replSet rs0 --bind_ip_all > "$logs/db.log" 2>&1
+          for attempt in {1..60}; do docker exec envdb mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1 && break; sleep 2; done
+          docker exec envdb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})' >> "$logs/db.log" 2>&1
+          for attempt in {1..60}; do [ "$(docker exec envdb mongosh --quiet --eval 'db.hello().isWritablePrimary')" = true ] && break; sleep 2; done
+          docker exec envdb mongoimport --db oasis_track4_postal_source --collection zips --file /fixture/zips.json >> "$logs/db.log" 2>&1
+          export MONGODBOASIS_CONNECTIONSTRING='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODBOASIS_DBNAME=OASISAPI_DEV OASIS_MONGO_POSTAL_PORT=27017
+          export DNA_OUT="$fixture/OASIS_DNA.json"
+          python3 - "OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json" <<'PY'
+          import json, os, re, sys
+          text = open(sys.argv[1], encoding='utf-8-sig').read()
+          text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or '', text, flags=re.S)
+          text = re.sub(r'("(?:\\.|[^"\\])*")|,(\s*[}\]])', lambda m: m.group(1) or m.group(2), text)
+          dna = json.loads(text)
+          oasis = dna['OASIS']
+          storage = oasis['StorageProviders']
+          for name in ('AutoFailOverProviders', 'AutoReplicationProviders', 'AutoFailOverProvidersForAvatarLogin'):
+              storage[name] = 'MongoDBOASIS'
+          storage['MongoDBOASIS']['ConnectionString'] = os.environ['MONGODBOASIS_CONNECTIONSTRING']
+          oasis['Security']['SecretKey'] = 'obviously-fake-test-server-secret-000000'
+          oasis['Security']['RecordIdKey'] = 'obviously-fake-test-record-key'
+          oasis['Email']['DisableAllEmails'] = True
+          json.dump(dna, open(os.environ['DNA_OUT'], 'w'))
+          PY
+          build="-m:2 -nr:false -p:UseSharedCompilation=false -nologo"
+          mongo=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests
+          api=ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests
+          web=ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI
+          failed=0
+          dotnet build "$mongo" -c Release $build > "$logs/build-mongo.log" 2>&1 || { echo "mongo tests: does not compile"; failed=1; }
+          dotnet build "$api" -c Release $build > "$logs/build-api.log" 2>&1 || { echo "api tests: does not compile"; failed=1; }
+          dotnet build "$web" -c Release $build > "$logs/build-web.log" 2>&1 || { echo "web api: does not compile"; failed=1; }
+          cp "$DNA_OUT" "$api/bin/Release/net10.0/OASIS_DNA.json" || failed=1
+          # Nothing may call out to another service: outside addresses go to a closed local port.
+          offline=(env HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost)
+          run() { # name, project, filter, expected number of tests
+            local out="$logs/test-$1.log"
+            "${offline[@]}" timeout 1800 dotnet test "$2" -c Release --no-build --filter "$3" --logger 'console;verbosity=detailed' > "$out" 2>&1 || true
+            local line; line="$(grep -E "Total tests:" "$out" | tail -1 | tr -dc '0-9')"
+            local passed; passed="$(grep -E "^ +Passed: [0-9]+$" "$out" | tail -1 | tr -dc '0-9')"
+            echo "$1: expected $4, ran ${line:-0}, passed ${passed:-0}"
+            [ "${passed:-0}" = "$4" ] && [ "${line:-0}" = "$4" ] || failed=1
+          }
+          run mongo "$mongo" 'FullyQualifiedName~LoadAvatarByUsername_FindsSavedAvatar|FullyQualifiedName~SaveAndLoadAvatar_RoundTrips|FullyQualifiedName~SaveAndLoadHolon_RoundTrips' 3
+          run postal "$mongo" 'FullyQualifiedName~ImportsAndProjectsThePublisherPostalCodeCollection' 1
+          run load "$api" 'FullyQualifiedName~ONODE_API_Load_' 2
+          mkdir "$fixture/server" && cp -r "$web/bin/Release/net10.0/." "$fixture/server/" && cp "$DNA_OUT" "$fixture/server/OASIS_DNA.json"
+          (cd "$fixture/server" && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:7777 OASIS_DNA_JSON="$(cat "$DNA_OUT")" exec "${offline[@]}" dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll) > "$logs/server.log" 2>&1 &
+          server_pid=$!
+          up=0
+          for attempt in {1..90}; do curl --silent --fail --max-time 5 -o /dev/null http://127.0.0.1:7777/swagger/v1/swagger.json && { up=1; break; }; kill -0 "$server_pid" 2>/dev/null || break; sleep 2; done
+          echo "server answering: $up"
+          export OASIS_WEBAPI_BASE_URL=http://127.0.0.1:7777
+          run swagger "$api" 'FullyQualifiedName~SwaggerEndpoints_ReturnNonServerError' 1
+          exit $failed
+      - name: Seal logs
+        if: failure()
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/to.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIID3DCCAkSgAwIBAgIUG4GILSifGf9jBVO7cle4NjouDqQwDQYJKoZIhvcNAQEL
+          BQAwDjEMMAoGA1UEAwwDcnVuMB4XDTI2MTIyNTA5NDI0MloXDTI3MDEwMTA5NDI0
+          MlowDjEMMAoGA1UEAwwDcnVuMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEAtiIRXzZqpEy9gAhtjHbpbEciuGlN1AgCrmSl90HKR6NVanyQKh6kUjtgZR8J
+          wPT3LCtcS9PNW1gFNmSmNMXF+lwy5tm+apW7QP/58hvgdTjcu8M7Mk0HzMzHRcsp
+          Y3mcGm9Id8TjlhB/LC8wpc2OqMvELjNfQbxNRFpxl4rJyE8EiTE7gKjXykr4LfMK
+          KWzeGUGouNPuDgqczzfUPL4sP9V/5CVg1erxTVP+OqYxjW+0qGI1QvZXbzOdXdwE
+          abRO1Upn1x91ml+UJyJ+p6tmOAA0Tp7ktVX7gScfUif0VaiOuai6Eb8j8iXZpgVB
+          cAlc4oHtF5+t4zee5fmY62OSlU8gOkJtB0BQVSaZkDZPfG4W/I+tSWrsnwiuYbp1
+          4YXk28OKz12P3SeLrlm6eMP+CQfHPee3wrSqSR2Xx0l3rZnCQxlipb2zTxVzfLmz
+          G+wofjbT8W63B2Y+N0c9ZiTsh/O7f19UP3wlXmDA2fOoG/C5pJOETgheJmtElgha
+          /KJlAgMBAAGjMjAwMB0GA1UdDgQWBBSGfH9ZmhfBr+4ACPNi00EJQmYJhzAPBgNV
+          HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBgt+we2s3BHVrUUMOcUF38
+          PIp3vrTaGGczX1YncNRf66JMOPoaLPfw9s5wH5axJ3VxNYK7BTe/j2mQJEnQmXjh
+          8fsEJUDNHwWfd9iq0vLhGXsMGTkO3/4uYcyrbd0U7iJCOHWdu2Kar/dkhZwtvwDc
+          /YIg05nilHlmNYBJKTHadUmr7nhP8oY/+8Xp5bQ+VUXZpyz6wESI2Cx5h/x0Ic8q
+          bnkM6cKaDORvZIXFvHXAXWRMmqn83tleg8iaxzNapQXfaDjzlnUaPfzdGt7MqY8B
+          rf4Cpalon2yNoq1wpvCDv15/2tDmb8esEzMpK0DJhdVJZcz5+oEtdkjwBsIcXD0+
+          ZBs0hra/BuTDPLRdBqYyjBF483qHJ70M9uq7IaMI6RNQqbkZbkqaAxWJiXQ9mRHy
+          cuoKppO3TraMAZl9bxCL/s0xJtI8hPbwnF8ACPdiEUL/ZaUxh6Q6QLQ0DkWgfMVK
+          +xj2RRu4W7ixOPddj8ONpDQCwB/jcLv+EVEtk5sOEEw=
+          -----END CERTIFICATE-----
+          PEM
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/logs.tgz" logs
+          openssl cms -encrypt -binary -aes256 -in "$RUNNER_TEMP/logs.tgz" -outform DER -out "$RUNNER_TEMP/logs.enc" "$RUNNER_TEMP/to.pem"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: sealed-${{ matrix.part }}
+          path: ${{ runner.temp }}/logs.enc
+          retention-days: 7
