@@ -15,7 +15,9 @@ public class BlockscoutNativeTransactionTests
         const string secondId = "0xb73f25cb1ec9ba4ff03c5c528de52102ba2c63588e45019ae33245ef3c47f582";
         var connection = new NativeConnection
         {
-            ["endpoint"] = "https://eth.blockscout.com/",
+            ["endpoint"] = "https://api.blockscout.com/1/",
+            ["apiKey"] = Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY")
+                ?? throw new AssertFailedException("Required environment variable OASIS_BLOCKSCOUT_API_KEY is not set."),
             ["transactionHashes"] = secondId + "," + firstId
         };
         var reader = new BlockscoutNativeTransactionReader();

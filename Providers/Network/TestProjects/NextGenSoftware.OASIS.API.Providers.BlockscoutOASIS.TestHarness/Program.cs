@@ -1,8 +1,8 @@
 // Test harness for NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS: runs the real provider end to end against its live endpoint.
 //
 // Environment variables:
-//   OASIS_BLOCKSCOUT_BASE_URL (optional): Blockscout API v2 base URL (default https://eth.blockscout.com/api/v2).
-//   OASIS_BLOCKSCOUT_API_KEY (optional): Optional Blockscout API key.
+//   OASIS_BLOCKSCOUT_BASE_URL (optional): Blockscout API v2 base URL (default https://api.blockscout.com/1/api/v2).
+//   OASIS_BLOCKSCOUT_API_KEY: Blockscout API key from https://dev.blockscout.com (required by api.blockscout.com).
 //
 // Exit codes: 0 every step succeeded, 1 a step failed, 2 a required environment variable is missing.
 using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
@@ -34,7 +34,7 @@ async Task Step(string name, Func<Task<(bool Ok, string Detail)>> run)
     }
 }
 
-var provider = new BlockscoutOASIS(Opt("OASIS_BLOCKSCOUT_BASE_URL", "https://eth.blockscout.com/api/v2"), Opt("OASIS_BLOCKSCOUT_API_KEY", ""));
+var provider = new BlockscoutOASIS(Opt("OASIS_BLOCKSCOUT_BASE_URL", BlockscoutApi.DefaultBaseUrl), Opt("OASIS_BLOCKSCOUT_API_KEY", ""));
 var activated = false;
 await Step("Activate", async () => { var r = await provider.ActivateProviderAsync(); activated = !r.IsError && r.Result && provider.IsProviderActivated; return (activated, r.Message ?? ""); });
 if (activated)

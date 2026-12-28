@@ -7,8 +7,8 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.IntegrationTests
 {
     /// <summary>
     /// Real calls to the live Blockscout endpoint. Environment variables:
-    ///   OASIS_BLOCKSCOUT_BASE_URL (optional): Blockscout API v2 base URL (default https://eth.blockscout.com/api/v2).
-    ///   OASIS_BLOCKSCOUT_API_KEY (optional): Optional Blockscout API key.
+    ///   OASIS_BLOCKSCOUT_BASE_URL (optional): Blockscout API v2 base URL (default https://api.blockscout.com/1/api/v2).
+    ///   OASIS_BLOCKSCOUT_API_KEY (required): Blockscout API key from https://dev.blockscout.com.
     /// A missing required variable fails the test (never skipped).
     /// </summary>
     [TestClass]
@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.IntegrationTests
             return string.IsNullOrWhiteSpace(value) ? defaultValue : value;
         }
 
-        private static BlockscoutOASIS Create() => new BlockscoutOASIS(Opt("OASIS_BLOCKSCOUT_BASE_URL", "https://eth.blockscout.com/api/v2"), Opt("OASIS_BLOCKSCOUT_API_KEY", ""));
+        private static BlockscoutOASIS Create() => new BlockscoutOASIS(Opt("OASIS_BLOCKSCOUT_BASE_URL", BlockscoutApi.DefaultBaseUrl), Req("OASIS_BLOCKSCOUT_API_KEY"));
 
         private static async Task<BlockscoutOASIS> ActivatedAsync()
         {

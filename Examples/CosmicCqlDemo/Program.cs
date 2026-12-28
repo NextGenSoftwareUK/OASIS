@@ -61,7 +61,7 @@ if (args.Length == 2 && args[0] == "--ens-public")
     return 0;
 }
 
-// Blockscout reads an explicit public explorer catalogue without API keys.
+// Blockscout reads an explicit public explorer catalogue; api.blockscout.com needs OASIS_BLOCKSCOUT_API_KEY.
 if (args.Length == 2 && args[0] == "--blockscout-public")
 {
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));

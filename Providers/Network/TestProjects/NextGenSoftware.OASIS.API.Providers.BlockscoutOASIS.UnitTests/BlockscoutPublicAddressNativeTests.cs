@@ -16,7 +16,8 @@ public sealed class BlockscoutPublicAddressNativeTests
         string? path = Environment.GetEnvironmentVariable("COSMIC_BLOCKSCOUT_PUBLIC_SOURCE");
         if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
-        using var source = BlockscoutOASIS.FromPublicQueryConfiguration(json);
+        using var source = BlockscoutOASIS.FromPublicQueryConfiguration(json,
+            Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY"));
         using var configuration = JsonDocument.Parse(json);
         var keys = configuration.RootElement.GetProperty("addresses").EnumerateArray().Select(row => row.GetString()!).ToArray();
         Assert.IsFalse((await source.ActivateQuerySourceAsync(default)).IsError);

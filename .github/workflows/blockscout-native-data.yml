@@ -16,7 +16,29 @@ concurrency:
   cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      blockscout: ${{ steps.plan.outputs.blockscout }}
+    steps:
+      - id: plan
+        env:
+          HAS_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY != '' }}
+        run: echo "blockscout=$HAS_KEY" >> "$GITHUB_OUTPUT"
+  blockscout-not-run:
+    name: NOT RUN - Blockscout native transaction import and virtual mapping (missing OASIS_BLOCKSCOUT_API_KEY)
+    needs: plan
+    if: needs.plan.outputs.blockscout != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report what did not run
+        run: |
+          message="NOT RUN: Blockscout native transaction import and virtual mapping. The repository secret OASIS_BLOCKSCOUT_API_KEY is not set, so nothing was verified against Blockscout."
+          echo "::warning title=Blockscout NOT RUN::$message"
+          echo "### $message" >> "$GITHUB_STEP_SUMMARY"
   native:
+    needs: plan
+    if: needs.plan.outputs.blockscout == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -56,6 +78,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Verify exact Ethereum transactions and lossless amounts on the official Blockscout index
+        env:
+          OASIS_BLOCKSCOUT_API_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY }}
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/blockscout-track4.XXXXXXXX")"
           cleanup() {

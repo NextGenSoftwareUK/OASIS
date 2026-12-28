@@ -548,6 +548,15 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
 - Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
 
+## 2026-12-24 - Atlas (Claude): Blockscout needs a key
+
+- Default base URL moved to https://api.blockscout.com/1/api/v2; key sent as a bearer token; typed DNA setting
+  `OASIS.StorageProviders.BlockscoutOASIS` (BaseUrl, ApiKey) in all 25 DNA copies; provider, native reader and CQL source
+  return an error saying what to set on a missing key or a refusal.
+- The live unit test moved out of the unit project (integration tests cover it and now require OASIS_BLOCKSCOUT_API_KEY).
+- Open: David's free key (ACTIONS-FOR-DAVID); live calls with a key are not verified. The CI workflows that still call
+  eth.blockscout.com (public-chain-native-cql, public-service-native-cql, blockscout-native-data) need the new URL and the
+  key as a secret (Tess owns CI).
 ## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
 - AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
 
@@ -635,3 +644,13 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - IPFS native engine: the conformance step ran two one-off tests that reconcile records retained on one machine. The step now leaves out their two categories; the tests are kept.
 - Social native CQL: `nos.lol` now sends a NIP-42 `["AUTH", challenge]` frame on connect (checked with a read-only query), and the relay reader refused any frame not naming its subscription. The reader now passes over the challenge; a relay that requires authentication still closes the request, which is refused. Unit cases added for both.
 - Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
+
+## 27 December 2026 - Blockscout (#832) brought up to date (Atlas (Claude))
+
+- The one live explorer read moved from the offline unit tests to the integration tests (also #870 on its own).
+- Development merged twice (#832 and STAR-ODK#59); Railway pins synced and the DNA key index regenerated (25/25 DNA copies match).
+- Open: CI on the new head; the live Blockscout tests need OASIS_BLOCKSCOUT_API_KEY and report NOT RUN without it; #668 to be closed once #832 merges. Nothing was built or run locally.
+
+## 28 December 2026 - #832 merged with Development again (Atlas (Claude))
+
+- After #870: one conflict (Railway pins), resolved from the gitlinks. Open: CI on the new head; STAR-ODK#59 must merge first. Nothing built or run locally.
