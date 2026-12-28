@@ -37,13 +37,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         // The declared id only: the RAILWAY_SERVICE_ID fallback is shared by every replica of a service, so it cannot show
         // that one replica's file replaced another's.
         internal Func<string> HostInstanceId { get; set; } = () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.ONET?.InstanceId;
+        // An id alone does not prove replacement: two replicas may share it, and one of them being off then looks replaced.
+        // Off until the operator can declare the service single-instance.
+        internal Func<bool> SingleInstanceHost { get; set; } = () => false;
         internal IHyperDriveClock Clock { get; set; } = new SystemHyperDriveClock();
         private Task<OASISResult<HolonReplicaFileState>> RenewAsync(IHolonReplicationDestinationLifecycle files,
             CosmicStorageIdentity mine, CancellationToken cancellationToken)
         {
             var retireAfter = TimeSpan.FromSeconds(_retireFileAfterSeconds());
             return files is IHolonReplicaHostLifecycle hosted
-                ? hosted.RenewDestinationAsync(mine, retireAfter, HostInstanceId(), Clock.UtcNow, cancellationToken)
+                ? hosted.RenewDestinationAsync(mine, retireAfter, SingleInstanceHost() ? HostInstanceId() : null, Clock.UtcNow, cancellationToken)
                 : files.RenewDestinationAsync(mine, retireAfter, cancellationToken);
         }
         internal Func<OASISHyperDriveConfig> RefillSettings { get; set; } = () =>

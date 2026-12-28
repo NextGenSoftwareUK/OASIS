@@ -12,7 +12,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         /// <summary>Records that the file was seen at <paramref name="utcNow"/> by the host with the declared id
         /// <paramref name="hostInstanceId"/> (ONET.InstanceId), and returns the file's state. An earlier file of the same
         /// host, unseen for <paramref name="retireAfter"/>, is retired. A file not shown to be replaced is never retired,
-        /// so with no host id nothing is.</summary>
+        /// so with no host id nothing is. Pass an id only for a service declared single-instance.</summary>
         Task<OASISResult<HolonReplicaFileState>> RenewDestinationAsync(CosmicStorageIdentity target, TimeSpan retireAfter,
             string hostInstanceId, DateTime utcNow, CancellationToken cancellationToken = default);
     }
