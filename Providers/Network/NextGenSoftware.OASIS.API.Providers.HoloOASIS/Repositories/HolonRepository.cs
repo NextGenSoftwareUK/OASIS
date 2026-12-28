@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Holochain.HoloNET.Client;
+using NextGenSoftware.Holochain.HoloNET.Client.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers;
 
@@ -10,13 +11,22 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 {
     public class HolonRepository
     {
+        private readonly IHoloNETClientAppAgent _client;
+
+        /// <param name="client">The provider's connected client, shared by every collection.</param>
+        public HolonRepository(IHoloNETClientAppAgent client)
+        {
+            _client = client;
+        }
+
         public async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsAsync(string collectionName, string collectionAnchor = "", string zomeLoadCollectionFunctionName = "", int version = 0, Dictionary<string, string> customDataKeyValuePairs = null)
         {
             OASISResult<IEnumerable<IHolon>> result = new OASISResult<IEnumerable<IHolon>>();
 
+            HcHolonCollection hcHolons = null;
             try
             {
-                HcHolonCollection hcHolons = new HcHolonCollection();
+                hcHolons = new HcHolonCollection(_client);
                 ZomeFunctionCallBackEventArgs response = null;
 
                 if (hcHolons != null)
@@ -42,6 +52,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"Error loading collection {collectionName} with anchor {collectionAnchor} in the HolonRepository.LoadHolonsAsync method in the HoloOASIS Provider. Reason: {ex}.");
             }
+            finally
+            {
+                ((object)hcHolons as IDisposable)?.Dispose();
+            }
 
             return result;
         }
@@ -50,9 +64,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<IEnumerable<IHolon>> result = new OASISResult<IEnumerable<IHolon>>();
 
+            HcHolonCollection hcHolons = null;
             try
             {
-                HcHolonCollection hcHolons = new HcHolonCollection();
+                hcHolons = new HcHolonCollection(_client);
                 ZomeFunctionCallBackEventArgs response = null;
 
                 if (hcHolons != null)
@@ -78,6 +93,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"Error loading collection {collectionName} with anchor {collectionAnchor} in the HolonRepository.LoadHolons method in the HoloOASIS Provider. Reason: {ex}.");
             }
+            finally
+            {
+                ((object)hcHolons as IDisposable)?.Dispose();
+            }
 
             return result;
         }
@@ -86,9 +105,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<IEnumerable<IHolon>> result = new OASISResult<IEnumerable<IHolon>>();
 
+            HcHolonCollection hcHolons = null;
             try
             {
-                HcHolonCollection hcHolons = new HcHolonCollection();
+                hcHolons = new HcHolonCollection(_client);
                 ZomeFunctionCallBackEventArgs response = null;
 
                 if (hcHolons != null)
@@ -114,6 +134,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"Error saving collection {collectionName} with anchor {collectionAnchor} in the HolonRepository.SaveHolonsAsync method in the HoloOASIS Provider. Reason: {ex}.");
             }
+            finally
+            {
+                ((object)hcHolons as IDisposable)?.Dispose();
+            }
 
             return result;
         }
@@ -122,9 +146,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<IEnumerable<IHolon>> result = new OASISResult<IEnumerable<IHolon>>();
 
+            HcHolonCollection hcHolons = null;
             try
             {
-                HcHolonCollection hcHolons = new HcHolonCollection();
+                hcHolons = new HcHolonCollection(_client);
 
                 if (hcHolons != null)
                 {
@@ -148,6 +173,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             catch (Exception ex)
             {
                 OASISErrorHandling.HandleError(ref result, $"Error saving collection {collectionName} with anchor {collectionAnchor} in the HolonRepository.SaveHolonsAsync method in the HoloOASIS Provider. Reason: {ex}.");
+            }
+            finally
+            {
+                ((object)hcHolons as IDisposable)?.Dispose();
             }
 
             return result;

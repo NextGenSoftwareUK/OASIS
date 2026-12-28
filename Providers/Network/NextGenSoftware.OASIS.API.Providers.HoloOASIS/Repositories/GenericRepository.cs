@@ -27,9 +27,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<T> result = new OASISResult<T>();
 
+            IHoloNETAuditEntryBase hcObject = null;
+
             try
             {
-                IHoloNETAuditEntryBase hcObject = null;
 
                 switch (hcObjectType)
                 {
@@ -61,6 +62,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"Error loading {hcObjectType} with fieldName {fieldName} and fieldValue {fieldValue} in the LoadAsync method in the HoloOASIS Provider. Reason: {ex}.");
             }
+            finally
+            {
+                Release(hcObject);
+            }
 
             return result;
         }
@@ -73,9 +78,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
             OASISResult<T> result = new OASISResult<T>();
 
+            IHoloNETAuditEntryBase hcObject = null;
+
             try
             {
-                IHoloNETAuditEntryBase hcObject = null;
 
                 switch (hcObjectType)
                 {
@@ -107,6 +113,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"Error loading {hcObjectType} with fieldName {fieldName} and fieldValue {fieldValue} in the Load method in the HoloOASIS Provider. Reason: {ex}.");
             }
+            finally
+            {
+                Release(hcObject);
+            }
 
             return result;
         }
@@ -121,8 +131,16 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 return result;
             }
 
-            result = await LoadNativeRecordAsync(HcObjectTypeEnum.Holon, "action hash", providerKey, hash,
-                new HcHolon(HoloNETClientAppAgent), result);
+            var entry = new HcHolon(HoloNETClientAppAgent);
+            try
+            {
+                result = await LoadNativeRecordAsync(HcObjectTypeEnum.Holon, "action hash", providerKey, hash, entry, result);
+            }
+            finally
+            {
+                Release(entry);
+            }
+
             if (result.Result != null && version > 0 && result.Result.Version != version)
                 return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound,
                     Message = "The action hash does not identify the requested holon version." };
@@ -161,10 +179,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<T> result = new OASISResult<T>();
 
+            IHoloNETAuditEntryBase hcObject = null;
+
             try
             {
                 ZomeFunctionCallBackEventArgs response = null;
-                IHoloNETAuditEntryBase hcObject = null;
 
                 switch (hcObjectType)
                 {
@@ -232,6 +251,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"An unknwon error has occured saving {hcObjectType} with id {holon.Id} and name {holon.Name} in the SaveAsync method in HoloOASIS Provider. Reason: {ex}");
             }
+            finally
+            {
+                Release(hcObject);
+            }
 
             return result;
         }
@@ -240,9 +263,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<T> result = new OASISResult<T>();
 
+            IHoloNETAuditEntryBase hcObject = null;
+
             try
             {
-                IHoloNETAuditEntryBase hcObject = null;
                 ZomeFunctionCallBackEventArgs response = null;
 
                 switch (hcObjectType)
@@ -310,6 +334,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"An unknwon error has occured saving {hcObjectType} with id {holon.Id} and name {holon.Name} in the Save method in HoloOASIS Provider. Reason: {ex}");
             }
+            finally
+            {
+                Release(hcObject);
+            }
 
             return result;
         }
@@ -319,9 +347,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             OASISResult<IHolon> result = new OASISResult<IHolon>();
             string errorMessage = $"An unknwon error has occured deleting the {hcObjectType} with {fieldName} {fieldValue} in the DeleteAsync method in HoloOASIS Provider. Reason:";
 
+            IHoloNETAuditEntryBase hcObject = null;
+
             try
             {
-                IHoloNETAuditEntryBase hcObject = null;
 
                 switch (hcObjectType)
                 {
@@ -349,6 +378,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"{errorMessage} {ex}");
             }
+            finally
+            {
+                Release(hcObject);
+            }
 
             return result;
         }
@@ -357,9 +390,10 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<IHolon> result = new OASISResult<IHolon>();
 
+            IHoloNETAuditEntryBase hcObject = null;
+
             try
             {
-                IHoloNETAuditEntryBase hcObject = null;
 
                 switch (hcObjectType)
                 {
@@ -387,9 +421,19 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             {
                 OASISErrorHandling.HandleError(ref result, $"An unknwon error has occured deleting the {hcObjectType} with {fieldName} {fieldValue} in the Delete method in HoloOASIS Provider. Reason: {ex}");
             }
+            finally
+            {
+                Release(hcObject);
+            }
 
             return result;
         }
+
+        /// <summary>
+        /// Entries subscribe to the shared client's events, so each one must be disposed or the client keeps it (and its data) for ever.
+        /// HoloNET ORM versions that cannot release a shared client are not disposable, hence the test.
+        /// </summary>
+        private static void Release(object entry) => (entry as IDisposable)?.Dispose();
 
         private OASISResult<T> HandleLoadResponse<T>(ZomeFunctionCallBackEventArgs response, HcObjectTypeEnum hcObjectType, string fieldName, string fieldValue, IHoloNETAuditEntryBase hcObject, OASISResult<T> result, string methodName) where T : IHolonBase
         {

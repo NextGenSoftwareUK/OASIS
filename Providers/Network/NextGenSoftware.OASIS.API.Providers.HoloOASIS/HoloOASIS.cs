@@ -137,7 +137,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             this.ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.HoloOASIS);
             this.ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 
-            _holonRepository = new HolonRepository();
+            _holonRepository = new HolonRepository(HoloNETClientAppAgent);
             _genericRepository = new GenericRepository(HoloNETClientAppAgent, this.UseHoloNETORMReflection);
         }
 
@@ -145,6 +145,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         {
             HoloNETClientAppAgent = appClient ?? throw new ArgumentNullException(nameof(appClient));
             _genericRepository = new GenericRepository(HoloNETClientAppAgent, UseHoloNETORMReflection);
+            _holonRepository = new HolonRepository(HoloNETClientAppAgent);
         }
 
         private void HoloNETClientAdmin_OnError(object sender, HoloNETErrorEventArgs e)
