@@ -582,7 +582,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
             try
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: Holon '{id}' not found."); return result; }
-                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 await UpsertDocAsync("oasis-holons", id.ToString(), new Dictionary<string, object?> { ["parentHolonId"] = holon.ParentHolonId.ToString(), ["holonType"] = (int)holon.HolonType, ["isDeleted"] = true, ["dataJson"] = Ser(holon),
                     ["holonId"] = id.ToString("D"), ["name"] = holon.Name, ["description"] = holon.Description,
                     ["cqlTextTruncated"] = ElasticsearchCqlCompiler.ExceedsIndexedText(holon.Name, holon.Description), ["cqlContentVersion"] = ElasticsearchCqlCompiler.ContentVersion });

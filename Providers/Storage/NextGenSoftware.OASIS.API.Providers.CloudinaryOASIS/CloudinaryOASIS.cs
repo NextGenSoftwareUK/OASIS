@@ -457,7 +457,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
             var result = new OASISResult<bool>();
             try
             {
-                if (softDelete) { var l = await LoadHolonAsync(id); if (!l.IsError && l.Result != null) { var h = (Holon)l.Result; h.DeletedDate = DateTime.UtcNow; await SaveHolonAsync(h); } }
+                if (softDelete) { var l = await LoadHolonAsync(id); if (!l.IsError && l.Result != null) { var h = (Holon)l.Result; h.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(h); await SaveHolonAsync(h); } }
                 else { await DeleteRawAsync($"oasis/holons/{id}"); }
                 result.Result = true; result.IsError = false; result.Message = $"CloudinaryOASIS: Holon '{id}' deleted.";
             }

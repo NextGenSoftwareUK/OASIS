@@ -152,6 +152,7 @@ cql run query --file query.json --idempotency-key my-intent-1
 - A fresh `Idempotency-Key` is generated for every run unless you pass `--idempotency-key`. Re-running a query therefore
   works; re-sending a fixed key returns the endpoint's 409.
 - Use `cql run projection --file projection.json` with an ordinary stored-row computed-column request. Use `cql run query --file query.json` with a Like filter and the optional `value.comparison` for explicit matching.
+- Add `"includeProofs": true` to an ordinary query to get each row's OCHAIN status and proof.
 - The CLI checks only that the query is a JSON object within the 32 KiB limit. The server validates everything else and its
   error is shown as returned, with the HTTP status.
 - With `--json` the response is machine-readable: `{ "success": true, "message": ..., "data": <server response> }`.
