@@ -176,6 +176,31 @@ public sealed class GeoNftCollectionConcurrencyTests
     }
 
     [Fact]
+    public async Task AnItemUsedBeforeTheLostReplyIsCheckedIsNotGrantedAgain()
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 10);
+        var (manager, provider) = Instance(store, player);
+        static AvatarDetail Copy(IAvatarDetail avatar) => new()
+            { Id = avatar.Id, Inventory = new List<IInventoryItem>(avatar.Inventory), MetaData = new Dictionary<string, object>(avatar.MetaData) };
+        var kept = Copy(player);
+        provider.Setup(p => p.LoadAvatarDetailAsync(player.Id, 0))
+            .ReturnsAsync(() => new OASISResult<IAvatarDetail>(Copy(kept)));
+        provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail saved) =>
+        {
+            kept = Copy(saved);
+            kept.Inventory.Clear();
+            return new OASISResult<IAvatarDetail> { IsError = true, Message = "reply lost" };
+        });
+
+        var collected = await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId), operationId: Guid.NewGuid());
+
+        collected.IsError.Should().BeFalse(collected.Message);
+        kept.Inventory.Should().BeEmpty();
+        provider.Verify(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()), Times.Once);
+    }
+
+    [Fact]
     public async Task AFailedAvatarSaveIsTriedAgainAndGrantsTheItemOnce()
     {
         var store = new ConditionalHolonStore();
