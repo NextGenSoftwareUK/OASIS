@@ -378,6 +378,28 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         }
     }
 
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task SavingADeletedHolonAgainContinuesItsHistory(ProviderType provider)
+    {
+        var manager = _stores.Manager(provider, On());
+        var holon = New("restored"); await SaveAsync(manager, holon);
+        var removed = await manager.DeleteHolonAsync(holon.Id, _avatar, softDelete: true);
+        Assert.False(removed.IsError, removed.Message);
+        Assert.Null((await manager.LoadHolonAsync(holon.Id, loadChildren: false)).Result);
+
+        var stored = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        stored.DeletedDate = DateTime.MinValue; stored.DeletedByAvatarId = Guid.Empty;
+        await SaveAsync(manager, stored);
+
+        var restored = await LoadAsync(manager, holon.Id);
+        Assert.True(OChainStamp.TryRead(restored.MetaData, out var stamp));
+        Assert.Equal(3, stamp.Sequence);
+        var verified = await VerifyAsync(manager, holon.Id);
+        Assert.True(verified.Status == OChainStatus.Consistent, verified.Message);
+    }
+
     [Fact]
     public async Task AHolonBroughtBackInTheDatabaseIsBroken()
     {
