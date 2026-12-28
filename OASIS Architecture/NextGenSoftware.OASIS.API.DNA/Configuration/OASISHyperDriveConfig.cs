@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         public bool AutoFailoverEnabled { get; set; } = true;
 
         [Required]
-        public bool AutoReplicationEnabled { get; set; } = true;
+        public bool AutoReplicationEnabled { get; set; } = false;
 
         [Required]
         public bool AutoLoadBalancingEnabled { get; set; } = true;
@@ -105,13 +105,15 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         public List<string> EnabledProviders { get; set; } = new List<string>();
 
         [Required]
-        public List<string> AutoFailoverProviders { get; set; } = new List<string>();
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> AutoFailoverProviders { get; set; } = new List<string> { "SQLLiteDBOASIS" };
 
         [Required]
         public List<string> AutoReplicationProviders { get; set; } = new List<string>();
 
         [Required]
-        public List<string> LoadBalancingProviders { get; set; } = new List<string>();
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> LoadBalancingProviders { get; set; } = new List<string> { "SQLLiteDBOASIS" };
 
         public Dictionary<string, ProviderConfig> ProviderConfigs { get; set; } = new Dictionary<string, ProviderConfig>();
 

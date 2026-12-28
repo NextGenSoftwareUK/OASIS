@@ -88,7 +88,7 @@ public partial class AlgorandOASIS
 
         var version = current.Result.Version;
         current.Result.DeletedByAvatarId = deletedByAvatarId;
-        current.Result.DeletedDate = DateTime.UtcNow;
+        current.Result.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(current.Result);
         current.Result.IsActive = false;
         var published = await SaveStoredHolonAsync(current.Result, version, cancellationToken).ConfigureAwait(false);
         if (!published.IsError && published.Result != null)

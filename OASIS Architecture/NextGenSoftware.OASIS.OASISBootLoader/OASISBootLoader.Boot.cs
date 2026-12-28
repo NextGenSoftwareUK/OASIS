@@ -275,6 +275,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                             result = RegisterProvidersInAllLists();
                             if (registrationOnly && result.Result && !result.IsError)
                                 result = ValidateAdmittedRegistrations();
+                            if (!registrationOnly)
+                                RegisterOChainAnchorProviders(OASISDNA);
                             LoggingManager.EndLogAction($"DONE", LogType.Info);
                             //LoggingManager.Log($"DONE", LogType.Info, false, false, false, 0);
 
