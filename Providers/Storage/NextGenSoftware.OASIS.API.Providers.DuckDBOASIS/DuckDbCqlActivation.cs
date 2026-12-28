@@ -9,7 +9,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
 
-public partial class DuckDBOASIS : ICosmicReadOnlyQueryActivation
+public partial class DuckDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicReadOnlyQueryActivation
 {
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
     {

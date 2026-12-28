@@ -14,7 +14,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
 
-public partial class PocketBaseOASIS : ICosmicQueryStorageProvider
+public partial class PocketBaseOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static PocketBaseOASIS ForOwnedSandboxQueries(string token, Guid probeId)
         => new OwnedSandboxReadSource(token, probeId);

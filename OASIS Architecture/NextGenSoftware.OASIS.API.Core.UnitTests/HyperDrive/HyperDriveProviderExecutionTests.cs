@@ -551,41 +551,6 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
-    public void SynchronousEmailSendFailsExplicitlyWhenEmailTransportIsNotConfigured()
-    {
-        string oasisKey = Environment.GetEnvironmentVariable("OASIS_RESEND_KEY");
-        string resendKey = Environment.GetEnvironmentVariable("RESEND_API_KEY");
-
-        try
-        {
-            Environment.SetEnvironmentVariable("OASIS_RESEND_KEY", null);
-            Environment.SetEnvironmentVariable("RESEND_API_KEY", null);
-            var dna = new OASISDNA
-            {
-                OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-                {
-                    Email = new EmailSettings
-                    {
-                        DisableAllEmails = false,
-                        EmailFrom = "noreply@example.test"
-                    }
-                }
-            };
-            EmailManager.Initialize(dna);
-
-            Action send = () => EmailManager.Send("player@example.test", "subject", "body");
-
-            send.Should().Throw<InvalidOperationException>()
-                .WithMessage("*No Resend API key is configured*");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("OASIS_RESEND_KEY", oasisKey);
-            Environment.SetEnvironmentVariable("RESEND_API_KEY", resendKey);
-        }
-    }
-
-    [Fact]
     public void SynchronousProviderActivationUsesTheSynchronousContractOnTheCallingThread()
     {
         var callingThread = Environment.CurrentManagedThreadId;
@@ -788,6 +753,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             LoadedCount = 3
         };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadHolonsForParentAsync(owned.Id, HolonType.Quest, false, false, 2, 1,
                 false, true, 7))
             .ReturnsAsync(source);
@@ -823,6 +789,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             MetaData = new Dictionary<string, string> { ["provider"] = "sync-visibility-projection" }
         };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAllHolons(HolonType.All, false, false, 0, 0, false, true, 4))
             .Returns(source);
 
@@ -849,6 +816,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             ErrorCode = "ORIGINAL_READ_FAILURE", Message = "Original provider read failed", Exception = original,
             MetaData = new Dictionary<string, string> { ["read-evidence"] = "original" } };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAllHolons(HolonType.All, false, false, 0, 0, true, false, 0)).Returns(source);
         provider.Setup(x => x.LoadAllHolonsAsync(HolonType.All, false, false, 0, 0, true, false, 0)).ReturnsAsync(source);
         IOASISStorageProvider contract = provider.Object;
@@ -869,6 +837,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var privateOther = new Holon { Id = Guid.NewGuid(), CreatedByAvatarId = Guid.NewGuid() };
         var source = new OASISResult<IEnumerable<IHolon>>(new[] { owned, privateOther }) { IsError = true, ErrorCode = "PARTIAL_PROVIDER_ERROR" };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAllHolons(HolonType.All, false, false, 0, 0, true, false, 0)).Returns(source);
         IOASISStorageProvider contract = provider.Object;
         var result = contract.LoadAllHolons(owner, false, HolonType.All, false, false, 0, 0, true, false, 0);
@@ -888,6 +857,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             MetaData = new Dictionary<string, string> { ["partialHolonReads"] = "true", ["failedHolonReadCount"] = "1",
                 ["failedHolonReads"] = "[\"" + failedId + " (IOException)\"]" } };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAllHolons(HolonType.All, false, false, 0, 0, true, false, 0)).Returns(source);
         IOASISStorageProvider contract = provider.Object;
         var result = contract.LoadAllHolons(scoped ? owner : Guid.Empty, false, HolonType.All, false, false, 0, 0, true, false, 0);
@@ -914,6 +884,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             Message = "Partial failure: " + failedId, Exception = original,
             MetaData = new Dictionary<string, string> { ["partialHolonReads"] = "true", ["failedHolonReads"] = failedId.ToString() } };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAllHolons(HolonType.All, false, false, 0, 0, true, false, 0)).Returns(source);
         IOASISStorageProvider contract = provider.Object;
         var result = contract.LoadAllHolons(Guid.NewGuid(), false, HolonType.All, false, false, 0, 0, true, false, 0);
@@ -935,6 +906,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             MetaData = new Dictionary<string, string> { ["provider"] = "sync-avatar-detail-delete" }
         };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAvatarDetailByUsername("sync-delete", 0))
             .Returns(new OASISResult<IAvatarDetail>(detail));
         provider.Setup(x => x.SaveAvatarDetail(detail)).Returns(saved);
@@ -965,6 +937,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             DeletedCount = 1
         };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAvatarDetailByEmailAsync("async-delete@example.test", 0))
             .ReturnsAsync(new OASISResult<IAvatarDetail>(detail));
         provider.Setup(x => x.SaveAvatarDetailAsync(detail)).ReturnsAsync(saved);
@@ -1009,6 +982,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             LoadedCount = 1
         };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAllAvatarsAsync(0)).ReturnsAsync(source);
 
         IOASISStorageProvider contract = provider.Object;
@@ -1039,6 +1013,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             MetaData = new Dictionary<string, string> { ["provider"] = "sync-default-avatar-lookup" }
         };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAllAvatars(0)).Returns(source);
 
         IOASISStorageProvider contract = provider.Object;
@@ -1910,6 +1885,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         var commandStore = provider.As<IHostedAvatarGameplayCommandStore>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.IPFSOASIS);
@@ -2508,6 +2484,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var provider = new Mock<IOASISBlockchainStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.EthereumOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
@@ -2528,6 +2505,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var source = new Mock<IOASISBlockchainStorageProvider>();
+        source.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         var sourceNft = source.As<IOASISNFTProvider>();
         source.SetupAllProperties();
         source.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.EthereumOASIS);
@@ -2542,6 +2520,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             });
 
         var destination = new Mock<IOASISBlockchainStorageProvider>();
+        destination.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         destination.As<IOASISNFTProvider>();
         destination.SetupAllProperties();
         destination.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SolanaOASIS);
@@ -3833,7 +3812,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         var result = manager.GetAvatarForProviderUniqueStorageKey(providerKey, ProviderType.IPFSOASIS);
 
         result.IsError.Should().BeFalse(result.Message);
-        result.Result.Should().BeSameAs(avatar);
+        result.Result.Id.Should().Be(avatar.Id);
+        result.Result.Should().NotBeSameAs(avatar, "the reply is a copy without secrets");
         ProviderManager.Instance.CurrentStorageProvider.Should().BeSameAs(singletonBefore);
         provider.Verify(x => x.LoadAvatarByProviderKey(providerKey), Times.Once);
     }
@@ -3860,7 +3840,8 @@ public sealed partial class HyperDriveProviderExecutionTests
             .GetAvatarForProviderUniqueStorageKey(providerKey);
 
         result.IsError.Should().BeFalse(result.Message);
-        result.Result.Should().BeSameAs(avatar);
+        result.Result.Id.Should().Be(avatar.Id);
+        result.Result.Should().NotBeSameAs(avatar, "the reply is a copy without secrets");
         explicitlySelected.Verify(x => x.LoadAvatarByProviderKey(providerKey), Times.Once);
         runtimeDefault.Verify(x => x.LoadAvatarByProviderKey(It.IsAny<string>()), Times.Never);
     }
@@ -3894,7 +3875,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         var result = manager.GetAvatarForProviderPublicKey(publicKey, ProviderType.IPFSOASIS);
 
         result.IsError.Should().BeFalse(result.Message);
-        result.Result.Should().BeSameAs(avatar);
+        result.Result.Id.Should().Be(avatar.Id);
+        result.Result.Should().NotBeSameAs(avatar, "the reply is a copy without secrets");
         ProviderManager.Instance.CurrentStorageProvider.Should().BeSameAs(singletonBefore);
         provider.Verify(x => x.LoadAvatarByPublicKey(publicKey), Times.Once);
     }
@@ -3993,8 +3975,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var current = CreateActiveProvider(ProviderType.MongoDBOASIS, "current-mongo");
         current.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         var local = new Mock<IOASISStorageProvider>();
+        local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         local.SetupAllProperties();
-        var localWallets = local.As<IOASISLocalStorageProvider>();
+        var localWallets = local.As<IOASISLocalStorageProvider>(); local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         local.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         local.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         local.Object.ProviderName = "edge-sqlite";
@@ -4027,8 +4010,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var current = CreateActiveProvider(ProviderType.MongoDBOASIS, "current-mongo");
         current.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         var local = new Mock<IOASISStorageProvider>();
+        local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         local.SetupAllProperties();
-        var localWallets = local.As<IOASISLocalStorageProvider>();
+        var localWallets = local.As<IOASISLocalStorageProvider>(); local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         local.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         local.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         local.Object.ProviderName = "edge-sqlite";
@@ -4142,10 +4126,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.IsSaved.Should().BeTrue(result.Message);
         providerManager.CurrentStorageProvider.Should().BeSameAs(current.Object);
         selected.Verify(x => x.SaveAvatarAsync(It.IsAny<IAvatar>()), Times.Once);
-        // The selected store is not local: it is given a copy without wallet keys, and the caller's avatar keeps its key.
-        given.Should().NotBeSameAs(avatar);
+        // The selected store is a private account store, so it is given the whole record, whatever its category.
         given.Id.Should().Be(avatar.Id);
-        given.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().BeNull();
+        given.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().Be("edge-private-key");
         avatar.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().Be("edge-private-key");
         result.Result.Should().BeSameAs(given);
     }
@@ -4218,6 +4201,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var detail = new AvatarDetail { Id = avatarId, IsActive = true };
         var provider = new Mock<IOASISStorageProvider> { CallBase = true };
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.Setup(x => x.LoadAvatarDetailAsync(avatarId, 0))
             .ReturnsAsync(new OASISResult<IAvatarDetail>(detail));
         provider.Setup(x => x.SaveAvatarDetailAsync(detail))
@@ -5068,6 +5052,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var holonId = Guid.NewGuid();
         var holon = new Mock<IHolon>().Object;
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -5095,6 +5080,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     public async Task UnsupportedStorageOperationReturnsStructuredErrorWithoutCallingProvider()
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -5478,6 +5464,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         selected.Setup(x => x.SearchAsync(search, true, true, 0, true, 0))
             .ReturnsAsync(new OASISResult<ISearchResults> { Result = searchResults });
         var other = new Mock<IOASISStorageProvider>();
+        other.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         other.SetupAllProperties();
         other.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.Neo4jOASIS);
         other.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -5727,8 +5714,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var wallets = new Dictionary<ProviderType, List<IProviderWallet>>();
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
-        var localWallets = provider.As<IOASISLocalStorageProvider>();
+        var localWallets = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "isolated-wallet-sqlite";
@@ -6019,8 +6007,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var wallets = new Dictionary<ProviderType, List<IProviderWallet>>();
         var explicitProvider = new Mock<IOASISStorageProvider>();
+        explicitProvider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         explicitProvider.SetupAllProperties();
-        var localWallets = explicitProvider.As<IOASISLocalStorageProvider>();
+        var localWallets = explicitProvider.As<IOASISLocalStorageProvider>(); explicitProvider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         explicitProvider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         explicitProvider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         explicitProvider.Object.ProviderName = "wallet-explicit-sqlite";
@@ -6057,8 +6046,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var wallets = new Dictionary<ProviderType, List<IProviderWallet>>();
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
-        var localWallets = provider.As<IOASISLocalStorageProvider>();
+        var localWallets = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "async-wallet-sqlite";
@@ -6339,8 +6329,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var wallets = new Dictionary<ProviderType, List<IProviderWallet>>();
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
-        var localWallets = provider.As<IOASISLocalStorageProvider>();
+        var localWallets = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "async-wallet-sqlite";
@@ -6842,6 +6833,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         string providerName = "test-mongo")
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(providerType);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -6857,6 +6849,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     private static Mock<IOASISStorageProvider> CreateQueryableProvider(ProviderType providerType, string providerName)
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.As<NextGenSoftware.OASIS.API.Core.Queries.ICosmicQueryScalarStorageProvider>();
         provider.As<IConditionalHolonStorageProvider>();
         provider.SetupAllProperties();

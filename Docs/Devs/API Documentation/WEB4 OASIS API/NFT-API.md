@@ -86,6 +86,7 @@ Minting is paid for by this node's own key. It is open to a **Wizard**, or to an
 
 - **Send NFT**
   - `POST /api/nft/send-nft`
+  - Wizard avatars only.
   - Body: `NFTWalletTransactionRequest`
   - Calls `NFTManager.SendNFTAsync(avatarId, ISendWeb4NFTRequest)`
 

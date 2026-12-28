@@ -32,6 +32,7 @@ internal sealed class NFTTestWorld : IDisposable
     // A host that counts mints (without one only Wizards may mint). Set once and left set: test classes run in parallel.
     static NFTTestWorld() => NFTManager.MintAllowance = new NoLimit();
     private readonly HashSet<Guid> _wizards = new();
+    private readonly HashSet<Guid> _avatars = new();
 
     public OASISDNA Dna { get; }
     public int Writes;
@@ -55,6 +56,8 @@ internal sealed class NFTTestWorld : IDisposable
         _loadBalancing = ProviderManager.Instance.IsAutoLoadBalanceEnabled;
         ProviderManager.Instance.IsAutoLoadBalanceEnabled = false;
 
+        // The server's own records only go to a private store, as the real database providers are.
+        _provider.As<IPrivateAccountStore>();
         _provider.SetupAllProperties();
         _provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
         _provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -82,7 +85,10 @@ internal sealed class NFTTestWorld : IDisposable
         _provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync((string key, string value, HolonType type, bool a, bool b, int c, int d, bool e, bool f, int v) => Find(h => HasMeta(h, key, value), type));
 
-        OASISResult<IAvatar> LoadAvatar(Guid id) => new(new Avatar
+        // Only the ids a test uses as avatars have an account; any other id, such as a new holon's, does not.
+        OASISResult<IAvatar> LoadAvatar(Guid id) => !_avatars.Contains(id) && !_wizards.Contains(id)
+            ? new() { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound }
+            : new(new Avatar
         {
             Id = id, Username = "avatar-" + id.ToString("N")[..8],
             AvatarType = new EnumValue<AvatarType>(_wizards.Contains(id) ? AvatarType.Wizard : AvatarType.User)
@@ -117,7 +123,14 @@ internal sealed class NFTTestWorld : IDisposable
 
     public IOASISStorageProvider Provider => _provider.Object;
 
-    public NFTManager NFTs(Guid avatarId) => new(_provider.Object, avatarId, Dna);
+    /// <summary>Gives <paramref name="avatarId"/> a stored account without signing it in.</summary>
+    public void HasAccount(Guid avatarId) => _avatars.Add(avatarId);
+
+    public NFTManager NFTs(Guid avatarId)
+    {
+        _avatars.Add(avatarId);
+        return new(_provider.Object, avatarId, Dna);
+    }
 
     /// <summary>A new avatar id whose stored role is Wizard.</summary>
     public Guid NewWizard()

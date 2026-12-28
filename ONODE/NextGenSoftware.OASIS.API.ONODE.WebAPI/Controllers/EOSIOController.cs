@@ -229,7 +229,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-avatar-for-eosio-account-name")]
         public OASISResult<IAvatar> GetAvatarForEOSIOAccountName(string eosioAccountName)
         {
-            return new (EOSIOOASIS.GetAvatarForEOSIOAccountName(eosioAccountName));
+            return Helpers.OwnAvatarReply.For(new(EOSIOOASIS.GetAvatarForEOSIOAccountName(eosioAccountName)),
+                AvatarId, Avatar?.AvatarType?.Value == AvatarType.Wizard);
         }
 
         /// <summary>

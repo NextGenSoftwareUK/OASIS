@@ -51,7 +51,7 @@ public sealed class WalletProvenSignerTests
         var fixture = new Fixture();
         var stored = new Dictionary<ProviderType, List<IProviderWallet>> { [chain] = wallets.ToList() };
         var storage = new Mock<IOASISStorageProvider>(); storage.SetupAllProperties();
-        var local = storage.As<IOASISLocalStorageProvider>();
+        var local = storage.As<IOASISLocalStorageProvider>(); storage.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // a private local store, as SQLite is
         storage.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         storage.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         storage.Object.ProviderName = "proven-signer-test"; storage.Object.IsProviderActivated = true;

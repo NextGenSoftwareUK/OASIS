@@ -141,7 +141,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-avatar-for-holochain-agentid")]
         public OASISResult<IAvatar> GetAvatarForHolochainAgentId(string agentId)
         {
-            return KeyManager.GetAvatarForProviderPublicKey(agentId, ProviderType.HoloOASIS);
+            return Helpers.OwnAvatarReply.For(KeyManager.GetAvatarForProviderPublicKey(agentId, ProviderType.HoloOASIS),
+                AvatarId, Avatar?.AvatarType?.Value == AvatarType.Wizard);
         }
 
         /// <summary>

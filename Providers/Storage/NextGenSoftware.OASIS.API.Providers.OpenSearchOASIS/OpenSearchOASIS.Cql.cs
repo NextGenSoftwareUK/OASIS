@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 
-public partial class OpenSearchOASIS : ICosmicQueryStorageProvider
+public partial class OpenSearchOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static OpenSearchOASIS ForOwnedSandboxQueries(string key, string certificateHash, Guid probeId)
         => new OwnedSandboxReadSource(key, certificateHash, probeId);

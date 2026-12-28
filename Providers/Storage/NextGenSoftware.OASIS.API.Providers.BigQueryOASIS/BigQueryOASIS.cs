@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
     ///
     /// Tables: {project}.{dataset}.oasis_avatars / _avatar_details / _holons
     /// </summary>
-    public partial class BigQueryOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public partial class BigQueryOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider
     {
         /// <summary>
         /// Retains logical versions in the shared same-record history envelope.

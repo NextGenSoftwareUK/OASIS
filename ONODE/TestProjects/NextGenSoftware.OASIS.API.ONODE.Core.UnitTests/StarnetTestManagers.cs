@@ -56,6 +56,7 @@ internal static class StarnetTestManagers
             AvatarType = new EnumValue<AvatarType>(AvatarType.User) }) { IsLoaded = true };
 
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // as the real database providers are
         provider.SetupAllProperties();
         var conditional = provider.As<IConditionalHolonStorageProvider>();
         conditional.Setup(p => p.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<System.Threading.CancellationToken>()))

@@ -341,6 +341,7 @@ public sealed class NFTAndOLandOwnershipTests
             _loadBalancing = ProviderManager.Instance.IsAutoLoadBalanceEnabled;
             ProviderManager.Instance.IsAutoLoadBalanceEnabled = false;
 
+            _provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // as the real database providers are
             _provider.SetupAllProperties();
             _provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
             _provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);

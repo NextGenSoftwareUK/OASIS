@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
 
-public partial class MilvusOASIS : ICosmicQueryStorageProvider
+public partial class MilvusOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static MilvusOASIS ForOwnedSandboxQueries(string password)
         => new OwnedSandboxReadSource(password);

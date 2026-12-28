@@ -56,6 +56,18 @@ public class WalletReadOwnershipTests
         Assert.Null(defaultWallet.Result);
     }
 
+    [Fact]
+    public async Task ANameThatDiffersOnlyInLetterCaseIsNotTheOwner()
+    {
+        var controller = CreateController(AvatarType.User);
+
+        var wallets = await controller.LoadProviderWalletsForAvatarByUsernameAsync("Wallet-Reader");
+        var defaultWallet = await controller.GetAvatarDefaultWalletByEmailAsync("Wallet-Reader@example.test", ProviderType.TRONOASIS);
+
+        Assert.Equal("AVATAR_OPERATION_FORBIDDEN", wallets.ErrorCode);
+        Assert.Equal("AVATAR_OPERATION_FORBIDDEN", defaultWallet.ErrorCode);
+    }
+
     private static WalletController CreateController(AvatarType type)
     {
         var controller = new WalletController

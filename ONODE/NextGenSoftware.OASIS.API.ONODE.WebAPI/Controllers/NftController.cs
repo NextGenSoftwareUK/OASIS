@@ -458,13 +458,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private static OASISResult<ISendWeb4NFTResponse> RejectNftSend(string message) =>
             new() { IsError = true, Message = message };
 
+        [Authorize]
         [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         [HttpPost]
         [Route("mint-nft")]
         public async Task<OASISResult<IWeb4NFT>> MintNftAsync(Models.NFT.MintNFTTransactionRequest request)
         {
-            // Who may mint, and how many, is decided by NFTManager for every mint path (a Wizard caller, at most
-            // OASIS.NFT.MaximumNumberToMint NFTs); see WithMintStatus for the HTTP status of a refusal.
+            // Who may mint, how many, and on which chain is decided by NFTManager for every mint path; see WithMintStatus for
+            // the HTTP status of a refusal.
             if (request == null)
                 return new OASISResult<IWeb4NFT> { IsError = true, Message = "NFT mint request body is required." };
 

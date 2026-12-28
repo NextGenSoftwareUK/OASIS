@@ -10,7 +10,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.CloudflareOASIS
 {
     /// <summary>Native CQL: bounded lookup of public holons by identity through this provider's record store.</summary>
-    public partial class CloudflareOASIS : ICosmicQueryStorageProvider
+    public partial class CloudflareOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
     {
         public global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType QueryProviderType => ProviderType.Value;
         public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;

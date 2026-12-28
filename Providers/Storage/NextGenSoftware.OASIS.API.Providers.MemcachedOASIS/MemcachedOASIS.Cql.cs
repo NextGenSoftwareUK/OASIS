@@ -14,7 +14,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS;
 
-public partial class MemcachedOASIS : ICosmicQueryStorageProvider
+public partial class MemcachedOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static MemcachedOASIS ForOwnedSandboxQueries(Guid probeId)
         => new OwnedSandboxReadSource(probeId);
