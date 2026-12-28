@@ -18,8 +18,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
     /// <summary>Conditional holon writes and committed-replica receipt over a store that changes several keys as one
     /// (<see cref="IAtomicKeyValueBackend"/>). Records, links, history, replica heads and the operation receipt are
     /// written in one commit whose conditions are the observations the decision was made from.
-    /// Not yet offered: replication enrollment (outbox), first-copy baselines, head audit and concrete type routes.</summary>
-    public abstract class AtomicKeyValueStorageProviderBase : KeyValueStorageProviderBase, IConditionalHolonStorageProvider,
+    /// A write can also enroll per-target delivery obligations in the same commit.
+    /// Not yet offered: first-copy baselines, head audit and concrete type routes.</summary>
+    public abstract partial class AtomicKeyValueStorageProviderBase : KeyValueStorageProviderBase, IConditionalHolonStorageProvider,
         IBoundCommittedHolonReplicaStorageProvider, ICommittedHolonReplicaReceiptStorageProvider, ICosmicStorageIdentityProvider
     {
         protected AtomicKeyValueStorageProviderBase(IKeyValueBackend backend, string keyPrefix = "oasis/") : base(backend, keyPrefix) { }
@@ -61,7 +62,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         }
 
         /// <summary>Reads only: a missing identity is a failure, never initialized here.</summary>
-        private async Task<(CosmicStorageIdentity Identity, KeyValueObservation Observation)> ReadIdentityAsync(CancellationToken token)
+        internal async Task<(CosmicStorageIdentity Identity, KeyValueObservation Observation)> ReadIdentityAsync(CancellationToken token)
         {
             var observed = await Store.ReadObservedAsync(IdentityKey, token);
             if (observed == null || !Guid.TryParseExact(observed.Value, "D", out var storeId) || storeId == Guid.Empty)
@@ -78,23 +79,51 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         public OASISResult<IEnumerable<IHolon>> ExecuteConditionalHolonWrite(ConditionalHolonWriteRequest request)
             => ExecuteConditionalHolonWriteAsync(request).GetAwaiter().GetResult();
 
-        public async Task<OASISResult<IEnumerable<IHolon>>> ExecuteConditionalHolonWriteAsync(ConditionalHolonWriteRequest request,
+        public Task<OASISResult<IEnumerable<IHolon>>> ExecuteConditionalHolonWriteAsync(ConditionalHolonWriteRequest request,
             CancellationToken cancellationToken = default)
+            => ExecuteWriteAsync(request, null, cancellationToken);
+
+        private async Task<OASISResult<IEnumerable<IHolon>>> ExecuteWriteAsync(ConditionalHolonWriteRequest request,
+            HolonReplicationEnrollment enrollment, CancellationToken cancellationToken)
         {
+            // Every enrolled write moves the one queue index, so unrelated writes can reject each other's commit.
+            for (var attempt = 1; ; attempt++)
+            {
             var committing = false;
+            var queued = false;
+            string queueRevision = null;
             try
             {
                 if (request == null) return Error("COSMIC_CONDITIONAL_WRITE_FAILED", "A conditional request is required.");
                 if (request.Write.Authority != StorageType)
                     return Error("COSMIC_AUTHORITY_MISMATCH", "The conditional request belongs to another provider authority.");
-                if (request.Write.ReplicationEnrollment != null)
-                    return Error("COSMIC_REPLICATION_UNSUPPORTED", "This store cannot yet queue a change for delivery.");
+                var embedded = request.Write.ReplicationEnrollment;
+                if (enrollment != null && embedded != null && Differs(enrollment, embedded))
+                    return Error("COSMIC_REPLICATION_ENROLLMENT_MISMATCH", "The explicit and embedded replication enrollments differ.");
+                var enrolled = enrollment ?? embedded;
                 if (request.Write.ConcreteTypes != null)
                     return Error("COSMIC_CONCRETE_TYPES_UNSUPPORTED", "This store has no concrete type layout.");
                 if (request.Operation != ConditionalHolonOperation.Save && request.Write.Conditions.Any(condition => !condition.ExpectedRevisionId.HasValue))
                     return Error("COSMIC_DELETE_REQUIRES_REVISION", "Conditional deletion requires an existing revision for every selected record.");
                 var plan = ConditionalHolonPlan.Create(request, StorageType);
-                if (await ReplayAsync(plan, cancellationToken) is { } replay) return replay;
+                var changes = new Dictionary<string, KeyValueChange>(StringComparer.Ordinal);
+                var intent = plan.Fingerprint;
+                if (enrolled != null)
+                {
+                    var durability = await Store.ReadDurabilityAsync(cancellationToken);
+                    if (!durability.IsLasting)
+                        return Error("COSMIC_REPLICATION_SOURCE_NOT_LASTING",
+                            "A store that can lose its queue cannot enroll a write for delivery: " + durability.Reason);
+                    if (enrolled.SourceStorageIdentity != null)
+                    {
+                        var (actual, identity) = await ReadIdentityAsync(cancellationToken);
+                        if (actual.BindingFingerprint != enrolled.SourceStorageIdentity.BindingFingerprint)
+                            return Error("COSMIC_SOURCE_STORAGE_BINDING_MISMATCH", "The native source does not match the enrolled storage identity.");
+                        changes.Add(IdentityKey, KeyValueChange.Unchanged(IdentityKey, identity.Revision));
+                    }
+                    intent = HolonReplicationFingerprint.Create(plan.Fingerprint, enrolled);
+                }
+                if (await ReplayAsync(plan, cancellationToken, intent) is { } replay) return replay;
 
                 var current = new Dictionary<Guid, (IHolon Record, KeyValueObservation Observation)>();
                 var conflicts = new List<CosmicConcurrencyConflict>();
@@ -140,18 +169,41 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     records.Add(id, record);
                 }
 
-                var changes = new Dictionary<string, KeyValueChange>(StringComparer.Ordinal);
                 await StageRecordsAsync(changes, plan, current, records, cancellationToken);
                 var roots = Link(plan, records);
                 var receipt = ConditionalHolonReceipt.Write(roots, plan);
                 ConditionalHolonReceipt.Read(receipt, plan);
-                StageReceipt(changes, plan, receipt);
+                StageReceipt(changes, plan, receipt, intent);
+                if (enrolled != null)
+                {
+                    queueRevision = await StageObligationsAsync(changes, request, enrolled, roots, cancellationToken);
+                    queued = true;
+                }
                 cancellationToken.ThrowIfCancellationRequested();
                 committing = true;
                 await Store.CommitAsync(changes.Values.ToList(), cancellationToken);
                 return await AcknowledgeAsync(plan, roots);
             }
+            catch (StorageLifecycleConflictException cause) when (committing && queued)
+            {
+                // Nothing was committed. Only a moved queue index is worth deciding again.
+                try
+                {
+                    var (_, moved) = await KeyValueOutboxDocuments.ReadIndexAsync(Store, KeyPrefix, cancellationToken);
+                    if (attempt < KeyValueOutboxDocuments.Attempts && moved?.Revision != queueRevision) continue;
+                }
+                catch (Exception unreadable) when (!cancellationToken.IsCancellationRequested)
+                {
+                    return Failure(unreadable, false, "COSMIC_CONDITIONAL_WRITE_FAILED");
+                }
+                return Failure(cause, committing, "COSMIC_CONDITIONAL_WRITE_FAILED");
+            }
+            catch (HolonDestinationRebindRequiredException cause)
+            {
+                return Error(HolonDestinationRebindRequiredException.Code, cause.Message, cause);
+            }
             catch (Exception cause) { return Failure(cause, committing, "COSMIC_CONDITIONAL_WRITE_FAILED"); }
+            }
         }
 
         #endregion
@@ -397,11 +449,12 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             return plan.RootIds.Select(id => records[id]).ToList();
         }
 
-        private void StageReceipt(Dictionary<string, KeyValueChange> changes, IAtomicHolonWritePlan plan, string acknowledgement)
+        private void StageReceipt(Dictionary<string, KeyValueChange> changes, IAtomicHolonWritePlan plan, string acknowledgement,
+            string intent = null)
         {
             var key = ReceiptKey(plan.OperationId);
             changes.Add(key, KeyValueChange.Create(key,
-                new JObject { ["intent"] = plan.Fingerprint, ["result"] = acknowledgement }.ToString(Newtonsoft.Json.Formatting.None)));
+                new JObject { ["intent"] = intent ?? plan.Fingerprint, ["result"] = acknowledgement }.ToString(Newtonsoft.Json.Formatting.None)));
         }
 
         private async Task<(string Fingerprint, string Acknowledgement)> ReadReceiptAsync(Guid operationId, CancellationToken token)
@@ -416,11 +469,11 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         }
 
         /// <summary>The stored acknowledgement of this operation, never re-read from today's records; null when there is none.</summary>
-        private async Task<OASISResult<IEnumerable<IHolon>>> ReplayAsync(IAtomicHolonWritePlan plan, CancellationToken token)
+        private async Task<OASISResult<IEnumerable<IHolon>>> ReplayAsync(IAtomicHolonWritePlan plan, CancellationToken token, string intent = null)
         {
             var stored = await ReadReceiptAsync(plan.OperationId, token);
             if (stored.Fingerprint == null) return null;
-            if (stored.Fingerprint != plan.Fingerprint)
+            if (stored.Fingerprint != (intent ?? plan.Fingerprint))
                 return Error("COSMIC_OPERATION_ID_REUSED", "This operation is bound to different write content or actor.");
             return ConditionalHolonAcknowledgement.Create(ConditionalHolonReceipt.Read(stored.Acknowledgement, plan), plan.Operation);
         }

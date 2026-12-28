@@ -21,36 +21,45 @@ public class AtomicHolonReplicationTests
     {
         private readonly Dictionary<string, (string Value, int Revision)> _values = new(StringComparer.Ordinal);
         private int _revision;
-        public Task<string> GetAsync(string key, CancellationToken t = default) => Task.FromResult(_values.TryGetValue(key, out var v) ? v.Value : null)!;
-        public Task PutAsync(string key, string value, CancellationToken t = default) { _values[key] = (value, ++_revision); return Task.CompletedTask; }
-        public Task DeleteAsync(string key, CancellationToken t = default) { _values.Remove(key); return Task.CompletedTask; }
+        public bool Lasting;
+
+        private T Locked<T>(Func<T> action) { lock (_values) return action(); }
+        public Task<string> GetAsync(string key, CancellationToken t = default) => Task.FromResult(Locked(() => _values.TryGetValue(key, out var v) ? v.Value : null))!;
+        public Task PutAsync(string key, string value, CancellationToken t = default) { lock (_values) _values[key] = (value, ++_revision); return Task.CompletedTask; }
+        public Task DeleteAsync(string key, CancellationToken t = default) { lock (_values) _values.Remove(key); return Task.CompletedTask; }
         public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken t = default)
-            => Task.FromResult<IReadOnlyList<string>>(_values.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray());
+            => Task.FromResult(Locked<IReadOnlyList<string>>(() => _values.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray()));
         public Task VerifyAsync(CancellationToken t = default) => Task.CompletedTask;
-        public Task<KeyValueObservation?> ReadObservedAsync(string key, CancellationToken t = default)
-            => Task.FromResult(_values.TryGetValue(key, out var v) ? new KeyValueObservation(v.Value, v.Revision.ToString()) : null);
+        public async Task<KeyValueObservation?> ReadObservedAsync(string key, CancellationToken t = default)
+        {
+            await Task.Yield(); // Lets concurrent writers decide from the same observation.
+            return Locked(() => _values.TryGetValue(key, out var v) ? new KeyValueObservation(v.Value, v.Revision.ToString()) : null);
+        }
         public Task CreateOnlyAsync(string key, string value, CancellationToken t = default) => CommitAsync(new[] { KeyValueChange.Create(key, value) });
         public Task ReplaceUnchangedAsync(string key, string value, string revision, CancellationToken t = default) => CommitAsync(new[] { KeyValueChange.Replace(key, value, revision) });
         public Task DeleteUnchangedAsync(string key, string revision, CancellationToken t = default) => CommitAsync(new[] { KeyValueChange.Delete(key, revision) });
         public Task CommitAsync(IReadOnlyList<KeyValueChange> changes, CancellationToken t = default)
         {
-            foreach (var change in changes)
+            lock (_values)
             {
-                var found = _values.TryGetValue(change.Key, out var held);
-                if (change.MustBeAbsent ? found : change.Revision != null && (!found || held.Revision.ToString() != change.Revision))
-                    throw new NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException("changed");
+                foreach (var change in changes)
+                {
+                    var found = _values.TryGetValue(change.Key, out var held);
+                    if (change.MustBeAbsent ? found : change.Revision != null && (!found || held.Revision.ToString() != change.Revision))
+                        return Task.FromException(new NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException("changed"));
+                }
+                foreach (var change in changes)
+                    if (change.Deletes) _values.Remove(change.Key);
+                    else if (change.Value != null) _values[change.Key] = (change.Value, ++_revision);
             }
-            foreach (var change in changes)
-                if (change.Deletes) _values.Remove(change.Key);
-                else if (change.Value != null) _values[change.Key] = (change.Value, ++_revision);
             return Task.CompletedTask;
         }
-        public Task<KeyValueDurability> ReadDurabilityAsync(CancellationToken t = default) => Task.FromResult(new KeyValueDurability(false, "memory"));
+        public Task<KeyValueDurability> ReadDurabilityAsync(CancellationToken t = default) => Task.FromResult(new KeyValueDurability(Lasting, "memory"));
     }
 
     private sealed class Provider : AtomicKeyValueStorageProviderBase
     {
-        public Provider() : base(new MemoryStore())
+        public Provider(bool lasting = false) : base(new MemoryStore { Lasting = lasting })
         {
             ProviderName = "AtomicTest";
             ProviderType = new EnumValue<ProviderType>(Authority);
@@ -140,5 +149,114 @@ public class AtomicHolonReplicationTests
         var applied = await receiver.ApplyBoundCommittedHolonReplicaAsync(delivery, identity);
         Assert.IsFalse(applied.IsError, applied.Message);
         Assert.AreEqual(ConditionalHolonReceiptState.Committed, (await receiver.ReadCommittedHolonReplicaReceiptAsync(read)).Result.ReceiptState);
+    }
+
+    private static async Task<HolonReplicationEnrollment> Enrollment(Provider source, params string[] targets)
+        => new("source", targets, (await source.CaptureStorageIdentityAsync()).Result);
+
+    private static async Task<IHolon> Enrolled(Provider source, IHolon holon, Guid? expected, params string[] targets)
+    {
+        var result = await source.ExecuteReplicatingHolonWriteAsync(Save(holon, expected), await Enrollment(source, targets));
+        Assert.IsFalse(result.IsError, result.Message);
+        return result.Result.Single();
+    }
+
+    private static IHolonReplicationRouteInventoryOutbox Outbox(Provider source)
+        => (IHolonReplicationRouteInventoryOutbox)source.GetHolonReplicationOutbox().Result;
+
+    private static async Task<HolonDeliveryClaim> Claim(IHolonReplicationOutbox outbox, string target)
+    {
+        var claimed = await outbox.ClaimNextAsync(target, "worker", TimeSpan.FromMinutes(5));
+        Assert.IsFalse(claimed.IsError, claimed.Message);
+        return claimed.Result;
+    }
+
+    [TestMethod]
+    public async Task AnEnrolledWriteQueuesOnceForEachTarget()
+    {
+        var source = new Provider(true);
+        var request = Save(new Holon { Id = Guid.NewGuid(), Name = "one" }, null);
+        var enrollment = await Enrollment(source, "a", "b");
+        var first = await source.ExecuteReplicatingHolonWriteAsync(request, enrollment);
+        Assert.IsFalse(first.IsError, first.Message);
+        var again = await source.ExecuteReplicatingHolonWriteAsync(request, enrollment);
+        Assert.IsFalse(again.IsError, again.Message);
+        var other = await source.ExecuteReplicatingHolonWriteAsync(request, await Enrollment(source, "c"));
+        Assert.AreEqual("COSMIC_OPERATION_ID_REUSED", other.ErrorCode);
+        var heads = (await Outbox(source).ReadRouteHeadsAsync()).Result;
+        CollectionAssert.AreEqual(new[] { "a", "b" }, heads.Heads.Select(head => head.TargetId).ToArray());
+        CollectionAssert.AreEqual(new long[] { 1, 2 }, heads.Heads.Select(head => head.Sequence).ToArray());
+    }
+
+    [TestMethod]
+    public async Task AClaimedDeliveryIsAppliedAndFinishedOnce()
+    {
+        var source = new Provider(true);
+        var receiver = new Provider();
+        var written = await Enrolled(source, new Holon { Id = Guid.NewGuid(), Name = "one" }, null, "a");
+        var outbox = Outbox(source);
+        var claim = await Claim(outbox, "a");
+        Assert.IsNull(await Claim(outbox, "a"), "the lease is held");
+        var applied = await receiver.ApplyCommittedHolonReplicaAsync(CommittedHolonReplicaPayload.ReadForTarget(claim.PayloadJson, "a"));
+        Assert.IsFalse(applied.IsError, applied.Message);
+        Assert.AreEqual(written.Id, applied.Result.Single().Id);
+        Assert.IsTrue((await outbox.RenewAsync(claim, TimeSpan.FromMinutes(10))).Result);
+        Assert.IsTrue((await outbox.FinishAsync(claim, HolonDeliveryOutcome.Completed)).Result);
+        Assert.AreEqual("COSMIC_OUTBOX_LEASE_LOST", (await outbox.FinishAsync(claim, HolonDeliveryOutcome.Completed)).ErrorCode);
+        Assert.AreEqual("COSMIC_OUTBOX_LEASE_LOST", (await outbox.RenewAsync(claim, TimeSpan.FromMinutes(1))).ErrorCode);
+        Assert.AreEqual(HolonDeliveryState.Completed, (await outbox.InspectAsync(claim.Sequence)).Result.State);
+        Assert.IsNull((await outbox.PeekNextAsync("a")).Result);
+        Assert.IsNull(await Claim(outbox, "a"));
+    }
+
+    [TestMethod]
+    public async Task AWaitingChangeHoldsLaterChangesToTheSameRecordOnly()
+    {
+        var source = new Provider(true);
+        var one = await Enrolled(source, new Holon { Id = Guid.NewGuid(), Name = "one" }, null, "a");
+        await Enrolled(source, one, CosmicConcurrency.GetProviderRevisionId(one, Authority), "a");
+        await Enrolled(source, new Holon { Id = Guid.NewGuid(), Name = "other" }, null, "a");
+        var outbox = Outbox(source);
+        var first = await Claim(outbox, "a");
+        var retry = await outbox.FinishAsync(first, HolonDeliveryOutcome.Retry, "UNREACHABLE", "later", DateTime.UtcNow.AddMinutes(30));
+        Assert.IsTrue(retry.Result, retry.Message);
+        Assert.AreEqual(3L, (await Claim(outbox, "a")).Sequence);
+        Assert.IsNull(await Claim(outbox, "a"));
+    }
+
+    [TestMethod]
+    public async Task AStoreThatCanForgetDoesNotEnroll()
+    {
+        var source = new Provider();
+        var holon = new Holon { Id = Guid.NewGuid(), Name = "one" };
+        var refused = await source.ExecuteReplicatingHolonWriteAsync(Save(holon, null), new HolonReplicationEnrollment("source", new[] { "a" }));
+        Assert.AreEqual("COSMIC_REPLICATION_SOURCE_NOT_LASTING", refused.ErrorCode);
+        await Write(source, holon, null); // Nothing was written by the refused request.
+        Assert.IsNull((await Outbox(source).PeekNextAsync("a")).Result);
+    }
+
+    [TestMethod]
+    public async Task AnotherStoresIdentityIsRefused()
+    {
+        var source = new Provider(true);
+        var another = await Enrollment(new Provider(true), "a");
+        await source.CaptureStorageIdentityAsync();
+        var refused = await source.ExecuteReplicatingHolonWriteAsync(Save(new Holon { Id = Guid.NewGuid(), Name = "one" }, null), another);
+        Assert.AreEqual("COSMIC_SOURCE_STORAGE_BINDING_MISMATCH", refused.ErrorCode);
+        var outbox = source.GetBoundHolonReplicationOutbox(another.SourceStorageIdentity).Result;
+        Assert.AreEqual("COSMIC_OUTBOX_SOURCE_STORAGE_BINDING_MISMATCH", (await outbox.PeekNextAsync("a")).ErrorCode);
+    }
+
+    [TestMethod]
+    public async Task ConcurrentEnrolledWritesAreAllQueued()
+    {
+        var source = new Provider(true);
+        var enrollment = await Enrollment(source, "a");
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() =>
+            source.ExecuteReplicatingHolonWriteAsync(Save(new Holon { Id = Guid.NewGuid(), Name = "n" + i }, null), enrollment))));
+        foreach (var result in results) Assert.IsFalse(result.IsError, result.Message);
+        var outbox = Outbox(source);
+        for (var i = 0; i < 8; i++) Assert.IsNotNull(await Claim(outbox, "a"));
+        Assert.IsNull(await Claim(outbox, "a"));
     }
 }

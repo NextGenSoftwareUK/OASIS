@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests;
 
@@ -76,5 +77,53 @@ public class RedisReplicaReceiveNativeTests
         Assert.IsFalse(loaded.IsError, loaded.Message);
         Assert.IsNotNull(loaded.Result, loaded.Message);
         Assert.AreEqual("one", loaded.Result.Name);
+    }
+
+    private static bool Lasting => Environment.GetEnvironmentVariable("OASIS_ATOMIC_REDIS_APPENDONLY") switch
+    {
+        "yes" => true,
+        "no" => false,
+        _ => throw new InvalidOperationException("OASIS_ATOMIC_REDIS_APPENDONLY must be yes or no.")
+    };
+
+    [TestMethod, TestCategory("AtomicCommit")]
+    public async Task AnEnrolledWriteIsDeliveredFromALastingServerAndRefusedByOneThatForgets()
+    {
+        using var source = Open();
+        using var receiver = Open();
+        var enrollment = new HolonReplicationEnrollment("source", new[] { "a" }, (await source.CaptureStorageIdentityAsync()).Result);
+        var written = await source.ExecuteReplicatingHolonWriteAsync(
+            Write(new Holon { Id = Guid.NewGuid(), Name = "one" }, ConditionalHolonOperation.Save, null), enrollment);
+        var outbox = source.GetBoundHolonReplicationOutbox(enrollment.SourceStorageIdentity).Result;
+        if (!Lasting)
+        {
+            Assert.AreEqual("COSMIC_REPLICATION_SOURCE_NOT_LASTING", written.ErrorCode);
+            Assert.IsNull((await outbox.PeekNextAsync("a")).Result);
+            return;
+        }
+        Assert.IsFalse(written.IsError, written.Message);
+        var claim = (await outbox.ClaimNextAsync("a", "worker", TimeSpan.FromMinutes(5))).Result;
+        Assert.IsNotNull(claim);
+        var applied = await receiver.ApplyCommittedHolonReplicaAsync(CommittedHolonReplicaPayload.ReadForTarget(claim.PayloadJson, "a"));
+        Assert.IsFalse(applied.IsError, applied.Message);
+        var finished = await outbox.FinishAsync(claim, HolonDeliveryOutcome.Completed);
+        Assert.IsTrue(finished.Result, finished.Message);
+        Assert.IsNull((await outbox.PeekNextAsync("a")).Result);
+    }
+
+    [TestMethod, TestCategory("AtomicCommit")]
+    public async Task ConcurrentEnrolledWritesShareOneQueueOnTheServer()
+    {
+        using var source = Open();
+        var enrollment = new HolonReplicationEnrollment("source", new[] { "a" });
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => source.ExecuteReplicatingHolonWriteAsync(
+            Write(new Holon { Id = Guid.NewGuid(), Name = "n" + i }, ConditionalHolonOperation.Save, null), enrollment))));
+        foreach (var result in results)
+            if (Lasting) Assert.IsFalse(result.IsError, result.Message);
+            else Assert.AreEqual("COSMIC_REPLICATION_SOURCE_NOT_LASTING", result.ErrorCode);
+        var outbox = source.GetHolonReplicationOutbox().Result;
+        var claimed = 0;
+        while ((await outbox.ClaimNextAsync("a", "worker", TimeSpan.FromMinutes(5))).Result != null) claimed++;
+        Assert.AreEqual(Lasting ? 8 : 0, claimed);
     }
 }

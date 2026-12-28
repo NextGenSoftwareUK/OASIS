@@ -25,13 +25,7 @@ public partial class HolonRepository
     }
 
     private static string ReplicationFingerprint(string mutationFingerprint, HolonReplicationEnrollment enrollment)
-    {
-        var intent=new JObject { ["format"]=1, ["kind"]="atomic-holon-replication",
-            ["mutation"]=mutationFingerprint, ["source"]=enrollment.SourceId, ["targets"]=new JArray(enrollment.TargetIds) };
-        if(enrollment.SourceStorageIdentity!=null){intent["format"]=2;intent["sourceStorageBinding"]=enrollment.SourceStorageIdentity.BindingFingerprint;}
-        if(enrollment.NativeRoutes.Count > 0){intent["format"]=3;intent["routes"]=JObject.Parse(HolonReplicationRouteDescriptors.Capture(enrollment.NativeRoutes));}
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(intent.ToString(Formatting.None))));
-    }
+        => NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonReplicationFingerprint.Create(mutationFingerprint, enrollment);
 
     private static void WriteReplicationObligations(SqliteConnection connection,SqliteTransaction transaction,
         ConditionalHolonWriteRequest request,HolonReplicationEnrollment enrollment,IEnumerable<IHolon> acknowledged,DateTime now)
