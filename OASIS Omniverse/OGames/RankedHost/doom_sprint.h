@@ -5,7 +5,7 @@
 typedef struct {
     char root[960],match[37];
     lab_seat seat;
-    int64_t start,retry;
+    int64_t start,retry,queued;
     int shown;
     size_t used;
     uint32_t spawns[4096];
@@ -22,7 +22,7 @@ static void ds_reset(doom_sprint *s,const char *root)
 
 static void ds_credit(doom_sprint *s,uint32_t spawn,const char *species,int64_t ms)
 {
-    if(!s->start || ms<s->start || ms>=s->start+60000 || !species || !*species ||
+    if(s->queued || !s->start || ms<s->start || ms>=s->start+60000 || !species || !*species ||
        strlen(species)>128 || s->used>=4096 ||
        strspn(species,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-. :")!=strlen(species)) return;
     for(size_t i=0;i<s->used;i++) if(s->spawns[i]==spawn) return;
@@ -38,6 +38,25 @@ static void ds_credit(doom_sprint *s,uint32_t spawn,const char *species,int64_t 
 static int ds_tick(doom_sprint *s,int64_t ms,char msg[160])
 {
     if(!s->root[0]) return 0;
+    // A queued round belongs to the worker. Never publish it a second time.
+    if(s->queued) {
+        if(ms>=s->queued && ms<s->retry) return 0;
+        s->retry=ms+2000;
+        char path[1024];
+        for(int rejected=0;rejected<=1;rejected++) {
+            snprintf(path,sizeof path,"%s/%s.round.%s",s->root,s->match,rejected?"invalid":"saved");
+            FILE *receipt=fopen(path,"rb");
+            if(!receipt) continue;
+            fclose(receipt);
+            strcpy(msg,rejected?"Sprint rejected. Ask the host for help.":"Sprint saved! Check Sprints for your score.");
+            ds_reset(s,NULL);
+            return 1;
+        }
+        if(ms>=s->queued && ms-s->queued<90000) return 0;
+        strcpy(msg,"Still waiting for your result. Check Sprints later.");
+        ds_reset(s,NULL);
+        return 1;
+    }
     if(!s->start) {
         if(!s->seat.code[0]) {
             if(!lab_seat_issue_mode(s->root,&s->seat,ms/1000,1)) {
@@ -76,7 +95,13 @@ static int ds_tick(doom_sprint *s,int64_t ms,char msg[160])
         strcpy(msg,"Waiting to submit. Stay on this map.");
         return 1;
     }
-    strcpy(msg,s->used?"Sprint submitted. Check Sprints for results.":"Sprint finished. No kills this time.");
+    if(s->used) {
+        s->queued=ms;
+        s->retry=ms+2000;
+        strcpy(msg,"Sprint finished. Waiting for your score...");
+        return 1;
+    }
+    strcpy(msg,"Sprint finished. No kills this time.");
     ds_reset(s,NULL);
     return 1;
 }
