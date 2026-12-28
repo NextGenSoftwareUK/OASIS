@@ -1067,12 +1067,36 @@ public sealed partial class HyperDriveProviderExecutionTests
         Task<OASISResult<CrossTimeView>> Turn(Guid actor,string action,Guid operation)=>
             CrossTimeManager.PlayWithStoreAsync(actor,new CrossTimeCommand{
                 SessionId=id,OperationId=operation,Action=action},new HolonManager(null,dna,providers));
-        var opened=await Turn(keeper,"Sanctuary",Guid.NewGuid());
+        var opening=Guid.NewGuid();
+        var opened=await Turn(keeper,"Sanctuary",opening);
         Assert.False(opened.IsError,opened.Message);
         var snapshot=StoredRecordJson.Serialize(stored[id]);
         var first=Guid.NewGuid();
         var joined=await Turn(guide,"Join",first);
         Assert.False(joined.IsError,joined.Message);
+        // Simulate both optional bookmark writes being lost after the gate committed.
+        foreach(var key in stored.Keys.Where(k=>k!=id).ToArray()) stored.Remove(key);
+        var links=new HolonManager(null,dna,providers);
+        Assert.False((await Turn(keeper,"Read",first)).IsError);
+        Assert.False((await Turn(guide,"Read",Guid.NewGuid())).IsError);
+        Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(links,keeper,false));
+        Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(links,guide,true));
+        Assert.False((await Turn(keeper,"Read",opening)).IsError);
+        Assert.False((await Turn(guide,"Read",first)).IsError);
+        Assert.Equal(id,await CrossTimeManager.LastGateAsync(links,keeper,false));
+        Assert.Equal(id,await CrossTimeManager.LastGateAsync(links,guide,true));
+        var newer=Guid.NewGuid();
+        Assert.True(await CrossTimeManager.RememberGateAsync(links,guide,true,newer));
+        Assert.False((await Turn(guide,"Read",first)).IsError);
+        Assert.Equal(newer,await CrossTimeManager.LastGateAsync(links,guide,true));
+        for(int i=0;i<4;i++)
+        {
+            newer=Guid.NewGuid();
+            Assert.True(await CrossTimeManager.RememberGateAsync(links,guide,true,newer));
+        }
+        Assert.False((await Turn(guide,"Read",first)).IsError);
+        var history=await links.ReadAllSettingsFromWriteAuthorityAsync(guide,"CrossTime");
+        Assert.Equal(new[]{newer,id},CrossTimeManager.RecentGates(history.Result,true).Take(2));
         // Deliver the earlier observation to the racing host. Writes still see the live revision.
         bool stale=true;
         provider.Setup(x=>x.LoadHolonAsync(id,It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),
