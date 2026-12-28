@@ -60,7 +60,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Files
             providers.UnRegisterProvider(ProviderType.LocalFileOASIS);
             providers.RegisterProvider(store).Should().BeTrue();
             providers.SetAndActivateCurrentStorageProvider(store).IsError.Should().BeFalse();
-            providers.SetAutoFailOverForProvidersForAvatarLogin(true, new[] { ProviderType.LocalFileOASIS }).Should().BeTrue();
+            // Earlier tests in this process leave their own stores in the fail-over lists; only this test's store is used.
+            const string only = nameof(ProviderType.LocalFileOASIS);
+            providers.SetAndReplaceAutoFailOverListForProviders(only).IsError.Should().BeFalse();
+            providers.SetAndReplaceAutoFailOverListForProvidersForAvatarLogin(only).IsError.Should().BeFalse();
+            providers.SetAndReplaceAutoFailOverListForProvidersForCheckIfEmailAlreadyInUse(only).IsError.Should().BeFalse();
+            providers.SetAndReplaceAutoFailOverListForProvidersForCheckIfUsernameAlreadyInUse(only).IsError.Should().BeFalse();
             var manager = (AvatarManager)Activator.CreateInstance(typeof(AvatarManager),
                 BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new object[] { store, dna, providers }, null)!;
 
