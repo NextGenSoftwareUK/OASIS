@@ -11,7 +11,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 public sealed class PlaceVisitService
 {
     private readonly WorldscapePlaceCatalogue catalogue;
-    public PlaceVisitService(WorldscapePlaceCatalogue catalogue) { this.catalogue=catalogue; }
+    readonly Microsoft.Extensions.Configuration.IConfiguration config;
+    public PlaceVisitService(WorldscapePlaceCatalogue catalogue,Microsoft.Extensions.Configuration.IConfiguration config=null)
+    {
+        this.catalogue=catalogue;
+        this.config=config;
+    }
+
+    public static string Partner(Microsoft.Extensions.Configuration.IConfiguration config,string placeId)
+    {
+        if(config==null || string.IsNullOrWhiteSpace(placeId)) return null;
+        // Compare values rather than treating a caller's place ID as a configuration path.
+        return config.GetSection("ActivityVenues").GetChildren()
+            .FirstOrDefault(section=>section["PlaceId"]==placeId)?["AvatarId"];
+    }
     public async Task<OASISResult<WorldscapePlace[]>> Nearby(string category,double latitude,double longitude,CancellationToken token)
     {
         try { return new() { Result=await catalogue.Search(category,latitude,longitude,token) }; }
@@ -54,6 +67,12 @@ public sealed class PlaceVisitService
             var place=await catalogue.Resolve(observation.PlaceId,
                 prior?.Latitude??observation.Latitude,prior?.Longitude??observation.Longitude,token);
             double distance=WorldscapePlaceCatalogue.DistanceToPlace(place,observation.Latitude,observation.Longitude);
+            if(observation.ActivityPulse)
+            {
+                if(prior==null || observation.ConfirmPresence || observation.WarmEggs || observation.RescueStegosaurus || !(distance<=25))
+                    return new(){IsError=true,Message="Move closer to the activity."};
+                return await KarmaManager.Instance.RecordActivityAsync(avatarId,place.Id,place.Category,observation.ObservedUtc,Partner(config,place.Id)!=null);
+            }
             if (observation.ConfirmPresence)
             {
                 if (prior == null || distance > 50 || !PetNest.Habitat(place.Category) ||
@@ -105,6 +124,7 @@ public sealed class PlaceObservation
     public double Latitude {get;set;}
     public double Longitude {get;set;}
     public bool RescueStegosaurus {get;set;}
+    public bool ActivityPulse {get;set;}
     public bool AdventureCheckIn {get;set;}
     public bool ConfirmPresence {get;set;}
     public bool WarmEggs {get;set;}

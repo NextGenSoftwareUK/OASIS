@@ -35,6 +35,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     [Produces("application/json")]
     public class AvatarProfileController : OASISControllerBase
     {
+        [Authorize]
+        [HttpGet("achievements")]
+        [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+        public Task<OASISResult<List<KarmaManager.Badge>>> Achievements()
+            => KarmaManager.Instance.AchievementsAsync(AvatarId);
+
+        [Authorize]
+        [HttpPost("achievements/{code}")]
+        public Task<OASISResult<List<KarmaManager.Badge>>> ClaimAchievement([FromRoute] string code)
+            => KarmaManager.Instance.AchievementsAsync(AvatarId,code);
+
+        public sealed record VenueAttendance(Guid PlayerId,Guid VisitId,string PlaceId);
+
+        [Authorize]
+        [HttpPost("achievements/attendance/confirm")]
+        public Task<OASISResult<bool>> ConfirmAttendance([FromBody] VenueAttendance request)
+        {
+            if(request==null || AvatarId==Guid.Empty || AvatarId==request.PlayerId ||
+                !Guid.TryParse(NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places.PlaceVisitService.Partner(
+                    _configuration,request.PlaceId),out var partner) || partner!=AvatarId)
+                return Task.FromResult(new OASISResult<bool>{IsError=true,Message="Registered venue required."});
+            return KarmaManager.Instance.ConfirmVenueAsync(request.PlayerId,request.VisitId,request.PlaceId);
+        }
+
         private AvatarManager AvatarManager => Program.AvatarManager;
         private readonly ILogger<AvatarProfileController> _logger;
         private readonly IConfiguration _configuration;
