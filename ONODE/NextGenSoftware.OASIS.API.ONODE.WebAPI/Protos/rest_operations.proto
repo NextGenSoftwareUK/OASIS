@@ -579,6 +579,16 @@ service RestNftService {
   rpc UpdateGeoNFT (RestRequest) returns (RestResponse);
 }
 
+service RestOChainService {
+  rpc GetAnchorProof (RestRequest) returns (RestResponse);
+  rpc GetAnchor (RestRequest) returns (RestResponse);
+  rpc GetAnchors (RestRequest) returns (RestResponse);
+  rpc GetProof (RestRequest) returns (RestResponse);
+  rpc Verify (RestRequest) returns (RestResponse);
+  rpc AnchorNow (RestRequest) returns (RestResponse);
+  rpc RetryAnchor (RestRequest) returns (RestResponse);
+}
+
 service RestProviderService {
   rpc GetAllRegisteredNetworkProviders (RestRequest) returns (RestResponse);
   rpc GetAllRegisteredProviders (RestRequest) returns (RestResponse);
