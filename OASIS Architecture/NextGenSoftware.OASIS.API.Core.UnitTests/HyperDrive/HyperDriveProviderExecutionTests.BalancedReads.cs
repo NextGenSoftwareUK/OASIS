@@ -15,7 +15,13 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public partial class HyperDriveProviderExecutionTests
 {
     [Fact]
-    public async Task ABalancedReadIsNotSentToAStoreThatMayBeBehind()
+    public async Task ABalancedReadGoesToTheStoreTheNodeIsOn()
+    {
+        foreach (var currentIsSecond in new[] { false, true })
+            await ReadSixTimes(currentIsSecond);
+    }
+
+    private async Task ReadSixTimes(bool currentIsSecond)
     {
         var id = Guid.NewGuid();
         var dna = CreateDna(HyperDriveModes.V2);
@@ -28,19 +34,24 @@ public partial class HyperDriveProviderExecutionTests
         {
             provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
             provider.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+            provider.Setup(x => x.LoadAvatar(id, 0)).Returns(new OASISResult<IAvatar>(new Avatar { Id = id }));
             provider.Setup(x => x.LoadAvatarAsync(id, 0)).ReturnsAsync(new OASISResult<IAvatar>(new Avatar { Id = id }));
             providers.RegisterProvider(provider.Object).Should().BeTrue();
         }
         var both = new[] { new EnumValue<ProviderType>(ProviderType.MongoDBOASIS), new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) };
         providers.SetAndReplaceAutoFailOverListForProviders(both).IsError.Should().BeFalse();
         providers.SetAndReplaceAutoLoadBalanceListForProviders(both).IsError.Should().BeFalse();
-        providers.SetAndActivateCurrentStorageProvider(first.Object).IsError.Should().BeFalse();
+        providers.SetAndActivateCurrentStorageProvider(currentIsSecond ? second.Object : first.Object).IsError.Should().BeFalse();
         var drive = new OASISHyperDrive(providers);
 
         for (var read = 0; read < 6; read++)
-            (await drive.RouteRequestAsync<IAvatar>(new StorageOperationRequest { Operation = "LoadAvatar", AvatarId = id }))
-                .IsError.Should().BeFalse();
+        {
+            var request = new StorageOperationRequest { Operation = "LoadAvatar", AvatarId = id };
+            (await drive.RouteRequestAsync<IAvatar>(request)).IsError.Should().BeFalse();
+            drive.RouteRequest<IAvatar>(request).IsError.Should().BeFalse();
+        }
 
-        second.Invocations.Count(call => call.Method.Name == "LoadAvatarAsync").Should().Be(0);
+        var unused = currentIsSecond ? first : second;
+        unused.Invocations.Count(call => call.Method.Name.StartsWith("LoadAvatar")).Should().Be(0);
     }
 }

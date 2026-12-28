@@ -18,7 +18,7 @@ public partial class SQLLiteDBOASIS : IHolonMigrationMutationStorageProvider, Ne
     public Task<OASISResult<HolonMigrationFenceObservation>> BeginHolonMigrationMutationAsync(HolonMigrationMutationStartRequest request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!IsProviderActivated || _holonRepository == null)
+        if (!IsProviderActivated)
             return Task.FromResult(new OASISResult<HolonMigrationFenceObservation> { IsError = true, ErrorCount = 1,
                 ErrorCode = "COSMIC_MIGRATION_FENCE_NOT_READY", Message = "Activate the existing native store before mutation phase admission." });
         if (request == null) return Task.FromResult(new OASISResult<HolonMigrationFenceObservation> { IsError = true, ErrorCount = 1,
@@ -31,7 +31,7 @@ public partial class SQLLiteDBOASIS : IHolonMigrationMutationStorageProvider, Ne
         Guid owner, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        if (!IsProviderActivated || _holonRepository == null)
+        if (!IsProviderActivated)
             return Task.FromResult(new OASISResult<HolonMigrationFenceObservation> { IsError = true, ErrorCount = 1,
                 ErrorCode = "COSMIC_MIGRATION_FENCE_NOT_READY", Message = "Activate the existing store before native adoption." });
         return _holonRepository.AdoptPreparedHolonReplicaAsync(plan, owner, token);
@@ -41,7 +41,7 @@ public partial class SQLLiteDBOASIS : IHolonMigrationMutationStorageProvider, Ne
         SqliteHolonMigrationFence.Action action, Guid owner, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (!IsProviderActivated || _holonRepository == null)
+        if (!IsProviderActivated)
             return Task.FromResult(new OASISResult<HolonMigrationFenceObservation> { IsError = true, ErrorCount = 1,
                 ErrorCode = "COSMIC_MIGRATION_FENCE_NOT_READY", Message = "Activate the existing native store before migration fence operations." });
         return action switch {
