@@ -54,6 +54,24 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void CrossTimeRequiresAConfirmedProfileForTheRequestedAvatar()
+    {
+        var actor=Guid.NewGuid();
+        var profile=new OASISResult<IAvatarDetail>{Result=new AvatarDetail{Id=actor}};
+        Assert.True(CrossTimeManager.ConfirmedProfile(profile,actor));
+        Assert.False(CrossTimeManager.ConfirmedProfile(profile,Guid.NewGuid()));
+        Assert.False(CrossTimeManager.ConfirmedProfile(null,actor));
+        profile.IsWarning=true;
+        Assert.False(CrossTimeManager.ConfirmedProfile(profile,actor));
+        profile.IsWarning=false;
+        profile.IsError=true;
+        Assert.False(CrossTimeManager.ConfirmedProfile(profile,actor));
+        profile.IsError=false;
+        profile.Result=null;
+        Assert.False(CrossTimeManager.ConfirmedProfile(profile,actor));
+    }
+
+    [Fact]
     public void CleanupSharesDailyCapAndNeverReplaysOrGoesPastReady()
     {
         var now = new DateTime(2026,12,23,15,0,0,DateTimeKind.Utc);
@@ -925,6 +943,16 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.False(finished.IsError,finished.Message);
         Assert.True(finished.Result.SilverSpent && finished.Result.GoldSpent);
         Assert.False(finished.Result.SilverInBag || finished.Result.GoldInBag);
+        // Simulate a provider returning the Keeper's completed door receipts to another player.
+        var originalBag=bags[stranger];
+        bags[stranger]=bags[keeper];
+        var wrongProfile=await Turn(stranger,Guid.Empty,"Story");
+        Assert.True(wrongProfile.IsError);
+        Assert.Null(wrongProfile.Result);
+        bags[stranger]=originalBag;
+        var strangerStory=await Turn(stranger,Guid.Empty,"Story");
+        Assert.False(strangerStory.IsError,strangerStory.Message);
+        Assert.False(strangerStory.Result.SilverSpent || strangerStory.Result.GoldSpent);
         var child=Guid.NewGuid();
         bags[child]=new AvatarDetail{Id=child};
         // A family reply is a fixed event, never a client-supplied recipient or message.
