@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 /// <summary>When the hourly anchor job runs, how long it waits, and that a failure is logged and never stops it.</summary>
 public sealed class OChainAnchorServiceTests
 {
-    private sealed class Log : ILogger<OChainAnchorHostedService>
+    private sealed class RecordedLog : ILogger<OChainAnchorHostedService>
     {
         public readonly List<(LogLevel Level, string Text)> Lines = new();
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -30,7 +30,7 @@ public sealed class OChainAnchorServiceTests
     [InlineData(true, false)]
     public async Task NothingRunsWhileOChainOrAnchoringIsOff(bool enabled, bool anchoring)
     {
-        var log = new Log();
+        var log = new RecordedLog();
         var service = new OChainAnchorHostedService(() => Dna(Settings(enabled, anchoring)), _ => throw new InvalidOperationException("The job ran."), log);
         Assert.Equal(TimeSpan.FromMinutes(5), await service.RunOnceAsync(CancellationToken.None));
         Assert.Empty(log.Lines);
@@ -41,7 +41,7 @@ public sealed class OChainAnchorServiceTests
     {
         foreach (var dna in new[] { null, new OASISDNA { OASIS = null! }, Dna(null) })
         {
-            var service = new OChainAnchorHostedService(() => dna!, _ => throw new InvalidOperationException("The job ran."), new Log());
+            var service = new OChainAnchorHostedService(() => dna!, _ => throw new InvalidOperationException("The job ran."), new RecordedLog());
             Assert.Equal(TimeSpan.FromMinutes(5), await service.RunOnceAsync(CancellationToken.None));
         }
     }
@@ -52,7 +52,7 @@ public sealed class OChainAnchorServiceTests
     [InlineData(-5, 1)]
     public async Task AFailureIsLoggedAndTheNextRunStillComes(int configured, int expected)
     {
-        var log = new Log();
+        var log = new RecordedLog();
         var service = new OChainAnchorHostedService(() => Dna(Settings(true, true, configured)), _ => throw new InvalidOperationException("No store."), log);
         Assert.Equal(TimeSpan.FromMinutes(expected), await service.RunOnceAsync(CancellationToken.None));
         Assert.Equal(LogLevel.Error, Assert.Single(log.Lines).Level);
@@ -61,7 +61,7 @@ public sealed class OChainAnchorServiceTests
     [Fact]
     public async Task StoppingTheNodeIsNotSwallowed()
     {
-        var service = new OChainAnchorHostedService(() => Dna(Settings(true, true)), _ => throw new OperationCanceledException(), new Log());
+        var service = new OChainAnchorHostedService(() => Dna(Settings(true, true)), _ => throw new OperationCanceledException(), new RecordedLog());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RunOnceAsync(CancellationToken.None));
     }
 
@@ -73,7 +73,7 @@ public sealed class OChainAnchorServiceTests
         try
         {
             Assert.False((await store.ActivateProviderAsync()).IsError);
-            var log = new Log();
+            var log = new RecordedLog();
             var service = new OChainAnchorHostedService(() => Dna(Settings(true, true)), dna =>
             {
                 var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
