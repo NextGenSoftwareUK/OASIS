@@ -52,6 +52,7 @@ public partial class SQLLiteDBOASISIntegrationTests
             var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS,avatarId:reader)
                 : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS,avatarId:reader);
             var stranger = await manager.LoadAllHolonsAsync(providerType:ProviderType.SQLLiteDBOASIS);
+            stranger.IsError.Should().BeFalse(stranger.Message);
             stranger.Result?.Should().NotContain(row => row.Id == root.Id, "a reader with no avatar sees no private record");
             if (invalidChild) AssertFailure(result);
             else { result.IsError.Should().BeFalse(result.Message + result.Exception); loaded = result.Result.Single(row => row.Id == root.Id); }
