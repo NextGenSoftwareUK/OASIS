@@ -41,15 +41,20 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         public long PerRecordDeliveryFromSequence { get; set; } = 0;
 
         /// <summary>
-        /// Off (the default): the replica access rule refuses every request while the main store is unavailable. Switch on
-        /// only once every service that writes to the main store queues every change. The rule covers stores in the
+        /// On (the default): while the main store is unavailable a replica serves a record, to its creator, when it was
+        /// confirmed as caught up shortly before the outage, and the answer says it is from a copy. Off: the replica
+        /// refuses every request. The rule covers stores in the
         /// replication set: a store taken out of replication must also be taken out of the failover list, or its old
         /// copy is used without these checks.
         /// </summary>
-        public bool ServeFromReplicaInOutage { get; set; } = false;
+        public bool ServeFromReplicaInOutage { get; set; } = true;
 
-        /// <summary>Not used at present: a replica serves a record only to its creator. Kept for when removals can be
-        /// refused on a replica, to limit how old its last confirmation may be for anyone else.</summary>
+        /// <summary>Off (the default): a change made while the main store is unavailable is refused. On: a replica accepts
+        /// it and queues it for the main store. The queue lives in the replica, so switch on only where the replica's
+        /// storage outlives the process (for SQLite, a persistent volume).</summary>
+        public bool AcceptWritesOnReplicaInOutage { get; set; }
+
+        /// <summary>How long before an outage a replica's last confirmation may have been taken for it still to serve.</summary>
         [Range(1, 3600)]
         public int ReplicaCaughtUpWindowSeconds { get; set; } = 60;
 

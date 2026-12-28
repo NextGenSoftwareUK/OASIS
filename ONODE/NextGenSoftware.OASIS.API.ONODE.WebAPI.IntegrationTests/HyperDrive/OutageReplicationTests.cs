@@ -64,7 +64,8 @@ public sealed class OutageReplicationTests
             Assert.False((await otherFile.ActivateProviderAsync()).IsError);
             Assert.False((await lateFile.ActivateProviderAsync()).IsError);
             var serving = new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
-                { ServeFromReplicaInOutage = true, ReplicaCaughtUpWindowSeconds = 3600 };
+                { ServeFromReplicaInOutage = true, AcceptWritesOnReplicaInOutage = true,
+                  ReplicaCaughtUpWindowSeconds = 3600 };
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
                   OASISHyperDriveConfig = serving } };
@@ -196,7 +197,56 @@ public sealed class OutageReplicationTests
                 Assert.False(mark.Unfinished.IsComplete);
             });
 
+            await Step("load balancing never reads a copy that is behind", async () =>
+            {
+                var record = new Holon { Name = "first" };
+                Assert.False((await holons.SaveHolonAsync(record, actor)).IsError);
+                await Deliver();
+                record.Name = "second, not yet on the copy";
+                Assert.False((await holons.SaveHolonAsync(record, actor)).IsError);
+                Assert.Equal("first", await Name(sqlite, record.Id));
+                Assert.False(providers.SetAndReplaceAutoLoadBalanceListForProviders(new[] { sqlite.ProviderType }.ToList()).IsError);
+                providers.IsAutoLoadBalanceEnabled = true;
+                try
+                {
+                    // Bound to no store, as the data API's manager is, so the balancer chooses.
+                    var unbound = new HolonManager(null, dna, providers);
+                    for (var attempt = 0; attempt < 5; attempt++)
+                        Assert.Equal(record.Name, (await unbound.LoadHolonAsync(record.Id, loadChildren: false)).Result?.Name);
+                }
+                finally { providers.IsAutoLoadBalanceEnabled = false; }
+                await Deliver();
+            });
+
             Docker("stop");
+            await Step("with writes switched off, a change is refused and a read says it is from a copy", async () =>
+            {
+                serving.AcceptWritesOnReplicaInOutage = false;
+                try
+                {
+                    var saved = await holons.SaveHolonAsync(new Holon { Name = "refused" }, actor);
+                    Assert.True(saved.IsError);
+                    Assert.Contains("Try again", saved.Message);
+                    Assert.True((await holons.DeleteHolonAsync(toDelete.Id, actor, softDelete: true)).IsError);
+                    var loaded = await holons.LoadHolonAsync(before.Id, loadChildren: false);
+                    Assert.False(loaded.IsError, loaded.Message);
+                    Assert.Equal(before.Name, loaded.Result?.Name);
+                    Assert.Contains(loaded.InnerMessages, message => message.StartsWith("Served from the copy", StringComparison.Ordinal));
+                }
+                finally { serving.AcceptWritesOnReplicaInOutage = true; }
+            });
+            await Step("a copy confirmed too long before the outage gives an error, not old data", async () =>
+            {
+                // As if its last confirmation were an hour older than allowed.
+                serving.ReplicaCaughtUpWindowSeconds = -3600;
+                try
+                {
+                    var loaded = await holons.LoadHolonAsync(before.Id, loadChildren: false);
+                    Assert.True(loaded.IsError);
+                    Assert.Null(loaded.Result);
+                }
+                finally { serving.ReplicaCaughtUpWindowSeconds = 3600; }
+            });
             await Step("with serving switched off, reads, saves and deletes are refused", async () =>
             {
                 serving.ServeFromReplicaInOutage = false;
@@ -565,7 +615,8 @@ public sealed class OutageReplicationTests
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
                   OASISHyperDriveConfig = new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
-                      { ServeFromReplicaInOutage = true, ReplicaCaughtUpWindowSeconds = 3600 } } };
+                      { ServeFromReplicaInOutage = true, AcceptWritesOnReplicaInOutage = true,
+                  ReplicaCaughtUpWindowSeconds = 3600 } } };
             ProviderManager Host(SQLLiteDBOASIS file)
             {
                 var host = new ProviderManager(null, dna);
@@ -813,7 +864,8 @@ public sealed class OutageReplicationTests
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
                   OASISHyperDriveConfig = new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
-                      { ServeFromReplicaInOutage = true, ReplicaCaughtUpWindowSeconds = 3600 } } };
+                      { ServeFromReplicaInOutage = true, AcceptWritesOnReplicaInOutage = true,
+                  ReplicaCaughtUpWindowSeconds = 3600 } } };
             ProviderManager Host(SQLLiteDBOASIS file)
             {
                 var host = new ProviderManager(null, dna);
