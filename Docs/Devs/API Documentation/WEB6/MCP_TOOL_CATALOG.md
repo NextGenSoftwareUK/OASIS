@@ -248,13 +248,13 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_nft_collect` | WEB4 NFT: collects an NFT into the calling avatar's inventory. collectRequestJson fields: NFTId, Quantity (1 to 1000), and optional collection metadata. The collector is always the calling avatar. |
 | `web4_nft_collect_geo` | WEB4 NFT: collects a Geo-Spatial NFT placement for an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, Lat, Long. |
 | `web4_nft_collection_create` | WEB4 NFT: creates a new Web4 NFT collection. collectionJson fields: Name, Description, OnChainProvider, OffChainProvider, and optional metadata. |
-| `web4_nft_collection_delete` | WEB4 NFT: deletes a Web4 NFT collection by id. Needs a Wizard account (soft-delete by default). Set softDelete=false for a hard delete. Set deleteChildNFTs=true to also delete contained NFTs. |
+| `web4_nft_collection_delete` | WEB4 NFT: deletes a Web4 NFT collection you created (soft-delete by default). Set softDelete=false for a hard delete. Set deleteChildNFTs=true to also delete contained NFTs. |
 | `web4_nft_collection_load` | WEB4: loads a Web4 NFT collection by id, optionally pre-loading child NFT records. |
 | `web4_nft_collection_load_all_for_avatar` | WEB4: loads every Web4 NFT collection owned by an avatar. |
-| `web4_nft_collection_update` | WEB4 NFT: updates a Web4 NFT collection by id. Needs a Wizard account. updateJson fields: Id (GUID), Name, Description, and mutable metadata. |
+| `web4_nft_collection_update` | WEB4 NFT: updates a Web4 NFT collection you created. updateJson fields: Id (GUID), Name, Description, and mutable metadata. |
 | `web4_nft_delete` | WEB4: deletes a Web4 NFT you created (soft-delete by default). Set burnChildWeb3NFTs=true to also burn its on-chain tokens. Nothing is deleted or burnt unless you created the NFT (or are a Wizard). |
 | `web4_nft_geo_collection_status` | WEB4 NFT: returns per-avatar visibility/respawn state for up to 500 Geo-NFT placements. idsJson is a JSON array of Geo-NFT GUID strings. |
-| `web4_nft_geo_update` | WEB4 NFT: updates a Geo-Spatial NFT placement's authored metadata/rules. Needs a Wizard account; a placement's creator can use PUT api/nft/geo-nft/{id} through web4_api_call. updateRequestJson fields: Id, Title, Description, Lat, Long, and other mutable fields. |
+| `web4_nft_geo_update` | WEB4 NFT: updates a Geo-Spatial NFT placement's authored metadata/rules (restricted to its creator). updateRequestJson fields: Id, Title, Description, Lat, Long, and other mutable fields. |
 | `web4_nft_load` | WEB4: loads a Web4 NFT by its GUID id. |
 | `web4_nft_load_all` | WEB4 NFT: loads all Web4 NFTs across the OASIS network (admin/server-side use). |
 | `web4_nft_load_all_for_avatar` | WEB4: loads every Web4 NFT minted by/for an avatar. |
