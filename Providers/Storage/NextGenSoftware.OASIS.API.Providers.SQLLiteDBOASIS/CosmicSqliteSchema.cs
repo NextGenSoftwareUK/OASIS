@@ -2,6 +2,15 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
 internal static class CosmicSqliteSchema
 {
+    // A purge marker holds the holon id, its last version and the purge date, nothing else. The triggers make every
+    // write path (save, replica apply, preparation, receipt) refuse a purged id at the storage level.
+    internal const string CreatePurgedHolon =
+        "CREATE TABLE IF NOT EXISTS CosmicPurgedHolon (HolonId TEXT PRIMARY KEY NOT NULL, LastVersion INTEGER NOT NULL, PurgedAtUtc TEXT NOT NULL); "
+        + "CREATE TRIGGER IF NOT EXISTS TR_Purged_Holon BEFORE INSERT ON Holon WHEN EXISTS(SELECT 1 FROM CosmicPurgedHolon WHERE HolonId=lower(NEW.Id)) BEGIN SELECT RAISE(ABORT,'COSMIC_HOLON_PURGED'); END; "
+        + "CREATE TRIGGER IF NOT EXISTS TR_Purged_Revision BEFORE INSERT ON CosmicHolonRevision WHEN EXISTS(SELECT 1 FROM CosmicPurgedHolon WHERE HolonId=lower(NEW.HolonId)) BEGIN SELECT RAISE(ABORT,'COSMIC_HOLON_PURGED'); END; "
+        + "CREATE TRIGGER IF NOT EXISTS TR_Purged_ReplicaHead BEFORE INSERT ON CosmicReplicaHead WHEN EXISTS(SELECT 1 FROM CosmicPurgedHolon WHERE HolonId=lower(NEW.HolonId)) BEGIN SELECT RAISE(ABORT,'COSMIC_HOLON_PURGED'); END; "
+        + "CREATE TRIGGER IF NOT EXISTS TR_Purged_Preparation BEFORE INSERT ON CosmicWritePreparation WHEN EXISTS(SELECT 1 FROM json_each(NEW.PayloadJson) p JOIN CosmicPurgedHolon m ON m.HolonId=lower(json_extract(p.value,'$.id'))) BEGIN SELECT RAISE(ABORT,'COSMIC_HOLON_PURGED'); END; "
+        + "CREATE TRIGGER IF NOT EXISTS TR_Purged_Receipt BEFORE INSERT ON CosmicWriteReceipt WHEN EXISTS(SELECT 1 FROM json_each(CASE WHEN json_type(NEW.ResultJson,'$.graph')='text' THEN json_extract(NEW.ResultJson,'$.graph') ELSE NEW.ResultJson END,'$.nodes') n JOIN CosmicPurgedHolon m ON m.HolonId=lower(json_extract(n.value,'$.id'))) BEGIN SELECT RAISE(ABORT,'COSMIC_HOLON_PURGED'); END";
     internal const string CreateMigrationReplicaAdoption = "CREATE TABLE IF NOT EXISTS CosmicMigrationReplicaAdoption (MigrationId TEXT PRIMARY KEY NOT NULL, RequestJson TEXT NOT NULL, RequestHash TEXT NOT NULL CHECK(length(RequestHash)=64), PreparationHash TEXT NOT NULL CHECK(length(PreparationHash)=64), RecordCount INTEGER NOT NULL CHECK(RecordCount BETWEEN 1 AND 4096))";
     internal const string MigrationMutationDigestDefinition = "TEXT NULL CHECK(MutationDigest IS NULL OR (FenceState='Held' AND length(MutationDigest)=64 AND MutationDigest NOT GLOB '*[^0-9A-F]*'))";
     internal const string AddMigrationMutationDigest = "ALTER TABLE CosmicMigrationFence ADD COLUMN MutationDigest " + MigrationMutationDigestDefinition;

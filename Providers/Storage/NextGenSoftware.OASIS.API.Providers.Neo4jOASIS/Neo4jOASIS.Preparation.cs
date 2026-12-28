@@ -48,6 +48,7 @@ public partial class Neo4jOASIS : IHolonWritePreparationStorageProvider
                 +"ON CREATE SET r.__cosmicPreparationClaim=$claim SET r.__cosmicLock=true REMOVE r.__cosmicLock RETURN r",
                 new{operation=candidate.OperationId.ToString("D"),claim}).ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
             var node=row["r"].As<Neo4j.Driver.INode>();
+            await RequireNotPurgedAsync(transaction,candidate.Records.Select(record=>record.HolonId.ToString()).ToArray()).ConfigureAwait(false);
             if(node.Properties.ContainsKey("PreparationJson"))
             {
                 RequirePreparationOwner(node,candidate.ActorId);

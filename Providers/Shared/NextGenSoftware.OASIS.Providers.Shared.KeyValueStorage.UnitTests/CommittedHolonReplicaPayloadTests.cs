@@ -26,6 +26,23 @@ public class CommittedHolonReplicaPayloadTests
             ConditionalHolonOperation.Save, new[] { root }, children, true, depth);
 
     [TestMethod]
+    public void WithoutHolonPromotesChildrenDropsEmptyPayloadsAndLeavesOthersAlone()
+    {
+        var child = Record(); var root = Record(); root.Children = new List<IHolon> { child };
+        var payload = CommittedHolonReplicaPayload.Capture(Request(root));
+
+        var withoutRoot = CommittedHolonReplicaPayload.WithoutHolon(payload, root.Id);
+        var read = CommittedHolonReplicaPayload.Read(withoutRoot);
+        Assert.AreEqual(child.Id, read.Roots[0].Id);
+        Assert.IsFalse(withoutRoot.Contains(root.Id.ToString("D") + "\""));
+        var withoutChild = CommittedHolonReplicaPayload.Read(CommittedHolonReplicaPayload.WithoutHolon(payload, child.Id));
+        Assert.AreEqual(root.Id, withoutChild.Roots[0].Id);
+        Assert.AreEqual(0, withoutChild.Roots[0].Children.Count);
+        Assert.AreEqual(payload, CommittedHolonReplicaPayload.WithoutHolon(payload, Guid.NewGuid()));
+        Assert.IsNull(CommittedHolonReplicaPayload.WithoutHolon(withoutRoot, child.Id));
+    }
+
+    [TestMethod]
     public void FrozenPayloadPreservesGraphAndReceiptFingerprintAfterCallerChanges()
     {
         var root = Record(); var child = Record(); child.ParentHolonId = root.Id;

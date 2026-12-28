@@ -303,6 +303,9 @@ public partial class Neo4jOASIS
                         if(acknowledged.Count!=staged.Count || ids.Any(id=>!acknowledged.ContainsKey(id)))
                             throw new InvalidDataException("Neo4j holon batch acknowledgement differs from submitted identities.");
                         foreach(var record in staged)RequireAcknowledgedRecord(record,acknowledged[record.Id]);
+                        // Checked after the MERGE, which holds each id's node lock: a purge takes the same lock first,
+                        // so its committed marker is visible here. Covers ordinary, conditional and replica writes.
+                        await RequireNotPurgedAsync(transaction,ids.Select(id=>id.ToString()).ToArray()).ConfigureAwait(false);
                         var concreteMutation = conditional?.ConcreteMutation ?? ordinaryMutation;
                         if (concreteMutation != null)
                             await concreteMutation.ApplyAsync(transaction, ids,

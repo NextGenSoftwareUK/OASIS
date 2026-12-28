@@ -637,3 +637,4 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
 
 - 2026-12-28 Atlas (Claude): HyperDrive readiness table for 231 providers (Docs/WIP/HyperDrive-Providers/HYPERDRIVE_READINESS.md); facts from search summaries, 0/231 checked against official pages yet.
+- 2026-12-28: Holon purge written for SQLite and Neo4j (IHolonPurgeProvider, queued-payload rewrite, purge marker, real-engine tests, holon-purge.yml). Not built or run yet. - Atlas (Claude)

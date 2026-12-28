@@ -31,6 +31,8 @@ public partial class Neo4jOASIS
                     .ConsumeAsync().ConfigureAwait(false);
                 await(await session.RunAsync("CREATE CONSTRAINT cosmic_unique_key IF NOT EXISTS FOR (k:CosmicUniqueKey) REQUIRE k.KeyId IS UNIQUE").ConfigureAwait(false))
                     .ConsumeAsync().ConfigureAwait(false);
+                await(await session.RunAsync("CREATE CONSTRAINT cosmic_purged_holon IF NOT EXISTS FOR (p:CosmicPurgedHolon) REQUIRE p.HolonId IS UNIQUE").ConfigureAwait(false))
+                    .ConsumeAsync().ConfigureAwait(false);
                 // IF NOT EXISTS can encounter an existing name. Verify the actual guarantee by shape.
                 if (!await HasHolonWriteSchemaAsync(session).ConfigureAwait(false))
                     throw new InvalidDataException("Neo4j requires native holon, receipt, replica-head, historical-version, unique-claim and primary-outbox identity constraints before activation.");
@@ -52,12 +54,13 @@ public partial class Neo4jOASIS
             + "(labelsOrTypes=['CosmicWriteReceipt'] AND properties=['OperationId']) OR "
             + "(labelsOrTypes=['CosmicDestinationBinding'] AND properties=['Key']) OR "
             + "(labelsOrTypes=['CosmicUniqueKey'] AND properties=['KeyId']) OR "
+            + "(labelsOrTypes=['CosmicPurgedHolon'] AND properties=['HolonId']) OR "
             + "(labelsOrTypes=['CosmicReplicaHead'] AND properties=['HolonId']) OR "
             + "(labelsOrTypes=['CosmicHolonOutboxSequence'] AND properties=['Name']) OR "
             + "(labelsOrTypes=['CosmicHolonOutbox'] AND properties=['Sequence']) OR "
             + "(labelsOrTypes=['CosmicHolonOutbox'] AND size(properties)=2 AND all(p IN ['OperationId','TargetId'] WHERE p IN properties)) OR "
             + "(labelsOrTypes=['OasisRecordVersion'] AND size(properties)=3 AND all(p IN ['Kind','RecordId','Version'] WHERE p IN properties))) "
             + "RETURN count(DISTINCT CASE WHEN labelsOrTypes=['CosmicHolonOutbox'] THEN CASE WHEN properties=['Sequence'] THEN 'outbox-sequence' ELSE 'outbox-operation-target' END ELSE labelsOrTypes[0] END) AS count").ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
-        return verified["count"].As<long>() == 9;
+        return verified["count"].As<long>() == 10;
     }
 }
