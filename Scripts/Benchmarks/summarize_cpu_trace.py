@@ -13,6 +13,8 @@ from collections import Counter, defaultdict
 IDLE = ("GC.RunFinalizers", "LowLevelLifoSemaphore.Wait", "LowLevelLifoSemaphore.WaitNative", "WaitHandle.WaitOne",
         "Monitor.Wait(", "ManualResetEventSlim.Wait", "MaintenanceExecutingContext.Wait")
 OURS = ("NextGenSoftware", "MongoDB")
+# Entering a lock someone else holds. Sampled as CPU or unmanaged time, so matched anywhere in the stack.
+LOCKED = ("Monitor.Enter_Slowpath", "Monitor.ReliableEnter", "Lock.EnterSlow", "Lock.TryEnterSlow")
 
 
 def main():
@@ -22,12 +24,18 @@ def main():
     names = [frame["name"] for frame in trace["shared"]["frames"]]
     inclusive, self_time, total = Counter(), Counter(), 0.0
     callers, blocked, idle = defaultdict(Counter), Counter(), 0.0
+    locked = Counter()
 
     def nearest(stack):
         return next((names[i] for i in reversed(stack) if any(word in names[i].split("!")[0] for word in OURS)), "(none of ours)")
 
     def add(stack, weight):
         nonlocal total, idle
+        if weight > 0:
+            for depth, frame in enumerate(stack):
+                if any(word in names[frame] for word in LOCKED):
+                    locked[nearest(stack[:depth])] += weight
+                    break
         if weight <= 0 or not stack or names[stack[-1]] != "CPU_TIME":
             return
         top = names[stack[-2]] if len(stack) > 1 else ""
@@ -70,6 +78,9 @@ def main():
         print(f"{100 * weight / total:6.1f}  {name[:160]}")
         for caller, part in callers[name].most_common(5):
             print(f"        {100 * part / total:5.1f}  {caller[:220]}")
+    print("\nWaiting to enter a lock (ms of thread time), by the code that took it")
+    for name, weight in locked.most_common(10):
+        print(f"{weight:9.0f}  {name[:220]}")
     print(f"\nBlocked in our code (ms of thread time; idle and blocked together were {idle:.0f} ms)")
     for name, weight in blocked.most_common(15):
         print(f"{weight:9.0f}  {name[:220]}")
