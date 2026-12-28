@@ -71,3 +71,9 @@ Required by David for this release (via the Tech Lead), not started:
    untouched, counted and compared (found, imported, skipped, different). Live only with David's yes.
 3. Prove with MongoDB, SQLite and Neo4j, each with the first store switched off mid-charge.
 No further speed work.
+
+## 28 December 2026, later
+
+- David: no old billing data is moved. The one-off import is removed; this replaces the import items above. Founders buyers lose nothing (holon records, benefits worked out from the NFT tier).
+- Store failover: one-page design sent to the Tech Lead and reviewer. Not built.
+- Test run 52341458705 stopped at an outdated metering check; fixed. New run 52380461937, not read yet.
