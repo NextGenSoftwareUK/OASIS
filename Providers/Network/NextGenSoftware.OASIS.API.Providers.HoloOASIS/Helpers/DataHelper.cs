@@ -757,11 +757,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
                 parentUniverseId = holon.ParentUniverseId,
                 parentZomeId = holon.ParentZomeId,
                 sub_dimension_level = holon.SubDimensionLevel,
-                save_children = customDataKeyValuePairs["saveChildren"],
-                recursive = customDataKeyValuePairs["recursive"],
-                maxChildDepth = customDataKeyValuePairs["maxChildDepth"],
-                continueOnError = customDataKeyValuePairs["continueOnError"],
-                saveChildrenOnProvider = customDataKeyValuePairs["saveChildrenOnProvider"]
+                save_children = customDataKeyValuePairs?.GetValueOrDefault("saveChildren"),
+                recursive = customDataKeyValuePairs?.GetValueOrDefault("recursive"),
+                maxChildDepth = customDataKeyValuePairs?.GetValueOrDefault("maxChildDepth"),
+                continueOnError = customDataKeyValuePairs?.GetValueOrDefault("continueOnError"),
+                saveChildrenOnProvider = customDataKeyValuePairs?.GetValueOrDefault("saveChildrenOnProvider")
             };
         }
 

@@ -13,6 +13,20 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.UnitTests
 {
     public class HoloOASISTests
     {
+        [Fact]
+        public void AHolonConvertsForTheConductorWithoutSaveOptions()
+        {
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "No options" };
+
+            object plain = DataHelper.ConvertHolonToParamsObject(holon);
+            object chosen = DataHelper.ConvertHolonToParamsObject(holon, new Dictionary<string, string> { ["recursive"] = "true" });
+
+            Assert.Equal(holon.Id.ToString(), Read(plain, "id"));
+            Assert.Null(Read(plain, "recursive"));
+            Assert.Equal("true", Read(chosen, "recursive"));
+            static object Read(object source, string name) => source.GetType().GetProperty(name).GetValue(source);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
