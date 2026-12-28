@@ -64,6 +64,10 @@ namespace NextGenSoftware.OASIS.Common
             }
         }
 
+        /// <summary>Set when a copy answered because the main store was unavailable: the time the copy was last
+        /// confirmed as matching the main store. Null for an answer from the main store.</summary>
+        public System.DateTime? CopyAsOfUtc { get; set; }
+
         public bool IsWarning
         {
             get
