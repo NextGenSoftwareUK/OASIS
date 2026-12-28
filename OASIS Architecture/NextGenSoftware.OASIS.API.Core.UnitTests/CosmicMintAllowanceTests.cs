@@ -21,12 +21,20 @@ public partial class CosmicTrackingTests
         public IHolon? Record;
         public Guid Revision;
         public int Conflicts;
+        public bool Down;
         public Func<int>? BeforeWrite;
     }
 
     private static (HolonManager Manager, CounterStore Store) CounterFixture(bool v2)
     {
+        var fixture = CounterStoreFixture(v2);
+        return (fixture.Manager, fixture.Store);
+    }
+
+    private static (HolonManager Manager, CounterStore Store, ProviderManager Providers) CounterStoreFixture(bool v2)
+    {
         var fixture = Fixture(v2, conditional: true);
+        fixture.Manager.OASISDNA.OASIS.StorageProviders.AutoFailOverProviders = "SQLLiteDBOASIS, Neo4jOASIS";
         // The month's record id is derived from this key.
         fixture.Manager.OASISDNA.OASIS.Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings { RecordIdKey = "mint-allowance-unit-test-key" };
         var store = new CounterStore();
@@ -35,6 +43,8 @@ public partial class CosmicTrackingTests
             {
                 lock (store.Gate)
                 {
+                    if (store.Down)
+                        return new OASISResult<IHolon> { IsError = true, ErrorCode = "CONTROLLED_OUTAGE", Message = "down" };
                     if (store.Record == null)
                         return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "missing" };
                     var copy = new Holon { Id = store.Record.Id, ParentHolonId = store.Record.ParentHolonId, CreatedByAvatarId = store.Record.CreatedByAvatarId,
@@ -66,7 +76,72 @@ public partial class CosmicTrackingTests
                     return new OASISResult<IEnumerable<IHolon>>(new List<IHolon> { saved }) { IsSaved = true };
                 }
             });
-        return (fixture.Manager, store);
+        return (fixture.Manager, store, fixture.Providers);
+    }
+
+    /// <summary>A second store, made current as a failover would, that holds nothing or an older copy of the month.</summary>
+    private static Mock<IOASISStorageProvider> FailOverTo(ProviderManager providers, IHolon? stale)
+    {
+        var other = new Mock<IOASISStorageProvider>(); other.SetupAllProperties();
+        other.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.Neo4jOASIS);
+        other.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
+        other.Object.ProviderName = "failover-store"; other.Object.IsProviderActivated = true;
+        other.Setup(v => v.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        other.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, It.IsAny<bool>(), 0, true, false, 0))
+            .ReturnsAsync(stale == null
+                ? new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "missing" }
+                : new OASISResult<IHolon>(stale) { IsLoaded = true });
+        providers.RegisterProvider(other.Object);
+        providers.SetAndActivateCurrentStorageProvider(ProviderType.Neo4jOASIS).IsError.Should().BeFalse();
+        providers.CurrentStorageProviderType.Value.Should().Be(ProviderType.Neo4jOASIS);
+        return other;
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task AfterAFailoverTheMonthIsStillCountedOnItsOwnStore(bool v2, bool staleCopy)
+    {
+        var (manager, store, providers) = CounterStoreFixture(v2);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        (await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "first", "a", system, MintNow)).IsError.Should().BeFalse();
+        IHolon? older = staleCopy ? store.Record : null;
+        (await manager.ReserveMintAsync(avatar, MintMeter.Normal, 4, 7, "second", "b", system, MintNow)).IsError.Should().BeFalse();
+        var other = FailOverTo(providers, older);
+
+        var over = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 7, "third", "c", system, MintNow);
+
+        over.IsError.Should().BeTrue();
+        over.ErrorCode.Should().Be(MintAllowanceMonth.LimitReachedCode);
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, MintNow)).Result.Left.Should().Be(2);
+        other.Verify(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, It.IsAny<bool>(), 0, true, false, 0), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AStoreThatFailsAfterTheClaimKeepsItAndRefusesFurtherMints(bool v2)
+    {
+        var (manager, store, providers) = CounterStoreFixture(v2);
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        var held = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 5, 7, "first", "a", system, MintNow);
+        held.IsError.Should().BeFalse();
+        store.Down = true;
+        FailOverTo(providers, null);
+
+        var settled = await manager.SettleMintAsync(held.Result.Reservation, 0, 5, "{}", system, MintNow);
+        var next = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 1, 7, "second", "b", system, MintNow);
+        var view = await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, MintNow);
+
+        foreach (var (failed, message) in new[] { (settled.IsError, settled.Message), (next.IsError, next.Message), (view.IsError, view.Message) })
+        {
+            failed.Should().BeTrue();
+            message.Should().StartWith(HolonManager.MintStoreUnavailableMessage);
+        }
+        store.Down = false;
+        (await manager.GetMintAllowanceAsync(avatar, MintMeter.Normal, 7, system, MintNow)).Result.Reserved.Should().Be(5);
     }
 
     // Both HyperDrive modes: each reads the month's record its own way, and a first mint finds none.
