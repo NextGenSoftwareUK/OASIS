@@ -108,7 +108,8 @@ public partial class MongoDBOASIS
                         continue;
                     }
                     all.Add(document);
-                    next.Add(native.HolonId);
+                    // Looking up the children of an empty id would read every holon that has no parent.
+                    if(native.HolonId!=Guid.Empty)next.Add(native.HolonId);
                 }
                 frontier=next;
             }

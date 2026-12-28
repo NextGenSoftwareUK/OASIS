@@ -57,6 +57,15 @@ public sealed class HolonsByIdsStores : IAsyncLifetime
 
     public IMongoCollection<BsonDocument> MongoHolons => new MongoClient(Uri).GetDatabase(_database).GetCollection<BsonDocument>("Holon");
 
+    /// <summary>Runs an action on a second, empty database of the same MongoDB, which is dropped afterwards.</summary>
+    public async Task WithEmptyMongoAsync(Func<IMongoCollection<BsonDocument>, MongoDBOASIS, Task> action)
+    {
+        var client = new MongoClient(Uri); var name = _database + "_other";
+        var provider = new MongoDBOASIS(Uri, name);
+        try { await action(client.GetDatabase(name).GetCollection<BsonDocument>("Holon"), provider); }
+        finally { await provider.DeActivateProviderAsync(); await client.DropDatabaseAsync(name); }
+    }
+
     public IOASISStorageProvider Provider(ProviderType type) => _providers[type];
 
     /// <summary>A manager on <paramref name="primary"/>, failing over to <paramref name="backup"/> when one is given.</summary>
@@ -170,6 +179,49 @@ public sealed class HolonsByIdsRealProviderTests(HolonsByIdsStores stores) : ICl
         }
         finally { await rows.DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", copy["_id"])); }
     }
+
+    [Fact]
+    public async Task AChildWithoutAnIdDoesNotPullInEveryHolonWithoutAParent()
+    {
+        var root = await stores.SaveAsync(ProviderType.MongoDBOASIS, Guid.NewGuid(), parent: Guid.NewGuid());
+        var child = await stores.SaveAsync(ProviderType.MongoDBOASIS, Guid.NewGuid(), parent: root.Id);
+        await stores.SaveAsync(ProviderType.MongoDBOASIS, Guid.NewGuid()); // Has no parent, and is not part of this tree.
+        var rows = stores.MongoHolons;
+        var copy = await rows.Find(Builders<BsonDocument>.Filter.Eq("Name", child.Name)).SingleAsync();
+        copy["_id"] = ObjectId.GenerateNewId(); copy.Remove("ProviderUniqueStorageKey"); copy["Name"] = "no id";
+        copy["HolonId"] = copy["HolonId"] is BsonBinaryData id ? new BsonBinaryData(new byte[16], id.SubType) : Guid.Empty.ToString();
+        await rows.InsertOneAsync(copy);
+        try
+        {
+            var loaded = await stores.Provider(ProviderType.MongoDBOASIS).LoadHolonAsync(root.Id, true, true, 0, true, true, 0);
+            Assert.False(loaded.IsError, loaded.Message + " " + loaded.Exception?.Message);
+            Assert.Equal(new[] { child.Name, "no id" }.OrderBy(name => name), loaded.Result.Children.Select(row => row.Name).OrderBy(name => name));
+            Assert.All(loaded.Result.Children, row => Assert.Empty(row.Children));
+        }
+        finally { await rows.DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", copy["_id"])); }
+    }
+
+    [Fact]
+    public async Task ChildrenAreFoundThroughTheParentIndexOnEveryNode()
+    {
+        var root = await stores.SaveAsync(ProviderType.MongoDBOASIS, Guid.NewGuid());
+        var child = await stores.SaveAsync(ProviderType.MongoDBOASIS, Guid.NewGuid(), parent: root.Id);
+        var rows = stores.MongoHolons; // This node has OCHAIN off.
+        var stored = await rows.Find(Builders<BsonDocument>.Filter.Eq("Name", child.Name)).SingleAsync();
+        var plan = await rows.Database.RunCommandAsync<BsonDocument>(new BsonDocument("explain", new BsonDocument { { "find", "Holon" },
+            { "filter", new BsonDocument("ParentHolonId", new BsonDocument("$in", new BsonArray { stored["ParentHolonId"], stored["HolonId"] })) } }));
+        Assert.Contains("oasis_holon_parent_v1", plan["queryPlanner"]["winningPlan"].ToJson());
+    }
+
+    [Fact]
+    public Task AnEquivalentParentIndexUnderAnotherNameIsKept() => stores.WithEmptyMongoAsync(async (rows, provider) =>
+    {
+        await rows.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(new BsonDocument("ParentHolonId", 1), new CreateIndexOptions { Name = "made_by_hand" }));
+        var activated = await provider.ActivateProviderAsync();
+        Assert.False(activated.IsError, activated.Message);
+        var indexes = await (await rows.Indexes.ListAsync()).ToListAsync();
+        Assert.Equal("made_by_hand", Assert.Single(indexes, index => index["key"].AsBsonDocument.Contains("ParentHolonId"))["name"].AsString);
+    });
 
     [Fact]
     public async Task WhenTheStoreIsDownEachHolonIsReadFromTheBackup()
