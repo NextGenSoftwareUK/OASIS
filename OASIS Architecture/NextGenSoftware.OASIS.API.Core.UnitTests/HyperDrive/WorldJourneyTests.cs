@@ -54,6 +54,19 @@ public class WorldJourneyTests
         Assert.Empty(minimal.Equipment);
         Assert.Empty(minimal.Spells);
         Assert.Empty(minimal.Trophies);
+        Assert.Empty(minimal.Skills);
+        Assert.Null(minimal.Portrait);
+        foreach(var grant in new[]{"Equipment","Achievements","Spells","Skills","GameProgression","XP"})
+        {
+            var single=new Dictionary<string,HolonPermission>(fields){{grant,HolonPermission.Read}};
+            var limited=AvatarManager.BuildPlayerCard(detail,new HolonAccessRights(HolonPermission.None,single));
+            Assert.Equal(grant=="XP",limited.XP.HasValue);
+            Assert.Equal(grant=="Equipment",limited.Equipment.Any());
+            Assert.Equal(grant=="Achievements",limited.Trophies.Any());
+            Assert.Equal(grant=="Skills" || grant=="GameProgression",limited.Skills.Any());
+            Assert.Equal(grant=="Spells",limited.Spells.Contains("Sunrise"));
+            Assert.Equal(grant=="GameProgression",limited.Spells.Contains("Heal (equipped)"));
+        }
         foreach(var key in new[]{"XP","Equipment","Skills","GameProgression","Achievements","Spells"})
             fields[key]=HolonPermission.Read;
         var card=AvatarManager.BuildPlayerCard(detail,new HolonAccessRights(HolonPermission.None,fields));
