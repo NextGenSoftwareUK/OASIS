@@ -8,6 +8,7 @@ on:
       - 'STAR ODK'
       - '**/OASIS_DNA*.json'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/SqliteOnlyBootTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/LocalFileMainStoreTests.cs'
       - '.github/workflows/shipped-dna-boot.yml'
 
 permissions:
@@ -117,6 +118,15 @@ jobs:
             --filter "Category=SqliteOnly" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
           grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
+      - name: Sign up, sign in and use a node whose only store is LocalFile
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=LocalFileMain" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/local-file.log"
+          grep -q 'Passed LocalFileMainStoreTests' "$RUNNER_TEMP/local-file.log"
 
   every-copy:
     name: Every DNA copy, ${{ matrix.main }}
