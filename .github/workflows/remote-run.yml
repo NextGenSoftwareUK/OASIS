@@ -1,0 +1,141 @@
+name: test run
+
+on:
+  push:
+    branches: [ ci/test-run-202 ]
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: web4kept, head: 7d7348d7a07524b837eef1058be51808a88ae4f3, projects: "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj;Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.WebAPI/NextGenSoftware.OASIS.Web6.WebAPI.csproj;Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests.csproj;Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj" }
+          - { part: web5kept, head: ac5d90c89ac61f48d2d3758607b5d5f550a5b65c, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj" }
+          - { part: web6kept, head: 5dc72d5b486b91f9f32621733a046cebc18a35ac, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;WEB6/NextGenSoftware.OASIS.MCP.Tools.Tests/NextGenSoftware.OASIS.MCP.Tools.Tests.csproj;WEB6/NextGenSoftware.OASIS.MCP.Tools.IntegrationTests/NextGenSoftware.OASIS.MCP.Tools.IntegrationTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.Core.UnitTests/NextGenSoftware.OASIS.Web6.Core.UnitTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.WebAPI.IntegrationTests/NextGenSoftware.OASIS.Web6.WebAPI.IntegrationTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.WebAPI/NextGenSoftware.OASIS.Web6.WebAPI.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj" }
+          - { part: dev, head: aa6b9dac7e859185fe674f093b8a7cd849eb8721, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj" }
+          - { part: web5lists, head: 64de04ff475cfe106a6f285b3ce64a1fd360f785, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj" }
+          - { part: web6lists, head: 3caca3ad3f07460810881fbd92e5657177395fd7, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;WEB6/NextGenSoftware.OASIS.MCP.Tools.Tests/NextGenSoftware.OASIS.MCP.Tools.Tests.csproj;WEB6/NextGenSoftware.OASIS.MCP.Tools.IntegrationTests/NextGenSoftware.OASIS.MCP.Tools.IntegrationTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.Core.UnitTests/NextGenSoftware.OASIS.Web6.Core.UnitTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.WebAPI.IntegrationTests/NextGenSoftware.OASIS.Web6.WebAPI.IntegrationTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.WebAPI/NextGenSoftware.OASIS.Web6.WebAPI.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj" }
+          - { part: web4clan, head: 20585e5981d36e9b15909e5387b521b7e1b22491, projects: "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj" }
+          - { part: web5itemtests, head: 2cf36a414d44c641444864894e1f4aeeb8bbd920, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj;STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests.csproj;STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj" }
+          - { part: web4items, head: ff3d75a036037bab9d6764723f80d79a49966f27, projects: "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj" }
+          - { part: web4_842, head: 10286b82e5a86011e65fccdbd511faa43fcd7b78, projects: "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj;Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.WebAPI/NextGenSoftware.OASIS.Web6.WebAPI.csproj;Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj;ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj;OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests.csproj;Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" }
+          - { part: web6_182, head: 040628ebedadc0d16c9b95004dc7dd8fc9046277, projects: "WEB6/NextGenSoftware.OASIS.Web6.WebAPI.UnitTests/NextGenSoftware.OASIS.Web6.WebAPI.UnitTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.Core.UnitTests/NextGenSoftware.OASIS.Web6.Core.UnitTests.csproj;WEB6/NextGenSoftware.OASIS.Web6.WebAPI.IntegrationTests/NextGenSoftware.OASIS.Web6.WebAPI.IntegrationTests.csproj;ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj;Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests.csproj" }
+          - { part: filed5, head: 9ca5ff480f4926bfd2adb03e7b9e1fc68151b52a, projects: "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj" }
+    env:
+      HEAD_SHA: ${{ matrix.head }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 7613d46146a5e83647e9308d788a9c788a24bd31
+          path: OASIS
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-ONODE-Core
+          ref: ci/inputs-run-202
+          path: in
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Prepare sources
+        env:
+          PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          AUTH=$(printf 'x-access-token:%s' "$PAT" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          exec >> "$RUNNER_TEMP/logs/prepare.log" 2>&1
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          in="$GITHUB_WORKSPACE/in"
+          cd OASIS
+          git submodule update --init --recursive --quiet
+          git fetch --quiet --no-recurse-submodules "$in/oasis.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "OASIS Architecture/NextGenSoftware.OASIS.API.Core" fetch --quiet --no-recurse-submodules "$in/core.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" fetch --quiet --no-recurse-submodules "$in/onode.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "STAR ODK" fetch --quiet --no-recurse-submodules "$in/star.bundle" 'refs/ci/*:refs/ci/*'
+          git -C "WEB6" fetch --quiet --no-recurse-submodules "$in/web6.bundle" 'refs/ci/*:refs/ci/*'
+          git checkout --quiet "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git submodule update --init --recursive --quiet
+          test -z "$(git status --porcelain)"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned commit
+        id: pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compile every project
+        working-directory: OASIS
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          echo "source $HEAD_SHA"
+          logs="$RUNNER_TEMP/logs"
+          IFS=';' read -ra list <<< "$PROJECTS"
+          broken=0
+          n=0
+          for project in "${list[@]}"; do
+            n=$((n+1)); name="$(basename "$project" .csproj)"; rc=0
+            dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -nologo > "$logs/build$n.log" 2>&1 || rc=$?
+            echo "compile $name: exit $rc"
+            [ "$rc" = 0 ] || broken=1
+          done
+          exit "$broken"
+      - name: Seal logs
+        if: failure()
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/to.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIID3DCCAkSgAwIBAgIUG4GILSifGf9jBVO7cle4NjouDqQwDQYJKoZIhvcNAQEL
+          BQAwDjEMMAoGA1UEAwwDcnVuMB4XDTI2MTIyNTA5NDI0MloXDTI3MDEwMTA5NDI0
+          MlowDjEMMAoGA1UEAwwDcnVuMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEAtiIRXzZqpEy9gAhtjHbpbEciuGlN1AgCrmSl90HKR6NVanyQKh6kUjtgZR8J
+          wPT3LCtcS9PNW1gFNmSmNMXF+lwy5tm+apW7QP/58hvgdTjcu8M7Mk0HzMzHRcsp
+          Y3mcGm9Id8TjlhB/LC8wpc2OqMvELjNfQbxNRFpxl4rJyE8EiTE7gKjXykr4LfMK
+          KWzeGUGouNPuDgqczzfUPL4sP9V/5CVg1erxTVP+OqYxjW+0qGI1QvZXbzOdXdwE
+          abRO1Upn1x91ml+UJyJ+p6tmOAA0Tp7ktVX7gScfUif0VaiOuai6Eb8j8iXZpgVB
+          cAlc4oHtF5+t4zee5fmY62OSlU8gOkJtB0BQVSaZkDZPfG4W/I+tSWrsnwiuYbp1
+          4YXk28OKz12P3SeLrlm6eMP+CQfHPee3wrSqSR2Xx0l3rZnCQxlipb2zTxVzfLmz
+          G+wofjbT8W63B2Y+N0c9ZiTsh/O7f19UP3wlXmDA2fOoG/C5pJOETgheJmtElgha
+          /KJlAgMBAAGjMjAwMB0GA1UdDgQWBBSGfH9ZmhfBr+4ACPNi00EJQmYJhzAPBgNV
+          HRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBgt+we2s3BHVrUUMOcUF38
+          PIp3vrTaGGczX1YncNRf66JMOPoaLPfw9s5wH5axJ3VxNYK7BTe/j2mQJEnQmXjh
+          8fsEJUDNHwWfd9iq0vLhGXsMGTkO3/4uYcyrbd0U7iJCOHWdu2Kar/dkhZwtvwDc
+          /YIg05nilHlmNYBJKTHadUmr7nhP8oY/+8Xp5bQ+VUXZpyz6wESI2Cx5h/x0Ic8q
+          bnkM6cKaDORvZIXFvHXAXWRMmqn83tleg8iaxzNapQXfaDjzlnUaPfzdGt7MqY8B
+          rf4Cpalon2yNoq1wpvCDv15/2tDmb8esEzMpK0DJhdVJZcz5+oEtdkjwBsIcXD0+
+          ZBs0hra/BuTDPLRdBqYyjBF483qHJ70M9uq7IaMI6RNQqbkZbkqaAxWJiXQ9mRHy
+          cuoKppO3TraMAZl9bxCL/s0xJtI8hPbwnF8ACPdiEUL/ZaUxh6Q6QLQ0DkWgfMVK
+          +xj2RRu4W7ixOPddj8ONpDQCwB/jcLv+EVEtk5sOEEw=
+          -----END CERTIFICATE-----
+          PEM
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/logs.tgz" logs
+          openssl cms -encrypt -binary -aes256 -in "$RUNNER_TEMP/logs.tgz" -outform DER -out "$RUNNER_TEMP/logs.enc" "$RUNNER_TEMP/to.pem"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: sealed-${{ matrix.part }}
+          path: ${{ runner.temp }}/logs.enc
+          retention-days: 7
