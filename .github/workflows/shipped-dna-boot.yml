@@ -9,6 +9,8 @@ on:
       - '**/OASIS_DNA*.json'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/SqliteOnlyBootTests.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/LocalFileMainStoreTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/TemplateSignInTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Middleware/JwtMiddleware.cs'
       - '.github/workflows/shipped-dna-boot.yml'
 
 permissions:
@@ -130,6 +132,15 @@ jobs:
             --filter "Category=LocalFileMain" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/local-file.log"
           grep -q 'Passed LocalFileMainStoreTests' "$RUNNER_TEMP/local-file.log"
+      - name: Sign in from the shipped template and make a signed-in call
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=TemplateSignIn" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/template-sign-in.log"
+          grep -q 'Passed TemplateSignInTests' "$RUNNER_TEMP/template-sign-in.log"
 
   every-copy:
     name: Every DNA copy, ${{ matrix.main }}

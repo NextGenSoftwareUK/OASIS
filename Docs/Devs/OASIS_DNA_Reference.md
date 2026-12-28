@@ -193,7 +193,7 @@ Configure `OASIS.StorageProviders.DynamoDBOASIS` to enroll the DynamoDB provider
 
 The HyperDrive is the intelligent multi-provider orchestration layer — it sits above the raw `StorageProviders` config and applies scoring-based provider selection.
 
-> **Note:** `HyperDriveMode` defaults to `"OASISHyperDrive2"` (since 14 December 2026). WEB4 sign-in needs it: JwtMiddleware accepts only session-bound tokens, which are issued and validated only in V2. The only other valid value is `"Legacy"`, which uses the older manager-specific provider paths and cannot sign in to WEB4. DNA loading rejects unknown values instead of silently selecting a different runtime.
+> **Note:** `HyperDriveMode` defaults to `"OASISHyperDrive2"` (since 14 December 2026). WEB4 sign-in needs it: JwtMiddleware accepts only session-bound tokens, which are issued and validated only in V2. The only other valid value is `"Legacy"`, which uses the older manager-specific provider paths. **Legacy does not work with sign-in on the releases deployed today** (`master`, 28 December 2026): every signed-in call is refused, so do not set it. DNA loading rejects unknown values instead of silently selecting a different runtime.
 
 | Setting | Status | Description |
 |---|---|---|
@@ -236,7 +236,7 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 | Value | Effect |
 |---|---|
 | `"OASISHyperDrive2"` | **Default** (class, empty value and every shipped DNA copy). The v2 direct-provider routing pipeline, and the only mode that issues the session-bound tokens WEB4 requires. `DNATests.DefaultHyperDriveMode_IsV2_SoSessionBoundSignInWorks` fails if the default changes. |
-| `"Legacy"` | Uses the StorageProviders auto-failover/load-balance logic; HyperDrive config above is ignored. WEB4 signed-in calls return 401 in this mode. |
+| `"Legacy"` | Uses the StorageProviders auto-failover/load-balance logic; HyperDrive config above is ignored. On releases deployed today (`master`, 28 December 2026) every signed-in WEB4 call returns 401 in this mode; builds from `Development` accept its unbound tokens (see below). `TemplateSignInTests` signs in from the shipped template and makes a signed-in call. |
 
 **Bearer token protocol.** The mode also selects how WEB4 validates `Authorization: Bearer` tokens. In `Legacy` the token Core issues is unbound: after the signature check the avatar is loaded from the token subject and must be active and not deleted. A Legacy token issued before the avatar's last password reset (the session revocation cutoff the reset writes) is refused, so a reset ends Legacy access tokens as well as refresh tokens; the check is to the whole second, the resolution of the token's `iat`. In `OASISHyperDrive2` tokens are bound to an access session (`oasis_sid`) that is validated at the issuing provider, and an unbound token is refused. Exactly one protocol applies for the configured mode. Every refused bearer (reason codes include `TOKEN_INVALID`, `TOKEN_NOT_SESSION_BOUND`, `AVATAR_NOT_ACTIVE`, `TOKEN_REVOKED` and `AVATAR_LOOKUP_UNAVAILABLE`) writes one Information log line (`Bearer refused: reason=... message=... path=... avatar=...`) without the token.
 
@@ -1694,7 +1694,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.Web6.LeelaAI` | section |  |
 | `OASIS.Web6.LeelaAI.BaseUrl` | string | `"https://namozyqyvwf62hqxpzujt7e5hq0njhge.lambda-url.eu-w...` |
 | `OASIS.Web6.Web4BaseUrl` | string | `"https://api.oasisomniverse.one"` |
-| `OASIS.Web6.Web5BaseUrl` | string | `"https://api.star.oasisomniverse.one"` |
+| `OASIS.Web6.Web5BaseUrl` | string | `""` in the shipped templates. WEB5 address WEB6 reads quests from when `WEB5_API_BASE_URL` is unset; set your own. Empty means quests are left out of avatar context. (The C# default is still the live address until every environment sets its own.) |
 | `OASIS.Web6.Web6BaseUrl` | string | `"https://api.web6.oasisomniverse.one"` |
 | `OASIS.Web6.InjectAvatarContext` | bool | `false` |
 | `OASIS.Web6.SelfRegisterAsOrchestrator` | bool | `true` |

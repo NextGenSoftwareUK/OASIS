@@ -64,3 +64,11 @@
 ## 28 December 2026: tests that relied on the old default mode (batch 8 builder (Claude))
 
 On 7ee4a12338 the OCHAIN anchor harness and 24 WEB4 unit tests failed: each built a DNA with no HyperDriveMode, which now means OASISHyperDrive2. Those sites now name Legacy, the mode they ran under before. Not compiled or run yet; CI must confirm, including the tests that failed only through shared provider state. Core and DNA unit tests have not run on the new head.
+
+## 28 December 2026: template sign-in test, Legacy note, WEB5 address (batch 8 builder, Claude)
+
+- HyperDriveMode: the class default and every DNA copy that has the key already say OASISHyperDrive2. No default changed. OASIS_DNA_SYSTEM.json has no such key.
+- Legacy sign-in: master refuses every Legacy token; Development and this branch accept them (b35849aca9). The DNA reference now says which is which.
+- New test TemplateSignInTests (real LocalFile store, shipped template's mode and session settings, shipped JwtMiddleware), with a step in shipped-dna-boot.yml. Not yet run.
+- OASIS.Web6.Web5BaseUrl is now empty in every template copy, including STAR ODK (c34e78d on fix/650-keep-stores). No deployed DNA changed.
+- Open: removing OASIS.Web6.Web4BaseUrl (still read by StarnetContextManager as a fallback) and emptying the C# Web5BaseUrl default wait for each environment to have its own address. Timing asked of the deep audit session.
