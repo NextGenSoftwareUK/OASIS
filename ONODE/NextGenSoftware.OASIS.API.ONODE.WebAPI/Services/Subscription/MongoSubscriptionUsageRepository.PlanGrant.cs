@@ -49,7 +49,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     UserId = userId, PlanId = planId, Status = "active",
                     CurrentPeriodStart = now, CurrentPeriodEnd = end,
                     AuthorizationVersion = (existing?.AuthorizationVersion ?? 0) + 1,
-                    LeaseVersion = existing?.LeaseVersion ?? 0,
                     CreatedAt = existing?.CreatedAt ?? now, UpdatedAt = now,
                     FreePlanActivatedAtUtc = planId == "free" ? now : existing?.FreePlanActivatedAtUtc,
                     PayAsYouGoEnabled = false,

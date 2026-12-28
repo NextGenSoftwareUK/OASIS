@@ -1,3 +1,8 @@
+> **Not adopted (Tech Lead, 28 December 2026).** Under the review conditions almost no traffic could be leased:
+> every metered request carries an Idempotency-Key and REST GETs are not metered. The code is removed from the release
+> branch; it is kept at commit `fc6bb7acf5` (branch `claude/billing-block-leases-ported`). BILL-1 stays open and is
+> being fixed by making the per-operation path cheaper.
+
 # Block leases on the main billing line (BILL-1): design for review
 
 28 December 2026, billing builder. For the Tech Lead and reviewer before anything is wired into the request path.

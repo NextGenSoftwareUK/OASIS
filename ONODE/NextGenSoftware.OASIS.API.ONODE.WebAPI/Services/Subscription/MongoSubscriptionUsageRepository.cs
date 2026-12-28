@@ -115,9 +115,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     candidate.ReservedOverageUsd=checked(candidate.ReservedRequestOverageUsd+candidate.ReservedCostUsd);
                 }
                 else
-                    SubscriptionUsagePolicyEvaluator.EnsureAuthorized(policy,
-                        await WithLeasedRequestsAsync(session, aggregate, candidate, ct),
-                        candidate.MeterCategory == "ai.tokens" ? candidate.RequestedUnits : 0, candidate.ReservedCostUsd);
+                    SubscriptionUsagePolicyEvaluator.EnsureAuthorized(policy, aggregate, candidate.MeterCategory == "ai.tokens" ? candidate.RequestedUnits : 0, candidate.ReservedCostUsd);
                 await EnsurePoolAdmissionAsync(session, candidate, subscription, ct);
                 // A paid extra request has one request-fee payer. Personal AI exposure remains separate.
                 if (candidate.AppRequestChargeTerms != null && candidate.ReservedRequestOverageUsd > 0)
@@ -486,23 +484,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 ReservedUnits = day.ReservedUnits, ReservedCostUsd = month.ReservedCostUsd, SettledCostUsd = month.SettledCostUsd,
                 ReservedOverageUsd = month.ReservedOverageUsd, SettledOverageUsd = month.SettledOverageUsd,
                 UpdatedAtUtc = month.UpdatedAtUtc > day.UpdatedAtUtc ? month.UpdatedAtUtc : day.UpdatedAtUtc
-            };
-        }
-
-        /// <summary>A copy of the totals that also counts requests reserved by unexpired block leases, for the limit check only.</summary>
-        private async Task<SubscriptionUsageAggregate> WithLeasedRequestsAsync(LedgerSession session, SubscriptionUsageAggregate totals,
-            SubscriptionUsageEvent candidate, CancellationToken ct)
-        {
-            var month = await LoadBucketAsync(session, candidate.UserId, candidate.AuthorizedAtUtc, ct);
-            if (month.Leases == null) return totals;
-            var now = _time.GetUtcNow().UtcDateTime;
-            var held = month.Leases.Values.Where(x => !Leases.BlockLeaseRules.MayReclaim(x.ExpiresAtUtc, now)).ToList();
-            return new SubscriptionUsageAggregate {
-                UserId = totals.UserId, Month = totals.Month, Day = totals.Day,
-                MonthlyRequests = totals.MonthlyRequests + held.Sum(x => (long)x.Size),
-                DailyCalls = totals.DailyCalls + held.Where(x => x.Day == totals.Day).Sum(x => (long)x.Size),
-                DailyTokens = totals.DailyTokens, ReservedUnits = totals.ReservedUnits,
-                ReservedCostUsd = totals.ReservedCostUsd, SettledCostUsd = totals.SettledCostUsd
             };
         }
 
