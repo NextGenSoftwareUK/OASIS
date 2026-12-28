@@ -68,7 +68,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | - | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
-| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3133 | - | yes |
+| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3138 | - | yes |
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 23 | 23 | yes |
 | NextGenSoftware.OASIS.API.Managers | `OASIS Architecture/NextGenSoftware.OASIS.API.Managers` | 14 | 14 | yes |
 | NextGenSoftware.OASIS.Common | `OASIS Architecture/NextGenSoftware.OASIS.Common` | 6 | 10 | yes |
