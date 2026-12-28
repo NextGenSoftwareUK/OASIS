@@ -13,8 +13,9 @@ public partial class SQLLiteDBOASIS
     // atomically and fail closed: old records stay private; no version IDs invented.
     private async Task EnsureRecordSchemaAsync()
     {
-        using var transaction=await _appDataContext.Database.BeginTransactionAsync().ConfigureAwait(false);
-        var connection=_appDataContext.Database.GetDbConnection();
+        using var context=NewContext();
+        using var transaction=await context.Database.BeginTransactionAsync().ConfigureAwait(false);
+        var connection=context.Database.GetDbConnection();
         await EnsureColumnsAsync(connection,transaction.GetDbTransaction(),"RefreshTokens",
             new Dictionary<string,string> {{"AuthorityProvider","TEXT NULL"}}).ConfigureAwait(false);
         using (var receiptSchema = connection.CreateCommand())

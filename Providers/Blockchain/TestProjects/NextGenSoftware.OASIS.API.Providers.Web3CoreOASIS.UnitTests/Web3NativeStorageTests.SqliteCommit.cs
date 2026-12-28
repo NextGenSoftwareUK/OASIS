@@ -99,7 +99,7 @@ public partial class Web3NativeStorageTests
         Web4UsageExecution executor,string user,UsageEndpointPolicy policy,MongoUsageOutboxStore store)
     {
         var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
-        var db=(DbContext)typeof(SQLLiteDBOASIS.SQLLiteDBOASIS).GetField("_appDataContext",flags)!.GetValue(healthySqlite)!;
+        using var db=(DbContext)typeof(SQLLiteDBOASIS.SQLLiteDBOASIS).GetMethod("NewContext",flags)!.Invoke(healthySqlite,null)!;
         var cause=new IOException("Owned notification failure AFTER actual SQLite SaveChanges commit.");
         var faulty=new CommitFaultSqlite(db.Database.GetDbConnection().ConnectionString,cause);
         try
