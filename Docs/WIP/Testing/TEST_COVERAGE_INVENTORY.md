@@ -89,7 +89,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | - | - |
 | DemoInventorySeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoInventorySeed` | - | - | - |
 | DemoQuestSeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoQuestSeed` | - | - | - |
-| NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 534 | 50 | yes |
+| NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 534 | 51 | yes |
 | NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 1421 | 74 | yes |
 | NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | - | - | - |
 | NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | - | - |
