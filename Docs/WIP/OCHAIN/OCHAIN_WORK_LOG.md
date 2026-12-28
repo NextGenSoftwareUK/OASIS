@@ -190,3 +190,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - **28 December 2026, 08:10.** **Deleting an account permanently now removes its detail in eight more stores** (`da9fe4f19b`): Litestream, Supabase, Algolia, Cloudinary, Databricks, Redshift, Snowflake and Xata. They removed only the account, so the detail stayed behind. The detail now goes first, so a delete that stops part way can be tried again.
   - The shared check from 08:05 now covers this too. It runs on Litestream and Supabase, and on the five other stores that use it. Algolia, Cloudinary, Databricks, Redshift, Snowflake and Xata are hosted services with no test engine here, so their change is read, not run.
   - The earlier chain was stopped and restarted on this commit: 17 store workflows, then the full account suite. 0/18 so far.
+- **28 December 2026, 08:25.** **Store runs: Litestream passes; the new check found a fault in my Turso change, now fixed.** Runs `52300977699` and `52302428607` on `da9fe4f19b`.
+  - Turso saves accounts with capitalised property names, but my change wrote the deletion time as a second, lower-case property. It now updates the name the record already uses, including in older lower-case records. The other six stores were checked and are right.
+  - The shared check now requires each value to be stored exactly once.
+  - The queue restarts on the fixed commit: 18 runs. 0/18 so far.
