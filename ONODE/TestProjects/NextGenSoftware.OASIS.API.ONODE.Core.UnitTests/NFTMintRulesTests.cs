@@ -212,6 +212,43 @@ public sealed class NFTMintRulesTests
         Assert.Equal(0, world.Writes);
     }
 
+    // A remint passes one request through all its entries: an entry with no count mints the one before it.
+    [Fact]
+    public async Task ARemintCountsWhatAnEntryWithNoCountTakesFromTheOneBefore()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+        var entries = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 6 }, new MintWeb3NFTRequest() };
+
+        // The request cap: 12 on a plan that allows 10.
+        var result = await world.NFTs(user).RemintNftAsync(new RemintWeb4NFTRequest
+        {
+            Web4NFT = new Web4NFT { Id = Guid.NewGuid() },
+            Web3NFTs = entries
+        });
+
+        Assert.Equal(NFTManager.MintQuantityOutOfRangeErrorCode, result.ErrorCode);
+        Assert.Equal(0, world.Writes);
+
+        // The monthly limit is asked for the same 12.
+        var planned = NFTManager.PlanByMeter(world.NFTs(user).RemintItems(entries, ProviderType.SuiOASIS));
+        Assert.Equal(12, planned.Sum(x => x.Count));
+    }
+
+    [Theory]
+    [InlineData(new[] { -1, -1, -1 }, 9)]
+    [InlineData(new[] { 100, -1 }, 200)]
+    [InlineData(new[] { -1, 100 }, 102)]
+    [InlineData(new[] { 0, -1 }, 2)]
+    public void EachRemintEntryIsCountedAsItWillBeMinted(int[] counts, long minted)
+    {
+        // -1 stands for an entry that does not say.
+        var entries = counts.Select(n => (IMintWeb3NFTRequest)new MintWeb3NFTRequest { NumberToMint = n < 0 ? null : n }).ToList();
+
+        Assert.Equal(minted, NFTManager.CountPlannedRemints(entries));
+    }
+
     [Fact]
     public async Task ARemintAboveTheMaximumIsRefused()
     {
