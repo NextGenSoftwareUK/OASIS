@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 (later) - Warp (Claude): copies answer only reads marked as data shown to the owner; the answer carries
+  `CopyAsOfUtc` (REST); tests added for copy delay and a stopped copy. Designs for outage sign-in and balanced copy
+  reads are with review. OPEN: CI compile and tests; accounts stage (avatar and session changes are not queued).
+
 - 2026-12-28 - Replica copy rules, Warp (Claude), branch `work/warp-copy-safety` (with Development and the SQLite
   per-operation context). Balanced reads stay on the main store; a copy serves load-by-id to the creator only when
   confirmed shortly before the outage, and says so; `ServeFromReplicaInOutage` now defaults to true;
