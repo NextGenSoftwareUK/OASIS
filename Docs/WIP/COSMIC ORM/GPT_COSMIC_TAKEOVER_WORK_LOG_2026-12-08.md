@@ -283,3 +283,8 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - PR 852: 69 checks passed including Core tests. Solution Integrity stays red until Core#96 merges; Qdrant failed starting a container (rerun); the coverage gate self-test is fixed on Development, now merged in (e28fb4145b).
 - PR 799: the moved sandbox subscription tests needed their own replica set (port 27039) and the Swagger scan a running WEB4. CI now starts the former and leaves the latter to its script; Development merged (813ddd3282). CI pending.
 - Open on Development: coverage fails because the public Blockscout explorer answers 403 to GitHub runners (`BlockscoutOASIS.UnitTests` live test); needs the public-chain owner.
+
+## 28 December 2026: Solana tests and WEB6 catalogue (Cosmo (Claude))
+
+- Solana tests no longer contact mainnet or devnet: the two CQL workflows, the fee acceptance test, the test harness and the unit test use a local test validator or a `.invalid` address (`cosmo/solana-local-validator`, da7b7753a0, for Development after PR 842). The v0 and v1 fee cases now submit their own transaction. Open: CI results (runs queued); v1 on validator 4.3.0 is unproven.
+- WEB6 catalogue v15 (retired models and new prices) is on `cosmo/model-catalogue-v15`; usage protocol run 52327995306 passed. Open: merge after PR 842; going live needs David.
