@@ -35,6 +35,8 @@ public sealed class StarnetPublishingTests : IDisposable
 
     public StarnetPublishingTests()
     {
+        // These cases work on folders the test names, as the STAR CLI does; the server cases switch and switch back.
+        ServerFiles.UseLocalMode();
         Environment.SetEnvironmentVariable("STARNET_PACKAGE_STORE", Path.Combine(_directory.FullName, "packages"));
         _dna = new OASISDNA
         {
