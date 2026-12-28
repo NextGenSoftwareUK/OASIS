@@ -17,6 +17,25 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void HealPreviewMatchesTheWholeTurnEvenNearFullEnergy()
+    {
+        foreach(var mode in new[]{"Rescue","Restore","Practice","Duel"})
+        foreach(var energy in new[]{1,60,95,99,100})
+        foreach(var path in new[]{"Solar",""})
+        foreach(var role in new[]{"Healer","Defender"})
+        {
+            var match=new HarmonyArenaManager.Match {Mode=mode,Begun=true,Turn=1,Energy=energy,Target=energy};
+            for(int i=0;i<2;i++) match.Players.Add(new HarmonyArenaManager.Side{
+                Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Fire"},Evolutions=new[]{path},Role=role});
+            int gain=HarmonyArenaManager.HealGain(match,1);
+            Assert.InRange(gain,Math.Min(5,100-energy),100-energy);
+            HarmonyArenaManager.Move(match,1,"Heal");
+            Assert.Equal(energy+gain,mode=="Duel"?match.Target:match.Energy);
+            Assert.Equal(energy,mode=="Duel"?match.Energy:match.Target);
+        }
+    }
+
+    [Fact]
     public void ExactInventoryGiftConservesStacksAndRetainsItemProperties()
     {
         var shell=new InventoryItem{Id=Guid.NewGuid(),Name="Shell",Quantity=5,Stack=true,
