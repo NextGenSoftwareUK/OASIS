@@ -50,3 +50,7 @@
   read OASISDNA.OASIS.StorageProviders without checking it; LocalFile itself was not at fault, and Development had the same
   fault. Fixed in Core fix/650-localfile-activation (c23ee13f8a) with tests in Core.UnitTests (287157e434). Not yet run on CI
   (waiting for WEB6 run 52217127155 to start). Core branch must merge to Core Development before #650.
+- 28 December: the upgrade job on CI found that the templates named one store for avatar sign-in while the main store was
+  another, so sign-in was refused under HyperDrive V2. Every copy now names each failover store there, and the upgrade
+  translation adds them for files with no HyperDriveMode. Also seen, not changed: under explicit Legacy settings, verifying
+  an email fails when a store in the failover list is unreachable.

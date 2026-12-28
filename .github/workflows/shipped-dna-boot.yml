@@ -265,6 +265,11 @@ jobs:
           dotnet build "$project" -c Release
           run() { timeout 600 dotnet run --no-build --project "$project" -c Release -- "$@"; }
           work="$RUNNER_TEMP/upgrade"
+          # An install with no MongoDB names its own store where the old template named MongoDB.
+          if [ "$MAIN" != MongoDBOASIS ]; then
+            jq --arg main "$MAIN" '.OASIS.StorageProviders |= with_entries(if (.value | type) == "string" then .value |= gsub("MongoDBOASIS"; $main) else . end)' "$old" > "$RUNNER_TEMP/old.json"
+            old="$RUNNER_TEMP/old.json"
+          fi
           run --seed "$old" "$work" "$MAIN"
           # An existing file from before HyperDriveMode was written.
           jq 'del(.OASIS.HyperDriveMode, .OASIS.OASISHyperDriveConfig)' "$work/OASIS_DNA.json" > "$RUNNER_TEMP/no-mode.json"

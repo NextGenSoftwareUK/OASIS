@@ -261,6 +261,12 @@ namespace NextGenSoftware.OASIS.API.DNA
                 config.AutoReplicationEnabled = old.AutoReplicationEnabled;
             }
 
+            // Under HyperDrive V2 a sign-in session is only written to a store named for avatar sign-in, so every store
+            // the install can be writing to has to be named there.
+            if (config.AutoFailoverProviders?.Count > 0)
+                old.AutoFailOverProvidersForAvatarLogin = string.Join(", ", config.AutoFailoverProviders
+                    .Union(Split(old.AutoFailOverProvidersForAvatarLogin), StringComparer.OrdinalIgnoreCase));
+
             return mainStore == null
                 ? null
                 : $"The OASIS DNA file names no HyperDriveMode, so it now runs {HyperDriveModes.V2} with its existing provider lists. Main store: {mainStore}.";

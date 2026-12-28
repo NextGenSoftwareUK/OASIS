@@ -41,6 +41,8 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
             oasis.OASISHyperDriveConfig.LoadBalancingProviders.Should().Equal("MongoDBOASIS");
             oasis.OASISHyperDriveConfig.AutoReplicationProviders.Should().Equal("SQLLiteDBOASIS");
             oasis.OASISHyperDriveConfig.AutoReplicationEnabled.Should().BeTrue();
+            foreach (var store in oasis.OASISHyperDriveConfig.AutoFailoverProviders)
+                oasis.StorageProviders.AutoFailOverProvidersForAvatarLogin.Should().Contain(store);
         }
 
         [Theory]
