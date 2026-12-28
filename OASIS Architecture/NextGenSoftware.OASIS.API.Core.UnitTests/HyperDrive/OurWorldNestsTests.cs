@@ -1330,10 +1330,18 @@ public sealed partial class HyperDriveProviderExecutionTests
         }
         var missing=await events.GetLeaderboardAsync(CompetitionType.EggCollection,SeasonType.Weekly);
         Assert.Empty(missing.Result);
-        // The discovery retry repairs the five seasonal boards without collecting a second egg.
+        async Task<long> StoredEventScore()
+        {
+            var live=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
+            Assert.False(live.IsError,live.Message);
+            return Assert.Single(Assert.Single(live.Result).Participants).Score;
+        }
+        Assert.Equal(0L,await StoredEventScore());
+        // The discovery retry repairs the event and five seasonal boards without another egg.
         (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         var score = await Points();
         score.Should().BePositive();
+        Assert.Equal(score,await StoredEventScore());
         foreach(var season in new[]{SeasonType.Daily,SeasonType.Weekly,SeasonType.Monthly,SeasonType.Quarterly,SeasonType.Yearly})
         {
             var loaded=await events.GetLeaderboardAsync(CompetitionType.EggCollection,season);
@@ -1341,9 +1349,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         }
         (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         (await Points()).Should().Be(score);
-        var live=(await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection)).Result.Single();
-        // The discovery succeeded despite the rejected projection. Reopening Events repairs it.
-        Assert.Equal(0L,live.Participants.Single().Score);
+        // Repeated discovery and opening Events must not credit a second find.
+        Assert.Equal(score,await StoredEventScore());
         for(int retry=0;retry<2;retry++)
         {
             var cards=await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId);
@@ -1359,9 +1366,11 @@ public sealed partial class HyperDriveProviderExecutionTests
         refuseProjection=false;
         Assert.False(second.IsError,second.Message);
         Assert.Equal(score,await Points());
+        Assert.Equal(score,await StoredEventScore());
         var repaired=await events.MyEggEventsAsync(avatarId);
         Assert.False(repaired.IsError,repaired.Message);
         Assert.Equal(score+EggsManager.CalculateEggScore(second.Result),await Points());
+        Assert.Equal(await Points(),await StoredEventScore());
         (await Collect(visits[2].Id)).IsError.Should().BeFalse();
         (await Collect(visits[3].Id)).IsError.Should().BeTrue();
         var collection = (await Restart().GetAllEggsAsync(avatarId)).Result;
