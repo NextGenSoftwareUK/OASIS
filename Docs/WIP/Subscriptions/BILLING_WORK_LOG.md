@@ -77,3 +77,4 @@ No further speed work.
 - David: no old billing data is moved. The one-off import is removed; this replaces the import items above. Founders buyers lose nothing (holon records, benefits worked out from the NFT tier).
 - Store failover: one-page design sent to the Tech Lead and reviewer. Not built.
 - Test run 52341458705 stopped at an outdated metering check; fixed. New run 52380461937, not read yet.
+- Outage usage charges: written on a local branch against the takeover interface, not wired in or compiled.
