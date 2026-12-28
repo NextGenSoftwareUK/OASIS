@@ -95,9 +95,9 @@ def main():
         f'| Facts checked against the official page | {checked}/{total} |', '',
         'The current counts are Warp\'s read of the code (28 December 2026). "Ready" will mean passing the shared '
         'conformance suite on a real engine.', '',
-        '**How far to trust the facts:** the first research pass mostly used search and page summaries, not full '
-        'page reads, and some links are not vendor pages. Every unchecked row is a lead, not proof. No provider is '
-        'counted as not applicable yet.', '',
+        '**How far to trust the facts:** a row counts as checked only when holding data, atomic write, cost and '
+        'CI route were each read on an official page (other cells may not be). Unchecked rows come from search '
+        'summaries and are leads, not proof. No provider is counted as not applicable yet.', '',
         '## Groups, closest to ready first', '',
     ]
     for key, title in GROUPS:
