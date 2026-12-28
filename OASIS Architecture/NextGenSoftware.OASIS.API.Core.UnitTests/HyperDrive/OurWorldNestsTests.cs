@@ -1114,6 +1114,42 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task OvernightAdventureReturnsUsePrivateDailyStampsWithoutChangingVisitRewards()
+    {
+        var actor=Guid.NewGuid();
+        var stored=new Dictionary<Guid,IHolon>();
+        var dna=CreateDna(HyperDriveModes.V2);
+        var providers=new ProviderManager(null,dna);
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"adventure-days");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        DeclareLeafChildReadContract(provider);
+        MessagingQueryProviderDouble.Attach(provider,()=>stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,stored);
+        providers.RegisterProvider(provider.Object).Should().BeTrue();
+        providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        HolonManager Restart()=>new HolonManager(null,dna,providers);
+        var start=new DateTime(2026,12,31,23,59,0,DateTimeKind.Utc);
+        var visit=new PlaceVisitRecord{Id=Guid.NewGuid(),VisitedUtc=start,Karma=50,Category="Park",PlaceId="private-place"};
+        Task<bool> Save(int minutes)=>KarmaManager.RememberAdventureReturnAsync(Restart(),actor,visit,start.AddMinutes(minutes));
+        Assert.True(await Save(0));
+        Assert.Empty(stored);
+        visit.Category="Shop";
+        Assert.False(await Save(1));
+        visit.Category="Forest";
+        Assert.True(await Save(1));
+        Assert.True(await Save(2));
+        Assert.True(await Save(1441));
+        Assert.Single(stored);
+        var state=await Restart().ReadAllSettingsFromWriteAuthorityAsync(actor,KarmaManager.AdventureSettings);
+        Assert.Equal(new[]{start.AddMinutes(1),start.AddMinutes(1441)},KarmaManager.AdventureReturns(state.Result));
+        string raw=state.Result[KarmaManager.AdventureCheckIns].ToString();
+        Assert.DoesNotContain(visit.PlaceId,raw);
+        Assert.DoesNotContain(visit.Id.ToString(),raw);
+        Assert.Equal(50,visit.Karma);
+        Assert.Equal(start,visit.VisitedUtc);
+    }
+
+    [Fact]
     public async Task OurWorldNestUsesActiveVisitsAndHatchesOnlyOnce()
     {
         var avatarId = Guid.NewGuid();

@@ -33,7 +33,8 @@ public sealed class PlaceVisitService
     {
         try
         {
-            if(observation==null||observation.Id==Guid.Empty||observation.ObservedUtc.Kind!=DateTimeKind.Utc||
+            if(observation==null||observation.Id==Guid.Empty||
+                (observation.AdventureCheckIn && (!observation.ConfirmPresence || observation.WarmEggs || observation.RescueStegosaurus)) ||observation.ObservedUtc.Kind!=DateTimeKind.Utc||
                 Math.Abs((DateTime.UtcNow-observation.ObservedUtc).TotalMinutes)>2)
                 return new(){IsError=true,Message="A fresh location observation is required."};
             WorldscapePlaceCatalogue.ValidateCoordinates(observation.Latitude,observation.Longitude);
@@ -59,7 +60,7 @@ public sealed class PlaceVisitService
                     observation.RescueStegosaurus || observation.WarmEggs ||
                     Math.Abs((DateTime.UtcNow-observation.ObservedUtc).TotalSeconds)>30)
                     return new(){ IsError=true, Message="Return to the nature area to continue." };
-                return await KarmaManager.Instance.ConfirmPresenceAsync(avatarId, prior);
+                return await KarmaManager.Instance.ConfirmPresenceAsync(avatarId, prior, observation.AdventureCheckIn);
             }
             if (observation.RescueStegosaurus)
             {
@@ -104,6 +105,7 @@ public sealed class PlaceObservation
     public double Latitude {get;set;}
     public double Longitude {get;set;}
     public bool RescueStegosaurus {get;set;}
+    public bool AdventureCheckIn {get;set;}
     public bool ConfirmPresence {get;set;}
     public bool WarmEggs {get;set;}
     public DateTime ObservedUtc {get;set;}
