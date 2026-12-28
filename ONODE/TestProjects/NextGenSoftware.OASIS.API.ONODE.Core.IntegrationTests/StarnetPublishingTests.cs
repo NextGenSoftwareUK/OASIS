@@ -229,6 +229,133 @@ public sealed class StarnetPublishingTests : IDisposable
         (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("None");
     }
 
+    // The app publisher is a second copy of the publish path, with the same read-back.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAppWhoseProviderCopyCannotBeReadBackRecordsNoProvider(bool hyperDriveV2)
+    {
+        await ManagerAsync(hyperDriveV2);
+        var apps = new OAPPManager(_provider, _publisher, new STARDNA(), _dna);
+        var created = await apps.CreateAsync(_publisher, "app", "first", Enum.GetValues(typeof(OAPPType)).GetValue(0)!, Source, providerType: MainType);
+        created.IsError.Should().BeFalse(created.Message);
+        File.WriteAllText(Path.Combine(Source, "content.txt"), "one");
+        DamageStoredPackages();
+
+        var published = await apps.PublishOAPPAsync(_publisher, Source, "content.txt", Published, dotnetPublish: false,
+            generateSource: false, uploadToCloud: false, providerType: MainType, binaryProviderType: ProviderType.SQLLiteDBOASIS);
+
+        published.IsError.Should().BeFalse(published.Message);
+        published.Message.Should().Contain("was not saved to the SQLLiteDBOASIS provider");
+        (await apps.LoadAsync(_publisher, created.Result.Id)).Result.STARNETDNA.PublishedProviderType.Should().Be("None");
+    }
+
+    private async Task<(OAPPManager Apps, Guid Id)> AppAsync(bool hyperDriveV2)
+    {
+        await ManagerAsync(hyperDriveV2);
+        var apps = new OAPPManager(_provider, _publisher, new STARDNA(), _dna);
+        var created = await apps.CreateAsync(_publisher, "app", "first", Enum.GetValues(typeof(OAPPType)).GetValue(0)!, Source, providerType: MainType);
+        created.IsError.Should().BeFalse(created.Message);
+        File.WriteAllText(Path.Combine(Source, "content.txt"), "one");
+        return (apps, created.Result.Id);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFailedSelfContainedCopyNamesNoProviderAndKeepsTheMainOne(bool hyperDriveV2)
+    {
+        var (apps, id) = await AppAsync(hyperDriveV2);
+        Directory.CreateDirectory(Path.Combine(Source, "Runtimes"));
+        File.WriteAllText(Path.Combine(Source, "Runtimes", "runtime.txt"), "runtime");
+        var failover = ProviderManager.Instance.IsAutoFailOverEnabled;
+        ProviderManager.Instance.IsAutoFailOverEnabled = false;
+        ProviderManager.Instance.UnRegisterProvider(ProviderType.IPFSOASIS);
+        try
+        {
+            var published = await apps.PublishOAPPAsync(_publisher, Source, "content.txt", Published, dotnetPublish: false,
+                generateSource: false, generateSelfContainedBinary: true, uploadToCloud: false, providerType: MainType,
+                binaryProviderType: ProviderType.SQLLiteDBOASIS, selfContainedBinaryProviderType: ProviderType.IPFSOASIS);
+
+            published.IsError.Should().BeFalse(published.Message);
+            published.IsWarning.Should().BeTrue(published.Message);
+            var app = (await apps.LoadAsync(_publisher, id)).Result;
+            app.STARNETDNA.PublishedProviderType.Should().Be("SQLLiteDBOASIS");
+            app.SelfContainedPublishedProviderType.Should().Be(ProviderType.None);
+        }
+        finally
+        {
+            ProviderManager.Instance.IsAutoFailOverEnabled = failover;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSynchronousAppPublishRecordsItsProvider(bool hyperDriveV2)
+    {
+        var (apps, id) = await AppAsync(hyperDriveV2);
+
+        // Off the test's own thread: the synchronous call waits for the asynchronous one.
+        var published = await Task.Run(() => apps.PublishOAPP(_publisher, Source, "content.txt", Published, dotnetPublish: false,
+            generateSource: false, uploadToCloud: false, providerType: MainType, binaryProviderType: ProviderType.SQLLiteDBOASIS));
+
+        published.IsError.Should().BeFalse(published.Message);
+        published.IsWarning.Should().BeFalse(published.Message);
+        (await apps.LoadAsync(_publisher, id)).Result.STARNETDNA.PublishedProviderType.Should().Be("SQLLiteDBOASIS");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAppIsBuiltWithDotnetBeforeItIsPackaged(bool itCompiles)
+    {
+        var (apps, _) = await AppAsync(hyperDriveV2: true);
+        File.WriteAllText(Path.Combine(Source, "app.csproj"),
+            $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net{Environment.Version.Major}.0</TargetFramework></PropertyGroup></Project>");
+        File.WriteAllText(Path.Combine(Source, "Program.cs"), itCompiles ? "System.Console.WriteLine(\"made up\");" : "this does not compile");
+
+        var published = await apps.PublishOAPPAsync(_publisher, Source, "content.txt", Published,
+            generateSource: false, uploadToCloud: false, providerType: MainType, binaryProviderType: ProviderType.None);
+
+        if (!itCompiles)
+        {
+            published.IsError.Should().BeTrue();
+            published.Message.Should().Contain("dotnet publish exited with code");
+            return;
+        }
+
+        published.IsError.Should().BeFalse(published.Message);
+        using var package = ZipFile.OpenRead(published.Result.STARNETDNA.PublishedPath);
+        package.Entries.Select(x => x.Name).Should().Contain("app.dll");
+    }
+
+    [Fact]
+    public async Task BothSelfContainedPackagesAndTheSourceAreMadeAndTheBuildOutputIsNotLeftBehind()
+    {
+        var (apps, id) = await AppAsync(hyperDriveV2: true);
+        Directory.CreateDirectory(Path.Combine(Source, "Runtimes"));
+        File.WriteAllText(Path.Combine(Source, "Runtimes", "runtime.txt"), "runtime");
+        File.WriteAllText(Path.Combine(Source, "app.csproj"),
+            $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net{Environment.Version.Major}.0</TargetFramework></PropertyGroup></Project>");
+        File.WriteAllText(Path.Combine(Source, "Program.cs"), "System.Console.WriteLine(\"made up\");");
+
+        var published = await apps.PublishOAPPAsync(_publisher, Source, "content.txt", Published,
+            generateSource: true, generateSelfContainedBinary: true, generateSelfContainedFullBinary: true, uploadToCloud: false,
+            providerType: MainType, binaryProviderType: ProviderType.None);
+
+        published.IsError.Should().BeFalse(published.Message);
+        var app = (await apps.LoadAsync(_publisher, id)).Result;
+        app.SelfContainedPublishedPath.Should().NotBe(app.SelfContainedFullPublishedPath);
+        new FileInfo(app.SelfContainedPublishedPath).Length.Should().Be(app.SelfContainedFileSize).And.BeGreaterThan(0);
+        new FileInfo(app.SelfContainedFullPublishedPath).Length.Should().Be(app.SelfContainedFullFileSize).And.BeGreaterThan(0);
+        Directory.Exists(Path.Combine(Source, "dotnetPublished")).Should().BeFalse();
+        using (var source = ZipFile.OpenRead(app.SourcePublishedPath))
+            source.Entries.Should().NotContain(x => x.FullName.Contains("dotnetPublished") || x.Name == "app.dll");
+        var dna = JObject.Parse(File.ReadAllText(Directory.GetFiles(Source, "*DNA.json").Single()));
+        ((string?)dna["PublishedPath"]).Should().Be(published.Result.STARNETDNA.PublishedPath);
+    }
+
     private void DamageStoredPackages()
     {
         using var database = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(_directory.FullName, "publishing.db")};Pooling=False");
