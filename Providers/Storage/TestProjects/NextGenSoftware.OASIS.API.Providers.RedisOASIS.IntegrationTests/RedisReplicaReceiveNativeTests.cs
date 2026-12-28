@@ -69,6 +69,9 @@ public class RedisReplicaReceiveNativeTests
         var again = await receiver.ApplyBoundCommittedHolonReplicaAsync(delivery, identity);
         Assert.AreEqual(Revision(applied.Result.Single()), Revision(again.Result.Single()));
         Assert.AreEqual(ConditionalHolonReceiptState.Committed, (await receiver.ReadCommittedHolonReplicaReceiptAsync(read)).Result.ReceiptState);
-        Assert.AreEqual("one", (await receiver.LoadHolonAsync(written.Result.Single().Id)).Result.Name);
+        var loaded = await receiver.LoadHolonAsync(written.Result.Single().Id);
+        Assert.IsFalse(loaded.IsError, loaded.Message);
+        Assert.IsNotNull(loaded.Result, loaded.Message);
+        Assert.AreEqual("one", loaded.Result.Name);
     }
 }
