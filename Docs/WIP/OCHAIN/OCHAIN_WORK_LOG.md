@@ -176,3 +176,8 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
   - MongoDB and Neo4j stopped before the check. They delete an account and its detail together, and refuse when the detail was deleted first, which is the order the test used. No WEB4 route deletes only the detail.
   - The test now deletes the account first, and tests deleting only the detail on a second account. Run `52286307000` started on `7921572e14`. No result yet.
   - Open, not part of these changes: on LocalFile a soft delete of an account leaves its detail in place. MongoDB and Neo4j delete both.
+- **28 December 2026, 06:50.** **Deleting an account now always finishes with its detail, on every provider. Written, not compiled or run.** Drafts: [OASIS#884](https://github.com/NextGenSoftwareUK/OASIS/pull/884) and [Core PR 107](https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/107), on top of OASIS#862.
+  - Stores that refused when the detail was missing or already deleted, changed: 9/9 (MongoDB, SQLite, Neo4j, Azure Storage, DynamoDB, Google Cloud, IPFS, Web3Core, Ethereum). Stores that kept only a deleted flag and now also record the time: 7/7 (Litestream, Turso, SQL Server, PlanetScale, ScyllaDB, PocketBase, Supabase).
+  - Every other store goes through one shared step in Core, which deletes a detail the store left behind. This closes the LocalFile item in the entry above.
+  - New tests: 22 unit, and 15 on LocalFile, SQLite, MongoDB, Neo4j and PostgreSQL. They run after the five-store run finishes.
+  - Follow-up for provider completeness (Atlas): the Optimism provider answers "not supported" to an account delete.
