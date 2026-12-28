@@ -734,6 +734,42 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
     [Theory]
     [InlineData(ProviderType.MongoDBOASIS)]
     [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task ADeletedAnchorRecordStillCounts(ProviderType type)
+    {
+        var stores = new OChainStores(); // Its own stores: the count covers every anchor of the day.
+        await stores.InitializeAsync();
+        try
+        {
+            var manager = stores.Manager(type, On());
+            var now = DateTime.UtcNow;
+            using (SystemHolonWrites.Enter())
+            {
+                for (var number = 0; number < 3; number++)
+                {
+                    var id = OChainAnchor.IdForDemand(now, number);
+                    var anchor = OChainAnchor.Create(id, null, 0, 1, new[] { OChainHash.Sha256(id.ToByteArray()) }, new[] { "SolanaOASIS" }, now);
+                    anchor.Chains[0].Sends.Add(new OChainAnchorSend { At = now, Fee = 0.5m });
+                    var record = New("counted anchor");
+                    record.Id = id;
+                    record.MetaData["oasis_ochain_record"] = "anchor";
+                    record.MetaData["oasis_ochain_anchor"] = Newtonsoft.Json.JsonConvert.SerializeObject(anchor);
+                    await SaveAsync(manager, record);
+                }
+                // The first of the three: the count stops at the first number it cannot find.
+                var deleted = await manager.DeleteHolonAsync(OChainAnchor.IdForDemand(now, 0), _avatar);
+                Assert.False(deleted.IsError, deleted.Message);
+            }
+            var stored = await stores.Provider(type).LoadHolonAsync(OChainAnchor.IdForDemand(now, 0), loadChildren: false);
+            Assert.NotEqual(DateTime.MinValue, stored.Result.DeletedDate);
+
+            Assert.Equal((3, 1.5m), await manager.CountSendsAsync(new OChainAnchoringSettings(), _avatar, "SolanaOASIS"));
+        }
+        finally { await stores.DisposeAsync(); }
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
     public async Task ALongHistoryIsReadWithinTheProvidersLimit(ProviderType type)
     {
         var manager = _stores.Manager(type, On());
