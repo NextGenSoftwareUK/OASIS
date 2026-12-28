@@ -90,6 +90,9 @@ public sealed class OutageReplicationTests
             var lateHolons = new HolonManager(mongo, dna, lateProviders);
             var actor = Guid.NewGuid();
             NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actor;
+            // These steps stand for data reads shown to their owner.
+            using var shown = NextGenSoftware.OASIS.API.Core.OASISRequestContext.AllowCopyAnswer();
+            Holon fromCopy = null;
             // What a caller or an avatar's saved settings might send to narrow replication.
             var narrowed = new NextGenSoftware.OASIS.API.Core.Configuration.ProviderRoutingOverrides(
                 autoReplicationEnabled: false, replicationProviders: new[] { mongo.ProviderType.Value });
@@ -232,6 +235,8 @@ public sealed class OutageReplicationTests
                     Assert.False(loaded.IsError, loaded.Message);
                     Assert.Equal(before.Name, loaded.Result?.Name);
                     Assert.Contains(loaded.InnerMessages, message => message.StartsWith("Served from the copy", StringComparison.Ordinal));
+                    Assert.NotNull(loaded.CopyAsOfUtc);
+                    fromCopy = (Holon)loaded.Result;
                 }
                 finally { serving.AcceptWritesOnReplicaInOutage = true; }
             });
@@ -244,8 +249,14 @@ public sealed class OutageReplicationTests
                     var loaded = await holons.LoadHolonAsync(before.Id, loadChildren: false);
                     Assert.True(loaded.IsError);
                     Assert.Null(loaded.Result);
+                    Assert.Contains("Try again", loaded.Message);
                 }
                 finally { serving.ReplicaCaughtUpWindowSeconds = 3600; }
+            });
+            await Step("a read that decides access or value is never answered by a copy", async () =>
+            {
+                using var deciding = NextGenSoftware.OASIS.API.Core.OASISRequestContext.AllowCopyAnswer(false);
+                Assert.True((await holons.LoadHolonAsync(before.Id, loadChildren: false)).IsError);
             });
             await Step("with serving switched off, reads, saves and deletes are refused", async () =>
             {
@@ -471,6 +482,16 @@ public sealed class OutageReplicationTests
                 }
             });
             await Step("delivery runs after the outage", async () => { await Deliver(); await Deliver(); });
+            await Step("a save made from a copy's answer cannot overwrite a newer record", async () =>
+            {
+                var current = (await mongo.LoadHolonAsync(before.Id, loadChildren: false)).Result;
+                current.Name = "newer on MongoDB";
+                Assert.False((await holons.SaveHolonAsync(current, actor)).IsError);
+                fromCopy.Name = "made from the copy";
+                Assert.True((await holons.SaveHolonAsync(fromCopy, actor)).IsError);
+                Assert.Equal("newer on MongoDB", await Name(mongo, before.Id));
+                await Deliver();
+            });
             await Step("outage save is copied to MongoDB", async () => Assert.Equal(during.Name, await Name(mongo, during.Id)));
             await Step("outage delete reaches MongoDB", async () => Assert.Null(await Name(mongo, toDelete.Id)));
             await Step("outage delete stays deleted on SQLite", async () => Assert.Null(await Name(sqlite, toDelete.Id)));
@@ -636,6 +657,7 @@ public sealed class OutageReplicationTests
             var holons = new HolonManager(mongo, dna, copyHost);
             var actor = Guid.NewGuid();
             NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actor;
+            using var shown = NextGenSoftware.OASIS.API.Core.OASISRequestContext.AllowCopyAnswer();
 
             // Each call is a new worker, as after a restart. One record a second gives batches of ten.
             async Task Pass(ProviderManager host)
@@ -885,6 +907,7 @@ public sealed class OutageReplicationTests
             var holons = new HolonManager(mongo, dna, copyHost);
             var actor = Guid.NewGuid();
             NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = actor;
+            using var shown = NextGenSoftware.OASIS.API.Core.OASISRequestContext.AllowCopyAnswer();
             var raw = new MongoClient(uri).GetDatabase(database);
             var bindings = raw.GetCollection<MongoDB.Bson.BsonDocument>("CosmicDestinationBinding");
             var outbox = raw.GetCollection<MongoDB.Bson.BsonDocument>("CosmicHolonOutbox");

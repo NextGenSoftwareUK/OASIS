@@ -101,7 +101,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
-    public async Task SigningInIsAnsweredAsBefore()
+    public async Task SigningInIsNeverAnsweredFromACopy()
     {
         var id = Guid.NewGuid();
         var (providers, _, copy) = CreateMainAndCopy(id);
@@ -112,8 +112,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         using var signIn = AvatarSignInScope.Begin();
         var result = await new OASISHyperDrive(providers).RouteRequestAsync<IAvatar>(request);
 
-        result.IsError.Should().BeFalse(result.Message);
-        AvatarReads(copy).Should().Be(1);
+        result.IsError.Should().BeTrue();
+        AvatarReads(copy).Should().Be(0);
     }
 
     [Fact]
