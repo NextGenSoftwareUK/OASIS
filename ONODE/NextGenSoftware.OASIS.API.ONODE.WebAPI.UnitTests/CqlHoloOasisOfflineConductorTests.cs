@@ -236,6 +236,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
         // HoloNETORMUseReflection false is the DNA default: single and batch saves work that way too, and what they store loads.
         async Task SavesWithoutOrmReflectionAsync()
         {
+            await RoundTripAsync("with ORM reflection");
             var reflecting = provider;
             await reflecting.DeActivateProviderAsync();
             provider = new CanonicalHoloOasis("ws://127.0.0.1:65464",
@@ -244,6 +245,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             try
             {
                 await ActivateAsync();
+                await RoundTripAsync("without ORM reflection");
                 var single = new Holon { Id = Guid.NewGuid(), Name = "Saved without reflection" };
                 var saved = await provider.SaveHolonAsync(single, saveChildren: false);
                 Assert.False(saved.IsError, saved.Message);
@@ -263,6 +265,39 @@ public sealed class CqlHoloOasisOfflineConductorTests
                 provider = reflecting;
                 await ActivateAsync();
             }
+        }
+
+        // A holon with every kind of field filled, the audit fields included: save, load, update, delete.
+        async Task RoundTripAsync(string how)
+        {
+            var who = Guid.NewGuid();
+            var holon = new Holon
+            {
+                Id = Guid.NewGuid(), Name = "Every field", Description = "A description", HolonType = HolonType.Holon,
+                CreatedByAvatarId = who, CreatedDate = DateTime.UtcNow, ModifiedByAvatarId = who, ModifiedDate = DateTime.UtcNow,
+                ParentHolonId = Guid.NewGuid(), ParentStarId = Guid.NewGuid(), ParentGrandSuperStarId = Guid.NewGuid(),
+                ParentGreatGrandSuperStarId = Guid.NewGuid(), PreviousVersionId = Guid.NewGuid(), VersionId = Guid.NewGuid(),
+                Version = 1, IsActive = true, IsPublic = true,
+                MetaData = new Dictionary<string, object> { ["text"] = "value", ["number"] = 7 },
+                ProviderUniqueStorageKey = new Dictionary<ProviderType, string> { [ProviderType.MongoDBOASIS] = "key" },
+                ProviderMetaData = new Dictionary<ProviderType, Dictionary<string, string>> { [ProviderType.MongoDBOASIS] = new() { ["a"] = "b" } }
+            };
+            var saved = await provider.SaveHolonAsync(holon, saveChildren: false);
+            Assert.False(saved.IsError, $"save {how}: {saved.Message}");
+            var loaded = await provider.LoadHolonAsync(holon.Id);
+            Assert.False(loaded.IsError, $"load {how}: {loaded.Message}");
+            Assert.Equal("Every field", loaded.Result?.Name);
+            Assert.Equal("A description", loaded.Result.Description);
+            loaded.Result.Name = "Updated";
+            var updated = await provider.SaveHolonAsync(loaded.Result, saveChildren: false);
+            Assert.False(updated.IsError, $"update {how}: {updated.Message}");
+            var reloaded = await provider.LoadHolonAsync(holon.Id);
+            Assert.False(reloaded.IsError, $"load after update {how}: {reloaded.Message}");
+            Assert.Equal("Updated", reloaded.Result?.Name);
+            var deleted = await provider.DeleteHolonAsync(holon.Id);
+            Assert.False(deleted.IsError, $"delete {how}: {deleted.Message}");
+            var gone = await provider.LoadHolonAsync(holon.Id);
+            Assert.True(gone.IsError || gone.Result == null, $"still loads after delete {how}");
         }
 
         async Task ActivateAsync()
