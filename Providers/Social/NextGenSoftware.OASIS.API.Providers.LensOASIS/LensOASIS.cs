@@ -201,6 +201,7 @@ query Account($localName: String!) {
             OASISErrorHandling.HandleError(ref result,
                 "LensOASIS: Email lookup is not supported by Lens Protocol. " +
                 "Use LoadAvatarByUsernameAsync(handle) or LoadAvatarByProviderKeyAsync(walletAddress) instead.");
+            result.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return await Task.FromResult(result);
         }
 

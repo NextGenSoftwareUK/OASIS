@@ -168,6 +168,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
             OASISErrorHandling.HandleError(ref result,
                 "FarcasterOASIS: Email lookup is not supported by Farcaster. " +
                 "Use LoadAvatarByUsernameAsync or LoadAvatarByProviderKeyAsync (FID) instead.");
+            result.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return await Task.FromResult(result);
         }
 
@@ -223,6 +224,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
             OASISErrorHandling.HandleError(ref result,
                 "FarcasterOASIS: LoadAllAvatars is not supported — Farcaster has millions of users. " +
                 "Use LoadAvatarByUsernameAsync or LoadAvatarByProviderKeyAsync (FID) instead.");
+            result.ErrorCode = OASISResultErrorCodes.LookupNotSupported;
             return await Task.FromResult(result);
         }
 
