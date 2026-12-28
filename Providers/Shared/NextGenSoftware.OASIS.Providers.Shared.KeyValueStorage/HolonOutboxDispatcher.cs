@@ -1,7 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Helpers;
@@ -99,18 +104,33 @@ public sealed class HolonOutboxDispatcher
                     or "COSMIC_REPLICA_STORAGE_BINDING_MISMATCH" or "COSMIC_REPLICA_STORAGE_BINDING_INVALID"
                     or "COSMIC_REPLICA_AUTHORIZATION_DENIED" or "COSMIC_REPLICA_AUTHORIZATION_FAILED";
             var succeeded=applied!=null && !applied.IsError && applied.Result && !reconcile;
+            // The attempt limit counts refusals: a store that answered and did not apply. One that could not be
+            // reached is retried however long that lasts. The count is kept with the delivery's last error, because
+            // the claim's attempt count includes every attempt (and sets the retry delay).
+            var refusals=0;
+            if(!succeeded && !reconcile)
+            {
+                var previous=await _store.InspectAsync(claim.Sequence,cancellationToken).ConfigureAwait(false);
+                ObserveStoreWarning(previous,"inspection");
+                if(previous==null || previous.IsError || previous.Result==null)
+                    return Failed(previous?.ErrorCode ?? "COSMIC_OUTBOX_INSPECT_FAILED",previous?.Message ?? "The delivery could not be read.",
+                        Combine(applied?.Exception,previous?.Exception));
+                refusals=Refusals(previous.Result.Message)+(IsUnreachable(applied) ? 0:1);
+            }
+            var exhausted=refusals>=_maximumAttempts;
             var outcome=succeeded ? HolonDeliveryOutcome.Completed
-                :reconcile || claim.AttemptCount>=_maximumAttempts ? HolonDeliveryOutcome.ReconciliationRequired:HolonDeliveryOutcome.Retry;
+                :reconcile || exhausted ? HolonDeliveryOutcome.ReconciliationRequired:HolonDeliveryOutcome.Retry;
             var code=succeeded ? null:string.IsNullOrWhiteSpace(applied?.ErrorCode) ? "COSMIC_OUTBOX_TARGET_NOT_APPLIED":applied.ErrorCode;
             var message=succeeded ? null:applied?.Message ?? "The target did not durably acknowledge the operation.";
-            if(!succeeded && !reconcile && outcome==HolonDeliveryOutcome.ReconciliationRequired)message="Attempt limit reached. "+message;
+            if(!reconcile && exhausted)message="Attempt limit reached. "+message;
+            var tally=refusals>0 ? " [refused="+refusals.ToString(CultureInfo.InvariantCulture)+"]":"";
             DateTime? retryAt=null;
             if(outcome==HolonDeliveryOutcome.Retry)
             {
                 var now=_clock.UtcNow;if(now.Kind!=DateTimeKind.Utc)throw new InvalidOperationException("The dispatcher clock must return UTC.");
                 retryAt=now.AddSeconds(Math.Min(300,Math.Pow(2,Math.Min(claim.AttemptCount-1,9))));
             }
-            var finished=await _store.FinishWithRecoveryAsync(claim,outcome,evidence,Bound(code,128),Bound(message,4096),retryAt,cancellationToken).ConfigureAwait(false);
+            var finished=await _store.FinishWithRecoveryAsync(claim,outcome,evidence,Bound(code,128),message==null ? null:Bound(message,4096-tally.Length)+tally,retryAt,cancellationToken).ConfigureAwait(false);
             ObserveStoreWarning(finished,"completion");
             if(finished==null || finished.IsError || !finished.Result)
                 return Failed(finished?.ErrorCode ?? "COSMIC_OUTBOX_FINISH_FAILED",finished?.Message ?? "Delivery outcome was not persisted.",Combine(applied?.Exception,finished?.Exception));
@@ -189,6 +209,25 @@ public sealed class HolonOutboxDispatcher
         }
         return cause;
     }
+    private static int Refusals(string message)
+    {
+        var tally=Regex.Match(message ?? "",@" \[refused=(\d{1,9})\]$");
+        return tally.Success ? int.Parse(tally.Groups[1].Value,CultureInfo.InvariantCulture):0;
+    }
+    private static bool IsUnreachable(OASISResult<bool> applied)
+        => applied?.ErrorCode is "COSMIC_REPLICA_TARGET_UNREACHABLE" or "COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE"
+                or "COSMIC_REPLICA_WRITE_CANCELLED"
+            || IsUnreachable(applied?.Exception);
+    // Cancellation here is a provider's own deadline: the host's cancellation is rethrown before this is read.
+    private static bool IsUnreachable(Exception cause)
+        => cause switch
+        {
+            null => false,
+            TimeoutException or SocketException or IOException or HttpRequestException or OperationCanceledException => true,
+            DbException { IsTransient: true } => true,
+            AggregateException aggregate => aggregate.InnerExceptions.Any(IsUnreachable),
+            _ => IsUnreachable(cause.InnerException)
+        };
     private static string Bound(string text,int maximum)=>text==null || text.Length<=maximum ? text:text.Substring(0,maximum-1)+"…";
     private static Exception Combine(Exception first,Exception second)=>first==null ? second:second==null ? first:new AggregateException(first,second);
     private static OASISResult<HolonOutboxDispatchResult> Error(string code,string message,Exception cause=null,HolonOutboxDispatchResult counts=null)

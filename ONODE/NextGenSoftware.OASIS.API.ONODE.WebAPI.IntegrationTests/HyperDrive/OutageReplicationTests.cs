@@ -17,6 +17,12 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive;
 
+/// <summary>A clock the outage steps move forward, so days of retries need no waiting.</summary>
+internal sealed class MovableClock : NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.Synchronization.IHyperDriveClock
+{
+    public DateTime UtcNow { get; set; }
+}
+
 /// <summary>Stage 1 of the two-way replication design: MongoDB is stopped mid-run, saves and deletes carry on, and when
 /// it returns both stores are compared. Every step is reported; the test fails until all of them pass.
 /// Neo4j and the avatar sign-in steps join in later stages.</summary>
@@ -38,6 +44,10 @@ public sealed class OutageReplicationTests
         var otherFile = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "other.db")};Pooling=False");
         var lateFile = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "late.db")};Pooling=False");
         var steps = new List<(string Name, string Failure)>();
+        // The same store and database, giving up on a stopped server quickly, for hundreds of attempts.
+        var quickly = new MongoUrlBuilder(uri)
+            { ServerSelectionTimeout = TimeSpan.FromMilliseconds(100) }.ToString();
+        var quickMongo = new MongoDBOASIS(quickly, database);
 
         void Docker(string command)
         {
@@ -49,6 +59,7 @@ public sealed class OutageReplicationTests
         try
         {
             Assert.False((await mongo.ActivateProviderAsync()).IsError);
+            Assert.False((await quickMongo.ActivateProviderAsync()).IsError);
             Assert.False((await sqlite.ActivateProviderAsync()).IsError);
             Assert.False((await otherFile.ActivateProviderAsync()).IsError);
             Assert.False((await lateFile.ActivateProviderAsync()).IsError);
@@ -304,6 +315,59 @@ public sealed class OutageReplicationTests
                 var loaded = await holons.LoadHolonAsync(before.Id, loadChildren: false);
                 Assert.Equal(before.Name, loaded.Result?.Name);
             });
+            var secondFile = $"Data Source={Path.Combine(folder.FullName, "second.db")};Pooling=False";
+            async Task<long> Scalar(string command)
+            {
+                await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(secondFile);
+                await connection.OpenAsync();
+                await using var sql = connection.CreateCommand();
+                sql.CommandText = command;
+                return Convert.ToInt64(await sql.ExecuteScalarAsync());
+            }
+            // The hosted worker attempts the stopped store; its failure must be recognised as unreachable.
+            // Outside Step: every call to the stopped store waits for it to be given up on.
+            try
+            {
+                await DeliverOn(providers).WaitAsync(TimeSpan.FromMinutes(5));
+                Assert.NotEqual(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE AttemptCount>0 AND DeliveryState='Pending'"));
+                Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE DeliveryState='ReconciliationRequired'"));
+                Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE instr(LastErrorMessage,'[refused=')>0"));
+                steps.Add(("the worker's attempt on the stopped store counts no refusal", null));
+            }
+            catch (Exception error) { steps.Add(("the worker's attempt on the stopped store counts no refusal", error.Message.Split('\n')[0])); }
+
+            var clock = new MovableClock { UtcNow = DateTime.UtcNow };
+            var began = clock.UtcNow;
+            foreach (var down in new[] { TimeSpan.FromHours(1), TimeSpan.FromDays(3) })
+            {
+                var name = $"a delivery is still queued after {down.TotalHours} hours with the main store down";
+                try
+                {
+                    var queue = new SqliteHolonReplicationOutbox(secondFile, clock);
+                    var head = (await queue.ReadRouteHeadsAsync(64, null)).Result.Heads
+                        .First(value => value.NativeRoute != null && value.State == NextGenSoftware.OASIS.API.Core.Interfaces.HolonDeliveryState.Pending);
+                    var route = head.NativeRoute;
+                    var dispatcher = new NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonOutboxDispatcher(queue,
+                        new[] { new NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.CommittedHolonReplicaTarget(head.TargetId,
+                            quickMongo, route.TargetStorage.Authority, route.SourceId, sqlite.ProviderType.Value,
+                            new CommittedOwnerReplicationPolicy(), "outage-clock", Guid.NewGuid(), route.PolicyBinding, route.TargetStorage) },
+                        "outage-clock", clock);
+                    while (clock.UtcNow - began < down)
+                    {
+                        var due = await Scalar($"SELECT NextAttemptUtcTicks FROM CosmicHolonOutbox WHERE Sequence={head.Sequence}");
+                        if (due > clock.UtcNow.Ticks) clock.UtcNow = new DateTime(due, DateTimeKind.Utc);
+                        var attempted = await dispatcher.DispatchOnceAsync(head.TargetId, 1);
+                        Assert.False(attempted.IsError, attempted.Message);
+                        Assert.Equal(1, attempted.Result.DeferredCount);
+                    }
+                    Assert.True(await Scalar($"SELECT AttemptCount FROM CosmicHolonOutbox WHERE Sequence={head.Sequence}") > 10);
+                    Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE DeliveryState='ReconciliationRequired'"));
+                    steps.Add((name, null));
+                }
+                catch (Exception error) { steps.Add((name, error.Message.Split('\n')[0])); }
+            }
+            // The simulated days put retry times ahead of the real clock; make them due, keeping the attempt counts.
+            await Scalar("UPDATE CosmicHolonOutbox SET NextAttemptUtcTicks=0 WHERE DeliveryState='Pending'; SELECT 0");
             Docker("start");
             await Step("MongoDB returns", async () =>
             {
@@ -453,6 +517,7 @@ public sealed class OutageReplicationTests
         }
         finally
         {
+            await quickMongo.DeActivateProviderAsync();
             await sqlite.DeActivateProviderAsync();
             await otherFile.DeActivateProviderAsync();
             await lateFile.DeActivateProviderAsync();

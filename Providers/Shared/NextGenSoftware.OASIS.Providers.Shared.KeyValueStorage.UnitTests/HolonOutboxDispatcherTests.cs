@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests;
 public class HolonOutboxDispatcherTests
 {
     private sealed class Clock : IHyperDriveClock
-    {public DateTime UtcNow=>new(2026,10,19,12,0,0,DateTimeKind.Utc);}
+    {public DateTime UtcNow {get;set;}=new(2026,10,19,12,0,0,DateTimeKind.Utc);}
     private sealed class Store : IHolonReplicationRecoveryOutbox
     {
         public readonly string Payload;
@@ -25,8 +25,11 @@ public class HolonOutboxDispatcherTests
         public Func<int,Task<OASISResult<bool>>> Renewal;
         public readonly List<HolonDeliveryOutcome> Outcomes=new();public string Error;public DateTime? RetryAt;
         public HolonDeliveryRecoveryEvidence Evidence;
+        // The last error kept with the delivery, and whether it may be claimed again once its retry time arrives.
+        public string LastMessage;public Clock Reclaim;
         public Task<OASISResult<HolonDeliveryInspection>> InspectAsync(long sequence,CancellationToken cancellationToken=default)
-            =>throw new NotSupportedException("Inspection is exercised by the native store tests.");
+            =>Task.FromResult(new OASISResult<HolonDeliveryInspection>(new HolonDeliveryInspection(sequence,Operation,"target",
+                HolonDeliveryState.InFlight,Attempts,Error,LastMessage,null)));
         public Task<OASISResult<bool>> FinishWithRecoveryAsync(HolonDeliveryClaim claim,HolonDeliveryOutcome outcome,
             HolonDeliveryRecoveryEvidence recoveryEvidence,string errorCode=null,string message=null,DateTime? nextAttemptUtc=null,CancellationToken cancellationToken=default)
         {Evidence=recoveryEvidence;return FinishAsync(claim,outcome,errorCode,message,nextAttemptUtc,cancellationToken);}
@@ -40,6 +43,12 @@ public class HolonOutboxDispatcherTests
         public Task<OASISResult<HolonDeliveryClaim>> ClaimNextAsync(string targetId,string workerId,TimeSpan lease,CancellationToken token=default)
         {
             token.ThrowIfCancellationRequested();Claims++;
+            if(Reclaim!=null)
+            {
+                if(RetryAt>Reclaim.UtcNow)return Task.FromResult(new OASISResult<HolonDeliveryClaim>((HolonDeliveryClaim)null));
+                return Task.FromResult(new OASISResult<HolonDeliveryClaim>(new HolonDeliveryClaim(1,Operation,targetId,workerId,Guid.NewGuid(),
+                    Payload,++Attempts,Reclaim.UtcNow.Add(lease))));
+            }
             return Task.FromResult(new OASISResult<HolonDeliveryClaim>(Claims==1 ? new HolonDeliveryClaim(1,Operation,Misbind ? "wrong":targetId,
                 workerId,Guid.NewGuid(),Payload,Attempts,new Clock().UtcNow.Add(lease)):null){IsWarning=WarnClaim && Claims==1,
                     Exception=WarnClaim && Claims==1 ? new Exception("claim cleanup"):null});
@@ -49,7 +58,7 @@ public class HolonOutboxDispatcherTests
         public Task<OASISResult<bool>> FinishAsync(HolonDeliveryClaim claim,HolonDeliveryOutcome outcome,string errorCode=null,string message=null,
             DateTime? nextAttemptUtc=null,CancellationToken cancellationToken=default)
         {if(LoseFinish)return Task.FromResult(new OASISResult<bool>{IsError=true,ErrorCode="COSMIC_OUTBOX_LEASE_LOST"});
-            Outcomes.Add(outcome);Error=errorCode;RetryAt=nextAttemptUtc;return Task.FromResult(new OASISResult<bool>(true){IsWarning=WarnFinish,Exception=WarnFinish ? new Exception("finish cleanup"):null});}
+            Outcomes.Add(outcome);Error=errorCode;LastMessage=message;RetryAt=nextAttemptUtc;return Task.FromResult(new OASISResult<bool>(true){IsWarning=WarnFinish,Exception=WarnFinish ? new Exception("finish cleanup"):null});}
     }
     private sealed class Target : IHyperDriveIdempotentReplicationTarget
     {
@@ -109,7 +118,7 @@ public class HolonOutboxDispatcherTests
             "exception"=>throw new InvalidOperationException("target offline"),
             "exhausted"=>Task.FromResult(new OASISResult<bool>{IsError=true,ErrorCode="OFFLINE"}),
             _=>Task.FromResult(new OASISResult<bool>(true))};
-        if(scenario=="exhausted")store.Attempts=10;
+        if(scenario=="exhausted"){store.Attempts=10;store.LastMessage="refused [refused=9]";}
         var result=await Dispatcher(store,target).DispatchOnceAsync("target");
         Assert.IsFalse(result.IsError);Assert.AreEqual(store.Payload,target.Received.PayloadJson);Assert.AreEqual(store.Operation,target.Received.OperationId);
         var expected=scenario=="success" ? HolonDeliveryOutcome.Completed:scenario is "conflict" or "uncertain" or "exhausted"
@@ -119,6 +128,65 @@ public class HolonOutboxDispatcherTests
         if(expected!=HolonDeliveryOutcome.Completed)Assert.IsTrue(result.IsWarning);
         Assert.AreEqual(scenario=="uncertain",store.Evidence.RequiresNativeReconciliation);
         if(scenario=="uncertain")Assert.AreEqual("synthetic-native-receipt",store.Evidence.OriginalTransactionIds[0]);
+    }
+
+    [DataTestMethod]
+    [DataRow("timeout")] [DataRow("thrown-timeout")] [DataRow("socket")] [DataRow("io")]
+    [DataRow("COSMIC_REPLICA_TARGET_UNREACHABLE")] [DataRow("COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE")]
+    [DataRow("COSMIC_REPLICA_WRITE_CANCELLED")]
+    public async Task UnreachableTargetKeepsRetryingPastTheAttemptLimit(string scenario)
+    {
+        var store=new Store{Attempts=500};
+        Exception cause=scenario switch {
+            "timeout" or "thrown-timeout"=>new TimeoutException("no server"),
+            "socket"=>new InvalidOperationException("connect",new System.Net.Sockets.SocketException()),
+            "io"=>new AggregateException(new System.IO.IOException("connection lost")),
+            _=>null};
+        var target=new Target{Apply=_=>scenario=="thrown-timeout" ? throw cause
+            :Task.FromResult(new OASISResult<bool>{IsError=true,Exception=cause,
+                ErrorCode=cause==null ? scenario:"COSMIC_REPLICA_WRITE_FAILED"})};
+        var result=await Dispatcher(store,target).DispatchOnceAsync("target");
+        Assert.IsFalse(result.IsError,result.Message);
+        CollectionAssert.AreEqual(new[]{HolonDeliveryOutcome.Retry},store.Outcomes);
+        Assert.AreEqual(1,result.Result.DeferredCount);
+        Assert.AreEqual(new Clock().UtcNow.AddSeconds(300),store.RetryAt);
+    }
+
+    [DataTestMethod]
+    [DataRow(1)] [DataRow(72)]
+    public async Task OutageNeverCountsTowardsTheAttemptLimit(int hours)
+    {
+        var clock=new Clock();var start=clock.UtcNow;var store=new Store{Reclaim=clock,Attempts=0};
+        var down=true;var refuse=false;
+        var target=new Target{Apply=_=>down ? throw new TimeoutException("no server")
+            :Task.FromResult(refuse ? new OASISResult<bool>{IsError=true,ErrorCode="REFUSED"}:new OASISResult<bool>(true))};
+        var dispatcher=new HolonOutboxDispatcher(store,new[]{target},"worker",clock);
+        async Task Attempt()
+        {
+            if(store.RetryAt.HasValue)clock.UtcNow=store.RetryAt.Value;
+            var result=await dispatcher.DispatchOnceAsync("target",1);
+            Assert.IsFalse(result.IsError,result.Message);
+        }
+        while(clock.UtcNow-start<TimeSpan.FromHours(hours))
+        {
+            await Attempt();
+            Assert.AreEqual(HolonDeliveryOutcome.Retry,store.Outcomes[^1]);
+            Assert.IsTrue(store.RetryAt-clock.UtcNow<=TimeSpan.FromSeconds(300));
+        }
+        Assert.IsTrue(store.Attempts>10);
+        // A first refusal after the outage is the first of ten, and unreachable attempts between refusals keep the count.
+        down=false;refuse=true;
+        for(var refusal=1;refusal<10;refusal++)
+        {
+            await Attempt();Assert.AreEqual(HolonDeliveryOutcome.Retry,store.Outcomes[^1]);
+            down=true;await Attempt();down=false;
+        }
+        await Attempt();
+        Assert.AreEqual(HolonDeliveryOutcome.ReconciliationRequired,store.Outcomes[^1]);
+        StringAssert.StartsWith(store.LastMessage,"Attempt limit reached.");
+        // The same store back and willing completes a delivery that was retried throughout.
+        store.RetryAt=null;refuse=false;await Attempt();
+        Assert.AreEqual(HolonDeliveryOutcome.Completed,store.Outcomes[^1]);
     }
 
     [TestMethod]
