@@ -133,7 +133,7 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"XataOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"XataOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
             }
             return result;
         }
@@ -154,7 +154,7 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"XataOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"XataOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
             }
             return result;
         }

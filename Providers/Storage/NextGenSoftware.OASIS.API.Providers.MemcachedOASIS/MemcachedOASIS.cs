@@ -207,7 +207,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS
                 if (idStr == null || !Guid.TryParse(idStr, out Guid id)) { OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: No avatar for username '{username}'."); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; return result; }
                 return await LoadAvatarAsync(id, version);
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); }
             return result;
         }
 
@@ -222,7 +222,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS
                 if (idStr == null || !Guid.TryParse(idStr, out Guid id)) { OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; return result; }
                 return await LoadAvatarAsync(id, version);
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); result.ErrorCode = idStr == null ? OASISResultErrorCodes.RecordNotFound : null; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MemcachedOASIS: {ex.Message}"); }
             return result;
         }
 

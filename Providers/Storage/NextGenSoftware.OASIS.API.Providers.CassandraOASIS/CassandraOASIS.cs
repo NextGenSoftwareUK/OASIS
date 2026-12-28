@@ -185,7 +185,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS
                 if (idRow == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
                 return await LoadAvatarAsync(idRow.GetValue<Guid>("id"), version);
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: {ex.Message}"); }
             return await Task.FromResult(result);
         }
 
@@ -201,7 +201,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS
                 if (idRow == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for email '{email}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
                 return await LoadAvatarAsync(idRow.GetValue<Guid>("id"), version);
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: {ex.Message}"); }
             return await Task.FromResult(result);
         }
 

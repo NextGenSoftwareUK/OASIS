@@ -137,7 +137,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
             }
             return result;
         }
@@ -158,7 +158,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
             }
             return result;
         }

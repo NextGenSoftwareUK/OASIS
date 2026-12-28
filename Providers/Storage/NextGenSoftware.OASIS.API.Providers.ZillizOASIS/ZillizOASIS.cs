@@ -156,7 +156,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
             }
             return result;
         }
@@ -181,7 +181,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
             }
             return result;
         }

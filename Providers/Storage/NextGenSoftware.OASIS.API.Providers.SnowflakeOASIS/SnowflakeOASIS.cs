@@ -126,7 +126,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
             }
             return result;
         }
@@ -147,7 +147,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
             }
             return result;
         }

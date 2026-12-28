@@ -286,7 +286,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
         {
             var result = new OASISResult<IAvatar>();
             try { var a = await SearchAvatarAsync("username", username); if (a == null) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ElasticsearchOASIS: Avatar loaded."; }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); }
             return result;
         }
 
@@ -296,7 +296,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
         {
             var result = new OASISResult<IAvatar>();
             try { var a = await SearchAvatarAsync("email", email); if (a == null) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: No avatar for email '{email}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ElasticsearchOASIS: Avatar loaded."; }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); }
             return result;
         }
 

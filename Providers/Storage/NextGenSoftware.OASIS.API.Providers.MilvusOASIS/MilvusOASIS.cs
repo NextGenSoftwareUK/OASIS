@@ -153,7 +153,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
             }
             return result;
         }
@@ -178,7 +178,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
             }
             return result;
         }

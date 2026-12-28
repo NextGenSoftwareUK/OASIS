@@ -127,7 +127,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"RedshiftOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"RedshiftOASIS: LoadAvatarByUsernameAsync failed: {ex.Message}");
             }
             return result;
         }
@@ -148,7 +148,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"RedshiftOASIS: LoadAvatarByEmailAsync failed: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                OASISErrorHandling.HandleError(ref result, $"RedshiftOASIS: LoadAvatarByEmailAsync failed: {ex.Message}");
             }
             return result;
         }

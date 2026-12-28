@@ -136,7 +136,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
         {
             var result = new OASISResult<IAvatar>();
             try { var a = await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE username=@u AND is_deleted=0 LIMIT 1", c => c.Parameters.AddWithValue("@u", username)); if (a == null) { OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.Message = "LitestreamOASIS: Avatar loaded."; }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: {ex.Message}"); }
             return result;
         }
 
@@ -146,7 +146,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
         {
             var result = new OASISResult<IAvatar>();
             try { var a = await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE email=@e AND is_deleted=0 LIMIT 1", c => c.Parameters.AddWithValue("@e", avatarEmail)); if (a == null) { OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.Message = "LitestreamOASIS: Avatar loaded."; }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: {ex.Message}"); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
+            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: {ex.Message}"); }
             return result;
         }
 
