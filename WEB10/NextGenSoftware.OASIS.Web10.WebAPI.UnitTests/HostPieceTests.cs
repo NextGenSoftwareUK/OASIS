@@ -14,6 +14,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Web10.WebAPI.Middleware;
+using NextGenSoftware.OASIS.WebHost;
 using AuthorizeAttribute = NextGenSoftware.OASIS.Web10.WebAPI.Attributes.AuthorizeAttribute;
 
 namespace NextGenSoftware.OASIS.Web10.WebAPI.UnitTests

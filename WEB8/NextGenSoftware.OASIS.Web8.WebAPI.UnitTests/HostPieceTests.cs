@@ -14,6 +14,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Web8.WebAPI.Middleware;
+using NextGenSoftware.OASIS.WebHost;
 using NextGenSoftware.OASIS.Web8.WebAPI.Controllers;
 using NextGenSoftware.OASIS.Web8.Core.Enums;
 using NextGenSoftware.OASIS.Web8.Core.Models;
