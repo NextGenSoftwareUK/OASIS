@@ -11,7 +11,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 public sealed class PlaceVisitService
 {
     private readonly WorldscapePlaceCatalogue catalogue;
-    public PlaceVisitService(WorldscapePlaceCatalogue catalogue) { this.catalogue=catalogue; }
+    readonly Microsoft.Extensions.Configuration.IConfiguration config;
+    public PlaceVisitService(WorldscapePlaceCatalogue catalogue,Microsoft.Extensions.Configuration.IConfiguration config=null)
+    {
+        this.catalogue=catalogue;
+        this.config=config;
+    }
+
+    public static string Partner(Microsoft.Extensions.Configuration.IConfiguration config,string placeId)
+    {
+        if(config==null || string.IsNullOrWhiteSpace(placeId)) return null;
+        // Compare values rather than treating a caller's place ID as a configuration path.
+        return config.GetSection("ActivityVenues").GetChildren()
+            .FirstOrDefault(section=>section["PlaceId"]==placeId)?["AvatarId"];
+    }
     public async Task<OASISResult<WorldscapePlace[]>> Nearby(string category,double latitude,double longitude,CancellationToken token)
     {
         try { return new() { Result=await catalogue.Search(category,latitude,longitude,token) }; }
@@ -33,7 +46,8 @@ public sealed class PlaceVisitService
     {
         try
         {
-            if(observation==null||observation.Id==Guid.Empty||observation.ObservedUtc.Kind!=DateTimeKind.Utc||
+            if(observation==null||observation.Id==Guid.Empty||
+                (observation.AdventureCheckIn && (!observation.ConfirmPresence || observation.WarmEggs || observation.RescueStegosaurus)) ||observation.ObservedUtc.Kind!=DateTimeKind.Utc||
                 Math.Abs((DateTime.UtcNow-observation.ObservedUtc).TotalMinutes)>2)
                 return new(){IsError=true,Message="A fresh location observation is required."};
             WorldscapePlaceCatalogue.ValidateCoordinates(observation.Latitude,observation.Longitude);
@@ -53,13 +67,19 @@ public sealed class PlaceVisitService
             var place=await catalogue.Resolve(observation.PlaceId,
                 prior?.Latitude??observation.Latitude,prior?.Longitude??observation.Longitude,token);
             double distance=WorldscapePlaceCatalogue.DistanceToPlace(place,observation.Latitude,observation.Longitude);
+            if(observation.ActivityPulse)
+            {
+                if(prior==null || observation.ConfirmPresence || observation.WarmEggs || observation.RescueStegosaurus || !(distance<=25))
+                    return new(){IsError=true,Message="Move closer to the activity."};
+                return await KarmaManager.Instance.RecordActivityAsync(avatarId,place.Id,place.Category,observation.ObservedUtc,Partner(config,place.Id)!=null);
+            }
             if (observation.ConfirmPresence)
             {
                 if (prior == null || distance > 50 || !PetNest.Habitat(place.Category) ||
                     observation.RescueStegosaurus || observation.WarmEggs ||
                     Math.Abs((DateTime.UtcNow-observation.ObservedUtc).TotalSeconds)>30)
                     return new(){ IsError=true, Message="Return to the nature area to continue." };
-                return await KarmaManager.Instance.ConfirmPresenceAsync(avatarId, prior);
+                return await KarmaManager.Instance.ConfirmPresenceAsync(avatarId, prior, observation.AdventureCheckIn);
             }
             if (observation.RescueStegosaurus)
             {
@@ -104,6 +124,8 @@ public sealed class PlaceObservation
     public double Latitude {get;set;}
     public double Longitude {get;set;}
     public bool RescueStegosaurus {get;set;}
+    public bool ActivityPulse {get;set;}
+    public bool AdventureCheckIn {get;set;}
     public bool ConfirmPresence {get;set;}
     public bool WarmEggs {get;set;}
     public DateTime ObservedUtc {get;set;}

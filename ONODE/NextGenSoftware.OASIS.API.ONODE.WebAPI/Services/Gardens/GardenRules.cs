@@ -18,6 +18,7 @@ public sealed class SeedSpecies
 /// <summary>Gameplay policy shared by all gardening interfaces. Time and rewards are never supplied by clients.</summary>
 public static class GardenRules
 {
+    public static bool CanPlantAt(string category) => category is "Park" or "Forest" or "Woodland";
     public const int PlantKarma=500, CareKarma=50, WaterCapacity=5;
     public static string FollowingElement(Guid actor,IEnumerable<NextGenSoftware.OASIS.API.Core.Managers.Egg> collection) =>
         collection.Where(e=>e?.Nest!=null && e.AvatarId==actor && e.IsHatched && e.HatchedPets!=null)

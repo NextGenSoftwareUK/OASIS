@@ -35,6 +35,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/avatar/inventory/{itemId}") }, request, context);
         public override Task<RestResponse> Delete(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/avatar/{id:Guid}"), new("DELETE", "/api/avatar/{id:Guid}/{providerType}/{setGlobally}") }, request, context);
+        public override Task<RestResponse> Achievements(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/achievements") }, request, context);
         public override Task<RestResponse> GetAllAvatarDetails(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/get-all-avatar-details"), new("GET", "/api/avatar/get-all-avatar-details/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> GetAllAvatarNamesGroupedByName(RestRequest request, ServerCallContext context)
@@ -91,6 +93,14 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/search-directory") }, request, context);
         public override Task<RestResponse> GetSharing(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/sharing/{target}") }, request, context);
+        public override Task<RestResponse> ConfirmAttendance(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/attendance/confirm") }, request, context);
+        public override Task<RestResponse> SyncBadgeCollection(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/collection/sync") }, request, context);
+        public override Task<RestResponse> SyncJournalBadges(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/journal/sync") }, request, context);
+        public override Task<RestResponse> ClaimAchievement(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/achievements/{code}") }, request, context);
         public override Task<RestResponse> AddKarmaToAvatar(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/add-karma-to-avatar/{avatarId}"), new("POST", "/api/avatar/add-karma-to-avatar/{avatarId}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> AddXp(RestRequest request, ServerCallContext context)
@@ -1129,6 +1139,30 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/ochain/anchor/{anchorId}/retry") }, request, context);
     }
 
+    public sealed class RestPlacesGrpcService : RestPlacesService.RestPlacesServiceBase
+    {
+        private readonly RestOperationDispatcher _dispatcher;
+        public RestPlacesGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> Journal(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/places/journal") }, request, context);
+        public override Task<RestResponse> ReadPlanetLight(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/places/planet-light") }, request, context);
+        public override Task<RestResponse> Forecast(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/forecast") }, request, context);
+        public override Task<RestResponse> Learn(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/journal") }, request, context);
+        public override Task<RestResponse> Journey(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/journey") }, request, context);
+        public override Task<RestResponse> RestoreLight(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-mission") }, request, context);
+        public override Task<RestResponse> LightZones(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/light-zones") }, request, context);
+        public override Task<RestResponse> PairRankedSeat(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/ranked-seat") }, request, context);
+        public override Task<RestResponse> Species(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/places/species") }, request, context);
+    }
+
     public sealed class RestProviderGrpcService : RestProviderService.RestProviderServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1666,6 +1700,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestMapGrpcService>();
             endpoints.MapGrpcService<RestNftGrpcService>();
             endpoints.MapGrpcService<RestOChainGrpcService>();
+            endpoints.MapGrpcService<RestPlacesGrpcService>();
             endpoints.MapGrpcService<RestProviderGrpcService>();
             endpoints.MapGrpcService<RestSearchGrpcService>();
             endpoints.MapGrpcService<RestSeedsGrpcService>();

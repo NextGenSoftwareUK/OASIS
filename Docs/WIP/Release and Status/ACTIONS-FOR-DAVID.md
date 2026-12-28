@@ -14,6 +14,12 @@ Status: nothing to do yet, 28 December 2026. Low priority.
 - Why: TheSandbox reads are likely broken. The code calls `https://api.sandbox.game/v1`, but the official base is different ([developer site](https://developers.sandbox.game/api/)). The Developer API is read-only ([what it is](https://developers.sandbox.game/what-is)) and access needs approval. This has not been tested with a real call; the endpoint list returned 503 when checked.
 - Steps, when you want TheSandbox working: apply for Developer API access on the developer site with your own account, then tell Atlas it is granted. Do not paste keys into chat or the repo.
 
+## METABRICKS-PASSWORD-2026-12-28 - Change the password of the Metabricks site account (Atlas (Claude))
+
+Status: waiting on David, 28 December 2026.
+
+- Steps: (1) read the private note `OASISDocs/Security/Site-Account-Password-2026-12-28.md`; (2) set the new password on the hosting services it lists, before changing it on the account; (3) change it on the account; (4) tell the Tech Lead it is done.
+
 ## HYPERDRIVE-ACCOUNTS-2026-12-28 - Later: accounts and paid plans for provider readiness (Atlas (Claude))
 
 Status: nothing to do yet, 28 December 2026. One list for every provider that needs an account or money, so you are asked once.
@@ -685,6 +691,8 @@ After staging passes, I will send the exact GitHub run link. Sign in as **dellam
 The gate promotes the same source SHA and pinned dependencies, not a byte-identical prebuilt container image. Live end-to-end proof remains incomplete until staging, your approval and production acceptance all pass.
 
 ### 5. Separate remaining task: OurWorld Unity Cloud
+
+- Open 27 December 2026, Gaia (GPT). The existing Actions billing issue also prevents [Our World #29](https://github.com/NextGenSoftwareUK/Our-World/pull/29) from running Unity Play Mode. [The Unity job](https://github.com/NextGenSoftwareUK/Our-World/runs/161236209970) was rejected before runner startup. Check the organisation’s Billing and plans for failed payments or an Actions spending limit. Once resolved, Gaia can verify the latest branch in CI. No Unity credentials are needed in chat.
 
 Follow [the detailed OurWorld access guide](<../Our World/OURWORLD_UNITY_CLOUD_ACCESS.md>). Owner actions:
 
@@ -3545,3 +3553,13 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 ## KARMA-WEIGHTING-VOTES-2026-12-28 - Should karma weighting votes change the points? (Atlas (Claude))
 
 Not urgent, 28 December 2026. Votes are recorded, but they don't change the points. Should they?
+
+### RETIRE-OLD-PORTALS-2026-12-28 — Retire three older portals? (Open) — Atlas (Claude)
+
+**Why:** they are older copies of the portal. They have not been rewritten for the new WEB4 address setting.
+
+- **Oportal-Old: still in use.** It serves https://oportal.oasisweb4.com (checked 28 December 2026: the served page matches this repo exactly). Retiring it would stop that address working, unless it is first pointed at the current portal.
+- **OASISPortalDashboard:** no published address or deployment record found on GitHub. Vercel was not readable, so check there for a project.
+- **oasisweb4 repo, the OPORTAL folder inside the ONODE web app:** the repo's last production deployment was 24 November 2025 (https://oasisweb4.vercel.app). Whether any running ONODE serves the folder was not checked.
+
+**Steps:** say for each one "retire" or "keep". For Oportal-Old, also say whether oportal.oasisweb4.com should move to the current portal.
