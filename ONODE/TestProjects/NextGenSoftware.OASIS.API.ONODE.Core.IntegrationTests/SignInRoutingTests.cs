@@ -27,12 +27,26 @@ public sealed class SignInRoutingTests : IDisposable
     {
         internal IOASISStorageProvider Target = null!;
         internal readonly List<(ProviderType[] SignIn, ProviderType[] Others)> Lookups = new();
+        internal TimeSpan Delay;
+        internal Task? Slow;
 
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             if (method!.Name.StartsWith("LoadAvatar", StringComparison.Ordinal))
                 lock (Lookups) Lookups.Add((List(), OtherRequestsList()));
+            if (Delay > TimeSpan.Zero && method.Name.StartsWith("LoadAvatar", StringComparison.Ordinal) && method.ReturnType == typeof(Task<OASISResult<IAvatar>>))
+            {
+                var late = Late(method, args);
+                Slow = late;
+                return late;
+            }
             return method.Invoke(Target, args);
+        }
+
+        private async Task<OASISResult<IAvatar>> Late(MethodInfo method, object?[]? args)
+        {
+            await Task.Delay(Delay);
+            return await (Task<OASISResult<IAvatar>>)method.Invoke(Target, args)!;
         }
     }
 
@@ -153,6 +167,56 @@ public sealed class SignInRoutingTests : IDisposable
 
         observed.Lookups.Should().OnlyContain(l => l.Others.SequenceEqual(node));
         OtherRequestsList().Should().Equal(node);
+    }
+
+    [Fact]
+    public async Task ASignInThatTimesOutLeavesTheNodesListAlone()
+    {
+        var (avatars, observed) = await NodeAsync();
+        var name = await AccountAsync(ProviderManager.Instance.OASISDNA);
+        var node = OtherRequestsList();
+        var mine = Saved("own");
+        OASISRequestContext.AvatarRoutingOverrides = mine;
+        ProviderManager.Instance.OASISDNA.OASIS.StorageProviders.AvatarLoginTimeoutSeconds = 1;
+        observed.Delay = TimeSpan.FromSeconds(4);
+
+        var result = await avatars.AuthenticateAsync(name, Password, "127.0.0.1");
+
+        result.IsError.Should().BeTrue();
+        observed.Slow.Should().NotBeNull("the account lookup was still running when the sign-in gave up");
+        OtherRequestsList().Should().Equal(node);
+        OASISRequestContext.AvatarRoutingOverrides.Should().BeSameAs(mine);
+        OASISRequestContext.RequestRoutingOverrides.Should().BeNull();
+        await observed.Slow!;
+        observed.Lookups.Should().OnlyContain(l => l.Others.SequenceEqual(node));
+        OtherRequestsList().Should().Equal(node);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASignInThatNeedsASecondStepLeavesTheNodesListAlone(bool useAsync)
+    {
+        var (avatars, observed) = await NodeAsync();
+        var name = await AccountAsync(ProviderManager.Instance.OASISDNA);
+        var node = OtherRequestsList();
+        var mine = Saved("own");
+        OASISRequestContext.AvatarRoutingOverrides = mine;
+        var before = AvatarManager.SecondFactorGate;
+        AvatarManager.SecondFactorGate = (avatar, _) => Task.FromResult<IAvatar>(new Avatar { Id = avatar.Id });
+        try
+        {
+            var result = useAsync
+                ? await avatars.AuthenticateAsync(name, Password, "127.0.0.1")
+                : avatars.Authenticate(name, Password, "127.0.0.1");
+
+            result.Message.Should().Be("A second sign-in step is required.");
+            observed.Lookups.Should().OnlyContain(l => l.Others.SequenceEqual(node));
+            OtherRequestsList().Should().Equal(node);
+            OASISRequestContext.AvatarRoutingOverrides.Should().BeSameAs(mine);
+            OASISRequestContext.RequestRoutingOverrides.Should().BeNull();
+        }
+        finally { AvatarManager.SecondFactorGate = before; }
     }
 
     public void Dispose()
