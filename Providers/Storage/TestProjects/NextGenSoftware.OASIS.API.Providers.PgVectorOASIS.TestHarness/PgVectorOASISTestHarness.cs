@@ -11,6 +11,19 @@ namespace NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            // record-store write|verify <id>: run either side of a server restart or crash.
+            if (args.Length > 0 && args[0] == "record-store")
+            {
+                await NextGenSoftware.OASIS.API.Providers.RecordStoreTesting.RecordStoreHarness.RunAsync(args, "PGVECTOROASIS_CONNECTIONSTRING", async text =>
+                {
+                    var store = new NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS(text);
+                    var opened = await store.ActivateProviderAsync();
+                    if (opened.IsError) throw new System.InvalidOperationException(opened.Message);
+                    return store;
+                });
+                return;
+            }
+
             var connStr = Environment.GetEnvironmentVariable("PGVECTOR_CONN") ?? "Host=localhost;Port=5432;Database=oasis;Username=postgres;Password=postgres";
             Console.WriteLine($"PgVectorOASIS Test Harness - {connStr}");
             _provider = new PgVectorOASIS(connStr);

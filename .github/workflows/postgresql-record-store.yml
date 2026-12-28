@@ -1,14 +1,21 @@
-name: PostgreSQL record store
+name: HyperDrive record stores (PostgreSQL family and Valkey)
 
-# The HyperDrive record store (IOASISRecordStore) against a real PostgreSQL server, including a server crash.
+# The HyperDrive record store (IOASISRecordStore) against real servers, including a server crash.
 
 on:
   push:
-    branches: [Development, work/atlas-postgres-record-store]
+    branches: [Development, work/atlas-postgres-record-store, work/atlas-record-stores-group-a]
     paths:
       - '.github/workflows/postgresql-record-store.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.*/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedisOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.*/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.*/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.*/**'
   workflow_dispatch:
 
 permissions:
@@ -21,6 +28,15 @@ concurrency:
 
 jobs:
   record-store:
+    name: ${{ matrix.provider }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { provider: PostgreSQLOASIS, image: 'postgres:17', unit: PostgreSqlRecordStoreTests, native: PostgreSqlRecordStoreNativeTests }
+          - { provider: PgVectorOASIS, image: 'pgvector/pgvector:pg17', unit: '', native: PgVectorRecordStoreNativeTests }
+          - { provider: TimescaleDBOASIS, image: 'timescale/timescaledb:latest-pg17', unit: '', native: TimescaleDbRecordStoreNativeTests }
+          - { provider: ValKeyOASIS, image: 'valkey/valkey:8', unit: ValKeyRecordStoreTests, native: ValKeyRecordStoreNativeTests }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -51,6 +67,11 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Unit, integration and crash harness
         shell: bash
+        env:
+          PROVIDER: ${{ matrix.provider }}
+          IMAGE: ${{ matrix.image }}
+          UNIT: ${{ matrix.unit }}
+          NATIVE: ${{ matrix.native }}
         run: |
           set -euo pipefail
           container=""
@@ -63,23 +84,39 @@ jobs:
             exit "$status"
           }
           trap cleanup EXIT
-          projects=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
+          projects="Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.$PROVIDER"
           build=(-m:2 -nr:false -p:UseSharedCompilation=false)
-          dotnet test "$projects.UnitTests" --filter "FullyQualifiedName~PostgreSqlRecordStoreTests" "${build[@]}" -- RunConfiguration.TreatNoTestsAsError=true
+          if [[ -n "$UNIT" ]]; then
+            dotnet test "$projects.UnitTests" --filter "FullyQualifiedName~$UNIT" "${build[@]}" -- RunConfiguration.TreatNoTestsAsError=true
+          fi
 
-          password="$(openssl rand -hex 24)"
-          echo "::add-mask::$password"
-          container="$(docker run -d -p 127.0.0.1:15432:5432 -e POSTGRES_USER=oasis_test -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=oasis_provider_test postgres:17)"
-          ready() {
-            for attempt in {1..45}; do
-              if docker exec "$container" pg_isready -h 127.0.0.1 -U oasis_test -d oasis_provider_test >/dev/null 2>&1; then return 0; fi
-              sleep 2
-            done
-            return 1
-          }
-          ready
-          export POSTGRESQLOASIS_CONNECTIONSTRING="Host=127.0.0.1;Port=15432;Database=oasis_provider_test;Username=oasis_test;Password=$password"
-          dotnet test "$projects.IntegrationTests" --filter "FullyQualifiedName~PostgreSqlRecordStoreNativeTests" "${build[@]}" -- RunConfiguration.TreatNoTestsAsError=true
+          if [[ "$PROVIDER" == ValKeyOASIS ]]; then
+            container="$(docker run -d -p 127.0.0.1:16379:6379 "$IMAGE" valkey-server --appendonly yes --appendfsync always)"
+            ready() {
+              for attempt in {1..45}; do
+                if [[ "$(docker exec "$container" valkey-cli ping 2>/dev/null)" == PONG ]]; then return 0; fi
+                sleep 2
+              done
+              return 1
+            }
+            ready
+            connection="127.0.0.1:16379"
+          else
+            password="$(openssl rand -hex 24)"
+            echo "::add-mask::$password"
+            container="$(docker run -d -p 127.0.0.1:15432:5432 -e POSTGRES_USER=oasis_test -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=oasis_provider_test "$IMAGE")"
+            ready() {
+              for attempt in {1..45}; do
+                if docker exec "$container" pg_isready -h 127.0.0.1 -U oasis_test -d oasis_provider_test >/dev/null 2>&1; then return 0; fi
+                sleep 2
+              done
+              return 1
+            }
+            ready
+            connection="Host=127.0.0.1;Port=15432;Database=oasis_provider_test;Username=oasis_test;Password=$password"
+          fi
+          export "${PROVIDER^^}_CONNECTIONSTRING=$connection"
+          dotnet test "$projects.IntegrationTests" --filter "FullyQualifiedName~$NATIVE" "${build[@]}" -- RunConfiguration.TreatNoTestsAsError=true
 
           id="harness/$GITHUB_RUN_ID"
           dotnet run --project "$projects.TestHarness" "${build[@]}" -- record-store write "$id"

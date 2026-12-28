@@ -12,6 +12,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 internal sealed class RedisConnectionOwner : IDisposable
 {
     private readonly IdleAwareRedis _connection;
+    private readonly string _configuration;
 
     public RedisConnectionOwner(string configuration)
     {
@@ -21,6 +22,7 @@ internal sealed class RedisConnectionOwner : IDisposable
         options.ConnectRetry = 0;
         options.BacklogPolicy = BacklogPolicy.FailFast;
         _connection = new IdleAwareRedis(options);
+        _configuration = configuration;
     }
 
     private Task<ConnectionMultiplexer> ClientAsync() => _connection.GetConnectionAsync();
@@ -30,6 +32,37 @@ internal sealed class RedisConnectionOwner : IDisposable
     {
         var client=await ClientAsync().ConfigureAwait(false);
         return client.GetEndPoints().Select(endpoint=>client.GetServer(endpoint)).Where(server=>!server.IsReplica).ToArray();
+    }
+
+    /// <summary>
+    /// The named server settings from every primary, and only those every primary agrees on. CONFIG needs an admin
+    /// connection, opened here and closed again; a server that refuses it reports nothing.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string,string>> ReadSettingsAsync(params string[] names)
+    {
+        var options = ConfigurationOptions.Parse(_configuration);
+        options.AbortOnConnectFail = true;
+        options.AllowAdmin = true;
+        using var admin = await ConnectionMultiplexer.ConnectAsync(options).ConfigureAwait(false);
+        var primaries = admin.GetEndPoints().Select(endpoint => admin.GetServer(endpoint)).Where(server => !server.IsReplica).ToArray();
+        var agreed = new Dictionary<string,string>(StringComparer.Ordinal);
+        if (primaries.Length == 0) return agreed;
+        foreach (var name in names)
+        {
+            var values = new HashSet<string>(StringComparer.Ordinal);
+            try
+            {
+                foreach (var server in primaries)
+                {
+                    var found = await server.ConfigGetAsync(name).ConfigureAwait(false);
+                    values.Add(found.Length == 1 ? found[0].Value : "");
+                }
+            }
+            catch (RedisServerException) { continue; } // CONFIG disabled or forbidden: the setting stays unreported.
+            if (values.Count == 1) agreed[name] = values.First();
+        }
+        agreed["primaries"] = primaries.Length.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return agreed;
     }
 
     public async Task RequireReviewedLayoutAsync()

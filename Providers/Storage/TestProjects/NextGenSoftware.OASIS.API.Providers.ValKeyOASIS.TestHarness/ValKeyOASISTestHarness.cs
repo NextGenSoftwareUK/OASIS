@@ -11,6 +11,20 @@ namespace NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            // record-store write|verify <id>: run either side of a server restart or crash.
+            if (args.Length > 0 && args[0] == "record-store")
+            {
+                await NextGenSoftware.OASIS.API.Providers.RecordStoreTesting.RecordStoreHarness.RunAsync(args, "VALKEYOASIS_CONNECTIONSTRING", async text =>
+                {
+                    var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+                    var store = new NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.ValKeyOASIS(text, () => (byte[])key.Clone());
+                    var opened = await store.ActivateProviderAsync();
+                    if (opened.IsError) throw new System.InvalidOperationException(opened.Message);
+                    return store;
+                });
+                return;
+            }
+
             var connStr = Environment.GetEnvironmentVariable("VALKEY_CONN") ?? "localhost:6379";
             Console.WriteLine($"ValKeyOASIS Test Harness - {connStr}");
             _provider = new ValKeyOASIS(connStr);

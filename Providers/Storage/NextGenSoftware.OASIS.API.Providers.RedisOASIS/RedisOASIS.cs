@@ -43,6 +43,15 @@ public partial class RedisOASIS : KeyValueStorageProviderBase, IDisposable
         if(version!=0)throw new NotSupportedException("Redis credential authentication requires latest version zero; archived credentials cannot authenticate.");
         return base.LoadAvatarsForCredentialSelectionAsync(version);
     }
+    /// <summary>The provider's own connection, for transports that add native operations on it.</summary>
+    protected Task<StackExchange.Redis.IDatabase> NativeDatabaseAsync() => Owner.DatabaseAsync();
+
+    protected Task<System.Collections.Generic.IReadOnlyDictionary<string,string>> NativeSettingsAsync(params string[] names) =>
+        Owner.ReadSettingsAsync(names);
+
+    private RedisConnectionOwner Owner =>
+        _owner ?? throw new InvalidOperationException("This provider was built without a server connection.");
+
     public override async Task<OASISResult<bool>> ActivateProviderAsync()
     {
         var result=await base.ActivateProviderAsync().ConfigureAwait(false);
