@@ -7,8 +7,11 @@ using HoloProvider = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
 
 // --seed|--verify <dna> <folder> <mainProvider>: proves an upgrade keeps data. --seed saves an account and a record with
 // the old settings; --verify, a new process in the same folder, must sign that account in and find the record.
-if (args.Length == 4 && args[0] is "--seed" or "--verify")
+if (args.Length is 4 or 5 && args[0] is "--seed" or "--verify")
 {
+    // "sessions-unreadable": the file names a store this install does not have, so listing sessions must say it cannot.
+    var sessionsUnreadable = args.Length == 5 && args[4] == "sessions-unreadable";
+    if (args.Length == 5 && !sessionsUnreadable) { Console.Error.WriteLine($"Unknown option {args[4]}"); return 2; }
     var seeding = args[0] == "--seed";
     var folder = Directory.CreateDirectory(Path.GetFullPath(args[2])).FullName;
     var copy = Path.Combine(folder, "OASIS_DNA.json");
@@ -64,9 +67,17 @@ if (args.Length == 4 && args[0] is "--seed" or "--verify")
     if (NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA.OASIS.HyperDriveMode == NextGenSoftware.OASIS.API.DNA.HyperDriveModes.V2)
     {
         var sessions = await avatars.GetAvatarSessionsAsync(ids[0]);
-        if (sessions.IsError) return Fail($"list sessions: {sessions.Message}");
-        var signedOut = await avatars.LogoutAllAvatarSessionsAsync(ids[0]);
-        if (signedOut.IsError || !signedOut.Result) return Fail($"sign out everywhere: {signedOut.Message}");
+        if (sessionsUnreadable)
+        {
+            if (!sessions.IsError || sessions.ErrorCode != "SESSION_READ_FAILED")
+                return Fail($"list sessions should report SESSION_READ_FAILED, got {sessions.ErrorCode}: {sessions.Message}");
+        }
+        else
+        {
+            if (sessions.IsError) return Fail($"list sessions: {sessions.Message}");
+            var signedOut = await avatars.LogoutAllAvatarSessionsAsync(ids[0]);
+            if (signedOut.IsError || !signedOut.Result) return Fail($"sign out everywhere: {signedOut.Message}");
+        }
     }
 
     Console.WriteLine($"{args[0]} ok on {main}");

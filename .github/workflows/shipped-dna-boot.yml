@@ -275,4 +275,16 @@ jobs:
           jq 'del(.OASIS.HyperDriveMode, .OASIS.OASISHyperDriveConfig)' "$work/OASIS_DNA.json" > "$RUNNER_TEMP/no-mode.json"
           run --verify "$RUNNER_TEMP/no-mode.json" "$work" "$MAIN"
           # The file shipped today in place of the old one.
-          run --verify "$new" "$work" "$MAIN"
+          if [ "$MAIN" = MongoDBOASIS ]; then
+            run --verify "$new" "$work" "$MAIN"
+          else
+            # As shipped it names MongoDB, which this install does not have: data is found, sessions cannot be listed.
+            run --verify "$new" "$work" "$MAIN" sessions-unreadable
+            # With MongoDB taken out of the provider lists, everything works.
+            jq --arg main "$MAIN" 'def drop: map(select(. != "MongoDBOASIS"));
+              .OASIS.StorageProviders |= with_entries(if (.value | type) == "string" and (.value | contains("MongoDBOASIS"))
+                then .value |= (split(",") | map(gsub("^ +| +$"; "")) | drop | if length == 0 then [$main] else . end | join(", "))
+                else . end)
+              | .OASIS.OASISHyperDriveConfig |= walk(if type == "array" then drop else . end)' "$new" > "$RUNNER_TEMP/new-without-mongo.json"
+            run --verify "$RUNNER_TEMP/new-without-mongo.json" "$work" "$MAIN"
+          fi
