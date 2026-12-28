@@ -12,10 +12,14 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDestinationLifecycle
+public sealed partial class MongoHolonReplicationOutbox : IHolonReplicaHostLifecycle
 {
-    public async Task<OASISResult<HolonReplicaFileState>> RenewDestinationAsync(CosmicStorageIdentity target, TimeSpan retireAfter,
+    public Task<OASISResult<HolonReplicaFileState>> RenewDestinationAsync(CosmicStorageIdentity target, TimeSpan retireAfter,
         CancellationToken cancellationToken = default)
+        => RenewDestinationAsync(target, retireAfter, null, DateTime.UtcNow, cancellationToken);
+
+    public async Task<OASISResult<HolonReplicaFileState>> RenewDestinationAsync(CosmicStorageIdentity target, TimeSpan retireAfter,
+        string hostInstanceId, DateTime utcNow, CancellationToken cancellationToken = default)
     {
         // A refill batch updates the same approval document while this runs. A write conflict aborts the transaction
         // before commit, so it is run again; otherwise that pass would write no caught-up mark for the file.
@@ -23,7 +27,7 @@ public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDesti
         {
             var renewed = await Mutate(async session => {
                 var state = await MongoDestinationBindings.RenewAsync(_database, session, _expectedSource, target,
-                    retireAfter, cancellationToken).ConfigureAwait(false);
+                    retireAfter, hostInstanceId, utcNow, cancellationToken).ConfigureAwait(false);
                 return (new OASISResult<HolonReplicaFileState>(state), true);
             }, cancellationToken, () => {
                 ArgumentNullException.ThrowIfNull(target);

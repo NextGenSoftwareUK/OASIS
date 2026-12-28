@@ -34,6 +34,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         private readonly Func<int> _retireFileAfterSeconds = () =>
             OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OASISHyperDriveConfig?.ReplicaFileRetireAfterSeconds
                 ?? new OASISHyperDriveConfig().ReplicaFileRetireAfterSeconds;
+        // The declared id only: the RAILWAY_SERVICE_ID fallback is shared by every replica of a service, so it cannot show
+        // that one replica's file replaced another's.
+        internal Func<string> HostInstanceId { get; set; } = () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.ONET?.InstanceId;
+        internal IHyperDriveClock Clock { get; set; } = new SystemHyperDriveClock();
+        private Task<OASISResult<HolonReplicaFileState>> RenewAsync(IHolonReplicationDestinationLifecycle files,
+            CosmicStorageIdentity mine, CancellationToken cancellationToken)
+        {
+            var retireAfter = TimeSpan.FromSeconds(_retireFileAfterSeconds());
+            return files is IHolonReplicaHostLifecycle hosted
+                ? hosted.RenewDestinationAsync(mine, retireAfter, HostInstanceId(), Clock.UtcNow, cancellationToken)
+                : files.RenewDestinationAsync(mine, retireAfter, cancellationToken);
+        }
         internal Func<OASISHyperDriveConfig> RefillSettings { get; set; } = () =>
             OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OASISHyperDriveConfig ?? new OASISHyperDriveConfig();
         // How many deliveries, and for how long, may wait for a file that is being filled before they resume.
@@ -183,7 +195,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             foreach (var target in manager.GetQueuedReplicationProviders())
             {
                 if (target == sourceType || !own.TryGetValue(target, out var mine)) continue;
-                var state = await files.RenewDestinationAsync(mine, TimeSpan.FromSeconds(_retireFileAfterSeconds()), cancellationToken);
+                var state = await RenewAsync(files, mine, cancellationToken);
                 if (state.IsError || state.Result != HolonReplicaFileState.Unfilled) continue;
                 var route = new HolonReplicationRouteBinding(sourceStorage, mine, _authorization.BindingIdentity);
                 var wait = await refill.ReadRefillWaitAsync(sourceStorage, mine, route.TargetId, MaximumWaitingDeliveries + 1,
@@ -250,7 +262,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 {
                     if (catalogue is not IHolonReplicationDestinationLifecycle files || !own.TryGetValue(target, out var mine))
                         continue;
-                    var state = await files.RenewDestinationAsync(mine, TimeSpan.FromSeconds(_retireFileAfterSeconds()), cancellationToken);
+                    var state = await RenewAsync(files, mine, cancellationToken);
                     if (state.IsError)
                     {
                         _logger.LogWarning("Replica file {Source} -> {Target} not renewed: {Message}", sourceType, target, state.Message);

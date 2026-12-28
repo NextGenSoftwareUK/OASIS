@@ -501,7 +501,16 @@ public sealed class OutageReplicationTests
             await Step("unseen files are retired and stay incomplete when they return", async () =>
             {
                 var own = (await sqlite.CaptureStorageIdentityAsync()).Result;
-                Assert.False((await (await Files()).RenewDestinationAsync(own, TimeSpan.Zero)).IsError);
+                var files = (NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IHolonReplicaHostLifecycle)await Files();
+                var registered = await RegisteredFiles();
+                Assert.False((await files.RenewDestinationAsync(own, TimeSpan.Zero)).IsError);
+                Assert.Equal(registered, await RegisteredFiles());
+                // Only files this host is shown to have replaced are retired.
+                foreach (var file in new[] { otherFile, lateFile })
+                    Assert.False((await files.RenewDestinationAsync((await file.CaptureStorageIdentityAsync()).Result,
+                        TimeSpan.FromDays(30), "replaced-host", DateTime.UtcNow)).IsError);
+                Assert.False((await files.RenewDestinationAsync(own, TimeSpan.Zero, "replaced-host",
+                    DateTime.UtcNow.AddSeconds(1))).IsError);
                 Assert.Equal(1, await RegisteredFiles());
                 await DeliverOn(otherProviders);
                 Assert.Equal(1, await RegisteredFiles());

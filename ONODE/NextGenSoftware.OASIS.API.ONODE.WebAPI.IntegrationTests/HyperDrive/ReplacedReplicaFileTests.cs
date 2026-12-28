@@ -21,6 +21,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive;
 [Collection("replica-mongo")]
 public sealed class ReplacedReplicaFileTests
 {
+    [Theory]
+    [Trait("Category", "Outage")]
+    [InlineData("host-a", "host-b")]
+    [InlineData("", "")]
+    public async Task AHostOffForDaysCatchesUpWithEveryWrite(string offId, string busyId)
+    {
+        using var world = await World.StartAsync();
+        var off = await world.OpenAsync("off.db");
+        var busy = await world.OpenAsync("busy.db");
+        await world.Pass(off.Host, host: offId);
+        await world.Pass(busy.Host, host: busyId);
+        var records = new List<Holon> { await world.Save(busy.Host, "before the host is switched off") };
+        await world.Pass(off.Host, host: offId);
+        await world.Pass(busy.Host, host: busyId);
+
+        records.Add(await world.Save(busy.Host, "while it is off"));
+        world.Clock.UtcNow += TimeSpan.FromDays(3);
+        await world.Pass(busy.Host, host: busyId);
+        records.Add(await world.Save(busy.Host, "days later"));
+        await world.Pass(busy.Host, host: busyId);
+
+        for (var pass = 0; pass < 3; pass++) await world.Pass(off.Host, host: offId);
+        foreach (var record in records)
+            Assert.Equal(record.Name, await World.Name(off.File, record.Id));
+        Assert.Equal(0, await world.Approvals.CountDocumentsAsync(new BsonDocument("Retired", true)));
+    }
+
     [Fact]
     [Trait("Category", "Outage")]
     public async Task AFreshFileAtTheSamePathTakesNewWritesWithSettingsOff()
@@ -44,11 +71,16 @@ public sealed class ReplacedReplicaFileTests
         Assert.Null(await World.Name(second.File, queued.Id));
         Assert.Equal(2, await world.Approvals.CountDocumentsAsync(new BsonDocument()));
         await world.AssertUntouched(old);
+
+        // The same host enrolled the new file in place of the old one, so the old one is retired.
+        world.Clock.UtcNow += TimeSpan.FromDays(2);
+        await world.Pass(second.Host);
+        Assert.Equal(1, await world.Approvals.CountDocumentsAsync(new BsonDocument("Retired", true)));
     }
 
     [Fact]
     [Trait("Category", "Outage")]
-    public async Task AnUpgradedApprovalForAMissingFileIsRetiredAndTheNewFileIsRefilled()
+    public async Task AnUpgradedApprovalForAMissingFileIsKeptAndTheNewFileIsRefilled()
     {
         using var world = await World.StartAsync();
         var first = await world.OpenAsync("old.db");
@@ -86,17 +118,17 @@ public sealed class ReplacedReplicaFileTests
             Assert.Equal(record.Name, await World.Name(second.File, record.Id));
         await world.AssertUntouched(old);
 
-        // The old approval is now tracked by file, so it can be retired; until then writes still queue for it.
-        var retired = new BsonDocument("_id", suffixed);
-        Assert.Equal(0, await world.Approvals.CountDocumentsAsync(new BsonDocument("_id", legacy)));
-        await world.Approvals.UpdateOneAsync(retired, new BsonDocument("$set", new BsonDocument("LastSeenUtcTicks", 1L)));
+        // Nothing shows which host the old approval belonged to, so it is never retired: writes keep queueing for it.
+        world.Clock.UtcNow += TimeSpan.FromDays(3);
         await world.Pass(second.Host);
-        Assert.True((await world.Approvals.Find(retired).SingleAsync())["Retired"].ToBoolean());
+        Assert.Equal(0, await world.Approvals.CountDocumentsAsync(new BsonDocument("_id", legacy)));
+        Assert.NotEqual(true, (await world.Approvals.Find(new BsonDocument("_id", suffixed)).SingleAsync())
+            .GetValue("Retired", false).ToBoolean());
         var queuedForOld = await world.Rows.CountDocumentsAsync(new BsonDocument("TargetId", oldTarget));
-        var after = await world.Save(second.Host, "written after the old file is retired");
+        var after = await world.Save(second.Host, "written days later");
         await world.Pass(second.Host);
         Assert.Equal(after.Name, await World.Name(second.File, after.Id));
-        Assert.Equal(queuedForOld, await world.Rows.CountDocumentsAsync(new BsonDocument("TargetId", oldTarget)));
+        Assert.Equal(queuedForOld + 1, await world.Rows.CountDocumentsAsync(new BsonDocument("TargetId", oldTarget)));
         await world.AssertUntouched(old);
     }
 
@@ -157,10 +189,14 @@ public sealed class ReplacedReplicaFileTests
             File.Delete(Path.Combine(_folder.FullName, name));
         }
 
-        public async Task Pass(ProviderManager host, bool refill = false)
+        public MovableClock Clock { get; } = new() { UtcNow = DateTime.UtcNow };
+
+        public async Task Pass(ProviderManager manager, bool refill = false, string host = "node")
         {
             using var worker = new HolonReplicationDeliveryHostedService(
-                new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => host, () => true, () => 1);
+                new ConsoleWarningLogger<HolonReplicationDeliveryHostedService>(), () => manager, () => true, () => 1);
+            worker.HostInstanceId = () => host;
+            worker.Clock = Clock;
             if (refill)
                 worker.RefillSettings = () => new NextGenSoftware.OASIS.API.Core.Configuration.OASISHyperDriveConfig
                     { ReplicaRefillEnabled = true, ReplicaRefillRecordsPerSecond = 10, ReplicaRefillRetrySeconds = 1 };

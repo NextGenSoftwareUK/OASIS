@@ -6,6 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NextGenSoftware.Logging;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -17,6 +19,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 internal static class MongoDestinationBindings
 {
     private const int MaximumReplicaFiles = 128;
+    // A redeployed host's old container may run a little while after the new one starts.
+    private static readonly TimeSpan RedeployOverlap = TimeSpan.FromHours(1);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Warned = new();
 
     private static string Key(CosmicStorageIdentity source, ProviderType target)
         => source.BindingFingerprint + ":" + target;
@@ -205,7 +210,8 @@ internal static class MongoDestinationBindings
     }
 
     internal static async Task<HolonReplicaFileState> RenewAsync(IMongoDatabase database, IClientSessionHandle session,
-        CosmicStorageIdentity source, CosmicStorageIdentity target, TimeSpan retireAfter, CancellationToken token)
+        CosmicStorageIdentity source, CosmicStorageIdentity target, TimeSpan retireAfter, string hostInstanceId, DateTime now,
+        CancellationToken token)
     {
         var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
         if (HolonReplicaRefill.IsTrackedServerStore(target.Authority))
@@ -219,12 +225,26 @@ internal static class MongoDestinationBindings
         }
         var prefix = "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target.Authority)) + ":";
         var id = Key(source, target.Authority) + ":" + target.BindingFingerprint;
-        var now = DateTime.UtcNow;
         await TrackLegacyApprovalAsync(approvals, session, source, target.Authority, now, token).ConfigureAwait(false);
         var own = await approvals.Find(session, new BsonDocument("_id", id)).SingleOrDefaultAsync(token).ConfigureAwait(false);
+        var host = string.IsNullOrWhiteSpace(hostInstanceId) ? null : hostInstanceId.Trim();
+        long? hostSince = null;
         if (own != null && !own.GetValue("Retired", false).ToBoolean())
-            await approvals.UpdateOneAsync(session, new BsonDocument("_id", id),
-                new BsonDocument("$set", new BsonDocument("LastSeenUtcTicks", now.Ticks)), cancellationToken: token).ConfigureAwait(false);
+        {
+            var seen = new BsonDocument("LastSeenUtcTicks", now.Ticks);
+            if (host != null)
+            {
+                if (own.GetValue("HostInstanceId", "").AsString == host) hostSince = own["HostSinceUtcTicks"].ToInt64();
+                else
+                {
+                    hostSince = now.Ticks;
+                    seen.Add("HostInstanceId", host);
+                    seen.Add("HostSinceUtcTicks", now.Ticks);
+                }
+            }
+            await approvals.UpdateOneAsync(session, new BsonDocument("_id", id), new BsonDocument("$set", seen),
+                cancellationToken: token).ConfigureAwait(false);
+        }
         // Approvals recorded before files were tracked start their grace period now.
         await approvals.UpdateManyAsync(session, new BsonDocument {
                 { "_id", new BsonDocument("$regex", prefix) },
@@ -234,8 +254,23 @@ internal static class MongoDestinationBindings
                 { "_id", new BsonDocument { { "$regex", prefix }, { "$ne", id } } },
                 { "LastSeenUtcTicks", new BsonDocument("$lt", now.Subtract(retireAfter).Ticks) },
                 { "Retired", new BsonDocument("$ne", true) } };
-        var retiring = await approvals.Find(session, unused).ToListAsync(token).ConfigureAwait(false);
-        await approvals.UpdateManyAsync(session, unused,
+        // Not being seen is not proof that a file is gone: its host may be switched off, unreachable, or cut off from
+        // MongoDB, and it must then catch up in full. A file is retired only when the host it belonged to, by its declared
+        // id, has since enrolled this other file in its place.
+        var retiring = new List<BsonDocument>();
+        foreach (var row in await approvals.Find(session, unused).ToListAsync(token).ConfigureAwait(false))
+        {
+            if (hostSince != null && row.GetValue("HostInstanceId", "").AsString == host
+                && row["LastSeenUtcTicks"].ToInt64() < hostSince.Value + RedeployOverlap.Ticks)
+                retiring.Add(row);
+            else if (Warned.TryAdd(row["_id"].AsString, true))
+                LoggingManager.Log($"Replica file approval {row["_id"].AsString} has not been seen since "
+                    + $"{new DateTime(row["LastSeenUtcTicks"].ToInt64(), DateTimeKind.Utc):O}. Nothing shows it was replaced, so it "
+                    + "is kept and writes still queue for it. A host with its own ONET.InstanceId retires the files it replaces.",
+                    LogType.Warning);
+        }
+        await approvals.UpdateManyAsync(session,
+            new BsonDocument("_id", new BsonDocument("$in", new BsonArray(retiring.Select(row => row["_id"])))),
             new BsonDocument { { "$set", new BsonDocument { { "Retired", true }, { "Filled", false } } },
                 { "$unset", new BsonDocument("RefillId", "") } },
             cancellationToken: token).ConfigureAwait(false);
