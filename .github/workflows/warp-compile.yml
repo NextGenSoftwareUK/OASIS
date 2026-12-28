@@ -11,7 +11,73 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [work/warp-two-way, work/warp-two-way-providers, work/warp-two-way-accounts]
+        include:
+          - { ref: work/warp-copy-safety, projects: 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.(Unit|Integration)Tests/|API.Core.(Unit|Integration)Tests|KeyValueStorage.UnitTests|(Neo4j|Mongo|SQLLiteDB|LocalFile)OASIS\.[A-Za-z]*Tests' }
+          - { ref: work/warp-copy-safety-web4, projects: '/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          ref: ${{ matrix.ref }}
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        working-directory: OASIS
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: |
+          set -uo pipefail
+          failed=0; count=0
+          while read -r project; do
+            count=$((count+1))
+            echo "=== $project"
+            dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false -v:q -clp:ErrorsOnly || failed=1
+          done < <(git ls-files --recurse-submodules '*.csproj' | grep -E "$PROJECTS" | grep -vE 'Aura|OASIS2')
+          [ "$count" -gt 0 ] || failed=1
+          exit $failed
+      - name: Unit tests
+        if: matrix.ref == 'work/warp-copy-safety'
+        working-directory: OASIS
+        run: |
+          set -uo pipefail
+          failed=0
+          for project in "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.UnitTests; do
+            dotnet test "$project" -c Release -m:2 -nr:false --blame-hang-timeout 8m || failed=1
+          done
+          exit $failed
+
+  # Which SQLite integration failures happen without the branch's own changes.
+  sqlite-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [216fa7f1d276cfbe7b4da311ffdf81655203e854, work/warp-copy-safety]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,14 +110,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Build every project the two-way replication work touches
+      - name: Encrypted graph load tests
         working-directory: OASIS
         run: |
-          set -uo pipefail
-          failed=0
-          while read -r project; do
-            echo "=== $project"
-            dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false -v:q -clp:ErrorsOnly || failed=1
-          done < <(git ls-files '*Tests.csproj' | grep -E 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.(Unit|Integration)Tests/|API.Core.UnitTests|KeyValueStorage.UnitTests|(Neo4j|Mongo|SQLLiteDB|IPFS|LocalFile)OASIS\.[A-Za-z]*Tests' | grep -vE 'Aura|OASIS2')
-          exit $failed
-# Compile run after the test build fixes.
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests -c Release -m:2 -nr:false \
+            --filter FullyQualifiedName~V2EncryptedGraphLoads --blame-hang-timeout 8m
