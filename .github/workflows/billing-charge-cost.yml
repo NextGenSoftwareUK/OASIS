@@ -1,0 +1,64 @@
+name: Billing charge cost
+# What one keyed charge costs on a real MongoDB replica set (BILL-1). Runs only for the billing branches that change it.
+on:
+  push:
+    branches: ['billing/**']
+    paths:
+      - .github/workflows/billing-charge-cost.yml
+      - ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/**
+      - ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/Subscription/KeyedChargeCostNativeTests.cs
+permissions:
+  contents: read
+concurrency:
+  group: billing-charge-cost-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+      OASIS_OWNED_RECOVERY_REPLICA_URI: mongodb://127.0.0.1:27029/?directConnection=true&serverSelectionTimeoutMS=2000
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Checkout exact sibling dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Start isolated replica set with fault injection
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name usage-mongo -p 27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all --setParameter enableTestCommands=1
+          for attempt in $(seq 1 60); do
+            if docker exec usage-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec usage-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in $(seq 1 60); do
+            if docker exec usage-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Measure one keyed charge
+        shell: bash
+        env:
+          BILLING_CHARGE_COST_REPORT: ${{ github.workspace }}/charge-cost.txt
+        run: |
+          set -euo pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj -m:1 --filter "FullyQualifiedName~KeyedChargeCostNativeTests"
+          cat charge-cost.txt
+          sed 's/^/- /' charge-cost.txt >> "$GITHUB_STEP_SUMMARY"
