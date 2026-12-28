@@ -46,7 +46,7 @@ using static NextGenSoftware.Utilities.KeyHelper;
 namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 
 public partial class SolanaOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISBlockchainStorageProvider,
-    IOASISSmartContractProvider, IOASISNFTProvider, IOASISNETProvider, IOASISSuperStar
+    IOASISSmartContractProvider, IOASISNFTProvider, IOASISNETProvider, IOASISSuperStar, IOASISNFTDeliveryCheck
 {
     private ISolanaRepository _solanaRepository;
     private ISolanaService _solanaService;
