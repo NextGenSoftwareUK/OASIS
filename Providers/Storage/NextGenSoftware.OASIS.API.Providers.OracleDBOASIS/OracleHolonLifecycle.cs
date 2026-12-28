@@ -27,7 +27,7 @@ public partial class OracleDBOASIS
                 ValidateNativeHolonProjection(row,reader.GetInt32(1),reader.GetInt32(2),reader.IsDBNull(3)?Guid.Empty:new Guid((byte[])reader.GetValue(3)));
             }
             if(softDelete&&row.IsDeleted&&!row.IsActive){result.Result=row;result.IsDeleted=true;return result;}
-            if(softDelete){row.IsActive=false;if(!row.IsDeleted)row.DeletedDate=DateTime.UtcNow;}
+            if(softDelete){row.IsActive=false;if(!row.IsDeleted)row.DeletedDate=DateTime.UtcNow;NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(row);}
             var sql=softDelete?"UPDATE OASIS_HOLONS SET IS_DELETED=1,MODIFIED_DATE=SYSTIMESTAMP,DATA_JSON=:Json WHERE ID=:Id":"DELETE FROM OASIS_HOLONS WHERE ID=:Id";
             await using var command=CreateCommand(sql,connection);command.Transaction=transaction;
             command.Parameters.Add("Id",OracleDbType.Raw).Value=id.ToByteArray();

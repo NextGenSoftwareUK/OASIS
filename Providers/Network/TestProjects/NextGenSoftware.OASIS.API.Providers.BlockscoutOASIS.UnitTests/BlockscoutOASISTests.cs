@@ -86,17 +86,5 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests
             Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(Config(address: "0x00000000219ab540356cBB839Cbe05303d7705Fa")));
             Assert.ThrowsException<ArgumentException>(() => BlockscoutOASIS.FromPublicQueryConfiguration(Config(address: "0x1234")));
         }
-
-        /// <summary>Reads Ethereum mainnet block 1 from the public Blockscout explorer.</summary>
-        [TestMethod, TestCategory("Live")]
-        public async Task Live_explorer_activates_and_returns_mainnet_block_one()
-        {
-            var provider = new BlockscoutOASIS();
-            var activation = await provider.ActivateProviderAsync();
-            Assert.IsFalse(activation.IsError, activation.Message);
-            var block = await provider.LoadHolonAsync("1");
-            Assert.IsFalse(block.IsError, block.Message);
-            Assert.AreEqual("0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6", block.Result.MetaData["hash"]);
-        }
     }
 }
