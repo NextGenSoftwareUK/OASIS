@@ -255,6 +255,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var applied = await new AvatarManager(_provider, _oasisDna)
                 .CollectGeoNFTInventoryAsync(command.AvatarId, nft, item, operationId: command.OperationId)
                 .ConfigureAwait(false);
+            // A rejection is final. A collect whose avatar save failed must fail the request instead, so it is sent again.
+            if (applied?.ErrorCode == AvatarManager.GeoNFTCollectionNotSavedErrorCode
+                || applied?.ErrorCode == NextGenSoftware.OASIS.API.Core.Helpers.SystemRecordIds.KeyMissingCode)
+                throw new InvalidOperationException(applied.Message);
             RejectIfError(applied?.IsError == true, "GEONFT_COLLECTION_REJECTED", applied?.Message);
             return ProjectInventoryItem(applied.Result);
         }

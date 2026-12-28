@@ -93,7 +93,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return BadRequest(new { error = "Voucher has no vouches remaining." });
 
             // ── Claim sequential number ───────────────────────────────────────
-            var seqNumber = await _counter.NextValueAsync();
+            int seqNumber;
+            try { seqNumber = await _counter.NextValueAsync(); }
+            catch (InvalidOperationException ex) { return StatusCode(503, new { error = ex.Message }); }
             var joinDate  = DateTime.UtcNow;
 
             // ── Compute QEA seal ──────────────────────────────────────────────

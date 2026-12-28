@@ -41,6 +41,7 @@ public sealed class AvatarInventoryIdempotencyTests
         {
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
+                Security = new SecuritySettings { RecordIdKey = "unit-test-record-id-key" },
                 StorageProviders = new StorageProviderSettings
                 {
                     LogSwitchingProviders = false,
@@ -114,14 +115,7 @@ public sealed class AvatarInventoryIdempotencyTests
 
     private static Mock<IOASISStorageProvider> CreateProvider(Guid avatarId, AvatarDetail detail)
     {
-        var provider = new Mock<IOASISStorageProvider>();
-        provider.SetupAllProperties();
-        provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
-        provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
-        provider.Object.ProviderName = "idempotency-test";
-        provider.Object.IsProviderActivated = true;
-        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        provider.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+        var provider = new ConditionalHolonStore().NewProvider(ProviderType.MongoDBOASIS, "idempotency-test");
         provider.Setup(x => x.LoadAvatarDetailAsync(avatarId, 0))
             .ReturnsAsync(() => new OASISResult<IAvatarDetail>(detail));
         provider.Setup(x => x.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()))
@@ -135,6 +129,7 @@ public sealed class AvatarInventoryIdempotencyTests
         {
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
+                HyperDriveMode = HyperDriveModes.Legacy, Security = new SecuritySettings { RecordIdKey = "unit-test-record-id-key" },
                 StorageProviders = new StorageProviderSettings
                 {
                     LogSwitchingProviders = false,

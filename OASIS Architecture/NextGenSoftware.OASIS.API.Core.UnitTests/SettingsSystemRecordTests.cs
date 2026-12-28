@@ -85,6 +85,19 @@ public class SettingsSystemRecordTests
         return holon;
     }
 
+    [Fact]
+    public async Task AnOrdinarySaveCarryingGeoNftCollectorsIsRefused()
+    {
+        var rig = CreateRig();
+        var id = Guid.NewGuid();
+
+        var saved = await rig.Holons.SaveHolonForCallerAsync(
+            PlantedAt(id, ("GeoNFT.Collectors.v1", "{}")), Guid.NewGuid(), callerIsWizard: false);
+
+        saved.IsError.Should().BeTrue();
+        rig.Stored(id).Should().BeNull();
+    }
+
     // 1 -----------------------------------------------------------------------------------------------------------
 
     [Fact]

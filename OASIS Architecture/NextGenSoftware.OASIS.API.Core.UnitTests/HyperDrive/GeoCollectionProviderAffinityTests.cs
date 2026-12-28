@@ -14,11 +14,11 @@ public sealed partial class HyperDriveProviderExecutionTests
     [InlineData(false)] [InlineData(true)]
     public async Task GeoCollectionAvailabilityKeepsItsConfiguredAccountProvider(bool autoBalance)
     {
-        var primary=CreateActiveProvider();var unrelated=CreateActiveProvider(ProviderType.AWSOASIS,"unrelated-global-provider");
+        var primary=new ConditionalHolonStore().NewProvider(ProviderType.MongoDBOASIS,"geo-account-provider");DeclareLeafChildReadContract(primary);var unrelated=CreateActiveProvider(ProviderType.AWSOASIS,"unrelated-global-provider");
         var actor=Guid.NewGuid();var nftId=Guid.NewGuid();
         primary.Setup(p=>p.LoadAllAvatarDetailsAsync(0)).ReturnsAsync(new OASISResult<IEnumerable<IAvatarDetail>>(new[]{new AvatarDetail{Id=actor}}));
         unrelated.Setup(p=>p.LoadAllAvatarDetailsAsync(0)).ReturnsAsync(new OASISResult<IEnumerable<IAvatarDetail>>{IsError=true,Message="Wrong authority selected"});
-        var dna=CreateDna(HyperDriveModes.V2);var providers=new ProviderManager(null,dna){IsAutoFailOverEnabled=false,IsAutoLoadBalanceEnabled=autoBalance,IsAutoReplicationEnabled=false};
+        var dna=CreateDna(HyperDriveModes.V2);dna.OASIS.Security=new SecuritySettings{RecordIdKey="unit-test-record-id-key"};var providers=new ProviderManager(null,dna){IsAutoFailOverEnabled=false,IsAutoLoadBalanceEnabled=autoBalance,IsAutoReplicationEnabled=false};
         providers.RegisterProvider(primary.Object);providers.RegisterProvider(unrelated.Object);
         var accounts=new AvatarManager(primary.Object,dna,providers);
         providers.SetAndActivateCurrentStorageProvider(unrelated.Object);
