@@ -73,6 +73,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 // Never carry a previous attempt's generated fee/policy/consent state into it.
                 var candidate = FreshAuthorizationRequest(request, shardCount);
                 await EnsureOpeningBalanceAsync(session, ct);
+                // One query for the three records this unit of work reads.
+                await session.PreloadAsync(ct, (LedgerKinds.UsageEvents, candidate.OperationId), (LedgerKinds.Subscriptions, candidate.UserId),
+                    (LedgerKinds.UsageBuckets, BucketId(candidate.UserId, candidate.AuthorizedAtUtc)));
                 var existing = await session.GetAsync(LedgerKinds.UsageEvents, candidate.OperationId, ct);
                 if (existing != null)
                 {
@@ -192,9 +195,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 if (request.ActualCostUsd.Value > operation.ReservedCostUsd || (operation.MeterCategory == "ai.tokens" && entry.SettledUnitsDelta > operation.RequestedUnits))
                     SubscriptionLedgerMetrics.ReservationOverruns.Add(1, new KeyValuePair<string, object>("service", request.ConsumingService));
                 entry.PayloadJson = JsonSerializer.Serialize(request);
+                // One query for the month bucket and every receipt claim.
+                await session.PreloadAsync(ct, request.ProviderReceipts.Select(r => ((ILedgerKind)LedgerKinds.UsageReceipts, ReceiptId(r.Provider, r.ProviderRequestId)))
+                    .Append(((ILedgerKind)LedgerKinds.UsageBuckets, BucketId(userId, operation.AuthorizedAtUtc))).ToArray());
                 foreach (var receipt in request.ProviderReceipts)
                 {
-                    string receiptId = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { receipt.Provider, receipt.ProviderRequestId }))));
+                    string receiptId = ReceiptId(receipt.Provider, receipt.ProviderRequestId);
                     var existingReceipt = await session.GetAsync(LedgerKinds.UsageReceipts, receiptId, ct);
                     if (existingReceipt != null && existingReceipt.OperationId != operation.OperationId)
                         throw new SubscriptionUsageConflictException("Provider receipt was already attributed to another operation.");
@@ -434,6 +440,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         }
 
         public static string PoolSubject(string appId) => "app:" + appId;
+
+        private static string ReceiptId(string provider, string providerRequestId) =>
+            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { provider, providerRequestId }))));
 
         private async Task ApplyDeltaToSubjectAsync(LedgerSession session, SubscriptionUsageEvent operation, SubscriptionUsageAuditEntry delta, string subject, bool avatar, CancellationToken ct)
         {

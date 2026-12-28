@@ -75,33 +75,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 AuthorizedAtUtc = now
             };
 
-            // Every avatar is entitled to the free plan. Avatars created through plain registration have no
-            // subscription record, which made their first write fail with SUBSCRIPTION_REQUIRED. Provision the
-            // free plan on first use. SaveSubscriptionAsync is idempotent for an existing free plan and refuses
-            // to overwrite a paid one, and a failure here falls through to the normal denial below.
-            if (Guid.TryParseExact(userId, "D", out _))
-            {
-                try
-                {
-                    if (await _billing.GetSubscriptionAsync(userId) == null)
-                        await _billing.SaveSubscriptionAsync(new SubscriptionRecord
-                        {
-                            UserId = userId,
-                            PlanId = "free",
-                            Status = "active",
-                            CurrentPeriodStart = now,
-                            CurrentPeriodEnd = now.AddYears(10)
-                        });
-                }
-                catch (Exception ex)
-                {
-                    _logger?.LogWarning(ex, "Could not auto-provision the free plan for avatar {AvatarId}.", userId);
-                }
-            }
-
             try
             {
-                var (operation, aggregate) = await _usageRepository.AuthorizeAsync(usageEvent, karma, cancellationToken);
+                SubscriptionUsageEvent operation; SubscriptionUsageAggregate aggregate;
+                try { (operation, aggregate) = await _usageRepository.AuthorizeAsync(usageEvent, karma, cancellationToken); }
+                catch (SubscriptionUsageLimitException ex) when (ex.Code == "SUBSCRIPTION_REQUIRED" && Guid.TryParseExact(userId, "D", out _))
+                {
+                    // Every avatar is entitled to the free plan, but plain registration creates no subscription record. It is
+                    // provisioned on first use only, so an existing customer's request never loads the subscription twice.
+                    await ProvisionFreePlanAsync(userId, now);
+                    (operation, aggregate) = await _usageRepository.AuthorizeAsync(usageEvent, karma, cancellationToken);
+                }
                 return BuildDecision(operation.PlanId, operation.Karma, operation, aggregate, operation.AuthorizationPolicy);
             }
             catch (SubscriptionUsageLimitException ex)
@@ -113,6 +97,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             catch (SubscriptionUsageConflictException ex)
             {
                 return Denied(409, "OPERATION_ID_CONFLICT", ex.Message);
+            }
+        }
+
+        /// <summary>SaveSubscriptionAsync is idempotent for an existing free plan and refuses to overwrite a paid one; a
+        /// failure here leaves the retried authorization to deny with SUBSCRIPTION_REQUIRED.</summary>
+        private async Task ProvisionFreePlanAsync(string userId, DateTime now)
+        {
+            try
+            {
+                if (await _billing.GetSubscriptionAsync(userId) == null)
+                    await _billing.SaveSubscriptionAsync(new SubscriptionRecord
+                    {
+                        UserId = userId,
+                        PlanId = "free",
+                        Status = "active",
+                        CurrentPeriodStart = now,
+                        CurrentPeriodEnd = now.AddYears(10)
+                    });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Could not auto-provision the free plan for avatar {AvatarId}.", userId);
             }
         }
 
