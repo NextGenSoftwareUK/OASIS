@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 
-namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.TestHarness
+namespace NextGenSoftware.OASIS.API.Providers.RecordStoreTesting
 {
     /// <summary>
     /// "record-store write ID" stores a record, "record-store verify ID" checks it is still there and still guarded.
@@ -13,16 +13,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.TestHarness
     /// </summary>
     public static class RecordStoreHarness
     {
-        public static async Task RunAsync(string[] args)
+        public static async Task RunAsync(string[] args, string variable, Func<string, Task<IOASISRecordStore>> open)
         {
             if (args.Length != 3 || (args[1] != "write" && args[1] != "verify"))
                 throw new ArgumentException("Usage: record-store write|verify <id>");
-            var text = Environment.GetEnvironmentVariable("POSTGRESQLOASIS_CONNECTIONSTRING");
-            if (string.IsNullOrWhiteSpace(text)) throw new InvalidOperationException("POSTGRESQLOASIS_CONNECTIONSTRING is required.");
+            var text = Environment.GetEnvironmentVariable(variable);
+            if (string.IsNullOrWhiteSpace(text)) throw new InvalidOperationException(variable + " is required.");
 
-            var store = new PostgreSQLOASIS(text);
-            var activated = await store.ActivateProviderAsync();
-            if (activated.IsError) throw new InvalidOperationException(activated.Message);
+            var store = await open(text);
             if (!store.RecordStoreCapabilities.CanTakeSaves) throw new InvalidOperationException("This server may not take saves.");
 
             var id = args[2];

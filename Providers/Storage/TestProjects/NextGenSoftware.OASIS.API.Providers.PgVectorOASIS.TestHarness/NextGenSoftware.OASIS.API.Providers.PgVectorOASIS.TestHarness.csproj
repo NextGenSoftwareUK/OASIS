@@ -8,4 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.PgVectorOASIS\NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.TestHarness/RecordStoreHarness.cs" Link="RecordStore/RecordStoreHarness.cs" />
+  </ItemGroup>
 </Project>

@@ -6,4 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS\NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.TestHarness/RecordStoreHarness.cs" Link="RecordStore/RecordStoreHarness.cs" />
+  </ItemGroup>
 </Project>

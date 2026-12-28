@@ -14,7 +14,17 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.TestHarness
         public static async Task Main(string[] args)
         {
             // record-store write|verify <id>: run either side of a server restart or crash.
-            if (args.Length > 0 && args[0] == "record-store") { await RecordStoreHarness.RunAsync(args); return; }
+            if (args.Length > 0 && args[0] == "record-store")
+            {
+                await NextGenSoftware.OASIS.API.Providers.RecordStoreTesting.RecordStoreHarness.RunAsync(args, "POSTGRESQLOASIS_CONNECTIONSTRING", async text =>
+                {
+                    var store = new NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS(text);
+                    var opened = await store.ActivateProviderAsync();
+                    if (opened.IsError) throw new System.InvalidOperationException(opened.Message);
+                    return store;
+                });
+                return;
+            }
 
             Console.WriteLine("PostgreSQLOASIS Test Harness");
             Console.WriteLine(new string('-', 60));
