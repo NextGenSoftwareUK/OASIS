@@ -132,6 +132,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
                 {
                     OASISErrorHandling.HandleError(ref result,
                         $"FarcasterOASIS: Failed to load user by username '{avatarUsername}' ({response.StatusCode}).");
+                    if (response.StatusCode == System.Net.HttpStatusCode.NotFound) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                     return result;
                 }
 

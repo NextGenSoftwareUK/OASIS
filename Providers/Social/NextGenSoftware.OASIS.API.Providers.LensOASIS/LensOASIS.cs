@@ -178,6 +178,10 @@ query Account($localName: String!) {
                 {
                     OASISErrorHandling.HandleError(ref result,
                         $"LensOASIS: Lens handle '{handle}' not found.");
+                    // Only an answer that holds a null account, with no errors, says the handle is free.
+                    if (!doc.RootElement.TryGetProperty("errors", out _) && doc.RootElement.TryGetProperty("data", out var answer)
+                        && answer.TryGetProperty("account", out var account) && account.ValueKind == JsonValueKind.Null)
+                        result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                 }
             }
             catch (Exception ex)

@@ -445,6 +445,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                     else
                     {
                         OASISErrorHandling.HandleError(ref result, $"No avatar found with email: {avatarEmail}");
+                        if (pinListResponse?.Rows != null) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                     }
                 }
                 else
@@ -512,6 +513,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                     else
                     {
                         OASISErrorHandling.HandleError(ref result, $"No avatar found with username: {avatarUsername}");
+                        if (pinListResponse?.Rows != null) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                     }
                 }
                 else

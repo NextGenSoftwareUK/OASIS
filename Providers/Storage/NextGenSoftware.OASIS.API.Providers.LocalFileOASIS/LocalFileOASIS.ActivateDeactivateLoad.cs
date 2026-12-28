@@ -522,6 +522,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                 }
 
                 // Search for avatar by email in avatar folder
+                var unread = 0;
                 if (Directory.Exists(_avatarFolderPath))
                 {
                     var jsonFiles = Directory.GetFiles(_avatarFolderPath, "*.json");
@@ -548,14 +549,17 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                         catch (Exception ex)
                         {
                             // Continue searching other files
+                            unread++;
                             LoggingManager.Log($"Error reading avatar file {file}: {ex.Message}", NextGenSoftware.Logging.LogType.Warning);
                         }
                     }
                 }
 
-                result.IsError = false;
+                result.IsError = true;
                 result.IsLoaded = false;
-                result.Message = "Avatar not found by email";
+                result.Message = unread == 0 ? "Avatar not found by email"
+                    : $"Cannot say whether an avatar has this email: {unread} file(s) could not be read.";
+                if (unread == 0) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             catch (Exception ex)
             {
@@ -585,6 +589,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                 }
 
                 // Search for avatar by username in avatar folder
+                var unread = 0;
                 if (Directory.Exists(_avatarFolderPath))
                 {
                     var jsonFiles = Directory.GetFiles(_avatarFolderPath, "*.json");
@@ -611,14 +616,17 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                         catch (Exception ex)
                         {
                             // Continue searching other files
+                            unread++;
                             LoggingManager.Log($"Error reading avatar file {file}: {ex.Message}", NextGenSoftware.Logging.LogType.Warning);
                         }
                     }
                 }
 
-                result.IsError = false;
+                result.IsError = true;
                 result.IsLoaded = false;
-                result.Message = "Avatar not found by username";
+                result.Message = unread == 0 ? "Avatar not found by username"
+                    : $"Cannot say whether an avatar has this username: {unread} file(s) could not be read.";
+                if (unread == 0) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             catch (Exception ex)
             {

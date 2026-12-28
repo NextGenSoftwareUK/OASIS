@@ -182,6 +182,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
 
                 var jsonContent = new StringContent(JsonSerializer.Serialize(searchRequest), Encoding.UTF8, "application/json");
                 var response = await _httpClient.PostAsync($"{_baseUrl}/ipfs/resolve", jsonContent);
+                response.EnsureSuccessStatusCode();
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -203,6 +204,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
                 }
 
                 // Fallback: Try loading from contract if available
+                // True only when the contract answered and held no such avatar.
+                var answeredNone = false;
                 if (!string.IsNullOrEmpty(GetOASISContractAddress()))
                 {
                     var contractRequest = new
@@ -215,11 +218,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
 
                     var contractResponse = await _httpClient.PostAsync($"{_baseUrl}/{Uri.EscapeDataString(GetOASISContractAddress())}/function",
                         new StringContent(JsonSerializer.Serialize(contractRequest), Encoding.UTF8, "application/json"));
+                    contractResponse.EnsureSuccessStatusCode();
 
                     if (contractResponse.IsSuccessStatusCode)
                     {
                         var contractContent = await contractResponse.Content.ReadAsStringAsync();
                         var contractResult = JsonSerializer.Deserialize<MoralisApiResult>(contractContent);
+                        answeredNone = contractResult != null && string.IsNullOrEmpty(contractResult.result);
                         if (!string.IsNullOrEmpty(contractResult?.result))
                         {
                             var avatar = JsonSerializer.Deserialize<Avatar>(contractResult.result);
@@ -232,6 +237,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
                 }
 
                 OASISErrorHandling.HandleError(ref result, "Avatar not found by email in Moralis IPFS or contract");
+                if (answeredNone) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             catch (Exception ex)
             {
@@ -256,6 +262,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
             var fallback = new OASISResult<IAvatar>();
             try
             {
+                // True only when the contract answered and held no such avatar.
+                var answeredNone = false;
                 if (!string.IsNullOrEmpty(GetOASISContractAddress()))
                 {
                     var contractRequest = new
@@ -269,11 +277,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
                     var contractResponse = await _httpClient.PostAsync(
                         $"{_baseUrl}/{Uri.EscapeDataString(GetOASISContractAddress())}/function",
                         new StringContent(JsonSerializer.Serialize(contractRequest), Encoding.UTF8, "application/json"));
+                    contractResponse.EnsureSuccessStatusCode();
 
                     if (contractResponse.IsSuccessStatusCode)
                     {
                         var contractContent = await contractResponse.Content.ReadAsStringAsync();
                         var contractResult = JsonSerializer.Deserialize<MoralisApiResult>(contractContent);
+                        answeredNone = contractResult != null && string.IsNullOrEmpty(contractResult.result);
                         if (!string.IsNullOrEmpty(contractResult?.result))
                         {
                             var avatar = JsonSerializer.Deserialize<Avatar>(contractResult.result);
@@ -286,6 +296,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
                 }
 
                 OASISErrorHandling.HandleError(ref fallback, $"Avatar with username '{username}' not found in Moralis IPFS or contract");
+                if (answeredNone) fallback.ErrorCode = OASISResultErrorCodes.RecordNotFound;
             }
             catch (Exception ex)
             {
