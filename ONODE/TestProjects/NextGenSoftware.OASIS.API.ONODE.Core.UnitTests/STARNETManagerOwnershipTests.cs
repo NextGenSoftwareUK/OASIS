@@ -778,6 +778,7 @@ public sealed class STARNETManagerOwnershipTests
     public async Task AddingASubQuestWithAnotherAvatarsIdIsRefused()
     {
         using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
         var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
         var parent = world.SeedQuest(AvatarB, "My quest");
         var before = world.Snapshot(other.Id);
@@ -795,6 +796,7 @@ public sealed class STARNETManagerOwnershipTests
     public async Task CreateIsRefusedWhileTheIdLookupFails()
     {
         using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
         var id = Guid.NewGuid();
         world.FailingIds.Add(id);
 
@@ -813,6 +815,7 @@ public sealed class STARNETManagerOwnershipTests
     public async Task ASubQuestListSentOnANewRecordIsNotKept()
     {
         using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
         var theirs = world.SeedQuest(AvatarA, "Their quest");
         var before = world.Snapshot(theirs.Id);
         var body = new Quest { Name = "mine" };
