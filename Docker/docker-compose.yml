@@ -24,6 +24,8 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
+      # The hosts listen on PORT (7777 and 8888 without it).
+      - PORT=8080
       - OASIS_DNA_JSON=${OASIS_DNA_JSON}
     networks:
       - oasis-network
@@ -49,6 +51,8 @@ services:
       - OASIS_ALLOW_HTTP_WEB4=true
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
+      # The hosts listen on PORT (7777 and 8888 without it).
+      - PORT=8080
       - OASIS_DNA_JSON=${OASIS_DNA_JSON}
     networks:
       - oasis-network
