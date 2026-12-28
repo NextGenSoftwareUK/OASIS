@@ -201,7 +201,7 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
                 var holon=loaded.Result ?? throw new InvalidDataException("IPFS deletion read returned no entity.");
                 if(holon.DeletedDate!=default && !holon.IsActive)
                     return new OASISResult<IHolon>(holon);
-                holon.DeletedDate=DateTime.UtcNow;
+                holon.DeletedDate=DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 holon.DeletedByAvatarId=AvatarManager.LoggedInAvatar?.Id ?? Guid.Empty;
                 holon.IsActive=false;
                 // Publish acknowledgement only after the tombstone and catalogue pointer are durable.
