@@ -24,11 +24,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     public sealed partial class MongoSubscriptionUsageRepository : ISubscriptionUsageRepository, IPaidOverageStatementStore
     {
         private readonly IMongoClient _client;
-        private readonly IMongoDatabase _database;
-        private readonly IMongoCollection<UsageEventDocument> _events;
-        private readonly IMongoCollection<SubscriptionUsageBucket> _buckets;
-        private readonly IMongoCollection<SubscriptionUsageAuditEntry> _audit;
-        private readonly IMongoCollection<BsonDocument> _receipts;
+        private readonly IMongoDatabase _rawDatabase;
+        // Every collection is reached through here, so nothing is read or written before the unique indexes exist.
+        private IMongoDatabase _database { get { EnsureStoreReady(); return _rawDatabase; } }
+        private IMongoCollection<UsageEventDocument> _events => _database.GetCollection<UsageEventDocument>("subscription_usage_events");
+        private IMongoCollection<SubscriptionUsageBucket> _buckets => _database.GetCollection<SubscriptionUsageBucket>("subscription_usage_buckets");
+        private IMongoCollection<SubscriptionUsageAuditEntry> _audit => _database.GetCollection<SubscriptionUsageAuditEntry>("subscription_usage_audit");
+        private IMongoCollection<BsonDocument> _receipts => _database.GetCollection<BsonDocument>("subscription_usage_receipts");
+        private readonly object _storeGate = new();
+        private volatile bool _storeReady;
+        private int _preparingThread;
+        private DateTime _storeFailedUtc;
+        private Exception _storeFailure;
+        private static readonly TimeSpan StoreRetryPause = TimeSpan.FromSeconds(5);
         private readonly TimeProvider _time;
         private readonly ISubscriptionUsagePolicyProvider _policyProvider;
         private readonly bool _initializeEmptyLedger;
@@ -60,15 +68,46 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             if (stripeLedgerScope != null && (string.IsNullOrWhiteSpace(stripeLedgerScope) || stripeLedgerScope.Length > 128))
                 throw new ArgumentException("A nonempty bounded Stripe ledger identity is required.", nameof(stripeLedgerScope));
             _stripeLedgerScope = stripeLedgerScope ?? databaseName;
-            var database = client.GetDatabase(databaseName);
-            _database = database;
+            // Nothing here touches the server: the host must start while the store is down (EnsureStoreReady).
+            _rawDatabase = client.GetDatabase(databaseName);
+        }
+
+        /// <summary>
+        /// Creates the indexes and stamps legacy records, once. <see cref="SubscriptionStoreInitializer"/> does this in the
+        /// background after start-up; a use that comes first does it then. A store that cannot be reached throws
+        /// <see cref="SubscriptionStoreUnavailableException"/> and is tried again, after a short pause, without a restart.
+        /// </summary>
+        public void EnsureStoreReady()
+        {
+            // The preparation itself reads collections on this thread.
+            if (_storeReady || _preparingThread == Environment.CurrentManagedThreadId) return;
+            lock (_storeGate)
+            {
+                if (_storeReady) return;
+                if (_storeFailure != null && DateTime.UtcNow - _storeFailedUtc < StoreRetryPause)
+                    throw new SubscriptionStoreUnavailableException(_storeFailure);
+                _preparingThread = Environment.CurrentManagedThreadId;
+                try
+                {
+                    PrepareStore();
+                    _storeReady = true;
+                    _storeFailure = null;
+                }
+                catch (Exception exception) when (exception is MongoException or TimeoutException)
+                {
+                    _storeFailure = exception;
+                    _storeFailedUtc = DateTime.UtcNow;
+                    throw new SubscriptionStoreUnavailableException(exception);
+                }
+                finally { _preparingThread = 0; }
+            }
+        }
+
+        private void PrepareStore()
+        {
             InitializeBillingIndexes();
             InitializeGrantIndexes();
             InitializePlatformExposureIndexes();
-            _events = database.GetCollection<UsageEventDocument>("subscription_usage_events");
-            _buckets = database.GetCollection<SubscriptionUsageBucket>("subscription_usage_buckets");
-            _audit = database.GetCollection<SubscriptionUsageAuditEntry>("subscription_usage_audit");
-            _receipts = database.GetCollection<BsonDocument>("subscription_usage_receipts");
             StampLegacyGrantCharges();
             EnsureSubscriptionIndexes(_events, new[] {
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.OperationId), new CreateIndexOptions { Unique = true, Name = "ux_operation_id" }),
