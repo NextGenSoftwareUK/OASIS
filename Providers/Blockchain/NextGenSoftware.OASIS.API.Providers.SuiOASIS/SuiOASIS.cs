@@ -38,6 +38,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiOASIS
 {
     public partial class SuiOASIS : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.KeyValueStorageProviderBase, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISIdBoundTokenEscrowProvider, IOASISSmartContractProvider, IOASISNFTProvider, IDisposable
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private readonly string _privateKey;
         private readonly string _contractAddress;
         private WalletManager _walletManager;

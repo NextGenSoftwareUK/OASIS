@@ -191,8 +191,20 @@ internal static class Program
         await solanaOasis.DeActivateProviderAsync();
     }
 
+    // The NFT bridge routes cannot sign or address a transfer yet, so they must refuse before any chain call.
+    private static async Task Run_NftBridgeRefusalAsync()
+    {
+        var provider = new SolanaOASIS(TestData.HostUri, "", "");
+        var result = await provider.DepositNFTAsync("mint", "1", "recipient");
+        if (!result.IsError || result.ErrorCode != "SOLANA_NFT_BRIDGE_UNSUPPORTED")
+            throw new InvalidOperationException("The Solana NFT bridge deposit did not refuse.");
+        WriteSuccess(result.Message);
+    }
+
     private static async Task Main()
     {
+        await Run_NftBridgeRefusalAsync();
+
         var localRpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_SOLANA_RPC");
         if (!string.IsNullOrWhiteSpace(localRpc))
         {

@@ -366,7 +366,7 @@ quest search [allVersions] [forAllAvatars] # Search quests
 nft mint                       # Mint WEB4 OASIS NFT
 nft update {id/name}           # Update NFT
 nft burn {id/name}             # Burn NFT
-nft send {id/name}             # Send NFT cross-chain
+nft send {id/name}             # Send NFT on its chain (bridging between chains is separate)
 nft import [web3]              # Import WEB4 OASIS NFT JSON file
 nft export                     # Export WEB4 OASIS NFT as JSON
 nft clone                      # Clone WEB4 OASIS NFT
@@ -382,7 +382,7 @@ geonft mint                    # Mint OASIS Geo-NFT
 geonft update {id/name}        # Update GeoNFT
 geonft burn {id/name}          # Burn GeoNFT
 geonft place {id/name}         # Place NFT in Our World/AR World
-geonft send {id/name}          # Send GeoNFT cross-chain
+geonft send {id/name}          # Send GeoNFT on its chain (bridging between chains is separate)
 geonft import                  # Import WEB4 OASIS Geo-NFT JSON file
 geonft export                  # Export WEB4 OASIS Geo-NFT as JSON
 geonft clone                   # Clone WEB4 OASIS Geo-NFT

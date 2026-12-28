@@ -10,6 +10,9 @@ namespace NextGenSoftware.OASIS.API.Providers.NEAROASIS;
 public partial class NEAROASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider,
     IOASISBlockchainStorageProvider, IOASISIdBoundTokenEscrowProvider, IOASISSmartContractProvider, IOASISNFTProvider
 {
+    public bool CanBeNFTBridgeSource => true;
+    public bool CanBeNFTBridgeDestination => true;
+
     private readonly string _rpcEndpoint;
     private readonly string _networkId;
     private readonly string _chainId;

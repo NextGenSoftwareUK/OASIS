@@ -42,6 +42,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TelosOASIS
 {
     public partial class TelosOASIS : OASISStorageProviderBase, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISNETProvider
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private static Dictionary<Guid, GetAccountResponseDto> _avatarIdToTelosAccountLookup = new Dictionary<Guid, GetAccountResponseDto>();
         private AvatarManager _avatarManager = null;
         private KeyManager _keyManager = null;

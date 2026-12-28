@@ -2530,6 +2530,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var source = new Mock<IOASISBlockchainStorageProvider>();
         var sourceNft = source.As<IOASISNFTProvider>();
         source.SetupAllProperties();
+        sourceNft.SetupGet(x => x.CanBeNFTBridgeSource).Returns(true);
         source.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.EthereumOASIS);
         source.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
         source.Object.ProviderName = "isolated-nft-source";
@@ -2542,8 +2543,9 @@ public sealed partial class HyperDriveProviderExecutionTests
             });
 
         var destination = new Mock<IOASISBlockchainStorageProvider>();
-        destination.As<IOASISNFTProvider>();
+        var destinationNftSupport = destination.As<IOASISNFTProvider>();
         destination.SetupAllProperties();
+        destinationNftSupport.SetupGet(x => x.CanBeNFTBridgeDestination).Returns(true);
         destination.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SolanaOASIS);
         destination.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
         destination.Object.ProviderName = "isolated-nft-destination";
@@ -2567,6 +2569,47 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.IsError.Should().BeTrue();
         result.Message.Should().Contain("proof verification failed");
         sourceNft.Verify(x => x.WithdrawNFTAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task NftBridgeNeverTouchesTheSourceWhenTheDestinationRefuses()
+    {
+        var dna = CreateDna(HyperDriveModes.V2);
+        var providerManager = new ProviderManager(null, dna);
+        var source = new Mock<IOASISBlockchainStorageProvider>();
+        var sourceNft = source.As<IOASISNFTProvider>();
+        source.SetupAllProperties();
+        sourceNft.SetupGet(x => x.CanBeNFTBridgeSource).Returns(true);
+        source.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.EthereumOASIS);
+        source.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
+        source.Object.ProviderName = "isolated-nft-source";
+        source.Object.IsProviderActivated = true;
+
+        var destination = new Mock<IOASISBlockchainStorageProvider>();
+        var destinationNft = destination.As<IOASISNFTProvider>();
+        destination.SetupAllProperties();
+        destination.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SolanaOASIS);
+        destination.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
+        destination.Object.ProviderName = "isolated-nft-destination";
+        destination.Object.IsProviderActivated = true;
+        providerManager.RegisterProvider(source.Object).Should().BeTrue();
+        providerManager.RegisterProvider(destination.Object).Should().BeTrue();
+
+        var result = await new BridgeManager(null, dna, providerManager).CreateNFTBridgeOrderAsync(new CreateNFTBridgeOrderRequest
+        {
+            FromChain = nameof(ProviderType.EthereumOASIS),
+            ToChain = nameof(ProviderType.SolanaOASIS),
+            NFTTokenAddress = "contract",
+            TokenId = "token",
+            FromAddress = "from",
+            DestinationAddress = "to"
+        });
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(NFTBridgeSupport.UnsupportedErrorCode);
+        result.Message.Should().Contain("Bridging NFTs to or from Solana isn't supported yet.");
+        sourceNft.Verify(x => x.WithdrawNFTAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        destinationNft.Verify(x => x.DepositNFTAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     [Fact]

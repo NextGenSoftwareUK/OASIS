@@ -45,6 +45,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
     }
     public partial class ElrondOASIS : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private readonly HttpClient _httpClient;
         private readonly string _rpcEndpoint;
         private readonly string _network;

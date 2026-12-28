@@ -51,6 +51,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
     }
     public partial class ChainLinkOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         /// <summary>Chainlink is an oracle network: it serves price feeds, VRF and Functions, and has no OASIS record store.
         /// Avatar and holon storage members fail explicitly instead of submitting oracle requests to a job that does not exist.</summary>
         private static OASISResult<T> NoRecordStore<T>()

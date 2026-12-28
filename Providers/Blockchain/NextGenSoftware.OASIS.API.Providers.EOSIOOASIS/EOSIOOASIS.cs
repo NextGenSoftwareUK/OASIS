@@ -52,6 +52,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 {
     public partial class EOSIOOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar, IDisposable
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private static readonly Dictionary<Guid, GetAccountResponseDto> _avatarIdToEOSIOAccountLookup = new();
         private IEosClient _eosClient;
         private AvatarDetailEosProviderRepository _avatarDetailRepository;

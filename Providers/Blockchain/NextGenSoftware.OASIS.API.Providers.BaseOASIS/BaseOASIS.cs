@@ -96,6 +96,9 @@ public static class BaseOASISHelpers
 
 public sealed partial class BaseOASIS_Legacy : OASISStorageProviderBase, IOASISDBStorageProvider, IOASISNETProvider, IOASISSuperStar, IOASISBlockchainStorageProvider, IOASISNFTProvider
 {
+    public bool CanBeNFTBridgeSource => true;
+    public bool CanBeNFTBridgeDestination => true;
+
     private readonly string _hostURI;
     private readonly string _chainPrivateKey;
     private readonly BigInteger _chainId;

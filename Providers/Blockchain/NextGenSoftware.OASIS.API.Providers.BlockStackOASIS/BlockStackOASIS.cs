@@ -40,6 +40,9 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 {
     public partial class BlockStackOASIS : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.KeyValueStorageProviderBase, IOASISBlockchainStorageProvider, IOASISNETProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private readonly BlockStackClient _blockStackClient;
         private readonly string _contractAddress;
 
