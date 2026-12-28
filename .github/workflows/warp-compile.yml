@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: work/warp-copy-safety, projects: 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.(Unit|Integration)Tests/|API.Core.(Unit|Integration)Tests|KeyValueStorage.UnitTests|(Neo4j|Mongo|SQLLiteDB|LocalFile)OASIS\.[A-Za-z]*Tests' }
+          - { ref: work/warp-copy-safety, projects: 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.(Unit|Integration)Tests/|API.Core.(Unit|Integration)Tests|OASISBootLoader.IntegrationTests|KeyValueStorage.UnitTests|(Neo4j|Mongo|SQLLiteDB|LocalFile)OASIS\.[A-Za-z]*Tests' }
           - { ref: work/warp-copy-safety-web4, projects: '/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj' }
           - { ref: work/warp-copy-safety-web5, projects: '/NextGenSoftware.OASIS.STAR.WebAPI.csproj' }
           - { ref: work/warp-copy-safety-web6, projects: '/NextGenSoftware.OASIS.Web6.WebAPI.csproj' }
