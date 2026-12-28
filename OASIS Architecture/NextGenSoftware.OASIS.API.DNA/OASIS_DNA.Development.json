@@ -813,7 +813,7 @@
         "http://localhost:3000",
         "http://localhost:5173"
       ],
-      "PlanType": "Free",
+      "PlanType": "",
       "MaxReplicationsPerMonth": 100,
       "MaxFailoversPerMonth": 10,
       "MaxRequestsPerMonth": 1000,

@@ -766,7 +766,7 @@
         "https://oportal.oasisomniverse.one",
         "https://oasisweb4.one"
       ],
-      "PlanType": "Free",
+      "PlanType": "",
       "MaxReplicationsPerMonth": 100,
       "MaxFailoversPerMonth": 10,
       "MaxRequestsPerMonth": 1000,
