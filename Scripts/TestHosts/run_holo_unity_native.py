@@ -32,7 +32,7 @@ def verify():
     for mode in ('async','sync'):
         report=json.loads((results/'holo-unity'/(mode+'.json')).read_text(encoding='utf-8-sig'))
         identity=json.loads((results/'holo-unity'/('identity-'+mode+'.json')).read_text(encoding='utf-8-sig'))
-        if report.get('Provider')!='HoloOASIS.Unity' or report.get('Mode')!='native' or not report.get('Succeeded') or not report.get('FixtureCleanupComplete') or len(report.get('Passed',[]))!=45:raise ValueError('Native suite incomplete.')
+        if report.get('Provider')!='HoloOASIS.Unity' or report.get('Mode')!='native' or not report.get('Succeeded') or not report.get('FixtureCleanupComplete') or len(report.get('Passed',[]))!=47:raise ValueError('Native suite incomplete.')
         if not identity.get('providerKeyRoundTrip') or identity.get('canonicalIdentity')!='HoloOASIS' or identity.get('newProviderIdentity') or identity.get('androidDeviceAccepted'):raise ValueError('Native identity scope invalid.')
     stopped=json.loads((results/'unity-conductor-stop.json').read_text(encoding='utf-8-sig'))
     if not stopped.get('ownedProcessTreeStopped') or not stopped.get('nativeAdminPortAbsent'):raise ValueError('Owned conductor teardown not acknowledged.')

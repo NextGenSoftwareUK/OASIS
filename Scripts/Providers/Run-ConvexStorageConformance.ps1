@@ -47,7 +47,7 @@ try {
                     $convexPath=Join-Path $convexRoot "TestResults/ProviderConformanceCurrent/ConvexOASIS/$convexMode/report.json"
                     $convexReport=Get-Content -LiteralPath $convexPath -Raw|ConvertFrom-Json
                     $convexPrevious=Join-Path (Split-Path $convexPath) 'report-verified-previous.json'
-                    if(!$convexReport.Succeeded -or !$convexReport.FixtureCleanupComplete -or $convexReport.SuiteVersion -ne 'core-storage-v3' -or $convexReport.Mode -ne 'native' -or $convexReport.Provider -ne 'ConvexOASIS' -or $convexReport.Passed.Count -ne 45 -or (Test-Path -LiteralPath ($convexPath+'.next')) -or (Test-Path -LiteralPath $convexPrevious)){throw 'Review original native report/previous checkpoint before another run.'}
+                    if(!$convexReport.Succeeded -or !$convexReport.FixtureCleanupComplete -or $convexReport.SuiteVersion -ne 'core-storage-v3' -or $convexReport.Mode -ne 'native' -or $convexReport.Provider -ne 'ConvexOASIS' -or $convexReport.Passed.Count -ne 47 -or (Test-Path -LiteralPath ($convexPath+'.next')) -or (Test-Path -LiteralPath $convexPrevious)){throw 'Review original native report/previous checkpoint before another run.'}
                     if(!([IO.Path]::GetFullPath($convexPath)).StartsWith((Join-Path $convexRoot 'TestResults/ProviderConformanceCurrent/ConvexOASIS/'),[StringComparison]::OrdinalIgnoreCase)){throw 'Report path escaped owned evidence.'}
                     $convexMoves+=@{source=$convexPath;target=$convexPrevious}
                 }
