@@ -24,7 +24,7 @@ public sealed class WalletKeyAuthorizationTests
             OASISRequestContext.CurrentAvatar = actor;
             var provider = new Mock<IOASISStorageProvider>();
             provider.SetupAllProperties();
-            var local = provider.As<IOASISLocalStorageProvider>();
+            var local = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // a private local store, as SQLite is
             provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
             provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
             provider.Object.ProviderName = "owned-auth-boundary";

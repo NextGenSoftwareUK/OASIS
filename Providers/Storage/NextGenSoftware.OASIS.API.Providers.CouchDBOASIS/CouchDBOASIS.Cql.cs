@@ -16,7 +16,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
 
-public partial class CouchDBOASIS : ICosmicQueryStorageProvider
+public partial class CouchDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.CouchDBOASIS;
     protected virtual bool UsesExactReadTransport => false;

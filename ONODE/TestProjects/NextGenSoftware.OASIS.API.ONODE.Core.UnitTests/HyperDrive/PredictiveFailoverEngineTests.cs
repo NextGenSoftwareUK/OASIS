@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -18,6 +19,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.HyperDrive
     /// ConcurrentDictionary that RouteToProviderAsync reads on the hot path, then clears on
     /// success.  These tests verify that lifecycle.
     /// </summary>
+    [Collection("ProviderManagerSingleton")]
     public class PredictiveFailoverEngineTests
     {
         private static readonly PredictiveFailoverEngine _engine = PredictiveFailoverEngine.Instance;
@@ -154,17 +156,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.HyperDrive
         public async Task InitiatePreventiveFailover_DuplicateProvider_RecordsSingleOverride()
         {
             const ProviderType provider = ProviderType.SolanaOASIS;
+            // A provider only fails over to one this node lists and has registered, so the test supplies its own.
+            var providers = ProviderManager.Instance;
+            var listed = providers.GetProviderAutoFailOverList().ToList();
+            var standIn = new Moq.Mock<NextGenSoftware.OASIS.API.Core.Interfaces.IOASISStorageProvider>();
+            standIn.SetupAllProperties();
+            standIn.Object.ProviderType = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.LocalFileOASIS);
+            standIn.Setup(x => x.DeActivateProvider()).Returns(new NextGenSoftware.OASIS.Common.OASISResult<bool>(true));
+            var registered = providers.GetProvider(ProviderType.LocalFileOASIS) == null && providers.RegisterProvider(standIn.Object);
+            providers.SetAndReplaceAutoFailOverListForProviders(new[]
+                { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.LocalFileOASIS) });
             try
             {
                 var result = await _engine.InitiatePreventiveFailoverAsync(new List<ProviderType> { provider, provider });
 
                 result.IsError.Should().BeFalse();
                 result.Result.Should().BeTrue();
-                _engine.GetFailoverOverride(provider).Should().NotBe(ProviderType.Default);
+                _engine.GetFailoverOverride(provider).Should().Be(ProviderType.LocalFileOASIS);
             }
             finally
             {
                 _engine.ClearFailoverOverride(provider);
+                providers.SetAndReplaceAutoFailOverListForProviders(listed);
+                if (registered) providers.UnRegisterProvider(standIn.Object);
             }
         }
     }

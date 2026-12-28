@@ -19,7 +19,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 [Collection("ProviderManagerSingleton")]
 public sealed class NFTMintRulesTests
 {
-    private const string WizardRefusal = "Wizard";
+    // What a signed-in non-Wizard is told while minting for paid plans is off, which is the default.
+    private const string WizardRefusal = NFTManager.PaidMintingNotAvailableMessage;
+
+    private static NFTTestWorld ClosedToPaidPlans()
+    {
+        var world = new NFTTestWorld();
+        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
+        return world;
+    }
 
     private static MintWeb4NFTRequest Request(Guid mintedBy, int numberToMint, params IMintWeb3NFTRequest[] entries) => new()
     {
@@ -37,7 +45,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task ACallerWhoIsNotAWizardIsRefusedBeforeTheMintListIsBuilt()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var user = Guid.NewGuid();
         world.SignIn(user);
         var request = Request(user, 3);
@@ -53,20 +61,20 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task AMintWithNoCallerIsRefused()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var request = Request(Guid.NewGuid(), 1);
 
         var result = await world.NFTs(Guid.Empty).MintNftAsync(request);
 
         Assert.True(result.IsError);
-        Assert.Contains(WizardRefusal, result.Message);
+        Assert.Contains(NextGenSoftware.OASIS.API.Core.Services.Subscriptions.NftMintPlanRule.PlanRequiredMessage, result.Message);
         Assert.Null(request.Web3NFTs);
     }
 
     [Fact]
     public async Task TheStoredRoleDecidesWhenTheRequestCarriesOnlyTheCallersId()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var user = Guid.NewGuid();
         var wizard = world.NewWizard();
 
@@ -83,7 +91,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task AWizardIsAdmitted()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var wizard = world.NewWizard();
         world.SignIn(wizard);
 
@@ -99,7 +107,7 @@ public sealed class NFTMintRulesTests
     [InlineData(int.MaxValue)]
     public async Task ARequestAboveTheMaximumIsRefusedBeforeTheMintListIsBuilt(int numberToMint)
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var wizard = world.NewWizard();
         world.SignIn(wizard);
         var request = Request(wizard, numberToMint);
@@ -114,7 +122,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task ExplicitEntriesCountTowardTheMaximum()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var wizard = world.NewWizard();
         world.SignIn(wizard);
         var first = new MintWeb3NFTRequest { NumberToMint = 1024 };
@@ -132,7 +140,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task AnEntryWithoutItsOwnCountMintsTheRequestCount()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var wizard = world.NewWizard();
         world.SignIn(wizard);
         // 600 from the entry, which inherits the request's count, plus 599 single-NFT entries to make 600 entries.
@@ -148,7 +156,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task MintAndPlaceGeoNftFollowsTheSameRule()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var user = Guid.NewGuid();
         world.SignIn(user);
 
@@ -170,7 +178,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task AnOnChainCollectionMintFollowsTheSameRule()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var user = Guid.NewGuid();
         world.SignIn(user);
 
@@ -190,7 +198,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task ARemintByACallerWhoIsNotAWizardIsRefused()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var user = Guid.NewGuid();
         world.SignIn(user);
         var nft = world.Seed(user, HolonType.Web4NFT);
@@ -211,7 +219,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task ARemintAboveTheMaximumIsRefused()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var wizard = world.NewWizard();
         world.SignIn(wizard);
 
@@ -233,7 +241,7 @@ public sealed class NFTMintRulesTests
     [InlineData(HolonType.Web3NFT)]
     public async Task ARemintOfARecordThatIsNotAStoredWeb4NftFindsNothingAndChangesNothing(HolonType type)
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var wizard = world.NewWizard();
         world.SignIn(wizard);
         var other = world.Seed(Guid.NewGuid(), type);
@@ -254,7 +262,7 @@ public sealed class NFTMintRulesTests
     [Fact]
     public async Task AGeoRemintOfARecordThatIsNotAStoredGeoNftFindsNothing()
     {
-        using var world = new NFTTestWorld();
+        using var world = ClosedToPaidPlans();
         var wizard = world.NewWizard();
         world.SignIn(wizard);
         var plain = world.Seed(Guid.NewGuid(), HolonType.Web4NFT);

@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
     ///   "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=myhost)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=myservice)));User Id=myuser;Password=mypassword;"
     /// For Oracle Autonomous Database use the wallet-based connection string from the OCI console.
     /// </summary>
-    public partial class OracleDBOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class OracleDBOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISStorageProvider, IOASISDBStorageProvider
     {
         private readonly string _connectionString;
 

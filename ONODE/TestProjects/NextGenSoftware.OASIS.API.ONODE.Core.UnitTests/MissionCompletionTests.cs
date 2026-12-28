@@ -174,6 +174,7 @@ public sealed class MissionCompletionTests
             ProviderManager.Instance.OverrideProviderType = false;
             Dna = dna;
 
+            _provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); // as the real database providers are
             _provider.SetupAllProperties();
             _provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
             _provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);

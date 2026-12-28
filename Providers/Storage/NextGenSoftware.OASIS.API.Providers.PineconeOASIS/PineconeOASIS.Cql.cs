@@ -11,7 +11,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.PineconeOASIS;
 
-public partial class PineconeOASIS : ICosmicQueryStorageProvider
+public partial class PineconeOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.PineconeOASIS;
     public CosmicQueryCapabilities QueryCapabilities => PineconeCqlCompiler.Capabilities;

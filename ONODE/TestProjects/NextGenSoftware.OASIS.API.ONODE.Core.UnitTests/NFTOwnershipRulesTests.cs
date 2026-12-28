@@ -236,6 +236,7 @@ public sealed class NFTOwnershipRulesTests
         using var world = new NFTTestWorld();
         var minter = Guid.NewGuid();
         world.Seed(minter, HolonType.Web3NFT, minter, new Dictionary<string, object> { [NFTManager.Web3TokenAddressKey] = "collection-mint" });
+        Assert.False((await world.NFTs(minter).RecordCollectionOwnerAsync("collection-mint", minter)).IsError);
         world.SignIn(minter);
 
         // No Solana provider is registered here, so the call stops at the provider lookup: after the owner check.

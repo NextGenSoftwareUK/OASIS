@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
     ///
     /// Tables: oasis_avatars, oasis_avatar_details, oasis_holons
     /// </summary>
-    public class DatabricksOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public class DatabricksOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider
     {
         /// <summary>
         /// When true this provider stores a new record per save and links to the previous
