@@ -272,6 +272,7 @@
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","191","public Task<OASISResult<Egg>> HatchEggAsync(Guid avatarId, Guid eggId)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","262","public Task<OASISResult<Egg>> DiscoverEggAsync(Guid avatarId, EggType eggType, string name, Guid locationId, string location, EggDiscoveryMethod discoveryMethod, EggRarity rarity = EggRarity.Common)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.cs","446","public async Task<OASISResult<Dictionary<string, object>>> GetEggCollectionStatsAsync(Guid avatarId)","True","CoveredManagerDelegation"
+"OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.OurWorld.cs","196","public Task<OASISResult<string[]>> DeliverAdventurePrizesAsync(Guid actor,string[] completed)","True","CoveredManagerDelegation"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.OurWorld.cs","21","public static int Capacity(int hatched) => 3+Math.Min(3,hatched/5)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.OurWorld.cs","22","public static int Shelf(int hatched)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/EggsManager.OurWorld.cs","80","public static bool Habitat(string category)","False","LocalOrchestration"
