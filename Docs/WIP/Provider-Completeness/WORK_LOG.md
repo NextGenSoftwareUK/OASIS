@@ -637,3 +637,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
 
 - 2026-12-28 Atlas (Claude): HyperDrive readiness table for 231 providers (Docs/WIP/HyperDrive-Providers/HYPERDRIVE_READINESS.md); facts from search summaries, 0/231 checked against official pages yet.
+- 2026-12-28 Atlas (Claude): PrivyOASIS saves and search implemented, holon and location calls marked N/A (37/66 to 67/67 in the audit); TheSandboxOASIS writes marked N/A, its developer API being read-only (49/64 to 58/64). Not built or tested; tests run in privy-users-tests.yml.
+- Open: TheSandboxOASIS calls https://api.sandbox.game/v1, but the official base is https://developers.sandbox.game/api/ and access needs approval, so its read paths are unproven.

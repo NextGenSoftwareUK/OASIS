@@ -11,28 +11,43 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
+using NextGenSoftware.OASIS.API.Core.Objects.Search;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 {
     /// <summary>
     /// Avatars are the app's Privy users (https://docs.privy.io/api-reference/users/get-all). The provider key is the
-    /// Privy DID and the avatar id is derived from it. The username is the first username on a linked social account.
+    /// Privy DID. Saves create the user (https://docs.privy.io/api-reference/users/create) or merge into its
+    /// custom_metadata (https://docs.privy.io/api-reference/users/custom-metadata/update). Privy limits custom_metadata
+    /// to 1KB, so only the OASIS id, username, first name, last name and title are stored; no other avatar field is.
+    /// The avatar id is the stored OASIS id, or derived from the DID for users OASIS did not save. The username is the
+    /// stored one, else the first username on a linked social account.
     /// Privy has no soft delete, so deletes require softDelete: false.
     /// </summary>
     public partial class PrivyOASIS
     {
         private const string UsersUrl = "https://api.privy.io/v1/users";
 
-        private sealed record PrivyUser(string Did, string Email, IReadOnlyList<string> Usernames, DateTime Created)
+        private sealed record PrivyUser(string Did, string Email, IReadOnlyList<string> Usernames, DateTime Created,
+            IReadOnlyDictionary<string, string> Metadata)
         {
-            public Guid Id => new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(Did)).AsSpan(0, 16));
+            public string Get(string key) => Metadata.TryGetValue(key, out var value) ? value : null;
+            public Guid Id => Guid.TryParse(Get("oasis_id"), out var id) ? id
+                : new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(Did)).AsSpan(0, 16));
+            public string Username => Usernames.FirstOrDefault() ?? Email;
         }
 
         private static PrivyUser ReadUser(JsonElement user)
         {
             string email = null;
             var usernames = new List<string>();
+            var metadata = new Dictionary<string, string>();
+            if (user.TryGetProperty("custom_metadata", out var custom) && custom.ValueKind == JsonValueKind.Object)
+                foreach (var entry in custom.EnumerateObject())
+                    metadata[entry.Name] = entry.Value.ToString();
+            if (metadata.TryGetValue("username", out var stored)) usernames.Add(stored);
             foreach (var account in user.GetProperty("linked_accounts").EnumerateArray())
             {
                 if (account.GetProperty("type").GetString() == "email")
@@ -41,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
                     usernames.Add(name.GetString());
             }
             return new PrivyUser(user.GetProperty("id").GetString(), email, usernames,
-                DateTimeOffset.FromUnixTimeSeconds((long)user.GetProperty("created_at").GetDouble()).UtcDateTime);
+                DateTimeOffset.FromUnixTimeSeconds((long)user.GetProperty("created_at").GetDouble()).UtcDateTime, metadata);
         }
 
         /// <summary>Returns null when Privy answers 404.</summary>
@@ -80,14 +95,16 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 
         private IAvatar ToAvatar(PrivyUser user)
         {
-            var avatar = new Avatar { Id = user.Id, Email = user.Email, Username = user.Usernames.FirstOrDefault() ?? user.Email, CreatedDate = user.Created };
+            var avatar = new Avatar { Id = user.Id, Email = user.Email, Username = user.Username, CreatedDate = user.Created,
+                Title = user.Get("title"), FirstName = user.Get("first_name"), LastName = user.Get("last_name") };
             avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.PrivyOASIS] = user.Did;
             return avatar;
         }
 
         private IAvatarDetail ToDetail(PrivyUser user)
         {
-            var detail = new AvatarDetail { Id = user.Id, Email = user.Email, Username = user.Usernames.FirstOrDefault() ?? user.Email, CreatedDate = user.Created };
+            var detail = new AvatarDetail { Id = user.Id, Email = user.Email, Username = user.Username, CreatedDate = user.Created,
+                Title = user.Get("title"), FirstName = user.Get("first_name"), LastName = user.Get("last_name") };
             detail.ProviderUniqueStorageKey[Core.Enums.ProviderType.PrivyOASIS] = user.Did;
             return detail;
         }
@@ -124,6 +141,60 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
             catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"PrivyOASIS delete failed: {ex.Message}", ex); }
             return result;
         }
+
+        /// <summary>
+        /// Finds the user by DID, then by email. Creates it when neither matches. Privy does not change linked accounts
+        /// here, so the email of an existing user stays as Privy has it.
+        /// </summary>
+        private async Task<PrivyUser> UpsertAsync(IDictionary<Core.Enums.ProviderType, string> keys, Guid id, string email,
+            string username, string title, string firstName, string lastName)
+        {
+            var metadata = new Dictionary<string, string>();
+            void Add(string key, string value) { if (!string.IsNullOrEmpty(value)) metadata[key] = value; }
+            if (id != Guid.Empty) Add("oasis_id", id.ToString());
+            Add("username", username);
+            Add("title", title);
+            Add("first_name", firstName);
+            Add("last_name", lastName);
+
+            var existing = keys != null && keys.TryGetValue(Core.Enums.ProviderType.PrivyOASIS, out var did) ? await ByDidAsync(did) : null;
+            if (existing == null && !string.IsNullOrEmpty(email)) existing = await ByEmailAsync(email);
+
+            if (existing != null)
+                return await FetchUserAsync(HttpMethod.Patch, UsersUrl + "/" + Uri.EscapeDataString(existing.Did) + "/custom_metadata",
+                    new { custom_metadata = metadata });
+            if (string.IsNullOrEmpty(email))
+                throw new InvalidOperationException("an email address is needed to create a Privy user.");
+            return await FetchUserAsync(HttpMethod.Post, UsersUrl,
+                new { linked_accounts = new[] { new { type = "email", address = email } }, custom_metadata = metadata });
+        }
+
+        public override Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar)
+            => RunAsync(nameof(SaveAvatarAsync), async () => await UpsertAsync(avatar.ProviderUniqueStorageKey, avatar.Id, avatar.Email,
+                avatar.Username, avatar.Title, avatar.FirstName, avatar.LastName) is { } u ? ToAvatar(u) : null);
+        public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) => SaveAvatarAsync(avatar).Result;
+
+        public override Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatar)
+            => RunAsync(nameof(SaveAvatarDetailAsync), async () => await UpsertAsync(avatar.ProviderUniqueStorageKey, avatar.Id, avatar.Email,
+                avatar.Username, (avatar as AvatarDetail)?.Title, (avatar as AvatarDetail)?.FirstName, (avatar as AvatarDetail)?.LastName) is { } u ? ToDetail(u) : null);
+        public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatar) => SaveAvatarDetailAsync(avatar).Result;
+
+        /// <summary>
+        /// Privy user search (https://docs.privy.io/api-reference/users/search) takes one term and answers one user.
+        /// Holons are never returned: Privy stores none.
+        /// </summary>
+        public override Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
+            => RunAsync<ISearchResults>(nameof(SearchAsync), async () =>
+            {
+                var term = searchParams?.SearchGroups?.OfType<SearchTextGroup>().FirstOrDefault()?.SearchQuery;
+                if (string.IsNullOrWhiteSpace(term)) throw new ArgumentException("a text search term is needed.");
+                var user = await FetchUserAsync(HttpMethod.Post, UsersUrl + "/search", new { searchTerm = term });
+                var results = new SearchResults();
+                if (user != null) results.SearchResultAvatars.Add(ToAvatar(user));
+                return results;
+            });
+        public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
+            => SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version).Result;
 
         public override Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)
             => RunAsync(nameof(LoadAvatarByProviderKeyAsync), async () => await ByDidAsync(providerKey) is { } u ? ToAvatar(u) : null);

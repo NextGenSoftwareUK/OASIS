@@ -26,10 +26,13 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
     /// </summary>
     public partial class PrivyOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
+        private static OASISResult<T> NoGeolocation<T>()
+            => new OASISResult<T> { IsError = true, ErrorCount = 1, ErrorCode = "PRIVYOASIS_NO_GEOLOCATION",
+                Message = "PrivyOASIS cannot query by location: Privy users carry no location and user search does not accept one." };
+
         private static OASISResult<T> NoRecordStore<T>()
             => new OASISResult<T> { IsError = true, ErrorCount = 1, ErrorCode = "PRIVYOASIS_NO_RECORD_STORE",
-                Message = "PrivyOASIS has no OASIS record store: it does not persist avatars or holons. The previous implementation echoed "
-                    + "writes back and returned blank records for any id without touching the network." };
+                Message = "PrivyOASIS cannot store holons: the only app data on a Privy user is custom_metadata, limited to 1KB." };
 
         private readonly HttpClient _http;
         private readonly string _appId;
@@ -77,12 +80,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 
 
 
-        public override Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) => SaveAvatarAsync(avatar).Result;
-        public override Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatar) => Task.FromResult(NoRecordStore<IAvatarDetail>());
-        public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatar) => SaveAvatarDetailAsync(avatar).Result;
-
-        // ─── Holons (app-scoped storage) ──────────────────────────────────────────
+        // ─── Holons ───────────────────────────────────────────────────────────────
 
         public override Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false) => Task.FromResult(NoRecordStore<IHolon>());
         public override OASISResult<IHolon> SaveHolon(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
@@ -124,10 +122,6 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsByMetaDataAsync(metaKeyValuePairs, metaKeyValuePairMatchMode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
-        public override Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) => Task.FromResult(NoRecordStore<ISearchResults>());
-        public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
-            => SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version).Result;
-
         // ─── Import / Export ──────────────────────────────────────────────────────
         public override Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons) => Task.FromResult(NoRecordStore<bool>());
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
@@ -142,34 +136,9 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 
         // ─── IOASISNETProvider ────────────────────────────────────────────────────
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
-            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
-               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
-               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
-               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
-            var all = LoadAllAvatars();
-            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
-            var nearby = new List<IAvatar>();
-            foreach (var avatar in all.Result) if (Near(avatar?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(avatar);
-            result.Result = nearby;
-            return result;
-        }
+            => NoGeolocation<IEnumerable<IAvatar>>();
+
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
-            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
-               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
-               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
-               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
-            var all = LoadAllHolons(Type);
-            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
-            var nearby = new List<IHolon>();
-            foreach (var holon in all.Result) if (Near(holon?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(holon);
-            result.Result = nearby;
-            return result;
-        }
+            => NoGeolocation<IEnumerable<IHolon>>();
     }
 }
