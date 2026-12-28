@@ -162,7 +162,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<T> result = new OASISResult<T>();
 
-            await CanonicalHoloOasis.SourceChain.WaitAsync();
+            if (!await CanonicalHoloOasis.SourceChain.WaitAsync(CanonicalHoloOasis.SourceChainWait))
+            {
+                OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
+                return result;
+            }
             try
             {
                 ZomeFunctionCallBackEventArgs response = null;
@@ -248,7 +252,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<T> result = new OASISResult<T>();
 
-            CanonicalHoloOasis.SourceChain.Wait();
+            if (!CanonicalHoloOasis.SourceChain.Wait(CanonicalHoloOasis.SourceChainWait))
+            {
+                OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
+                return result;
+            }
             try
             {
                 IHoloNETAuditEntryBase hcObject = null;
@@ -334,7 +342,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             OASISResult<IHolon> result = new OASISResult<IHolon>();
             string errorMessage = $"An unknwon error has occured deleting the {hcObjectType} with {fieldName} {fieldValue} in the DeleteAsync method in HoloOASIS Provider. Reason:";
 
-            await CanonicalHoloOasis.SourceChain.WaitAsync();
+            if (!await CanonicalHoloOasis.SourceChain.WaitAsync(CanonicalHoloOasis.SourceChainWait))
+            {
+                OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
+                return result;
+            }
             try
             {
                 CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);
@@ -378,7 +390,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
         {
             OASISResult<IHolon> result = new OASISResult<IHolon>();
 
-            CanonicalHoloOasis.SourceChain.Wait();
+            if (!CanonicalHoloOasis.SourceChain.Wait(CanonicalHoloOasis.SourceChainWait))
+            {
+                OASISErrorHandling.HandleError(ref result, CanonicalHoloOasis.SourceChainBusy);
+                return result;
+            }
             try
             {
                 CanonicalHoloOasis.BeforeWrite?.Invoke(fieldName == "id" && Guid.TryParse(fieldValue, out var deletedId) ? deletedId : Guid.Empty, true);

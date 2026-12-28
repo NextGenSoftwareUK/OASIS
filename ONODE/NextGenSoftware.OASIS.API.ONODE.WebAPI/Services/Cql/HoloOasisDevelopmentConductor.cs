@@ -137,6 +137,7 @@ internal sealed class HoloOasisDevelopmentConductor
     private static readonly object StateKindLock = new();
 
     /// <summary>
+    /// Temporary, until HyperDrive has its own conductor.
     /// The HyperDrive lists in force (whatever the mode) that would send real data to HoloOASIS. This conductor is shared
     /// with the public sandbox, so while there is one, nothing may be written to it: HyperDrive needs its own conductor first.
     /// </summary>
@@ -417,7 +418,7 @@ internal sealed class HoloOasisDevelopmentConductor
                     var saved = await writer.SaveHolonAsync(new Holon { Id = id, Name = name, IsPublic = true },
                         saveChildren: false);
                     if (saved.IsError || saved.Result?.Id != id)
-                        throw new InvalidOperationException("A synthetic HoloOASIS teaching holon could not be saved.");
+                        throw new InvalidOperationException($"A synthetic HoloOASIS teaching holon could not be saved. {saved.Message}");
                 }
                 else if (existing.IsError || existing.Result is not { IsPublic: true, IsDeleted: false } row ||
                     row.Id != id || row.Name != name)

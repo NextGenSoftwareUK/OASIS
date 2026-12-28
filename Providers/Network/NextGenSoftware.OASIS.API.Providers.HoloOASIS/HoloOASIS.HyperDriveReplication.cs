@@ -21,6 +21,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         /// </summary>
         internal static readonly SemaphoreSlim SourceChain = new(1, 1);
 
+        /// <summary>The longest a write waits for its turn: longer than one stuck call, which HoloNET gives up on after 60 s.</summary>
+        internal static readonly TimeSpan SourceChainWait = TimeSpan.FromSeconds(90);
+        internal const string SourceChainBusy =
+            "Nothing was saved to HoloOASIS: earlier writes were still running after 90 seconds. Try again shortly.";
+
         public string ReplicationTargetId => "HoloOASIS";
 
         /// <summary>
@@ -61,7 +66,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
                 cancellationToken.ThrowIfCancellationRequested();
                 BeforeWrite?.Invoke(item.EntityId, item.Kind == SyncOperationKind.Delete);
                 ZomeFunctionCallBackEventArgs response;
-                await SourceChain.WaitAsync(cancellationToken).ConfigureAwait(false);
+                if (!await SourceChain.WaitAsync(SourceChainWait, cancellationToken).ConfigureAwait(false))
+                    throw new TimeoutException(SourceChainBusy);
                 try
                 {
                     response = await HoloNETClientAppAgent.CallZomeFunctionAsync(HYPERDRIVE_ZOME,
