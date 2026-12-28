@@ -587,3 +587,10 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - GitHub tests green on #20, #21 and #22. Merging still needs David's yes; order 20, 21, 22, 23.
 
 - 2026-12-25 - Atlas (Claude): NFTFoundersLandingPage#23 now 670ad1a6a5, the reviewer's R23-1 fixed (the request count always expires). 328/330 locally.
+
+## 2026-12-27 - Atlas (Claude): replica receiver tests, CI reruns
+
+- Oracle and SQL Server cases failed because the test did not capture the storage identity first; fixed in dc5575dbed, not yet run.
+- Reran the cancelled checks on #837 and #841.
+- #835 mint job: same result as #814 (first mint not finalized in 90 s); #858 removes the mainnet clone and prints the node error.
+- #814 merge still waits on #769 and #739 (both open).
