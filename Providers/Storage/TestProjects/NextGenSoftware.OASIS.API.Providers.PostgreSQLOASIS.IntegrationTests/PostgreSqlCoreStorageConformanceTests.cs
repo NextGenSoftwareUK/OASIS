@@ -97,6 +97,8 @@ public class PostgreSqlCoreStorageConformanceTests
             await using var reader=await command.ExecuteReaderAsync();
             while(await reader.ReadAsync()){
                 // Kept readable, so a changed row can be named; the fixture database holds only test data.
+                // Karma awards update the shared leaderboard records, so these may change.
+                if(table=="oasis_holons"&&reader.GetString(0).Contains("_leaderboard:"))continue;
                 var key=table+":"+reader.GetString(0);
                 rows[key]=rows.GetValueOrDefault(key)+1;
             }
