@@ -66,7 +66,15 @@ public sealed class TimescaleNativeStorageConformanceTests
                 table != "oasis_holons" ? $"SELECT EXISTS (SELECT 1 FROM {table})" :
                     "SELECT EXISTS (SELECT 1 FROM oasis_holons WHERE COALESCE(data_json::jsonb->>'Name', '') !~ "
                     + "'^settings_avatar_00000000-0000-0000-0000-000000000000_leaderboard:Karma:[A-Za-z]+:[0-9]{8}$')", connection, transaction);
-            Assert.AreEqual(false, await count.ExecuteScalarAsync(), $"Native table {table} must be empty.");
+            var left = (bool)(await count.ExecuteScalarAsync())!;
+            var names = "";
+            if (left)
+            {
+                await using var sample = new NpgsqlCommand(
+                    $"SELECT COALESCE(string_agg(LEFT(data_json, 200), ' | '), '') FROM (SELECT data_json::text AS data_json FROM {table} LIMIT 5) t", connection, transaction);
+                names = (string)(await sample.ExecuteScalarAsync())!;
+            }
+            Assert.IsFalse(left, $"Native table {table} must be empty. Left: {names}");
         }
         await transaction.CommitAsync();
         Console.WriteLine($"Verified 26 {database} checks and three empty native tables.");
