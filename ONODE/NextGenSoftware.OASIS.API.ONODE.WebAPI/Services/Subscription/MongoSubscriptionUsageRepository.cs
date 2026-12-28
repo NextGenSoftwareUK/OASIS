@@ -38,6 +38,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         private readonly Func<bool> _appPayAsYouGoEnabled;
         private readonly Func<DateTime?> _chargesFromUtc;
+
+        /// <summary>The host's exposure rules. The host supplies them in its own part of this class, so a project that compiles
+        /// this repository without the host's configuration gets the defaults.</summary>
+        private static NextGenSoftware.OASIS.API.DNA.PlatformExposureConfig ExposureRules()
+        {
+            var rules = new NextGenSoftware.OASIS.API.DNA.PlatformExposureConfig();
+            ReadHostExposureRules(ref rules);
+            return rules;
+        }
+
+        static partial void ReadHostExposureRules(ref NextGenSoftware.OASIS.API.DNA.PlatformExposureConfig rules);
         private readonly string _stripeLedgerScope;
 
         public MongoSubscriptionUsageRepository(IConfiguration configuration, Func<bool> appPayAsYouGoEnabled = null) : this(
@@ -56,7 +67,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _initializeEmptyLedger = initializeEmptyLedger;
             _overagePricing = overagePricing;
             _appPayAsYouGoEnabled = appPayAsYouGoEnabled ?? (() => true);
-            _chargesFromUtc = chargesFromUtc ?? (() => PlatformExposureRules.Current().SettlementChargesFromUtc);
+            _chargesFromUtc = chargesFromUtc ?? (() => ExposureRules().SettlementChargesFromUtc);
             // Stripe reconciliation uses a logical ledger identity. Isolated fixtures may share the DNA
             // database name with dev but must never send invoice events to the hosted billing authority.
             if (stripeLedgerScope != null && (string.IsNullOrWhiteSpace(stripeLedgerScope) || stripeLedgerScope.Length > 128))
@@ -191,7 +202,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     throw new SubscriptionUsageConflictException("The operation is not eligible for settlement.");
                 // A charge queued from before settlement was switched back on is never billed: the person may have got an error.
                 if (operation.Status != PlatformExposed && NotChargeable(operation))
-                    await MoveHoldAsync(session, operation, PlatformExposureRules.Current(), _time.GetUtcNow().UtcDateTime, ct, forgiven: true);
+                    await MoveHoldAsync(session, operation, ExposureRules(), _time.GetUtcNow().UtcDateTime, ct, forgiven: true);
                 // The hold already left the user's budget, so late evidence is recorded against the platform only.
                 bool platform = operation.Status == PlatformExposed;
 

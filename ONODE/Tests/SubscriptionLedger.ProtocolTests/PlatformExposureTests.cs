@@ -82,8 +82,8 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         _chargesFrom = _clock.Now;
         var after = await StuckHold();
 
-        await _ledger.SettleAsync(Settlement(before, .3m), default);
-        await _ledger.SettleAsync(Settlement(after, .3m), default);
+        await _ledger.SettleAsync(_user, Settlement(before, .3m), default);
+        await _ledger.SettleAsync(_user, Settlement(after, .3m), default);
 
         Assert.Equal("platform-settled", await Status(before));
         Assert.Equal("settled", await Status(after));
@@ -100,8 +100,8 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         await Expire(TimeSpan.Zero);
         var inTime = await StuckHold();
 
-        await _ledger.SettleAsync(Settlement(late, .3m), default);
-        await _ledger.SettleAsync(Settlement(inTime, .2m), default);
+        await _ledger.SettleAsync(_user, Settlement(late, .3m), default);
+        await _ledger.SettleAsync(_user, Settlement(inTime, .2m), default);
 
         Assert.Equal("platform-settled", await Status(late));
         Assert.Equal("settled", await Status(inTime));
@@ -116,10 +116,10 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         _clock.Now = _clock.Now.AddMinutes(1);
         _chargesFrom = _clock.Now;
 
-        await Task.WhenAll(_ledger.SettleAsync(Settlement(first, .3m), default), _ledger.SettleAsync(Settlement(first, .3m), default));
+        await Task.WhenAll(_ledger.SettleAsync(_user, Settlement(first, .3m), default), _ledger.SettleAsync(_user, Settlement(first, .3m), default));
         var restarted = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy, chargesFromUtc: () => _chargesFrom);
-        await restarted.SettleAsync(Settlement(first, .3m), default);
-        await restarted.SettleAsync(Settlement(second, .2m), default);
+        await restarted.SettleAsync(_user, Settlement(first, .3m), default);
+        await restarted.SettleAsync(_user, Settlement(second, .2m), default);
 
         var usage = await Usage(first);
         Assert.Equal(0m, usage.SettledCostUsd);
