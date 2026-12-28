@@ -41,7 +41,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 		private Label lblDestGame, lblDestMap, lblDestCoords, lblHelp, lblSidecar;
 
 		// All OASIS Omniverse game IDs the portal can point to
-		private static readonly string[] AllGames =
+		internal static readonly string[] AllGames =
 		{
 			"ODOOM", "OQUAKE", "OURWORLD", "OBLOOD", "OBLOODFRESH",
 			"ODAGGERFALL", "ODOOM3", "ODOOM3-BFG", "ODOOM64", "ODUKE3D",
@@ -137,6 +137,25 @@ namespace CodeImp.DoomBuilder.UDBScript
 			Controls.Add(btnPlace);
 			Controls.Add(lblSidecar);
 			Controls.Add(lblHelp);
+			var export = new Button { Text = "Export level portals", Width = 240, Height = 28, Location = new Point(6, y + 54) };
+			export.Click += (sender, args) =>
+			{
+				using (var dialog = new FolderBrowserDialog { Description = "Choose the folder containing the game executable" })
+				{
+					if (dialog.ShowDialog(this) != DialogResult.OK) return;
+					try
+					{
+						string file = OASISMapSidecar.GetSidecarPathForDisplay();
+						if (file.Length == 0) throw new InvalidOperationException("Save the level first.");
+						var target = System.IO.Path.Combine(dialog.SelectedPath, System.IO.Path.GetFileName(file));
+						if (System.IO.File.Exists(target) && MessageBox.Show(this, "Replace " + target + "?", "Export portals",
+							MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+						lblSidecar.Text = "Exported " + System.IO.Path.GetFileName(OASISMapSidecar.ExportPortals(dialog.SelectedPath));
+					}
+					catch (Exception ex) { MessageBox.Show(this, ex.Message, "Portal export", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+				}
+			};
+			Controls.Add(export);
 
 			string lastMap = "";
 			string lastX = "0", lastY = "0", lastZ = "0";
