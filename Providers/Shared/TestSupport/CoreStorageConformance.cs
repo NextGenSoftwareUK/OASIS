@@ -64,7 +64,13 @@ public static class CoreStorageConformance
         async Task Step(string name,Func<Task> operation)
         {
             r.CurrentCase=name;await checkpoint(r); // Persist fixture identities/intent BEFORE dispatch.
-            await operation();r.Passed.Add(name);await checkpoint(r);
+            try{await operation();}
+            catch(Exception error)
+            {
+                var reason=error is InvalidOperationException?error.Data[ContractDiagnosticKey] as string:null;
+                r.Failed.Add(name+": "+(reason??error.GetType().Name));await checkpoint(r);throw;
+            }
+            r.Passed.Add(name);await checkpoint(r);
         }
         try
         {
@@ -234,6 +240,8 @@ public static class CoreStorageConformance
             ProviderManager.Instance.RegisterProvider(p);
             var selected=ProviderManager.Instance.SetAndActivateCurrentStorageProvider(p);
             Require(!selected.IsError&&ReferenceEquals(ProviderManager.Instance.CurrentStorageProvider,p),"current storage provider");
+            // Karma state is read through HyperDrive, which answers from the failover list.
+            ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(new[]{p.ProviderType});
             await Task.CompletedTask; },counted:false);
         await Probe("AddKarmaToAvatar",async()=> {
             var detail=await FreshDetail();
@@ -284,7 +292,7 @@ public static class CoreStorageConformance
         foreach(var id in r.ExtraIds)
             await Probe("extra-fixture-cleanup-"+id.ToString("N"),async()=> {
                 var d=sync?p.DeleteAvatarDetail(id,softDelete:false):await p.DeleteAvatarDetailAsync(id,softDelete:false);// Providers without detail hard delete say so; the backend is disposable.
-                Require(d!=null&&(!d.IsError||d.ErrorCode=="AVATAR_DETAIL_HARD_DELETE_NOT_SUPPORTED"),"detail fixture cleanup");
+                Require(d!=null&&(!d.IsError||d.ErrorCode=="AVATAR_DETAIL_HARD_DELETE_NOT_SUPPORTED"||d.ErrorCode==OASISResultErrorCodes.RecordNotFound),"detail fixture cleanup");
                 var x=sync?p.DeleteAvatar(id,softDelete:false):await p.DeleteAvatarAsync(id,softDelete:false);Require(x!=null&&!x.IsError,"fixture cleanup"); },counted:false);
     }
     // Argument errors name only a parameter and a method, never stored data.
