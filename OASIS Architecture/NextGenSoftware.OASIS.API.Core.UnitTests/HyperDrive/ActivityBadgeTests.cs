@@ -59,7 +59,11 @@ public sealed class ActivityBadgeTests
             DiscoveryMethod=i<5?NextGenSoftware.OASIS.API.Core.Enums.EggDiscoveryMethod.OurWorldNest:
                 NextGenSoftware.OASIS.API.Core.Enums.EggDiscoveryMethod.AdventureReward,
             DiscoveredAt=DateTime.UtcNow,IsHatched=true,HatchedPets=new List<Pet>{new Pet{Id=Guid.NewGuid()}}}).ToList();
-        var codes=KarmaManager.PetBadges(eggs.Concat(eggs)).Select(b=>b.Code).ToArray();
+        var progress=new Dictionary<string,int>();
+        var codes=KarmaManager.PetBadges(eggs.Concat(eggs),progress).Select(b=>b.Code).ToArray();
+        Assert.Equal(5,progress["eggs.25"]);
+        Assert.Equal(10,progress["pets.25"]);
+        Assert.Equal(5,progress["pets.5"]);
         Assert.Equal(new[]{"eggs.5","pets.5","pets.10"},codes);
     }
 
@@ -83,6 +87,11 @@ public sealed class ActivityBadgeTests
         Assert.Empty(KarmaManager.TeamBadges(new[]{Win(0,null)}));
         Assert.Single(KarmaManager.TeamBadges(new[]{Win(0,"TitanPair"),Win(0,"TitanPair")}));
         var history=Enumerable.Range(0,30).Select(i=>Win(i,i==2?"TitanSquad":"TitanPair")).ToList();
+        var progress=new Dictionary<string,int>();
+        KarmaManager.TeamBadges(history.Take(8).Concat(history.Take(3)),progress).ToList();
+        Assert.Equal(8,progress["together.circle"]);
+        Assert.Equal(2,progress["together.family"]);
+        Assert.Equal(3,progress["together.trio"]);
         var badges=KarmaManager.TeamBadges(history).ToList();
         Assert.Equal(6,badges.Count);
         Assert.Equal(day.AddDays(21),badges.Single(b=>b.Code=="together.family").EarnedUtc);
