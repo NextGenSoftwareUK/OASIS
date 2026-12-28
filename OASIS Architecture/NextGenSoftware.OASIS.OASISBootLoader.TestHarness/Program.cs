@@ -49,7 +49,7 @@ if (args.Length == 4 && args[0] is "--seed" or "--verify")
     if (signedIn.IsError || signedIn.Result?.Id != ids[0]) return Fail($"sign in: {signedIn.Message}");
     var loaded = await holons.LoadHolonAsync(ids[1], loadChildren: false);
     if (loaded.IsError || loaded.Result?.Name != "kept") return Fail($"load record: {loaded.Message}");
-    var listed = await holons.LoadAllHolonsAsync();
+    var listed = await holons.LoadAllHolonsAsync(avatarId: ids[0]);
     if (listed.IsError || !listed.Result.Any(h => h.Id == ids[1])) return Fail($"list records: {listed.Message}");
 
     Console.WriteLine($"{args[0]} ok on {main}");

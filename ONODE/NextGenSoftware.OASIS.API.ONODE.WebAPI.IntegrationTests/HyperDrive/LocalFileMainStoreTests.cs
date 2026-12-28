@@ -60,7 +60,7 @@ public sealed class LocalFileMainStoreTests
             Assert.False(loaded.IsError, loaded.Message);
             Assert.Equal("kept", loaded.Result.Name);
 
-            var listed = await holons.LoadAllHolonsAsync();
+            var listed = await holons.LoadAllHolonsAsync(avatarId: id);
             Assert.False(listed.IsError, listed.Message);
             Assert.Contains(listed.Result, h => h.Id == saved.Result.Id);
 
