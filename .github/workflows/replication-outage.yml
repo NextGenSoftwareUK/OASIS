@@ -1,0 +1,59 @@
+name: Replication through a MongoDB outage
+
+on:
+  push:
+    branches: [work/warp-two-way]
+
+jobs:
+  outage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start MongoDB
+        run: |
+          set -euo pipefail
+          docker run -d --name outage-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for attempt in {1..60}; do
+            if docker exec outage-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q '^1$'; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec outage-mongo mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+      - name: Stop MongoDB mid-run and compare the stores
+        working-directory: OASIS
+        env:
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=5000'
+          OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests --filter "Category=Outage" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
