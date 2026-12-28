@@ -102,10 +102,12 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
                         CosmicConcurrency.SetProviderRevisionId(row, ProviderType.SQLLiteDBOASIS, Guid.NewGuid());
                         return row;
                     }).ToArray();
+                    rows[0].PreviousVersionId = Guid.Empty;
+                    rows[1].PreviousVersionId = rows[0].VersionId;
                     delta = HolonCommittedDelta.Capture(Guid.NewGuid(), Guid.NewGuid(), ProviderType.SQLLiteDBOASIS,
                         ConditionalHolonOperation.Save, new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc), new[] { rows[0] }, new[] { rows[1] }, true);
                 }
-                catch (Exception exception) { _output.WriteLine($"no delta: {type.Name} ({exception.GetType().Name})"); continue; }
+                catch (Exception exception) { _output.WriteLine($"no delta: {type.Name} ({exception.GetType().Name}: {exception.Message})"); continue; }
                 var expected = Parse(delta.StoredJson); expected["view"] = "Summary";
                 foreach (JObject record in (JArray)expected["records"])
                 {
