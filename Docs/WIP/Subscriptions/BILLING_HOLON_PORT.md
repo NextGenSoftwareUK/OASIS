@@ -3,7 +3,7 @@
 Billing builder (Claude), 24 December 2026. Source: `origin/Development` 7b32956258 or later, compared with OASIS#651
 (`claude/three-databases-c84c7a`, reference only). Read from code; nothing here has been built or run.
 
-**Done: 1/10 areas** (MFA state). Each area moves reads and writes in one PR: no raw collection left, no double write, no fallback, no data to move.
+**Done: 1/9 areas** (MFA state). Each area moves reads and writes in one PR: no raw collection left, no double write, no fallback, no data to move.
 
 | # | Area | Raw collections on Development (`subscription_` prefix omitted) | In #651's holon ledger | New on Development since #651 | Tests needed (real database) |
 |---|---|---|---|---|---|
@@ -16,7 +16,6 @@ Billing builder (Claude), 24 December 2026. Source: `origin/Development` 7b32956
 | 7 | Opening balance and migration | usage_migrations, usage_legacy_archive, usage_aggregates | UsageMigrations | nothing | marker written once |
 | 8 | MFA state | moved into Core on Development | superseded | done on Development | covered in Core |
 | 9 | Other stores in the same folders | private_bootstrap_authority, usage_notification_settings, provider_daily_budget (Places) | NotificationSettings only | check each against Core holon stores | per store |
-| 10 | Telegram provider (not billing; added by the Tech Lead, 28 December) | its own database `TelegramOASIS`: telegram_avatars, telegram_groups, achievements, oasis_avatars, oasis_holons (`TelegramOASISProvider.cs`) | no | after areas 1-9 and BU-1 to 3; start from 44b6bb5dbe | Telegram links, groups and achievements saved and loaded through the managers; no MongoDB client left in the provider. Nothing in WEB4 or the boot loader creates this provider or `TelegramBotService` (read from the code, 28 December), so no live links are at risk; no old data moved |
 
 Outside this track: `oland_*` collections (moved by OASIS#774), access log, holon purge and seal stores (in #651, not billing;
 owner to be confirmed).
@@ -33,7 +32,31 @@ Atomic unit of work over several holons with unique claims and revision checks (
 side is on #651). Speed: #651's last benchmark met the storage budget and missed the latency budget, so every PR reports
 before and after timings and the month-bucket layout from #651 is carried over.
 
-**Correction and progress, 24 December:** the profiler counts every item of a bulk write, so "91 commands" is database operations, not round trips. The repeated per-holon read is now one read (OASIS#821). Lock fix OASIS#818, index OASIS#819 (needs David's yes at release: it builds an index on production), flaky test OASIS#823. All drafts, none verified by CI yet; before/after benchmark queued (run 51641902197).
+## Timing
+The foundation benchmark (`ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks`, on #816) makes the same record reads and writes as holons but skips the billing repository's validation. It can only rule the port out or show it could be fast enough. The finished money core is timed again before it merges. No figures yet: not run.
+
+### First figures, 24 December 2026: holons are slower
+One charge (authorize, start, settle under a delegated grant), Release build, one local replica set capped at 2 GB, 1,000 charges each, none failed.
+
+| At once | Raw collections, median / p95 ms | Holons, median / p95 ms |
+|---|---|---|
+| 1 | 32.2 / 46.4 | 95.5 / 195.5 |
+| 50 (50 different accounts) | 131.0 / 148.8 | 2575.1 / 3000.9 |
+
+The money core is on hold until holons are at least as fast as the raw collections. The fix goes into Core and the Mongo provider.
+
+## Why holons are slower: profile, 24 December 2026 (local replica set, same benchmark)
+
+| Path | Commands per charge | Server time | Client CPU, 1 at once | Client CPU, 50 at once | Wall time, 50 at once |
+|---|---|---|---|---|---|
+| Raw collections (today) | 40 | under 6 ms | 0-16 ms | 5-8 ms | 116-250 ms |
+| Holons | 91 | under 10 ms | 31-62 ms | 141-218 ms | 1,800-3,200 ms |
+
+- **The cost is CPU in our own process, not the database.** Ledger conflict retries: 0. Minimum threads 200 and pool 30 to 200 made no difference.
+- **Shared lock (biggest cause):** 27% of busy time was waiting on locks, 77% of that in HyperDrive's AdvancedAnalyticsEngine and AIOptimizationEngine. Every storage operation in OASIS took a process-wide lock and re-scanned seven days of history or copied 10,000 entries, so a live node also slows the longer it runs. Production runs the same code. Fix: OASIS#818 (and Core branch `fix/hyperdrive-recording-cost-master` for production). Not yet compiled locally (the compiler crashes on this PC); CI decides. Before/after timing is still to be measured, including with seven days of history loaded.
+- **Write and read concern:** the same on both sides (majority, journalled, primary).
+- **Missing index on today's path:** every charge scanned all of `subscription_usage_events` for legacy rows. Fix: OASIS#819. The collection holds one document per metered operation (roughly 1-2 KB each, so about 1-2 GB per million); its real production size has not been read. The app's existing createIndex right is enough. Production not touched.
+- **Next:** about 30 holon re-loads per charge, then about 27 COSMIC fence and gate updates (fences change only with a written reason why atomicity and crash safety still hold).
 
 ## Area 2 (money core): plan, 28 December 2026 (billing builder)
 
