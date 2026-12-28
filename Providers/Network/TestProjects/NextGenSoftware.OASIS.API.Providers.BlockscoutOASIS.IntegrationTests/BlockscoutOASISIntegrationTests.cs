@@ -39,6 +39,18 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.IntegrationTests
             return provider;
         }
 
+        /// <summary>Reads Ethereum mainnet block 1 from the public Blockscout explorer.</summary>
+        [TestMethod, TestCategory("Live")]
+        public async Task Live_explorer_activates_and_returns_mainnet_block_one()
+        {
+            var provider = Create();
+            var activation = await provider.ActivateProviderAsync();
+            Assert.IsFalse(activation.IsError, activation.Message);
+            var block = await provider.LoadHolonAsync("1");
+            Assert.IsFalse(block.IsError, block.Message);
+            Assert.AreEqual("0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6", block.Result.MetaData["hash"]);
+        }
+
         [TestMethod, TestCategory("Live")]
         public async Task Live_activates_and_deactivates()
         {
