@@ -205,17 +205,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                             break;
 
                         case HcObjectTypeEnum.AvatarDetail:
-                            // The explicit payload already owns these fields.
-                            response = await hcObject.SaveAsync(DataHelper.ConvertAvatarDetailToParamsObject((IAvatarDetail)holon),
-                                addAuditInfoToParams: false, addVersionToParams: false, addUniqueGuidIdToParams: false,
-                                addIsActiveFlagToParams: false);
+                            response = await hcObject.SaveAsync(DataHelper.ConvertAvatarDetailToParamsObject((IAvatarDetail)holon));
                             break;
 
                         case HcObjectTypeEnum.Holon:
-                            // The explicit payload already owns these fields.
-                            response = await hcObject.SaveAsync(DataHelper.ConvertHolonToParamsObject((IHolon)holon, customDataKeyValuePairs),
-                                addAuditInfoToParams: false, addVersionToParams: false, addUniqueGuidIdToParams: false,
-                                addIsActiveFlagToParams: false);
+                            response = await hcObject.SaveAsync(DataHelper.ConvertHolonToParamsObject((IHolon)holon, customDataKeyValuePairs));
                             break;
                     }
                 }
@@ -300,17 +294,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                             break;
 
                         case HcObjectTypeEnum.AvatarDetail:
-                            // The explicit payload already owns these fields.
-                            response = hcObject.Save(DataHelper.ConvertAvatarDetailToParamsObject((IAvatarDetail)holon),
-                                addAuditInfoToParams: false, addVersionToParams: false, addUniqueGuidIdToParams: false,
-                                addIsActiveFlagToParams: false);
+                            response = hcObject.Save(DataHelper.ConvertAvatarDetailToParamsObject((IAvatarDetail)holon));
                             break;
 
                         case HcObjectTypeEnum.Holon:
-                            // The explicit payload already owns these fields.
-                            response = hcObject.Save(DataHelper.ConvertHolonToParamsObject((IHolon)holon, customDataKeyValuePairs),
-                                addAuditInfoToParams: false, addVersionToParams: false, addUniqueGuidIdToParams: false,
-                                addIsActiveFlagToParams: false);
+                            response = hcObject.Save(DataHelper.ConvertHolonToParamsObject((IHolon)holon, customDataKeyValuePairs));
                             break;
                     }
                 }

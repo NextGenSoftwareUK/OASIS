@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.UnitTests
 
             object converted = DataHelper.ConvertHolonToParamsObject(holon);
 
-            Assert.Equal(holon.ParentGrandSuperStarId.ToString(), Read("parentGrandSuperStarId")?.ToString());
+            Assert.Equal(holon.ParentGrandSuperStarId.ToString(), Read("parent_grand_super_star_id")?.ToString());
             object Read(string name) => converted.GetType().GetProperty(name).GetValue(converted);
         }
 
