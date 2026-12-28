@@ -23,6 +23,8 @@ RUN dotnet publish "NextGenSoftware.OASIS.STAR.WebAPI.csproj" -c Release -o /app
 
 # Final stage
 FROM base AS final
+# The health check below uses curl, which the ASP.NET runtime image does not include.
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=publish /app/publish .
 
