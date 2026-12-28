@@ -68,7 +68,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | - | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
-| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3101 | - | yes |
+| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3116 | - | yes |
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 23 | 23 | yes |
 | NextGenSoftware.OASIS.API.Managers | `OASIS Architecture/NextGenSoftware.OASIS.API.Managers` | 14 | 14 | yes |
 | NextGenSoftware.OASIS.Common | `OASIS Architecture/NextGenSoftware.OASIS.Common` | 6 | 10 | yes |
@@ -312,10 +312,10 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.MemcachedOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS` | 11 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.MilvusOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS` | 19 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.MinIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS` | 20 | 9 | yes |
-| NextGenSoftware.OASIS.API.Providers.MongoDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS` | 263 | 14 | yes |
+| NextGenSoftware.OASIS.API.Providers.MongoDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS` | 263 | 15 | yes |
 | NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS` | 8 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura` | 5 | 7 | yes |
-| NextGenSoftware.OASIS.API.Providers.Neo4jOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS` | 220 | 639 | yes |
+| NextGenSoftware.OASIS.API.Providers.Neo4jOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS` | 220 | 640 | yes |
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2 | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` | 1 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS` | 3 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.NileOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS` | 5 | 4 | yes |
@@ -325,7 +325,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.PineconeOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PineconeOASIS` | 21 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.PinotOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PinotOASIS` | 5 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS` | 6 | 9 | yes |
-| NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS` | 32 | 37 | yes |
+| NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS` | 32 | 38 | yes |
 | NextGenSoftware.OASIS.API.Providers.PouchDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PouchDBOASIS` | 5 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.QdrantOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.QdrantOASIS` | 20 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.QuestDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS` | 18 | 10 | yes |
@@ -370,7 +370,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | SearchTariffContracts | `Scripts/TestHosts/SearchTariffContracts` | - | - | - |
 | UrbitContactsHttpHost | `Scripts/TestHosts/UrbitContactsHttpHost` | - | - | - |
 | Web7SignalPurge | `Scripts/Web7SignalPurge` | - | - | - |
-| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 19 | - | yes |
+| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 16 | - | yes |
 | NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | - | - |
 | NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | - | - | - |
 | NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 131 | 17 | - |
