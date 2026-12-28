@@ -59,64 +59,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
     public static partial class OASISBootLoader
     {
 
-        private static volatile bool _mainStoreUnavailable;
-        private static string _mainStoreFailure;
-        private static long _mainStoreRetryAfter;
-        private static int _mainStoreRetrying;
-        private static readonly TimeSpan MainStoreRetryDelay = TimeSpan.FromSeconds(5);
-
-        private static bool WaitsForMainStore() => Core.Configuration.HolonReplicaServing.WaitsForMainStore(ProviderManager.Instance.OASISDNA);
-
-        /// <summary>While the main store is known to be down, one caller at a time tries it, no more often than every few
-        /// seconds; everyone else is answered at once.</summary>
-        private static bool MayTryMainStore(OASISResult<IOASISStorageProvider> result, out bool holdsRetry)
-        {
-            holdsRetry = false;
-            if (!_mainStoreUnavailable) return true;
-            if (DateTime.UtcNow.Ticks >= System.Threading.Interlocked.Read(ref _mainStoreRetryAfter)
-                && System.Threading.Interlocked.CompareExchange(ref _mainStoreRetrying, 1, 0) == 0)
-                return holdsRetry = true;
-            result.IsError = true;
-            result.Message = _mainStoreFailure;
-            return false;
-        }
-
-        private static void EndMainStoreTry(bool holdsRetry)
-        {
-            if (holdsRetry) System.Threading.Interlocked.Exchange(ref _mainStoreRetrying, 0);
-        }
-
-        /// <summary>The store a node uses by default is the main store named in its settings, never whichever store
-        /// happens to start. While the main store cannot be reached the node has no default store, so nothing is read or
-        /// saved on another store in its place, and every later call tries the main store again.</summary>
-        private static IEnumerable<EnumValue<ProviderType>> DefaultStoreCandidates()
-        {
-            var main = ProviderManager.Instance.NodeStorageProviderType;
-            return main == ProviderType.Default || !WaitsForMainStore()
-                ? ProviderManager.Instance.GetProviderAutoFailOverList()
-                : new List<EnumValue<ProviderType>> { new EnumValue<ProviderType>(main) };
-        }
-
         private static OASISResult<IOASISStorageProvider> ProcessResults(OASISResult<IOASISStorageProvider> result)
         {
-            var mainStore = ProviderManager.Instance.NodeStorageProviderType;
-            if (ProviderManager.Instance.CurrentStorageProvider == null && mainStore != ProviderType.Default && WaitsForMainStore())
-            {
-                _mainStoreUnavailable = true;
-                result.IsError = true;
-                result.Message = $"The main store is unavailable. Try again shortly. ({mainStore} did not start: {OASISResultHelper.BuildInnerMessageError(result.InnerMessages)})";
-                _mainStoreFailure = result.Message;
-                System.Threading.Interlocked.Exchange(ref _mainStoreRetryAfter, (DateTime.UtcNow + MainStoreRetryDelay).Ticks);
-                LoggingManager.Log($"{mainStore}, this node's main store, did not start. No other store is used in its place; it is tried again on the next request. {result.Message}", NextGenSoftware.Logging.LogType.Error);
-                return result;
-            }
-
-            if (_mainStoreUnavailable && ProviderManager.Instance.CurrentStorageProvider != null)
-            {
-                _mainStoreUnavailable = false;
-                LoggingManager.Log($"{mainStore}, this node's main store, is in use again.", NextGenSoftware.Logging.LogType.Error);
-            }
-
             if (ProviderManager.Instance.CurrentStorageProvider == null)
             {
                 result.IsError = true;

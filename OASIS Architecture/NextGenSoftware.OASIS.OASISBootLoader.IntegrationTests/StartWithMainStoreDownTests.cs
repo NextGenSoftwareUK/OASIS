@@ -4,18 +4,19 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader.IntegrationTests;
 
-/// <summary>A node that starts while its main store is down uses no other store in its place, and takes the main store up
-/// by itself once it answers. Runs on its own: the boot loader is process-wide.</summary>
+/// <summary>A node that starts while the first store in its list is down starts on the next healthy one and works.
+/// Runs on its own: the boot loader is process-wide.</summary>
 public sealed class StartWithMainStoreDownTests
 {
     [Fact]
     [Trait("Category", "OutageStart")]
-    public async Task ANodeStartedWithMongoDownReturnsToItWithoutARestart()
+    public async Task ANodeStartedWithItsFirstStoreDownWorksOnTheNext()
     {
         var uri = Environment.GetEnvironmentVariable("OASIS_OUTAGE_MONGO");
         var container = Environment.GetEnvironmentVariable("OASIS_OUTAGE_MONGO_CONTAINER");
@@ -37,7 +38,6 @@ public sealed class StartWithMainStoreDownTests
         storage.MongoDBOASIS.DBName = "start_" + Guid.NewGuid().ToString("N");
         var sqlite = Path.Combine(Directory.CreateTempSubdirectory("start-").FullName, "stand-in.db");
         storage.SQLLiteDBOASIS.ConnectionString = $"Data Source={sqlite};Pooling=False";
-        dna.OASIS.OASISHyperDriveConfig.WaitForMainStore = "On";
 
         void Docker(string command)
         {
@@ -51,22 +51,12 @@ public sealed class StartWithMainStoreDownTests
         {
             await OASISBootLoader.BootOASISAsync(dna);
             var down = await OASISBootLoader.GetAndActivateDefaultStorageProviderAsync();
-            Assert.True(down.IsError, "A start with the main store down must not succeed on another store.");
-            Assert.Contains("unavailable", down.Message);
-            Assert.Null(ProviderManager.Instance.CurrentStorageProvider);
+            Assert.NotNull(down.Result);
+            Assert.Equal(ProviderType.SQLLiteDBOASIS, ProviderManager.Instance.CurrentStorageProviderType.Value);
+            var holons = new HolonManager(ProviderManager.Instance.CurrentStorageProvider);
+            var saved = await holons.SaveHolonAsync(new Holon { Name = "made while down" }, Guid.NewGuid());
+            Assert.False(saved.IsError, saved.Message);
         }
         finally { Docker("start"); }
-
-        var waited = Stopwatch.StartNew();
-        var back = await OASISBootLoader.GetAndActivateDefaultStorageProviderAsync();
-        while (back.IsError && waited.Elapsed < TimeSpan.FromSeconds(90))
-        {
-            await Task.Delay(TimeSpan.FromSeconds(2));
-            back = await OASISBootLoader.GetAndActivateDefaultStorageProviderAsync();
-        }
-
-        Assert.False(back.IsError, back.Message);
-        Assert.Equal(ProviderType.MongoDBOASIS, back.Result.ProviderType.Value);
-        Assert.Equal(ProviderType.MongoDBOASIS, ProviderManager.Instance.CurrentStorageProviderType.Value);
     }
 }

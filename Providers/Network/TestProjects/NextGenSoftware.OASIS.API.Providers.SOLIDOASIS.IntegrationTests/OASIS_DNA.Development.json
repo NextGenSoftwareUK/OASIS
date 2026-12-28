@@ -1018,7 +1018,7 @@
       "SyncHistoryCompactionIntervalMinutes": 60,
       "InactiveSyncDeviceRetentionDays": 30,
       "PerRecordDeliveryFromSequence": 0,
-      "WaitForMainStore": "Auto", "ServeFromReplicaInOutage": false,
+      "ServeFromReplicaInOutage": false,
       "AcceptWritesOnReplicaInOutage": false,
       "ReplicaCaughtUpWindowSeconds": 60,
       "ReplicaFileRetireAfterSeconds": 86400,

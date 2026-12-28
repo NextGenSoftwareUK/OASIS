@@ -49,11 +49,6 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         /// </summary>
         public bool ServeFromReplicaInOutage { get; set; } = false;
 
-        /// <summary>"Auto", "On" or "Off". On: while this node's main store is down it starts on no other store and saves
-        /// nowhere else, and it takes the main store up again by itself. Auto: On for hosted services, Off for a node on
-        /// someone's own machine.</summary>
-        public string WaitForMainStore { get; set; } = "Auto";
-
         /// <summary>Off (the default): a change made while the main store is unavailable is refused. On: a replica accepts
         /// it and queues it for the main store. The queue lives in the replica, so switch on only where the replica's
         /// storage outlives the process (for SQLite, a persistent volume).</summary>

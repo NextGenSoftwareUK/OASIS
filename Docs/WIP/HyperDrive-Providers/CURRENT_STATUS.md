@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 (Warp (Claude)): David rejected waiting for a main store (no dependency on any one store). WaitForMainStore and
+  "saves never move" are removed from every branch. The live fix is now Patch A (work/warp-patch-a-web4/5/6, from the live
+  commits): balanced requests are not sent to a store that may be behind, plus one database context per SQLite operation.
+  Patch B (takeover with queued copy-back) is being planned. Not compiled or tested yet.
 - 2026-12-28 (Warp (Claude)), branches work/warp-copy-safety and its three live ports. Not compiled or tested yet:
   new setting OASISHyperDriveConfig.WaitForMainStore (Auto/On/Off; Auto is On for hosted services). On: a node starts
   on no store but its main one, saves move to no other store, one shared retry every 5 s brings the main store back.
