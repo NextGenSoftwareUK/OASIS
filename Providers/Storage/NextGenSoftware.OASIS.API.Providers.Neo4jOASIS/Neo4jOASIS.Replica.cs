@@ -110,7 +110,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
     public Task<OASISResult<IEnumerable<IHolon>>> InitializeCommittedHolonReplicaAsync(CommittedHolonReplicaRequest request,
         CancellationToken cancellationToken=default)=>ApplyReplicaAsync(request,true,null,cancellationToken);
 
-    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaAsync(CommittedHolonReplicaRequest request,bool initialize,
+    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaWriteAsync(CommittedHolonReplicaRequest request,bool initialize,
         CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken)
     {
         try
