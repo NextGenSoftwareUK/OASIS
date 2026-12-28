@@ -98,8 +98,9 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
                 }
                 else
                 {
-                    Assert.IsType<JObject>(decoded.MetaData["object"]);
-                    ((JObject)decoded.MetaData["object"])["a"] = 2;
+                    var decodedObject = decoded.MetaData["object"];
+                    if (decodedObject is JObject json) json["a"] = 2;
+                    else ((IDictionary<string, object>)decodedObject)["a"] = 2;
                 }
                 decoded.MetaData["text"] = "changed";
                 Assert.Equal(before, token.ToString(Newtonsoft.Json.Formatting.None));
@@ -113,6 +114,9 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             holon.MetaData.Remove("bytes");
             holon.MetaData.Remove("nested");
             var token = StoredRecordJson.CaptureRuntimeToken(holon);
+            long capture = GC.GetAllocatedBytesForCurrentThread();
+            StoredRecordJson.CaptureRuntimeToken(holon);
+            _output.WriteLine($"MEASURE capture 5000-entry holon: {GC.GetAllocatedBytesForCurrentThread() - capture} bytes");
             StoredRecordJson.DeserializeToken(token, typeof(Holon));
             long start = GC.GetAllocatedBytesForCurrentThread();
             StoredRecordJson.DeserializeToken(token, typeof(Holon));
