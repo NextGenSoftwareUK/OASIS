@@ -269,6 +269,13 @@ public static class CoreStorageConformance
         await Probe("DeleteAvatarDetail",()=>DetailDeleted(2,async()=>sync?p.DeleteAvatarDetail(r.ExtraIds[2]):await p.DeleteAvatarDetailAsync(r.ExtraIds[2])));
         await Probe("DeleteAvatarDetailByEmail",()=>DetailDeleted(3,async()=>sync?p.DeleteAvatarDetailByEmail(extraNames[3]+"@example.invalid"):await p.DeleteAvatarDetailByEmailAsync(extraNames[3]+"@example.invalid")));
         await Probe("DeleteAvatarDetailByUsername",()=>DetailDeleted(4,async()=>sync?p.DeleteAvatarDetailByUsername(extraNames[4]):await p.DeleteAvatarDetailByUsernameAsync(extraNames[4])));
+        // Deleting an account finishes whatever state its detail is in. ExtraIds 2 and 3 had only their detail deleted above.
+        await Probe("DeleteAvatar-detail-already-deleted",()=>AvatarDeleted(2,async _=>sync?p.DeleteAvatar(r.ExtraIds[2]):await p.DeleteAvatarAsync(r.ExtraIds[2]),extraNames[2]));
+        await Probe("DeleteAvatar-detail-missing",async()=> {
+            // Where a provider cannot hard delete a detail, this repeats the already deleted case.
+            var gone=sync?p.DeleteAvatarDetail(r.ExtraIds[3],softDelete:false):await p.DeleteAvatarDetailAsync(r.ExtraIds[3],softDelete:false);
+            Require(gone!=null&&(!gone.IsError||gone.ErrorCode=="AVATAR_DETAIL_HARD_DELETE_NOT_SUPPORTED"),"detail removal");
+            await AvatarDeleted(3,async _=>sync?p.DeleteAvatar(r.ExtraIds[3]):await p.DeleteAvatarAsync(r.ExtraIds[3]),extraNames[3]); });
         foreach(var id in r.ExtraIds)
             await Probe("extra-fixture-cleanup-"+id.ToString("N"),async()=> {
                 var d=sync?p.DeleteAvatarDetail(id,softDelete:false):await p.DeleteAvatarDetailAsync(id,softDelete:false);// Providers without detail hard delete say so; the backend is disposable.
