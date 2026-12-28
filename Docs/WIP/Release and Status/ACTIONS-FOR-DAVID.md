@@ -5,6 +5,12 @@ Status: nothing to do yet, 28 December 2026. Low priority.
 - Why: TheSandbox reads are likely broken. The code calls `https://api.sandbox.game/v1`, but the official base is different ([developer site](https://developers.sandbox.game/api/)). The Developer API is read-only ([what it is](https://developers.sandbox.game/what-is)) and access needs approval. This has not been tested with a real call; the endpoint list returned 503 when checked.
 - Steps, when you want TheSandbox working: apply for Developer API access on the developer site with your own account, then tell Atlas it is granted. Do not paste keys into chat or the repo.
 
+## METABRICKS-PASSWORD-2026-12-28 - Change the password of the Metabricks site account (Atlas (Claude))
+
+Status: waiting on David, 28 December 2026.
+
+- Steps: (1) read the private note `OASISDocs/Security/Site-Account-Password-2026-12-28.md`; (2) set the new password on the hosting services it lists, before changing it on the account; (3) change it on the account; (4) tell the Tech Lead it is done.
+
 ## HYPERDRIVE-ACCOUNTS-2026-12-28 - Later: accounts and paid plans for provider readiness (Atlas (Claude))
 
 Status: nothing to do yet, 28 December 2026. One list for every provider that needs an account or money, so you are asked once.
