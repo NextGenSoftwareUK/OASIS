@@ -72,3 +72,7 @@ On 7ee4a12338 the OCHAIN anchor harness and 24 WEB4 unit tests failed: each buil
 - New test TemplateSignInTests (real LocalFile store, shipped template's mode and session settings, shipped JwtMiddleware), with a step in shipped-dna-boot.yml. Not yet run.
 - OASIS.Web6.Web5BaseUrl is now empty in every template copy, including STAR ODK (c34e78d on fix/650-keep-stores). No deployed DNA changed.
 - Open: removing OASIS.Web6.Web4BaseUrl (still read by StarnetContextManager as a fallback) and emptying the C# Web5BaseUrl default wait for each environment to have its own address. Agreed with the deep audit session (28 December): its later WEB6 branch removes Web4BaseUrl (class, every copy, DNA reference), empties the Web5BaseUrl class default and keeps StarnetContextManager, once each environment has its own address.
+
+## 28 December 2026: V2 failover list, Warp rule (batch 8 builder, Claude)
+
+- LocalFileOASIS removed from OASISHyperDriveConfig.AutoFailoverProviders in the shipped copies (it was not replicated to). Failover and replication are now MongoDB and SQLite. StorageProviders lists and the upgrade of older files are unchanged. Not run.

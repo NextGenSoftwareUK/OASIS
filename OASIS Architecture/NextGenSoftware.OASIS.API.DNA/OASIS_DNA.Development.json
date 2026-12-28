@@ -1107,7 +1107,7 @@
       "MaxErrorRateThreshold": 0.05,
       "MinUptimeThreshold": 99,
       "EnabledProviders": [],
-      "AutoFailoverProviders": ["MongoDBOASIS", "LocalFileOASIS", "SQLLiteDBOASIS"],
+      "AutoFailoverProviders": ["MongoDBOASIS", "SQLLiteDBOASIS"],
       "AutoReplicationProviders": ["MongoDBOASIS", "SQLLiteDBOASIS"],
       "LoadBalancingProviders": ["MongoDBOASIS"],
       "ProviderConfigs": {
