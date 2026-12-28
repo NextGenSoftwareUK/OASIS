@@ -3325,3 +3325,23 @@ Not urgent, 28 December 2026. Votes are recorded, but they don't change the poin
 - **oasisweb4 repo, the OPORTAL folder inside the ONODE web app:** the repo's last production deployment was 24 November 2025 (https://oasisweb4.vercel.app). Whether any running ONODE serves the folder was not checked.
 
 **Steps:** say for each one "retire" or "keep". For Oportal-Old, also say whether oportal.oasisweb4.com should move to the current portal.
+
+### METABRICKS-RELAUNCH-2026-12-28 — Approve the MetaBricks relaunch plan (Open) — Atlas (Claude)
+
+**Today:** https://metabricks.xyz loads (checked 28 December 2026), but the backend it calls on Heroku is gone (404), so listing, buying and claiming bricks cannot work. Last change to the app: September 2025.
+
+**Broken or out of date:** no backend host; the backend keeps its data in its own MongoDB collections instead of holons; minting goes through a hand-written WEB4 client; Angular 15 and Node 18 are out of support; many old guides and scripts in the repo.
+
+**Plan**
+- Front end: keep on the current host, same domain.
+- Backend: one small Railway service, the WEB4 address over https and the site account set as variables.
+- Sign-in, minting and storage through WEB4; bricks, orders and claims stored as holons.
+- Images and metadata: our own IPFS if the existing ones can be re-pinned there; otherwise Pinata with new keys.
+- Payments: Stripe checkout with a signed webhook. Chain: Solana.
+- Build first on a dev address with test accounts, Stripe test mode and Solana devnet, with unit, integration and Playwright tests and busy indicators.
+
+**Monthly cost (estimates, not quotes):** Railway about $5 to $10; front end and our own IPFS no new cost; Pinata free tier if used; Stripe takes a fee per sale; each mint costs a small amount of SOL.
+
+**Recommendation:** rebuild the backend as above rather than revive the old one.
+
+**Needs your yes, all in one go:** (1) the Railway service; (2) a new site account for MetaBricks on WEB4; (3) Stripe account and live keys; (4) a funded mainnet minting wallet; (5) Pinata, only if our IPFS is not enough; (6) launching on metabricks.xyz and the first real mint. Items 1 to 2 are enough to build the dev version.
