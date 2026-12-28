@@ -45,18 +45,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         public const string OASIS_HAPP_ID = "oasis";
         private static string OASIS_HAPP_PATH => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "OASIS_hAPP", "oasis.happ"));
         private const string OASIS_HAPP_ROLE_NAME = "oasis";
-        private const string ZOME_LOAD_AVATAR_BY_ID_FUNCTION = "get_avatar_by_id";
-        private const string ZOME_LOAD_AVATAR_BY_USERNAME_FUNCTION = "get_avatar_by_username";
-        private const string ZOME_LOAD_AVATAR_BY_EMAIL_FUNCTION = "get_avatar_by_email";
-        private const string ZOME_LOAD_AVATAR_DETAIL_BY_ID_FUNCTION = "get_avatar_detail_by_id";
-        private const string ZOME_LOAD_AVATAR_DETAIL_BY_USERNAME_FUNCTION = "get_avatar_detail_by_username";
-        private const string ZOME_LOAD_AVATAR_DETAIL_BY_EMAIL_FUNCTION = "get_avatar_detail_by_email";
-        private const string ZOME_LOAD_ALL_AVATARS_FUNCTION = "get_all_avatars";
-        private const string ZOME_LOAD_ALL_AVATARS_DETAILS_FUNCTION = "get_all_avatar_details";
         private const string ZOME_DELETE_AVATAR_BY_ID_FUNCTION = "delete_avatar_by_id";
         private const string ZOME_DELETE_AVATAR_FUNCTION = "delete_entry_avatar";
-        private const string ZOME_DELETE_AVATAR_BY_USERNAME_FUNCTION = "delete_avatar_by_username";
-        private const string ZOME_DELETE_AVATAR_BY_EMAIL_FUNCTION = "delete_avatar_by_email";
         private const string ZOME_LOAD_HOLON_BY_ID_FUNCTION = "get_holon_by_id";
         private const string ZOME_LOAD_HOLON_BY_PROVIDER_KEY_FUNCTION = "get_holon_by_provider_key";
         private const string ZOME_LOAD_HOLON_BY_CUSTOM_KEY_FUNCTION = "get_holon_by_custom_key";
@@ -94,6 +84,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         public string HoloNetworkURI { get; private set; }
         public bool UseHoloNETORMReflection { get; private set; }
         private OASISDNA _oasisDNA;
+        private SealedAccountRepository<IAvatar> _avatars;
+        private SealedAccountRepository<IAvatarDetail> _avatarDetails;
 
         public HoloOASIS(HoloNETClientAdmin holoNETClientAdmin, HoloNETClientAppAgent holoNETClientAppAgent, OASISDNA oasisDNA = null, string holoNetworkURI = HOLO_NETWORK_URI, bool useLocalNode = true, bool useHoloNetwork = true, bool useHoloNETORMReflection = true)
         {
@@ -139,12 +131,22 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 
             _holonRepository = new HolonRepository();
             _genericRepository = new GenericRepository(HoloNETClientAppAgent, this.UseHoloNETORMReflection);
+            BindAccounts();
         }
 
         private void BindAppClient(IHoloNETClientAppAgent appClient)
         {
             HoloNETClientAppAgent = appClient ?? throw new ArgumentNullException(nameof(appClient));
             _genericRepository = new GenericRepository(HoloNETClientAppAgent, UseHoloNETORMReflection);
+            BindAccounts();
+        }
+
+        private void BindAccounts()
+        {
+            _avatars = new SealedAccountRepository<IAvatar>(HoloNETClientAppAgent, Sealer, "Avatar", "avatar",
+                avatar => avatar.Username, avatar => avatar.Email);
+            _avatarDetails = new SealedAccountRepository<IAvatarDetail>(HoloNETClientAppAgent, Sealer, "AvatarDetail", "avatar_detail",
+                detail => detail.Username, detail => detail.Email);
         }
 
         private void HoloNETClientAdmin_OnError(object sender, HoloNETErrorEventArgs e)

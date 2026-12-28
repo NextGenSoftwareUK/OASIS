@@ -257,166 +257,71 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             //return result;
         }
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
-        {
-            return await _genericRepository.LoadAsync<IAvatar>(HcObjectTypeEnum.Avatar, "id", id.ToString(), ZOME_LOAD_AVATAR_BY_ID_FUNCTION);
-        }
+        public override Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) =>
+            _avatars.LoadAsync(id, version);
 
-        public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0)
-        {
-            return _genericRepository.Load<IAvatar>(HcObjectTypeEnum.Avatar, "id", id.ToString(), ZOME_LOAD_AVATAR_BY_ID_FUNCTION);
-        }
+        public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) =>
+            Task.Run(() => _avatars.LoadAsync(id, version)).GetAwaiter().GetResult();
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)
-        {
-            //ProviderKey is the entry hash.
-            return await _genericRepository.LoadAsync<IAvatar>(HcObjectTypeEnum.Avatar, "providerKey (entryhash)", providerKey);
-        }
+        public override Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0) =>
+            _avatars.LoadByActionHashAsync(providerKey, version);
 
-        public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0)
-        {
-            //ProviderKey is the entry hash.
-            return _genericRepository.Load<IAvatar>(HcObjectTypeEnum.Avatar, "providerKey (entryhash)", providerKey);
-        }
+        public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) =>
+            Task.Run(() => _avatars.LoadByActionHashAsync(providerKey, version)).GetAwaiter().GetResult();
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
-        {
-            return await _genericRepository.LoadAsync<IAvatar>(HcObjectTypeEnum.Avatar, "email", avatarEmail, ZOME_LOAD_AVATAR_BY_EMAIL_FUNCTION);
-        }
+        public override Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0) =>
+            _avatars.LoadByEmailAsync(avatarEmail, version);
 
-        public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0)
-        {
-            return _genericRepository.Load<IAvatar>(HcObjectTypeEnum.Avatar, "email", avatarEmail, ZOME_LOAD_AVATAR_BY_EMAIL_FUNCTION);
-        }
+        public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) =>
+            Task.Run(() => _avatars.LoadByEmailAsync(avatarEmail, version)).GetAwaiter().GetResult();
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0)
-        {
-            return await _genericRepository.LoadAsync<IAvatar>(HcObjectTypeEnum.Avatar, "username", avatarUsername, ZOME_LOAD_AVATAR_BY_USERNAME_FUNCTION);
-        }
+        public override Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0) =>
+            _avatars.LoadByUsernameAsync(avatarUsername, version);
 
-        public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0)
-        {
-            return _genericRepository.Load<IAvatar>(HcObjectTypeEnum.Avatar, "username", avatarUsername, ZOME_LOAD_AVATAR_BY_USERNAME_FUNCTION);
-        }
+        public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) =>
+            Task.Run(() => _avatars.LoadByUsernameAsync(avatarUsername, version)).GetAwaiter().GetResult();
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-        {
-            return await _genericRepository.LoadAsync<IAvatarDetail>(HcObjectTypeEnum.AvatarDetail, "id", id.ToString(), ZOME_LOAD_AVATAR_DETAIL_BY_ID_FUNCTION);
-        }
+        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0) =>
+            _avatarDetails.LoadAsync(id, version);
 
-        public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0)
-        {
-            return _genericRepository.Load<IAvatarDetail>(HcObjectTypeEnum.AvatarDetail, "id", id.ToString(), ZOME_LOAD_AVATAR_DETAIL_BY_ID_FUNCTION);
-        }
+        public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) =>
+            Task.Run(() => _avatarDetails.LoadAsync(id, version)).GetAwaiter().GetResult();
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0)
-        {
-            return await _genericRepository.LoadAsync<IAvatarDetail>(HcObjectTypeEnum.AvatarDetail, "email", avatarEmail, ZOME_LOAD_AVATAR_DETAIL_BY_EMAIL_FUNCTION);
-        }
+        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0) =>
+            _avatarDetails.LoadByEmailAsync(avatarEmail, version);
 
-        public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0)
-        {
-            return _genericRepository.Load<IAvatarDetail>(HcObjectTypeEnum.AvatarDetail, "email", avatarEmail, ZOME_LOAD_AVATAR_DETAIL_BY_EMAIL_FUNCTION);
-        }
+        public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) =>
+            Task.Run(() => _avatarDetails.LoadByEmailAsync(avatarEmail, version)).GetAwaiter().GetResult();
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
-        {
-            return await _genericRepository.LoadAsync<IAvatarDetail>(HcObjectTypeEnum.AvatarDetail, "username", avatarUsername, ZOME_LOAD_AVATAR_DETAIL_BY_USERNAME_FUNCTION);
-        }
+        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0) =>
+            _avatarDetails.LoadByUsernameAsync(avatarUsername, version);
 
-        public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0)
-        {
-            return _genericRepository.Load<IAvatarDetail>(HcObjectTypeEnum.AvatarDetail, "username", avatarUsername, ZOME_LOAD_AVATAR_DETAIL_BY_USERNAME_FUNCTION);
-        }
+        public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) =>
+            Task.Run(() => _avatarDetails.LoadByUsernameAsync(avatarUsername, version)).GetAwaiter().GetResult();
 
         public override Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) =>
-            LoadNativeAvatarCollectionAsync<HcAvatar, IAvatar>(ZOME_LOAD_ALL_AVATARS_FUNCTION, version, DataHelper.ConvertHcAvatarToAvatar);
+            _avatars.LoadAllAsync(version);
 
-        public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0)
-        {
-            return Task.Run(() => LoadAllAvatarsAsync(version)).GetAwaiter().GetResult();
-        }
+        public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) =>
+            Task.Run(() => _avatars.LoadAllAsync(version)).GetAwaiter().GetResult();
 
         public override Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0) =>
-            LoadNativeAvatarCollectionAsync<HcAvatarDetail, IAvatarDetail>(ZOME_LOAD_ALL_AVATARS_DETAILS_FUNCTION, version, DataHelper.ConvertHcAvatarDetailToAvatarDetail);
+            _avatarDetails.LoadAllAsync(version);
 
-        public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0)
-        {
-            return Task.Run(() => LoadAllAvatarDetailsAsync(version)).GetAwaiter().GetResult();
-        }
+        public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) =>
+            Task.Run(() => _avatarDetails.LoadAllAsync(version)).GetAwaiter().GetResult();
 
-        private async Task<OASISResult<IEnumerable<TAvatar>>> LoadNativeAvatarCollectionAsync<TEntry, TAvatar>(
-            string function, int version, Func<TEntry, TAvatar> convert)
-            where TEntry : class, IHoloNETAuditEntryBase
-            where TAvatar : IHolonBase
-        {
-            var result = new OASISResult<IEnumerable<TAvatar>>();
-            if (version != 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "This Holochain collection query supports current records.");
-                return result;
-            }
+        public override Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar) =>
+            _avatars.SaveAsync(avatar);
 
-            try
-            {
-                var response = await HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", function, paramsObject: null,
-                    entryDataObjectTypeReturnedFromZome: typeof(TEntry));
-                if (response == null || response.IsError || response.Records == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, response?.Message ?? $"No records response from Holochain {function}.");
-                    return result;
-                }
+        public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) =>
+            Task.Run(() => _avatars.SaveAsync(avatar)).GetAwaiter().GetResult();
 
-                var current = new Dictionary<Guid, TAvatar>();
-                foreach (var record in response.Records)
-                {
-                    var entry = (object)record.EntryDataObject as TEntry;
-                    if (entry == null || string.IsNullOrWhiteSpace(record.ActionHash) ||
-                        record.EntryKeyValuePairs == null || !record.EntryKeyValuePairs.TryGetValue("id", out var value) ||
-                        !Guid.TryParse(value as string, out var id) || id == Guid.Empty)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Holochain {function} returned an invalid avatar record.");
-                        return result;
-                    }
+        public override Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatarDetail) =>
+            _avatarDetails.SaveAsync(avatarDetail);
 
-                    entry.ActionHash = record.ActionHash;
-                    var avatar = convert(entry);
-                    avatar.Id = id;
-                    // The conductor returns linked actions oldest first.
-                    current[id] = avatar;
-                }
-
-                result.Result = current.Values.ToList();
-                result.IsLoaded = true;
-                result.LoadedCount = current.Count;
-            }
-            catch (Exception error)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Holochain {function} collection read failed.", error);
-            }
-
-            return result;
-        }
-
-        public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar)
-        {
-            return await _genericRepository.SaveAsync(HcObjectTypeEnum.Avatar, avatar);
-        }
-
-        public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar)
-        {
-            return _genericRepository.Save(HcObjectTypeEnum.Avatar, avatar);
-        }
-
-        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatarDetail)
-        {
-            return await _genericRepository.SaveAsync(HcObjectTypeEnum.AvatarDetail, avatarDetail);
-        }
-
-        public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatarDetail)
-        {
-            return _genericRepository.Save(HcObjectTypeEnum.AvatarDetail, avatarDetail);
-        }
+        public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatarDetail) =>
+            Task.Run(() => _avatarDetails.SaveAsync(avatarDetail)).GetAwaiter().GetResult();
 
         public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true)
         {
@@ -477,79 +382,31 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             //return Delete(HcObjectTypeEnum.Avatar, "id", id.ToString(), ZOME_DELETE_AVATAR_BY_ID_FUNCTION);
         }
 
-        public override async Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true)
+        public override Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true) =>
+            DeleteFoundAvatarAsync(_avatars.LoadByActionHashAsync(providerKey, 0), softDelete);
+
+        public override OASISResult<bool> DeleteAvatar(string providerKey, bool softDelete = true) =>
+            Task.Run(() => DeleteFoundAvatarAsync(_avatars.LoadByActionHashAsync(providerKey, 0), softDelete)).GetAwaiter().GetResult();
+
+        public override Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true) =>
+            DeleteFoundAvatarAsync(_avatars.LoadByEmailAsync(avatarEmail, 0), softDelete);
+
+        public override OASISResult<bool> DeleteAvatarByEmail(string avatarEmail, bool softDelete = true) =>
+            Task.Run(() => DeleteFoundAvatarAsync(_avatars.LoadByEmailAsync(avatarEmail, 0), softDelete)).GetAwaiter().GetResult();
+
+        public override Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true) =>
+            DeleteFoundAvatarAsync(_avatars.LoadByUsernameAsync(avatarUsername, 0), softDelete);
+
+        public override OASISResult<bool> DeleteAvatarByUsername(string avatarUsername, bool softDelete = true) =>
+            Task.Run(() => DeleteFoundAvatarAsync(_avatars.LoadByUsernameAsync(avatarUsername, 0), softDelete)).GetAwaiter().GetResult();
+
+        // Deleting by id removes every saved record of the account, so an earlier one cannot reappear.
+        private async Task<OASISResult<bool>> DeleteFoundAvatarAsync(Task<OASISResult<IAvatar>> find, bool softDelete)
         {
-            OASISResult<bool> result = new OASISResult<bool>();
-            OASISResult<IHolon> response = await _genericRepository.DeleteAsync(HcObjectTypeEnum.Avatar, "providerKey (entryHash)", providerKey, "");
-
-            if (response != null && !response.IsError && response.IsDeleted)
-                result.Result = true;
-            else
-                result.Result = false;
-
-            return result;
-
-            //return await DeleteAsync(HcObjectTypeEnum.Avatar, "providerKey (entryHash)", providerKey, "");
-        }
-
-        public override OASISResult<bool> DeleteAvatar(string providerKey, bool softDelete = true)
-        {
-            //return Delete(HcObjectTypeEnum.Avatar, "providerKey (entryHash)", providerKey, "");
-
-            OASISResult<bool> result = new OASISResult<bool>();
-            OASISResult<IHolon> response = _genericRepository.Delete(HcObjectTypeEnum.Avatar, "providerKey (entryHash)", providerKey, "");
-
-            if (response != null && !response.IsError && response.IsDeleted)
-                result.Result = true;
-            else
-                result.Result = false;
-
-            return result;
-        }
-
-        public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true)
-        {
-            //return await DeleteAsync(HcObjectTypeEnum.Avatar, "email", avatarEmail, ZOME_DELETE_AVATAR_BY_EMAIL_FUNCTION);
-
-            OASISResult<bool> result = new OASISResult<bool>();
-            OASISResult<IHolon> response = await _genericRepository.DeleteAsync(HcObjectTypeEnum.Avatar, "email", avatarEmail, ZOME_DELETE_AVATAR_BY_EMAIL_FUNCTION);
-
-            if (response != null && !response.IsError && response.IsDeleted)
-                result.Result = true;
-            else
-                result.Result = false;
-
-            return result;
-        }
-
-        public override OASISResult<bool> DeleteAvatarByEmail(string avatarEmail, bool softDelete = true)
-        {
-            // return Delete(HcObjectTypeEnum.Avatar, "email", avatarEmail, ZOME_DELETE_AVATAR_BY_EMAIL_FUNCTION);
-
-            OASISResult<bool> result = new OASISResult<bool>();
-            OASISResult<IHolon> response = _genericRepository.Delete(HcObjectTypeEnum.Avatar, "email", avatarEmail, ZOME_DELETE_AVATAR_BY_EMAIL_FUNCTION);
-
-            if (response != null && !response.IsError && response.IsDeleted)
-                result.Result = true;
-            else
-                result.Result = false;
-
-            return result;
-        }
-
-        public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true)
-        {
-            //return await DeleteAsync(HcObjectTypeEnum.Avatar, "username", avatarUsername, ZOME_DELETE_AVATAR_BY_USERNAME_FUNCTION);
-
-            OASISResult<bool> result = new OASISResult<bool>();
-            OASISResult<IHolon> response = await _genericRepository.DeleteAsync(HcObjectTypeEnum.Avatar, "username", avatarUsername, ZOME_DELETE_AVATAR_BY_USERNAME_FUNCTION);
-
-            if (response != null && !response.IsError && response.IsDeleted)
-                result.Result = true;
-            else
-                result.Result = false;
-
-            return result;
+            var found = await find.ConfigureAwait(false);
+            return found.Result != null && !found.IsError
+                ? await DeleteAvatarAsync(found.Result.Id, softDelete).ConfigureAwait(false)
+                : new OASISResult<bool> { IsError = true, ErrorCode = found.ErrorCode, Message = found.Message, Exception = found.Exception };
         }
 
     }

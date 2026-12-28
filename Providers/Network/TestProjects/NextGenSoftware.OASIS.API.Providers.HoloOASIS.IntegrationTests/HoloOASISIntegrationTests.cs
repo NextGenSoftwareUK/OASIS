@@ -37,7 +37,7 @@ public class HoloOASISIntegrationTests
             File.Move(reportPath + ".next", reportPath, overwrite: true);
         }
 
-        var provider = new HoloOASIS(adminUri, useHoloNetwork: false);
+        var provider = new HoloOASIS(adminUri, HoloTestDna.Create(), useHoloNetwork: false);
         var report = await CoreStorageConformance.RunAsync(provider, "HoloOASIS", "native", sync, Checkpoint);
         Assert.True(report.Succeeded, $"{report.CurrentCase}: {report.FailureType} [{report.FailureContract}]");
         Assert.Equal(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
@@ -52,7 +52,7 @@ public class HoloOASISIntegrationTests
     {
         string adminUri = Environment.GetEnvironmentVariable("OASIS_HOLOCHAIN_ADMIN_URI")
             ?? throw new InvalidOperationException("Set OASIS_HOLOCHAIN_ADMIN_URI to run the official conductor test.");
-        await VerifyCrudAsync(new HoloOASIS(adminUri, useHoloNetwork: false));
+        await VerifyCrudAsync(new HoloOASIS(adminUri, HoloTestDna.Create(), useHoloNetwork: false));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class HoloOASISIntegrationTests
     {
         string adminUri = Environment.GetEnvironmentVariable("OASIS_HOLOCHAIN_ADMIN_URI")
             ?? throw new InvalidOperationException("Configure the dedicated conductor admin endpoint.");
-        var provider = new global::NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop.HoloOASIS(adminUri);
+        var provider = new global::NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop.HoloOASIS(adminUri, HoloTestDna.Create());
         try
         {
             await VerifyCrudAsync(provider);

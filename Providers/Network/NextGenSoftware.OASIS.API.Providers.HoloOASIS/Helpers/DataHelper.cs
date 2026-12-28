@@ -188,7 +188,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
         private static DateTime? ReadOptionalAvatarDate(string value) =>
             string.IsNullOrEmpty(value) ? (DateTime?)null : DateTime.Parse(value, null, System.Globalization.DateTimeStyles.RoundtripKind);
 
-        private static void RequirePublicWallets(Dictionary<ProviderType, List<IProviderWallet>> wallets)
+        internal static void RequirePublicWallets(Dictionary<ProviderType, List<IProviderWallet>> wallets)
         {
             if (wallets == null)
                 return;
@@ -201,7 +201,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Helpers
                 foreach (var wallet in group)
                 {
                     if (!string.IsNullOrEmpty(wallet?.PrivateKey) || !string.IsNullOrEmpty(wallet?.SecretRecoveryPhrase))
-                        throw new InvalidOperationException("HoloOASIS public avatar entries cannot store wallet signing credentials.");
+                        throw new InvalidOperationException("HoloOASIS does not store wallet signing credentials.");
                 }
             }
         }

@@ -145,6 +145,7 @@ public sealed class CqlHoloOasisOfflineConductorTests
             await TimeABatchAsync();
             await StoresTheSameWithEitherSettingAsync();
             await SealsReplicatedRecordsAsync();
+            await SealsAccountsAsync();
             await SavesWithoutOrmReflectionAsync();
             Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
             onDemand.Release();
@@ -396,6 +397,63 @@ public sealed class CqlHoloOasisOfflineConductorTests
                 }
                 return fields;
             }
+        }
+
+        // An account is found by id, username and email, only under its current name, and only from an entry sealed for that place.
+        async Task SealsAccountsAsync()
+        {
+            var name = $"Sealed-{Guid.NewGuid():N}";
+            var avatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), Username = name, Email = name + "@example.test",
+                FirstName = "Ada-sealed", Password = "synthetic-hash", JwtToken = "synthetic-session" };
+            var saved = await provider.SaveAvatarAsync(avatar);
+            Assert.True(saved.IsSaved, saved.Message);
+
+            async Task<NextGenSoftware.Holochain.HoloNET.Client.Record> RawAsync(string function, object value)
+            {
+                var response = await provider.HoloNETClientAppAgent.CallZomeFunctionAsync("oasis", function, paramsObject: value);
+                Assert.False(response.IsError, response.Message);
+                return Assert.Single(response.Records);
+            }
+
+            var raw = await RawAsync("get_avatar_by_id", avatar.Id.ToString("D"));
+            Assert.Equal(provider.HoloNETClientAppAgent.HoloNETDNA.AgentPubKey, raw.Author);
+            var text = System.Text.Encoding.UTF8.GetString(raw.Bytes);
+            foreach (var plain in new[] { name, "Ada-sealed", "synthetic" }) Assert.DoesNotContain(plain, text, StringComparison.OrdinalIgnoreCase);
+
+            foreach (var load in new[]
+            {
+                await provider.LoadAvatarAsync(avatar.Id), provider.LoadAvatar(avatar.Id),
+                await provider.LoadAvatarByUsernameAsync(" " + name.ToUpperInvariant()), await provider.LoadAvatarByEmailAsync(avatar.Email),
+                await provider.LoadAvatarByProviderKeyAsync(saved.Result.ProviderUniqueStorageKey[ProviderType.HoloOASIS])
+            })
+            {
+                Assert.False(load.IsError, load.Message);
+                Assert.Equal(avatar.Id, load.Result.Id);
+                Assert.Equal("synthetic-hash", load.Result.Password);
+                Assert.Null(load.Result.JwtToken);
+            }
+
+            avatar.Username = name + "-new";
+            avatar.Password = "synthetic-hash-2";
+            Assert.True((await provider.SaveAvatarAsync(avatar)).IsSaved);
+            Assert.Equal(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound, (await provider.LoadAvatarByUsernameAsync(name)).ErrorCode);
+            Assert.Equal("synthetic-hash-2", (await provider.LoadAvatarByUsernameAsync(avatar.Username)).Result.Password);
+            Assert.Equal("synthetic-hash-2", (await provider.LoadAvatarByEmailAsync(avatar.Email)).Result.Password);
+
+            // An unsealed account, and a sealed account offered as an avatar detail or under another id, are refused.
+            var unsealed = Guid.NewGuid().ToString("D");
+            await RawAsync("create_entry_avatar", new { id = unsealed, username = "unsealed", email = "", password_hash = "x" });
+            var moved = Guid.NewGuid().ToString("D");
+            var sealedRecord = raw.EntryKeyValuePairs["sealed_record"];
+            await RawAsync("create_entry_avatar", new { id = moved, username = "moved", email = "", sealed_record = sealedRecord });
+            await RawAsync("create_entry_avatar_detail", new { id = avatar.Id.ToString("D"), username = "moved", email = "", sealed_record = sealedRecord });
+            var refusals = new[] { (await provider.LoadAvatarAsync(Guid.Parse(unsealed))).ErrorCode, (await provider.LoadAvatarAsync(Guid.Parse(moved))).ErrorCode,
+                (await provider.LoadAvatarDetailAsync(avatar.Id)).ErrorCode };
+            Assert.All(refusals, code => Assert.Equal("HOLO_ACCOUNT_REFUSED", code));
+
+            var deleted = await provider.DeleteAvatarByUsernameAsync(avatar.Username, softDelete: false);
+            Assert.True(deleted.IsDeleted, deleted.Message);
+            Assert.Null((await provider.LoadAvatarAsync(avatar.Id)).Result);
         }
 
         // A retry whose reply was lost is recognised, a different record under the same operation is refused, and without a

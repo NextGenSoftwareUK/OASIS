@@ -115,7 +115,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.UnitTests
 
             var direct = Assert.Throws<InvalidOperationException>(() => { DataHelper.ConvertAvatarToParamsObject(avatar); });
             var reflection = Assert.Throws<InvalidOperationException>(() => DataHelper.ConvertAvatarToHoloOASISAvatar(avatar, null));
-            Assert.Equal("HoloOASIS public avatar entries cannot store wallet signing credentials.", direct.Message);
+            Assert.Equal("HoloOASIS does not store wallet signing credentials.", direct.Message);
             Assert.Equal(direct.Message, reflection.Message);
         }
 

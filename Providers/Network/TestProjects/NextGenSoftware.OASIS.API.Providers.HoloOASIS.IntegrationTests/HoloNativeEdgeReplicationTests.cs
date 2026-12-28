@@ -257,20 +257,7 @@ public sealed class HoloNativeEdgeReplicationTests
         AutoShutdownHolochainConductor = false
     });
 
-    private static HoloOASIS OpenProvider(Uri endpoint) => new(OpenAdmin(endpoint), null!,
-        new NextGenSoftware.OASIS.API.DNA.OASISDNA
-        {
-            OASIS = new()
-            {
-                Security = new()
-                {
-                    HolonDataEncryption = new()
-                    {
-                        Rijndael256Key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))
-                    }
-                }
-            }
-        }, useHoloNetwork: false);
+    private static HoloOASIS OpenProvider(Uri endpoint) => new(OpenAdmin(endpoint), null!, HoloTestDna.Create(), useHoloNetwork: false);
 
     private static string Required(string name) =>
         Environment.GetEnvironmentVariable(name) is { Length: > 0 } value

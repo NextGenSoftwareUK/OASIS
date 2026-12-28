@@ -21,7 +21,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.TestHarness
                 // HoloNET must neither download nor start (or shut down) its own.
                 await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new HoloOASIS(
                     new HoloNETClientAdmin(new HoloNETDNA { HolochainConductorAdminURI = adminUri, AutoStartHolochainConductor = false, AutoShutdownHolochainConductor = false }),
-                    null, useHoloNetwork: false));
+                    null, new OASISDNA { OASIS = new() { Security = new() { HolonDataEncryption = new() {
+                        Rijndael256Key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) } } } },
+                    useHoloNetwork: false));
                 return;
             }
 

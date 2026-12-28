@@ -41,15 +41,15 @@ public sealed class HoloNativeRoutingTests
                 return hash;
             }
 
-            var original = await Write("create_entry_avatar", "delete_entry_avatar",
-                new { id = id.ToString("D"), username, email, first_name = "Original" });
-            await Write("update_entry_avatar", "delete_entry_avatar", new
-            {
-                original_action_hash = original,
-                updated_entry = new { id = id.ToString("D"), username, email, first_name = "Current" }
-            });
-            await Write("create_entry_avatar_detail", "delete_entry_avatar_detail",
-                new { id = id.ToString("D"), username, email });
+            var avatar = new Avatar { Id = id, Username = username, Email = email, FirstName = "Original" };
+            Assert.True((await holo.SaveAvatarAsync(avatar)).IsSaved);
+            avatar.FirstName = "Current";
+            Assert.True((await holo.SaveAvatarAsync(avatar)).IsSaved);
+            Assert.True((await holo.SaveAvatarDetailAsync(new AvatarDetail { Id = id, Username = username, Email = email })).IsSaved);
+            // Entries the provider did not seal are left out, and do not stop the others from loading.
+            var unsealed = Guid.NewGuid();
+            await Write("create_entry_avatar", "delete_entry_avatar", new { id = unsealed.ToString("D"), username = "unsealed", email });
+            await Write("create_entry_avatar_detail", "delete_entry_avatar_detail", new { id = unsealed.ToString("D"), username = "unsealed", email });
 
             var avatars = sync ? holo.LoadAllAvatars() : await holo.LoadAllAvatarsAsync();
             Assert.True(!avatars.IsError && avatars.IsLoaded, avatars.Message);
@@ -57,6 +57,8 @@ public sealed class HoloNativeRoutingTests
             var details = sync ? holo.LoadAllAvatarDetails() : await holo.LoadAllAvatarDetailsAsync();
             Assert.True(!details.IsError && details.IsLoaded, details.Message);
             Assert.Equal(username, Assert.Single(details.Result.Where(row => row.Id == id)).Username);
+            Assert.DoesNotContain(avatars.Result, row => row.Id == unsealed);
+            Assert.DoesNotContain(details.Result, row => row.Id == unsealed);
         }
         finally
         {
@@ -70,6 +72,8 @@ public sealed class HoloNativeRoutingTests
                             paramsObject: fixture.Hash);
                         Assert.False(deleted.IsError, deleted.Message);
                     }
+                    var removed = await holo.DeleteAvatarAsync(id, softDelete: false);
+                    Assert.True(removed.IsDeleted, removed.Message);
                     var avatars = await holo.LoadAllAvatarsAsync();
                     var details = await holo.LoadAllAvatarDetailsAsync();
                     Assert.True(!avatars.IsError && avatars.IsLoaded, avatars.Message);
@@ -86,13 +90,13 @@ public sealed class HoloNativeRoutingTests
     }
 
     [Theory, InlineData(false), InlineData(true)]
-    public async Task SavesPublicAvatarWithoutAuthenticationState(bool useReflection)
+    public async Task SavesAnAvatarSealed(bool useReflection)
     {
         Assert.Equal("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         await InstallIsolatedApp.Value;
         var admin = new Uri(Required("OASIS_HOLOCHAIN_ADMIN_URI"));
         Assert.True(admin.IsLoopback);
-        var holo = new HoloOASIS(OpenAdmin(admin), null!, useHoloNetwork: false,
+        var holo = new HoloOASIS(OpenAdmin(admin), null!, HoloTestDna.Create(), useHoloNetwork: false,
             useHoloNETORMReflection: useReflection);
         var avatar = new Avatar
         {
@@ -119,7 +123,9 @@ public sealed class HoloNativeRoutingTests
                     paramsObject: avatar.Id.ToString("D"));
                 Assert.False(native.IsError, native.Message);
                 var entry = Assert.Single(native.Records).EntryKeyValuePairs;
-                Assert.Equal(avatar.Username, entry["username"]);
+                Assert.Equal(new[] { "email", "id", "sealed_record", "username" }, entry.Keys.Order());
+                Assert.NotEqual(avatar.Username, entry["username"]);
+                Assert.NotEqual(avatar.Email, entry["email"]);
                 foreach (var key in new[] { "password", "jwt_token", "refresh_token", "refresh_tokens",
                     "reset_token", "verification_token", "password_reset", "reset_token_expires" })
                     Assert.False(entry.ContainsKey(key), $"The native public record contained {key}.");
@@ -128,7 +134,7 @@ public sealed class HoloNativeRoutingTests
                 Assert.True(!loaded.IsError && loaded.IsLoaded, loaded.Message);
                 Assert.Equal(avatar.Id, loaded.Result.Id);
                 Assert.Equal(avatar.FirstName, loaded.Result.FirstName);
-                Assert.Null(loaded.Result.Password);
+                Assert.Equal(avatar.Password, loaded.Result.Password);
                 Assert.Null(loaded.Result.JwtToken);
             }
             finally
@@ -303,7 +309,7 @@ public sealed class HoloNativeRoutingTests
         });
 
     private static HoloOASIS OpenProvider(Uri endpoint)
-        => new(OpenAdmin(endpoint), null!, useHoloNetwork: false);
+        => new(OpenAdmin(endpoint), null!, HoloTestDna.Create(), useHoloNetwork: false);
     private static string Required(string name)
         => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value : throw new InvalidOperationException($"Missing fixture setting {name}.");

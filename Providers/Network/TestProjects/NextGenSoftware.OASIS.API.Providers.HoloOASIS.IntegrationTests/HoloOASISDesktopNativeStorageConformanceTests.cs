@@ -26,7 +26,7 @@ public class HoloOASISDesktopNativeStorageConformanceTests
             File.Move(reportPath + ".next", reportPath, overwrite: true);
         }
 
-        var provider = new global::NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop.HoloOASIS(adminUri);
+        var provider = new global::NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop.HoloOASIS(adminUri, HoloTestDna.Create());
         var report = await CoreStorageConformance.RunAsync(provider, "HoloOASIS.Desktop", "native", sync, Checkpoint);
         Assert.True(report.Succeeded, $"{report.CurrentCase}: {report.FailureType} [{report.FailureContract}]");
         Assert.Equal(CoreStorageConformance.ChecksPerMode, report.Passed.Count);

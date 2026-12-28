@@ -190,6 +190,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                 if (holon.Id == Guid.Empty)
                     holon.Id = Guid.NewGuid();
 
+                if (hcObjectType != HcObjectTypeEnum.Holon)
+                    throw new InvalidOperationException("Avatars and avatar details are saved by SealedAccountRepository.");
+
                 CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
 
                 //If it is configured to not use Reflection then we would do it like this passing in our own params object.
@@ -277,6 +280,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
                 if (holon.Id == Guid.Empty)
                     holon.Id = Guid.NewGuid();
+
+                if (hcObjectType != HcObjectTypeEnum.Holon)
+                    throw new InvalidOperationException("Avatars and avatar details are saved by SealedAccountRepository.");
 
                 CanonicalHoloOasis.BeforeWrite?.Invoke(holon.Id, false);
 
