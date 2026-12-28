@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <Compile Include="../../../Shared/TestSupport/IndexedHttpLedger.cs" Link="Shared/IndexedHttpLedger.cs" Condition="'$(SolanaDirectProviderOnly)' != 'true'" />
+    <Compile Include="SolanaVersionedFeeReadAcceptance.cs" Condition="'$(SolanaDirectProviderOnly)' == 'true'" />
     <Compile Include="SolanaCoreStorageConformanceTests.cs" Condition="'$(SolanaDirectProviderOnly)' == 'true'" />
     <Compile Include="..\..\..\Shared\TestSupport\CoreStorageConformance.cs" Link="Shared\CoreStorageConformance.cs" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <Compile Remove="SolanaCoreStorageConformanceTests.cs" Condition="'$(IncludeCoreStorageConformance)' != 'true'" />
