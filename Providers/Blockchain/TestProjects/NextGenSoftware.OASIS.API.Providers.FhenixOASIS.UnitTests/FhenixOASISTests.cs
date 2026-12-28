@@ -15,7 +15,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests
     public class FhenixOASISTests
     {
         // Deterministic test-only secp256k1 key; never funded, used only to reach the RPC step.
-        private const string TestKey = "0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318";
+        private const string TestKey = "0x1111111111111111111111111111111111111111111111111111111111111111";
         private const string TestContract = "0x0000000000000000000000000000000000000001";
 
         [TestMethod]
