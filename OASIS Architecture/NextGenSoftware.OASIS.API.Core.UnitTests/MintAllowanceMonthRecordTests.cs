@@ -55,6 +55,17 @@ public class MintAllowanceMonthRecordTests
     }
 
     [Fact]
+    public void ARetryIsLaterThanTheFirstReservationWhenTheSettlingClockWasBehind()
+    {
+        var month = MintAllowanceMonth.Parse(null);
+        month.Reserve("a", "f", 1, 10, Start.AddMinutes(5));
+        month.Settle("a", 0, 1, null, Start);
+        month.Reserve("a", "f", 1, 10, Start.AddMinutes(1));
+
+        Assert.Equal(Start.AddMinutes(5).AddTicks(1), month.Operations.Single().ReservedUtc);
+    }
+
+    [Fact]
     public void OnlyTheNewestReleasedMintsAreKept()
     {
         var month = MintAllowanceMonth.Parse(null);
