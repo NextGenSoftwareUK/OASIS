@@ -232,6 +232,18 @@ public sealed class MongoLedgerTests : IAsyncLifetime
     }
 
     [OurWorldNativeFact]
+    public async Task FiftyAtOnceRightAtTheLimitCountWhatIsNotYetSettled()
+    {
+        // Nothing is settled here: the reservations alone must hold the limit while replies go out first.
+        var policy = new SubscriptionUsagePolicy { MonthlyRequestLimit = 10 };
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 50).Select(async _ => {
+            try { await Contended(() => Authorize(Reservation(), policy, default)); return true; }
+            catch (SubscriptionUsageLimitException) { return false; }
+        }));
+        Assert.Equal(10, outcomes.Count(x => x));
+    }
+
+    [OurWorldNativeFact]
     public async Task ConcurrentSameIdRetriesChargeExactlyOnce()
     {
         var op = Reservation();
