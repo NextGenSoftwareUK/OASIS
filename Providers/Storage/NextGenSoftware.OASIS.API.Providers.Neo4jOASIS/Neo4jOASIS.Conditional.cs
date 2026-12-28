@@ -196,7 +196,8 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
             record.ProviderUniqueStorageKey[Core.Enums.ProviderType.Neo4jOASIS]=record.Id.ToString();record.IsNewHolon=false;
             CosmicConcurrency.SetProviderRevisionId(record,Core.Enums.ProviderType.Neo4jOASIS,Guid.NewGuid());
             if(write.Plan.Operation!=ConditionalHolonOperation.Save)
-            {record.DeletedDate=now;record.DeletedByAvatarId=write.Actor;record.IsActive=false;}
+            {record.DeletedDate=now;record.DeletedByAvatarId=write.Actor;record.IsActive=false;
+             NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(record);}
             prepared.Add(record);
         }
         return prepared;

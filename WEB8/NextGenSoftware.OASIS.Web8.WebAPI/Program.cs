@@ -177,7 +177,7 @@ app.Use(async (context, next) =>
 });
 
 app.UseRouting();
-app.UseMiddleware<NextGenSoftware.OASIS.Web8.WebAPI.Middleware.JwtMiddleware>();
+app.UseMiddleware<NextGenSoftware.OASIS.WebHost.JwtMiddleware>();
 // A request without the API key is answered by the key gate, before authorization asks who is signed in.
 // The Docker HEALTHCHECK (Docker/Dockerfile.web8) and the OPORTAL API Health screen probe /health.
 NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));

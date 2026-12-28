@@ -55,7 +55,8 @@ CREATE INDEX IF NOT EXISTS ix_oasis_unique_keys_holon ON oasis_unique_keys(holon
     public PostgresConditionalEngine(IPostgresConditionalRowStore store) => _store = store ?? throw new ArgumentNullException(nameof(store));
 
     private static void MarkTombstone(IHolonBase record, DateTime date, Guid actor)
-    { record.IsActive = false; record.DeletedDate = date; record.DeletedByAvatarId = actor; }
+    { record.IsActive = false; record.DeletedDate = date; record.DeletedByAvatarId = actor;
+      NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(record as IHolon); }
 
     public async Task<OASISResult<IEnumerable<IHolon>>> ExecuteWriteAsync(
         ConditionalHolonWriteRequest request, CancellationToken cancellationToken = default)
