@@ -67,9 +67,16 @@ jobs:
             -o benchmark-results/one.nettrace --show-child-io -- \
             dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/traced-one --only lean --at-once 1 --blocks 1 --block-size 100 --warmup 20 > benchmark-results/traced-one.log 2>&1 || true
           dotnet run --project Scripts/Benchmarks/TraceHotspots -c Release --no-build -- benchmark-results/one.nettrace "$BENCH" 30 | tee benchmark-results/hotspots.txt
+      - name: Database time against our own time, one charge at a time
+        run: |
+          rc=0
+          dotnet "$BENCH"/*ONODE.WebAPI.Benchmarks.dll --out benchmark-results/split --blocks 1 --block-size 200 --warmup 50 --split > benchmark-results/split.log 2>&1 || rc=$?
+          if [ $rc -ne 0 ]; then tail -50 benchmark-results/split.log; exit 1; fi
+          cat benchmark-results/split/split.md
+          cat benchmark-results/split/split.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: holon-billing-benchmark
           path: benchmark-results
-# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 14.
+# Edit this file (without the skip marker in the commit) to run the benchmark on holon-billing/money-core. Run 15.

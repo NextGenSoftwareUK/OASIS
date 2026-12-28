@@ -47,6 +47,13 @@ public static class Program
         int minThreads = IntArg(args, "--min-threads", 0);
         if (minThreads > 0) ThreadPool.SetMinThreads(minThreads, minThreads);
 
+        // --split measures one charge at a time through a metering pass-through: time waiting on the database, and ours.
+        DatabaseMeter meter = null;
+        if (args.Contains("--split"))
+        {
+            meter = DatabaseMeter.Start(27030, new MongoUrl(uri).Server.Port);
+            uri = "mongodb://127.0.0.1:27030/?directConnection=true";
+        }
         var client = new MongoClient(uri);
         string suffix = Guid.NewGuid().ToString("N")[..12];
         string rawDatabase = "bench_raw_" + suffix, holonDatabase = "bench_holon_" + suffix, leanDatabase = "bench_lean_" + suffix;
@@ -69,6 +76,11 @@ public static class Program
             }
             foreach (var side in sides)
                 for (int i = 0; i < warmup; i++) await side.Charge(users[i % Users]);
+            if (meter != null)
+            {
+                await Split(meter, sides, users, blocks * perBlock, output);
+                return 0;
+            }
 
             var report = new StringBuilder("| Path | At once | Charges | Median ms | p95 ms | Failed |\n|---|---|---|---|---|---|\n");
             bool passed = true;
@@ -117,6 +129,34 @@ public static class Program
     }
 
     /// <summary>Server commands, server time and documents examined per charge, by collection and command (MongoDB profiler).</summary>
+    private static async Task Split(DatabaseMeter meter, ISide[] sides, string[] users, int charges, string output)
+    {
+        var text = new StringBuilder("| Path, one at a time | Charges | Median ms | Waiting on database ms | Our work ms | Database calls |\n|---|---|---|---|---|---|\n");
+        var lists = new StringBuilder();
+        static double Median(IEnumerable<double> values) { var all = values.OrderBy(v => v).ToArray(); return all[all.Length / 2]; }
+        foreach (var side in sides)
+        {
+            var rows = new List<(double Total, double Database, string[] Commands)>();
+            for (int i = 0; i < charges; i++)
+            {
+                meter.Reset();
+                var watch = Stopwatch.StartNew();
+                await side.Charge(users[i % users.Length]);
+                double total = watch.Elapsed.TotalMilliseconds;
+                var (database, commands) = meter.Read();
+                rows.Add((total, database, commands));
+            }
+            text.AppendLine(string.Format(CultureInfo.InvariantCulture, "| {0} | {1} | {2:F1} | {3:F1} | {4:F1} | {5:F0} |", side.Name, charges,
+                Median(rows.Select(r => r.Total)), Median(rows.Select(r => r.Database)), Median(rows.Select(r => r.Total - r.Database)),
+                Median(rows.Select(r => (double)r.Commands.Length))));
+            lists.AppendLine().AppendLine("## Commands of one charge, in order: " + side.Name);
+            foreach (var command in rows[^1].Commands) lists.AppendLine(command);
+        }
+        string report = text.ToString() + lists;
+        Console.WriteLine(report);
+        File.WriteAllText(Path.Combine(output, "split.md"), report);
+    }
+
     private static async Task<string> Profile(MongoClient client, string database, ISide side, string[] users, int atOnce)
     {
         var db = client.GetDatabase(database);
