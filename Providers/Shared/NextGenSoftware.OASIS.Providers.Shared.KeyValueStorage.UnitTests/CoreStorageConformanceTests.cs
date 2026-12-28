@@ -20,6 +20,8 @@ public class CoreStorageConformanceTests
         Assert.AreEqual("",report.FailureContract);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);
+        await CoreStorageConformance.RemoveAwardRecordsAsync(provider,report.OwnerId,
+            async id=>Assert.IsTrue((await provider.DeleteHolonAsync(id)).IsDeleted));
         Assert.AreEqual(0,backend.Items.Count,"Healthy suite must remove its owned records.");
     }
 
@@ -64,7 +66,10 @@ public class CoreStorageConformanceTests
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.AreEqual(5,report.DeletionKinds.Count);
         Assert.IsTrue(report.DeletionKinds.Values.All(kind=>kind=="soft"));Assert.AreEqual(5,report.HardCleanedFixtures.Count);
-        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(0,backend.Items.Count);
+        Assert.IsTrue(report.FixtureCleanupComplete);
+        await CoreStorageConformance.RemoveAwardRecordsAsync(provider,report.OwnerId,
+            async id=>Assert.IsTrue((await provider.HardCleanup(id,sync)).Result));
+        Assert.AreEqual(0,backend.Items.Count);
     }
 
     [DataTestMethod]
@@ -111,7 +116,7 @@ public class CoreStorageConformanceTests
     {
         private readonly string _fault;
         private Guid _lastCleaned;
-        public LifecycleModel(InMemoryBackend backend,string fault):base(backend,"lifecycle-conformance/"){_fault=fault;ProviderName="LifecycleModel";ProviderType=new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.VercelKVOASIS);}
+        public LifecycleModel(InMemoryBackend backend,string fault):base(backend,"lifecycle-conformance/"){_fault=fault;ProviderName="LifecycleModel";ProviderType=new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.VercelKVOASIS);ProviderCategory=new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory>(NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.Storage);}
         public override async Task<NextGenSoftware.OASIS.Common.OASISResult<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>> DeleteHolonAsync(Guid id)
         {
             if(_fault is "no-ack" or "no-tombstone")return new(){IsDeleted=true,DeletedCount=_fault=="no-ack"?0:1};

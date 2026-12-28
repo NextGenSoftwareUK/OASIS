@@ -161,6 +161,26 @@ public static class CoreStorageConformance
         }
         return r;
     }
+    /// <summary>A karma award writes the awarded avatar's karma and leaderboard records and one shared leaderboard per
+    /// season, and they stay. This requires the live holons left after a run to be exactly those, then removes them, so the
+    /// caller can go on to require that nothing at all remains in storage.</summary>
+    public static async Task RemoveAwardRecordsAsync(IOASISStorageProvider p,Guid ownerId,Func<Guid,Task> hardDelete)
+    {
+        var loaded=await p.LoadAllHolonsAsync(loadChildren:false);
+        Require(loaded!=null&&!loaded.IsError&&loaded.Result!=null,"award record listing");
+        var records=loaded.Result.ToList();
+        var shared=$"settings_avatar_{Guid.Empty}_leaderboard:Karma:";
+        var boards=records.Where(h=>h.Name.StartsWith(shared,StringComparison.Ordinal))
+            .Select(h=>h.Name.Substring(shared.Length).Split(':')).ToList();
+        // The seasons KarmaManager awards into; Special and Event boards are not karma boards.
+        var seasons=new[] { SeasonType.Daily,SeasonType.Weekly,SeasonType.Monthly,SeasonType.Quarterly,SeasonType.Yearly }.Select(s=>s.ToString()).ToArray();
+        Require(boards.All(x=>x.Length==2&&x[1].Length==8&&x[1].All(char.IsAsciiDigit))&&boards.Count==seasons.Length
+            &&boards.Select(x=>x[0]).ToHashSet().SetEquals(seasons),"one shared karma leaderboard per season");
+        var own=records.Where(h=>!h.Name.StartsWith(shared,StringComparison.Ordinal)).Select(h=>h.Name).OrderBy(x=>x,StringComparer.Ordinal);
+        Require(own.SequenceEqual(new[] { $"settings_avatar_{ownerId}_karma",$"settings_avatar_{ownerId}_leaderboard" }),
+            "only the award records remain");
+        foreach(var record in records)await hardDelete(record.Id);
+    }
     private static async Task RemainingOperationsAsync(IOASISStorageProvider p,Report r,bool sync,string marker,Func<Report,Task> checkpoint)
     {
         var email=marker+"@example.invalid";
