@@ -338,9 +338,9 @@ public sealed class CqlHoloOasisOfflineConductorTests
                     var holon = new Holon { HolonType = HolonType.Holon, ParentHolonId = Guid.NewGuid(), ParentStarId = Guid.NewGuid(),
                         ParentPlanetId = Guid.NewGuid(), ParentGrandSuperStarId = Guid.NewGuid(), ParentGreatGrandSuperStarId = Guid.NewGuid(), IsPublic = true };
                     Fill(holon);
-                    var avatar = new Avatar { Username = $"either-{writer}", Email = $"either-{writer}@example.test", FirstName = "Ada", LastName = "Lovelace", Title = "Countess", AcceptTerms = true };
+                    var avatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Username = $"either-{writer}", Email = $"either-{writer}@example.test", FirstName = "Ada", LastName = "Lovelace", Title = "Countess" };
                     Fill(avatar);
-                    var detail = new AvatarDetail { Username = $"detail-{writer}", Email = $"detail-{writer}@example.test", Address = "1 Street", Country = "UK" };
+                    var detail = new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail { Username = $"detail-{writer}", Email = $"detail-{writer}@example.test", Address = "1 Street", Country = "UK" };
                     Fill(detail);
                     var savedHolon = await provider.SaveHolonAsync(holon, saveChildren: false);
                     if (savedHolon.IsError) wrong.Add($"save holon, reflection {writer}: {savedHolon.Message}"); else written[$"holon {writer}"] = holon;
@@ -358,8 +358,8 @@ public sealed class CqlHoloOasisOfflineConductorTests
                     {
                         var id = ((IHolonBase)record).Id;
                         object loaded = null; string error = null;
-                        if (record is Avatar) { var r = await provider.LoadAvatarAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
-                        else if (record is AvatarDetail) { var r = await provider.LoadAvatarDetailAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
+                        if (record is NextGenSoftware.OASIS.API.Core.Holons.Avatar) { var r = await provider.LoadAvatarAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
+                        else if (record is NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail) { var r = await provider.LoadAvatarDetailAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
                         else { var r = await provider.LoadHolonAsync(id); loaded = r.Result; error = r.IsError ? r.Message : null; }
                         if (error != null || loaded == null) { wrong.Add($"load {what}, reflection {reader}: {error ?? "nothing"}"); continue; }
                         loads[reader][what] = Fields(loaded);
