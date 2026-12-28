@@ -266,6 +266,21 @@ public class DeletedAvatarTests
         Assert.Equal(saves, rig.StoredSaves);
     }
 
+    /// <summary>Holds even where the deleted record itself was asked for, so it does not rest on the load hiding it.</summary>
+    [Fact]
+    public async Task ADeletedAccountHasNoDidSignIn()
+    {
+        var rig = new PasswordResetRig(); rig.Manager.OASISDNA.OASIS.Security.DIDEnabled = true;
+        Task<OASISResult<IAvatar>> SignIn(Guid id) => DeletedRecords.ReadAsync(() => rig.Manager.AuthenticateWithDIDAsync("did:oasis:" + id, "challenge", "00", Ip));
+        var live = await SignIn(rig.AvatarId); var unknown = await SignIn(Guid.NewGuid());
+        Assert.NotEqual(unknown.Message, live.Message);
+        Delete(rig);
+
+        var refused = await SignIn(rig.AvatarId);
+        Assert.True(refused.IsError); Assert.Null(refused.Result); Assert.Equal(unknown.Message, refused.Message);
+        Assert.Equal(0, rig.StoredSaves);
+    }
+
     [Theory]
     [InlineData(true)] [InlineData(false)]
     public async Task ADeletedAccountCannotResetItsPassword(bool useAsync)

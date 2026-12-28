@@ -403,7 +403,9 @@ AND NOT EXISTS (SELECT 1 FROM OASISAvatars a WHERE a.Id=h.Id AND a.IsDeleted=1)"
             try
             {
                 string mutation = softDelete
-                    ? "UPDATE OASISAvatars SET IsDeleted=1, ModifiedDate=SYSUTCDATETIME() WHERE Id=(SELECT Id FROM @Matches);"
+                    ? @"UPDATE OASISAvatars SET IsDeleted=1, ModifiedDate=SYSUTCDATETIME(),
+DataJson=CASE WHEN ISJSON(DataJson)=1 THEN JSON_MODIFY(JSON_MODIFY(DataJson,'$.deletedDate',@DeletedDate),'$.isActive',CAST(0 AS bit)) ELSE DataJson END
+WHERE Id=(SELECT Id FROM @Matches);"
                     : @"DELETE FROM OASISAvatars WHERE Id=(SELECT Id FROM @Matches);
 DELETE FROM OASISAvatarDetails WHERE Id=(SELECT Id FROM @Matches);";
                 string activeFilter = softDelete ? "AND IsDeleted=0" : "";
@@ -423,6 +425,7 @@ SELECT @Count;";
                 await conn.OpenAsync();
                 await using var cmd = new SqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@Value", value);
+                if (softDelete) cmd.Parameters.AddWithValue("@DeletedDate", DateTime.UtcNow.ToString("O"));
                 int matches = (int)(await cmd.ExecuteScalarAsync())!;
                 if (matches > 1)
                     throw new StorageIdentityAmbiguousException();

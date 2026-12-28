@@ -83,7 +83,6 @@ public partial class Neo4jOASIS : IAvatarTombstoneStorageProvider
                 }
                 var detailRows = await (await transaction.RunAsync("MATCH (a:AvatarDetail {Id:$id}) RETURN a", new { id = indexedId })).ToListAsync();
                 if (detailRows.Count > 1) throw new StorageLifecycleConflictException("Neo4j avatar-detail identity is not unique.");
-                if (supplied != null && detailRows.Count == 0) throw new StorageLifecycleConflictException("Committed tombstone requires an existing avatar-detail record.");
                 Dictionary<string, object> detailParameters = null;
                 if (softDelete)
                 {
@@ -97,8 +96,7 @@ public partial class Neo4jOASIS : IAvatarTombstoneStorageProvider
                     detailParameters = new Dictionary<string, object>(plan.Parameters) { ["expected"] = (string)detailNode["SnapshotJson"] };
                     if (softDelete)
                     {
-                        if (detail.IsDeleted && (detail.DeletedDate != tombstone.DeletedAtUtc || detail.DeletedByAvatarId != tombstone.DeletedByAvatarId))
-                            throw new StorageLifecycleConflictException("Neo4j profile/detail have conflicting committed deletion timestamps.");
+                        // A detail deleted on its own never keeps the account live: it takes the account's deletion time.
                         detail.IsActive = false; detail.DeletedDate = tombstone.DeletedAtUtc;
                         detail.DeletedByAvatarId = tombstone.DeletedByAvatarId;
                         detailParameters["snapshot"] = OasisJson.Serialize(detail);

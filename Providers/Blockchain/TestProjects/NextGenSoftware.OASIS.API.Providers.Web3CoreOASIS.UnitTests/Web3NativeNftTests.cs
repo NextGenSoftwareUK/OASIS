@@ -91,14 +91,14 @@ public partial class Web3NativeStorageTests
             Assert.IsTrue((await externalContract.GetFunction("seedToken").SendTransactionAndWaitForReceiptAsync(
                 account.Address, new HexBigInteger(500000), null, null, account.Address, alternateId)).Succeeded());
             var conflict = await provider.SendNFTAsync(new SendWeb3NFTRequest {
-                FromWalletAddress = account.Address, ToWalletAddress = recipient, TokenId = "17", Amount = 1,
+                FromWalletAddress = account.Address, ToWalletAddress = recipient, TokenId = "17", Amount = 1, OwnerPrivateKey = key,
                 TokenAddress = externalDeployment.ContractAddress, FromNFTTokenAddress = receipt.ContractAddress });
             Assert.IsTrue(conflict.IsError);
             StringAssert.Contains(conflict.Message, "token-contract addresses conflict");
             Assert.AreEqual(account.Address.ToLowerInvariant(),
                 (await externalContract.GetFunction("ownerOf").CallAsync<string>(alternateId)).ToLowerInvariant());
             var externalTransfer = await provider.SendNFTAsync(new SendWeb3NFTRequest {
-                FromWalletAddress = account.Address, ToWalletAddress = recipient, TokenId = "17", Amount = 1,
+                FromWalletAddress = account.Address, ToWalletAddress = recipient, TokenId = "17", Amount = 1, OwnerPrivateKey = key,
                 TokenAddress = externalDeployment.ContractAddress });
             Assert.IsFalse(externalTransfer.IsError, externalTransfer.Message);
             var externalReceipt = await web3.Eth.Transactions.GetTransactionReceipt.SendRequestAsync(externalTransfer.Result.TransactionResult);
@@ -115,7 +115,7 @@ public partial class Web3NativeStorageTests
             Assert.IsTrue((await noOp.GetFunction("seedToken").SendTransactionAndWaitForReceiptAsync(
                 account.Address, new HexBigInteger(500000), null, null, account.Address, alternateId)).Succeeded());
             var noOpTransfer = await provider.SendNFTAsync(new SendWeb3NFTRequest {
-                FromWalletAddress = account.Address, ToWalletAddress = recipient, TokenId = "17", Amount = 1,
+                FromWalletAddress = account.Address, ToWalletAddress = recipient, TokenId = "17", Amount = 1, OwnerPrivateKey = key,
                 TokenAddress = noOpDeployment.ContractAddress });
             Assert.IsTrue(noOpTransfer.IsError);
             Assert.IsFalse(noOpTransfer.IsSaved);
@@ -144,13 +144,13 @@ public partial class Web3NativeStorageTests
                         (await contract.GetFunction("ownerOf").CallAsync<string>(id)).ToLowerInvariant());
                 }
                 var invalidQuantity = await provider.SendNFTAsync(new SendWeb3NFTRequest {
-                    FromWalletAddress = account.Address, ToWalletAddress = recipient,
+                    FromWalletAddress = account.Address, ToWalletAddress = recipient, OwnerPrivateKey = key,
                     TokenId = id.ToString(System.Globalization.CultureInfo.InvariantCulture), Amount = 2 });
                 Assert.IsTrue(invalidQuantity.IsError);
                 Assert.IsNull(invalidQuantity.Result);
                 Assert.AreEqual("ERC-721 transfer amount must equal one.", invalidQuantity.Message);
                 var transfer = await provider.SendNFTAsync(new SendWeb3NFTRequest {
-                    FromWalletAddress = account.Address, ToWalletAddress = recipient,
+                    FromWalletAddress = account.Address, ToWalletAddress = recipient, OwnerPrivateKey = key,
                     TokenId = id.ToString(System.Globalization.CultureInfo.InvariantCulture), Amount = 1,
                     MemoText = "owned native token boundary" });
                 Assert.IsFalse(transfer.IsError, transfer.Message);
@@ -161,7 +161,7 @@ public partial class Web3NativeStorageTests
 
                 // Configured signer is no longer the owner: no second successful transfer is allowed.
                 var unauthorized = await provider.SendNFTAsync(new SendWeb3NFTRequest {
-                    FromWalletAddress = recipient, ToWalletAddress = account.Address,
+                    FromWalletAddress = recipient, ToWalletAddress = account.Address, OwnerPrivateKey = key,
                     TokenId = id.ToString(System.Globalization.CultureInfo.InvariantCulture), Amount = 1 });
                 Assert.IsTrue(unauthorized.IsError);
                 Assert.AreEqual("NFT transfer sender does not match the signing account.", unauthorized.Message);

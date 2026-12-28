@@ -66,6 +66,10 @@ jobs:
         run: |
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.IntegrationTests" --filter "FullyQualifiedName~LitestreamNativeDataTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=virtual.trx" --results-directory "$RUNNER_TEMP/trx"
           grep -q 'passed="1"' "$RUNNER_TEMP/trx/virtual.trx"
+      - name: A deleted account records when it was deleted
+        run: |
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.IntegrationTests" --filter "FullyQualifiedName~LitestreamAccountDeletionTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=deletion.trx" --results-directory "$RUNNER_TEMP/trx"
+          grep -q 'passed="2"' "$RUNNER_TEMP/trx/deletion.trx"
       - name: The WEB4 reader registry offers Litestream
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests"             --filter "FullyQualifiedName~NativeImportReadersTests" -m:2 -nr:false -p:UseSharedCompilation=false

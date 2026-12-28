@@ -268,6 +268,15 @@ public class SupabaseNativeStorageConformanceTests
         Assert.IsTrue(result.FixtureCleanupComplete);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode, result.Passed.Count);
         Console.WriteLine($"Supabase {(sync ? "sync" : "async")} native conformance: {result.Passed.Count} checks passed, exact fixture cleanup verified.");
+        await AccountDeletionTimeCheck.RunAsync(provider, sync, async id =>
+        {
+            using var response = await SendFixtureRequest(HttpMethod.Get, $"{restPath}oasis_avatars?id=eq.{id:D}&select=data_json");
+            response.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.AreEqual(1, document.RootElement.GetArrayLength());
+            var json = document.RootElement[0].GetProperty("data_json");
+            return json.ValueKind == JsonValueKind.String ? json.GetString()! : json.GetRawText();
+        });
         // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native", CleanTombstone);
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");

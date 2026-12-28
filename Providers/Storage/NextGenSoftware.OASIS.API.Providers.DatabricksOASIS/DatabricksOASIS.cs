@@ -220,6 +220,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
                 }
                 else
                 {
+                    // The detail goes first, so that a delete that stops part way can be tried again.
+                    await DeleteDocAsync(CollAvatarDetails, id.ToString());
                     await DeleteDocAsync(CollAvatars, id.ToString());
                 }
                 result.Result = true;

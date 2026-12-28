@@ -276,7 +276,12 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
             try
             {
                 if (softDelete) { var l = await LoadAvatarAsync(id); if (!l.IsError && l.Result != null) { var a = (Avatar)l.Result; a.DeletedDate = DateTime.UtcNow; await SaveAvatarAsync(a); } }
-                else { await DeleteRawAsync($"oasis/avatars/{id}"); }
+                else
+                {
+                    // The detail goes first, so that a delete that stops part way can be tried again.
+                    await DeleteRawAsync($"oasis/avatar-details/{id}");
+                    await DeleteRawAsync($"oasis/avatars/{id}");
+                }
                 result.Result = true; result.IsError = false; result.Message = $"CloudinaryOASIS: Avatar '{id}' deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: {ex.Message}"); }

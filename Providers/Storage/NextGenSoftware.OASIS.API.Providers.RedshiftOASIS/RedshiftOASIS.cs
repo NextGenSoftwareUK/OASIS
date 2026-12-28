@@ -210,6 +210,8 @@ namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS
                 }
                 else
                 {
+                    // The detail goes first, so that a delete that stops part way can be tried again.
+                    await DeleteDocAsync(CollAvatarDetails, id.ToString());
                     await DeleteDocAsync(CollAvatars, id.ToString());
                 }
                 result.Result = true;

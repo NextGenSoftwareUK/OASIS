@@ -35,9 +35,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                     var avatar=avatars.SingleOrDefault() ?? throw new KeyNotFoundException("Mongo tombstone application requires an existing avatar.");
                     var detail=details.SingleOrDefault();
                     Guid Actor(HolonBase row) => string.IsNullOrEmpty(row.DeletedByAvatarId) ? Guid.Empty : Guid.Parse(row.DeletedByAvatarId);
-                    bool Conflicts(HolonBase row) => row != null && row.DeletedDate != DateTime.MinValue
+                    bool Conflicts(HolonBase row) => row.DeletedDate != DateTime.MinValue
                         && (row.DeletedDate != tombstone.DeletedAtUtc || Actor(row) != tombstone.DeletedByAvatarId);
-                    if(Conflicts(avatar) || Conflicts(detail)) throw new StorageLifecycleConflictException("Mongo replica has a conflicting committed tombstone.");
+                    // Only the account can conflict: a detail deleted on its own takes the account's deletion time.
+                    if(Conflicts(avatar)) throw new StorageLifecycleConflictException("Mongo replica has a conflicting committed tombstone.");
                     bool Matches(HolonBase row) => row == null || row.DeletedDate==tombstone.DeletedAtUtc && Actor(row)==tombstone.DeletedByAvatarId && !row.IsActive;
                     var already=Matches(avatar) && Matches(detail);
                     if(!already)

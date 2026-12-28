@@ -463,19 +463,15 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                             if (avatar.DeletedDate != DateTime.MinValue)
                                 throw new StorageLifecycleConflictException("Avatar is already soft deleted.");
                             var detail = await _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).FirstOrDefaultAsync();
-                            if (detail == null) throw new StorageLifecycleConflictException("Avatar exists but its detail is missing; no pair deletion was written.");
-                            if (detail.DeletedDate != DateTime.MinValue) throw new StorageLifecycleConflictException("Avatar detail is already soft deleted.");
+                            // A missing or already deleted detail never keeps the account live. A detail that exists takes the account's deletion time.
                             var deletedDate = DateTime.UtcNow;
                             var actor = string.IsNullOrEmpty(avatar.DeletedByAvatarId) ? Guid.Empty : Guid.Parse(avatar.DeletedByAvatarId);
                             tombstone = new Core.Objects.AvatarTombstone(id, deletedDate, actor);
                             avatar.IsActive = false;
-                            detail.IsActive = false;
                             avatar.DeletedByAvatarId = actor.ToString();
-                            detail.DeletedByAvatarId = actor.ToString();
                             avatar.DeletedDate = deletedDate;
-                            detail.DeletedDate = deletedDate;
                             await PatchAccountLifecycleAsync(session,_dbContext.Avatar,avatar.Id,SoftDeletionPatch<Avatar>(deletedDate,actor.ToString(),true),retainHistory,false);
-                            await PatchAccountLifecycleAsync(session,_dbContext.AvatarDetail,detail.Id,SoftDeletionPatch<AvatarDetail>(deletedDate,actor.ToString(),true),retainHistory,false);
+                            if (detail != null) await PatchAccountLifecycleAsync(session,_dbContext.AvatarDetail,detail.Id,SoftDeletionPatch<AvatarDetail>(deletedDate,actor.ToString(),true),retainHistory,false);
                         }
                         else
                         {
@@ -558,19 +554,15 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                             if (avatar.DeletedDate != DateTime.MinValue)
                                 throw new StorageLifecycleConflictException("Avatar is already soft deleted.");
                             var detail = _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).FirstOrDefault();
-                            if (detail == null) throw new StorageLifecycleConflictException("Avatar exists but its detail is missing; no pair deletion was written.");
-                            if (detail.DeletedDate != DateTime.MinValue) throw new StorageLifecycleConflictException("Avatar detail is already soft deleted.");
+                            // A missing or already deleted detail never keeps the account live. A detail that exists takes the account's deletion time.
                             var deletedDate = DateTime.UtcNow;
                             var actor = string.IsNullOrEmpty(avatar.DeletedByAvatarId) ? Guid.Empty : Guid.Parse(avatar.DeletedByAvatarId);
                             tombstone = new Core.Objects.AvatarTombstone(id, deletedDate, actor);
                             avatar.IsActive = false;
-                            detail.IsActive = false;
                             avatar.DeletedByAvatarId = actor.ToString();
-                            detail.DeletedByAvatarId = actor.ToString();
                             avatar.DeletedDate = deletedDate;
-                            detail.DeletedDate = deletedDate;
                             PatchAccountLifecycleAsync(session,_dbContext.Avatar,avatar.Id,SoftDeletionPatch<Avatar>(deletedDate,actor.ToString(),true),retainHistory,true).GetAwaiter().GetResult();
-                            PatchAccountLifecycleAsync(session,_dbContext.AvatarDetail,detail.Id,SoftDeletionPatch<AvatarDetail>(deletedDate,actor.ToString(),true),retainHistory,true).GetAwaiter().GetResult();
+                            if (detail != null) PatchAccountLifecycleAsync(session,_dbContext.AvatarDetail,detail.Id,SoftDeletionPatch<AvatarDetail>(deletedDate,actor.ToString(),true),retainHistory,true).GetAwaiter().GetResult();
                         }
                         else
                         {

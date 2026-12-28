@@ -308,6 +308,15 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
 
         // ─── Avatar deletion ──────────────────────────────────────────────────────
 
+        /// <summary>The stored record with its deletion time.</summary>
+        private static string? WithDeletionTime(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json) || JsonNode.Parse(json) is not JsonObject record) return json;
+            record["deletedDate"] = DateTime.UtcNow;
+            record["isActive"] = false;
+            return record.ToJsonString(_jsonOpts);
+        }
+
         public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true)
         {
             var result = new OASISResult<bool>();
@@ -342,7 +351,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
                     return new OASISResult<bool> { Result = true, IsDeleted = true, DeletedCount = 1 };
                 }
                 using var response = softDelete
-                    ? await _http.PatchAsync(path, JsonContent(new { is_deleted = true }))
+                    ? await _http.PatchAsync(path, JsonContent(new { is_deleted = true, data_json = WithDeletionTime(rec.DataJson) }))
                     : await _http.DeleteAsync(path);
                 response.EnsureSuccessStatusCode();
                 if (softDelete)

@@ -39,7 +39,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     hasDetail=detail != null;
                     bool Conflicts(DateTime deleted,string by) => deleted != DateTime.MinValue
                         && (deleted != tombstone.DeletedAtUtc || TombstoneActor(by) != tombstone.DeletedByAvatarId);
-                    if(Conflicts(avatar.DeletedDate,avatar.DeletedByAvatarId) || detail != null && Conflicts(detail.DeletedDate,detail.DeletedByAvatarId))
+                    // Only the account can conflict: a detail deleted on its own takes the account's deletion time.
+                    if(Conflicts(avatar.DeletedDate,avatar.DeletedByAvatarId))
                         throw new StorageLifecycleConflictException("SQLite replica has a conflicting committed tombstone.");
                     var already=avatar.DeletedDate==tombstone.DeletedAtUtc && avatar.DeletedDateKind==(int)DateTimeKind.Utc && TombstoneActor(avatar.DeletedByAvatarId)==tombstone.DeletedByAvatarId && !avatar.IsActive
                         && (detail == null || detail.DeletedDate==tombstone.DeletedAtUtc && detail.DeletedDateKind==(int)DateTimeKind.Utc && TombstoneActor(detail.DeletedByAvatarId)==tombstone.DeletedByAvatarId && !detail.IsActive);

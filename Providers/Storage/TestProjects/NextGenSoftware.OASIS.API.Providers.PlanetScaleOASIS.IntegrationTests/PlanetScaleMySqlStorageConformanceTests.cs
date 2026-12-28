@@ -40,6 +40,12 @@ public sealed class PlanetScaleMySqlStorageConformanceTests
 
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
+        await AccountDeletionTimeCheck.RunAsync(provider, synchronous, async id =>
+        {
+            await using var read = new MySqlCommand("SELECT data_json FROM oasis_avatars WHERE id = @id", connection);
+            read.Parameters.AddWithValue("@id", id.ToString());
+            return (string)(await read.ExecuteScalarAsync())!;
+        });
         await using var transaction = await connection.BeginTransactionAsync();
         var expectedIds = new[] { report.RootId, report.ChildId, report.ImportId }.Concat(report.BatchIds);
         foreach (var id in expectedIds)

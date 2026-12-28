@@ -58,7 +58,6 @@ public partial class AzureStorageOASIS : IAvatarTombstoneStorageProvider
             try {detailRead=(await detailBlob.DownloadContentAsync()).Value;}
             catch(RequestFailedException cause) when(cause.Status==404 && cause.ErrorCode=="BlobNotFound") { }
             if(detailRead!=null && string.IsNullOrWhiteSpace(detailRead.Details.ETag.ToString())) throw new InvalidDataException("Azure detail read lacks an ETag.");
-            if(supplied!=null && detailRead==null) throw new StorageLifecycleConflictException("Committed tombstone requires an existing Azure detail.");
             var detail=detailRead==null ? null:await ReadBlobHistoryAsync<AvatarDetail>(detailRead.Content.ToString(),0);
             if(detailRead!=null && (detail==null || detail.Id!=id)) throw new InvalidDataException("Azure detail identity differs from blob key.");
             AvatarTombstone tombstone=null;
@@ -68,10 +67,9 @@ public partial class AzureStorageOASIS : IAvatarTombstoneStorageProvider
                 var date=supplied?.DeletedAtUtc ?? (profile.IsDeleted ? profile.DeletedDate:DateTime.UtcNow);
                 var actor=supplied?.DeletedByAvatarId ?? profile.DeletedByAvatarId;
                 tombstone=new AvatarTombstone(id,date,actor);
-                if(detail!=null && detail.IsDeleted && (detail.DeletedDate!=date || detail.DeletedByAvatarId!=actor))
-                    throw new StorageLifecycleConflictException("Azure profile/detail committed tombstones conflict.");
+                // A detail deleted on its own never keeps the account live: it takes the account's deletion time.
                 writeProfile=!profile.IsDeleted||profile.IsActive;
-                writeDetail=detail!=null&&(!detail.IsDeleted||detail.IsActive);
+                writeDetail=detail!=null&&(!detail.IsDeleted||detail.IsActive||detail.DeletedDate!=date||detail.DeletedByAvatarId!=actor);
                 profile.IsActive=false;profile.DeletedDate=date;profile.DeletedByAvatarId=actor;
                 if(detail!=null) {detail.IsActive=false;detail.DeletedDate=date;detail.DeletedByAvatarId=actor;}
             }

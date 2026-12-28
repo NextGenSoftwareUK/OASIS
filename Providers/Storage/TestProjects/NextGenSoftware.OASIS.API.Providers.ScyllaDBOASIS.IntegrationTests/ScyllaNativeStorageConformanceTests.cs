@@ -39,6 +39,8 @@ public sealed class ScyllaNativeStorageConformanceTests
 
         using var cluster = Cluster.Builder().AddContactPoint("127.0.0.1").WithPort(19043).Build();
         using var session = cluster.Connect(database);
+        await AccountDeletionTimeCheck.RunAsync(provider, synchronous, async id =>
+            (await session.ExecuteAsync(new SimpleStatement("SELECT data_json FROM oasis_avatars WHERE id = ?", id))).Single().GetValue<string>("data_json"));
         var expectedIds = new[] { report.RootId, report.ChildId, report.ImportId }.Concat(report.BatchIds);
         var delete = await session.PrepareAsync("DELETE FROM oasis_holons WHERE id = ? IF is_deleted = true");
         foreach (var id in expectedIds)
