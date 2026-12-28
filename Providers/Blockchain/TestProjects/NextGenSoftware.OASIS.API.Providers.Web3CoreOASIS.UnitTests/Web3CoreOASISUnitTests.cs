@@ -51,7 +51,10 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests
             Assert.IsFalse(_provider.IsProviderActivated);
             var result = _provider.ActivateProvider();
             Assert.IsTrue(result.IsError);
-            Assert.IsInstanceOfType(result.Exception,typeof(InvalidOperationException));
+            Assert.IsNull(result.Exception);
+            StringAssert.Contains(result.Message,"requires an RPC URI, private key and deployed contract address");
+            Assert.IsFalse(result.Message.Contains("localhost"));
+            Assert.IsFalse(result.Message.Contains("0x0000000000000000000000000000000000000000"));
             Assert.IsFalse(_provider.IsProviderActivated);
         }
 
