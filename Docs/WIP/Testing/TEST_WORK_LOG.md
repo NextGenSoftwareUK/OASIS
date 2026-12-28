@@ -457,3 +457,5 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - 25 Dec, later: the branch-deletion guard is draft PR 861. Its AGENTS.md rule is in that PR, not yet on master.
 
 - 25 Dec, run results: the clan delete test did not compile (run 51847389438, wrong mode type); fixed at bb14726650 and re-running. Batch part 0 passed; part 1 showed the known failures plus one client test needing a live WEB4, now listed as not run. Coverage, deleted-reads and batch parts 2 and 3 are still queued.
+
+- 26 Dec, coverage failures on PR 738: the gate self-test failed because the job's gate scope leaked into it, and six DynamoDB unit tests lacked transaction support in their controlled client. Both fixed on work/tess-gate-fix (db5916a66d), coverage run 51905919269. The live Blockscout test is handled by PR 668 (stopgap) or 832 (conflicting). Development itself also shows coverage drops (Web7, Web8, Web9 and several providers), still to be investigated.
