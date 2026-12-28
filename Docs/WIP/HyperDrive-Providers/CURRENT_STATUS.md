@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+- 2026-12-28 (Warp (Claude)), branches work/warp-copy-safety and its three live ports. Not compiled or tested yet:
+  new setting OASISHyperDriveConfig.WaitForMainStore (Auto/On/Off; Auto is On for hosted services). On: a node starts
+  on no store but its main one, saves move to no other store, one shared retry every 5 s brings the main store back.
+  Offline nodes keep their old behaviour. A store private to one host admits no session. Compile errors found by CI fixed.
+  Open: status endpoint field; sync-back from a stand-in store on an offline node is not covered by a test.
 - 2026-12-28 (later) - Warp (Claude): copies answer only reads marked as data shown to the owner; the answer carries
   `CopyAsOfUtc` (REST); tests added for copy delay and a stopped copy. Designs for outage sign-in and balanced copy
   reads are with review. OPEN: CI compile and tests; accounts stage (avatar and session changes are not queued).
