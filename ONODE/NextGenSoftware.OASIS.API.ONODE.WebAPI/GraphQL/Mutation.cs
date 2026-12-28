@@ -226,7 +226,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                         ExpectedRevisions = id.HasValue ? new Dictionary<Guid, Guid?> { [id.Value] = null } : null
                     }, () => new HolonManager(null, dna, ProviderManager.Instance));
                 if (written.IsError)
-                    throw new GraphQLException(ErrorBuilder.New().SetCode(written.ErrorCode ?? "COSMIC_WRITE_FAILED")
+                    throw new GraphQLException(ErrorBuilder.New().SetCode(DeletedRecords.PublicErrorCode(written.ErrorCode) ?? "COSMIC_WRITE_FAILED")
                         .SetMessage(written.Message ?? "The conditional write failed.").Build());
                 return written.Result;
             }
@@ -260,7 +260,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                         ExpectedRevisions = expectedRevision.HasValue ? new Dictionary<Guid, Guid?> { [id] = expectedRevision } : null
                     }, () => new HolonManager(null, dna, ProviderManager.Instance));
                 if (deleted.IsError)
-                    throw new GraphQLException(ErrorBuilder.New().SetCode(deleted.ErrorCode ?? "COSMIC_DELETE_FAILED")
+                    throw new GraphQLException(ErrorBuilder.New().SetCode(DeletedRecords.PublicErrorCode(deleted.ErrorCode) ?? "COSMIC_DELETE_FAILED")
                         .SetMessage(deleted.Message ?? "The conditional deletion failed.").Build());
                 return deleted.IsDeleted;
             }

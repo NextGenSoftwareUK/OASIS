@@ -165,6 +165,11 @@ internal sealed class PasswordResetRig
         provider.Setup(p => p.LoadAvatarByUsernameAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string name, int _) => rig.Find(a => a.Username == name));
         provider.Setup(p => p.LoadAvatarByResetToken(It.IsAny<string>(), It.IsAny<int>())).Returns((string token, int _) => rig.FindByResetToken(token));
         provider.Setup(p => p.LoadAvatarByResetTokenAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string token, int _) => rig.FindByResetToken(token));
+        provider.Setup(p => p.LoadAvatarByVerificationToken(It.IsAny<string>(), It.IsAny<int>())).Returns((string token, int _) => rig.Find(a => !string.IsNullOrEmpty(token) && a.VerificationToken == token));
+        provider.Setup(p => p.LoadAvatarByRefreshToken(It.IsAny<string>(), It.IsAny<int>())).Returns((string token, int _) => rig.Find(a => a.RefreshTokens?.Any(t => t.Token == token) == true));
+        provider.Setup(p => p.LoadAvatarByProviderKey(It.IsAny<string>(), It.IsAny<int>())).Returns((string key, int _) => rig.Find(a => a.Username == key));
+        provider.Setup(p => p.LoadAllAvatars(It.IsAny<int>())).Returns((int _) => rig.All());
+        provider.Setup(p => p.LoadAllAvatarsAsync(It.IsAny<int>())).ReturnsAsync((int _) => rig.All());
         provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar avatar) => rig.Save(avatar));
         provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar avatar) => rig.Save(avatar));
         provider.Setup(p => p.SaveAvatarDetail(It.IsAny<IAvatarDetail>())).Returns((IAvatarDetail d) => new OASISResult<IAvatarDetail>(d) { IsSaved = true });
@@ -315,6 +320,11 @@ internal sealed class PasswordResetRig
                 ? MissAnswer()
                 : new OASISResult<IAvatar>(AvatarAuthResponse.DetachForProfile(match)) { IsLoaded = true };
         }
+    }
+
+    private OASISResult<IEnumerable<IAvatar>> All()
+    {
+        lock (_store) return new(_store.Values.Select(avatar => AvatarAuthResponse.DetachForProfile(avatar)).ToList()) { IsLoaded = true };
     }
 
     /// <summary>How many saves the provider has stored, and how many it refused as stale.</summary>

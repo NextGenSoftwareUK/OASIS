@@ -169,6 +169,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 // Flags responses that carry fabricated data, so callers are not
                 // left unable to tell test data from live data.
                 x.Filters.Add(new Filters.TestDataResponseFilter());
+                x.Filters.Add(new Filters.DeletedRecordAnswerFilter());
                 ConfigureMvcFilters(x);
             })
                 .AddJsonOptions(x => ConfigureApiJson(x.JsonSerializerOptions));

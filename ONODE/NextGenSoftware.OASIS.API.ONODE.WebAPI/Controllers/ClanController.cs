@@ -285,7 +285,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     IsError = true,
                     ErrorCode = clan.ErrorCode,
                     Message = clan.Message ?? "Could not verify clan ownership."
-                }, clan.ErrorCode == OASISResultErrorCodes.RecordNotFound ? HttpStatusCode.NotFound : HttpStatusCode.ServiceUnavailable);
+                }, DeletedRecords.IsNothingToShow(clan.ErrorCode) ? HttpStatusCode.NotFound : HttpStatusCode.ServiceUnavailable);
 
             if (callerId != Guid.Empty && (clan.Result.OwnerAvatarId == callerId || leavingAvatarId == callerId || isWizard))
                 return null;

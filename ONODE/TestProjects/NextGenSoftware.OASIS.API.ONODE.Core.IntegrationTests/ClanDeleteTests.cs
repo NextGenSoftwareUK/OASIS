@@ -62,7 +62,9 @@ public sealed class ClanDeleteTests
             var deleted = await clans.DeleteClanAsync(id, actingAvatarId: owner);
             Assert.False(deleted.IsError, deleted.Message);
 
-            Assert.Null((await clans.LoadClanAsync(id)).Result);
+            var gone = await clans.LoadClanAsync(id);
+            Assert.Null(gone.Result);
+            Assert.Equal(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound, gone.ErrorCode);
             Assert.Null((await clans.LoadClanByNameAsync(name)).Result);
             var listed = await clans.ListClansAsync(owner);
             Assert.False(listed.IsError, listed.Message);
