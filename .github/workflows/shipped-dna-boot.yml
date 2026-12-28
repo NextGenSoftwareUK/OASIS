@@ -3,7 +3,7 @@ name: Shipped DNA templates boot
 on:
   push:
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader*/**'
       - 'STAR ODK'
       - '**/OASIS_DNA*.json'
@@ -69,7 +69,7 @@ jobs:
         working-directory: OASIS
         env:
           DNA: ${{ matrix.dna }}
-        run: timeout 600 dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness" -c Release -- --shipped-dna "$DNA"
+        run: timeout 600 dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness" -c Release -- --shipped-dna "$DNA" LocalFileOASIS
 
   defaults:
     name: Typed HyperDrive defaults
@@ -106,6 +106,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Test the DNA loading rules
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.DNA.UnitTests" -c Release
       - name: Test the typed defaults
         working-directory: OASIS
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" -c Release --filter "FullyQualifiedName~DefaultHyperDrivePolicyTests"
@@ -191,6 +194,8 @@ jobs:
             # A copy with no MongoDB address cannot use one, so it runs on SQLite either way.
             expected="$MAIN"
             if tr -d '\r\n' < "$dna" | grep -qE '"MongoDBOASIS"[[:space:]]*:[[:space:]]*\{[^}]*"ConnectionString"[[:space:]]*:[[:space:]]*""'; then expected=SQLLiteDBOASIS; fi
+            # Where LocalFile is listed ahead of SQLite it takes over when MongoDB cannot be used.
+            if [ "$expected" = SQLLiteDBOASIS ] && grep -qE '"AutoFailoverProviders"[^]]*"LocalFileOASIS"' "$dna"; then expected=LocalFileOASIS; fi
             if timeout 600 dotnet run --no-build --project "$project" -c Release -- --shipped-dna "$dna" "$expected" > boot.log 2>&1; then
               echo "OK   $dna"
             else

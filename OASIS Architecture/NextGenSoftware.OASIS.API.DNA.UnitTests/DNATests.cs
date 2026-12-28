@@ -1,3 +1,5 @@
+using System.IO;
+using System;
 using NextGenSoftware.OASIS.API.DNA;
 using Xunit;
 using FluentAssertions;
@@ -6,6 +8,51 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
 {
     public class DNATests
     {
+        private const string OldStores = "\"StorageProviders\":{\"AutoFailOverEnabled\":true,\"AutoFailOverProviders\":\"MongoDBOASIS, LocalFileOASIS, SQLLiteDBOASIS\"," +
+            "\"AutoLoadBalanceEnabled\":true,\"AutoLoadBalanceProviders\":\"MongoDBOASIS\",\"AutoReplicationEnabled\":true,\"AutoReplicationProviders\":\"SQLLiteDBOASIS\"}";
+
+        private static OASISDNA Load(string oasis)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"oasis-dna-{Guid.NewGuid():N}.json");
+            try
+            {
+                File.WriteAllText(path, "{\"OASIS\":{" + oasis + "}}");
+                var result = OASISDNAManager.LoadDNA(path);
+                result.IsError.Should().BeFalse(result.Message);
+                return result.Result!;
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("\"HyperDriveMode\":\"\",")]
+        [InlineData("\"OASISHyperDriveConfig\":{\"IsEnabled\":true,\"AutoFailoverProviders\":[]},")]
+        public void FileWithoutAHyperDriveModeKeepsItsStores(string extra)
+        {
+            var oasis = Load(extra + OldStores).OASIS;
+
+            oasis.HyperDriveMode.Should().Be(HyperDriveModes.V2);
+            oasis.OASISHyperDriveConfig.AutoFailoverProviders.Should().Equal("MongoDBOASIS", "LocalFileOASIS", "SQLLiteDBOASIS");
+            oasis.OASISHyperDriveConfig.AutoFailoverEnabled.Should().BeTrue();
+            oasis.OASISHyperDriveConfig.LoadBalancingProviders.Should().Equal("MongoDBOASIS");
+            oasis.OASISHyperDriveConfig.AutoReplicationProviders.Should().Equal("SQLLiteDBOASIS");
+            oasis.OASISHyperDriveConfig.AutoReplicationEnabled.Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData(HyperDriveModes.Legacy)]
+        [InlineData(HyperDriveModes.V2)]
+        public void FileThatNamesAHyperDriveModeKeepsItsOwnV2Lists(string mode)
+        {
+            var config = Load($"\"HyperDriveMode\":\"{mode}\"," + OldStores).OASIS.OASISHyperDriveConfig;
+
+            config?.AutoFailoverProviders.Should().NotContain("MongoDBOASIS");
+        }
+
         [Theory]
         [InlineData("{}", false)]
         [InlineData("{\"IsVersionControlEnabled\":false}", false)]
