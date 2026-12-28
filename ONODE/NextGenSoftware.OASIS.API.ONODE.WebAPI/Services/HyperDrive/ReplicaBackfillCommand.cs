@@ -76,7 +76,8 @@ internal static class ReplicaBackfillCommand
                     "hyperdrive-source:" + ProviderType.MongoDBOASIS, ProviderType.MongoDBOASIS, targetType,
                     request.WrittenBeforeUtc, request.Apply, request.Limit,
                     TimeSpan.FromSeconds(1d / request.RecordsPerSecond), request.After),
-                source.ReadHolonIdsAfterAsync, source, target, deadline.Token);
+                source.ReadHolonIdsAfterAsync, source, target, deadline.Token,
+                await source.ReadRecordsAwaitingDeliveryAsync(deadline.Token));
         }
         finally
         {
