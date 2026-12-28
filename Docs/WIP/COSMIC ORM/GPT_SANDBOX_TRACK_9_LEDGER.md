@@ -1189,3 +1189,4 @@ Each action that calls WEB4 also checks the busy bar, stage message, unavailable
 - 2026-12-27 UTC. #844 (9389264d51, Core cbe0075a49) and #683 (c9e7a33d31, Core 2e2508ae1c, WEB6 056b671adb) brought up to Development and mergeable; CI to confirm. Screen run 52207197531 in progress.
 - 2026-12-27 UTC. Companion pull requests for #683 opened: OASIS-API-Core#102 and OASIS-WEB6#85 (merge together with #683).
 - 2026-12-28 UTC. Diagnostic run 52207197531 was cancelled before finishing; asked the Tech Lead before restarting it. Open: Neo4j copy of the first imported holon (Import Your Data screen, 5 of 6 screens pass).
+- 2026-12-28 UTC. Restarted run finished 5 of 6; its per-holon table did not run (test scoping mistake, fixed in Web4Site 80f6347412). Rerun dispatched.
