@@ -95,7 +95,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [216fa7f1d276cfbe7b4da311ffdf81655203e854, work/warp-patch-a-web4]
+        ref: [work/warp-sqlite-test, work/warp-patch-a-web4]
     steps:
       - uses: actions/checkout@v7
         with:
