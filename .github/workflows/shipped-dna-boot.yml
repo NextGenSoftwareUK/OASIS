@@ -204,3 +204,70 @@ jobs:
           done < <(git ls-files --recurse-submodules | grep -E 'OASIS_DNA[^/]*\.json$')
           echo "$failed of $total failed on $MAIN"
           test "$total" -gt 0 && test "$failed" -eq 0
+
+  upgrade:
+    name: Data survives the upgrade, ${{ matrix.main }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - main: LocalFileOASIS
+            mongo: ''
+          - main: MongoDBOASIS
+            mongo: 'mongo:7'
+    services:
+      mongo:
+        image: ${{ matrix.mongo }}
+        ports:
+          - 27017:27017
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Save on the old settings, read on the new ones
+        working-directory: OASIS
+        env:
+          MAIN: ${{ matrix.main }}
+        run: |
+          set -euo pipefail
+          project="$PWD/OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness"
+          old="$project/Fixtures/before-v2-template.json"
+          new="$PWD/STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/Default/OASIS_DNA.json"
+          dotnet build "$project" -c Release
+          run() { timeout 600 dotnet run --no-build --project "$project" -c Release -- "$@"; }
+          work="$RUNNER_TEMP/upgrade"
+          run --seed "$old" "$work" "$MAIN"
+          # An existing file from before HyperDriveMode was written.
+          jq 'del(.OASIS.HyperDriveMode, .OASIS.OASISHyperDriveConfig)' "$work/OASIS_DNA.json" > "$RUNNER_TEMP/no-mode.json"
+          run --verify "$RUNNER_TEMP/no-mode.json" "$work" "$MAIN"
+          # The file shipped today in place of the old one.
+          run --verify "$new" "$work" "$MAIN"
