@@ -43,10 +43,11 @@ internal static class AnchorChecks
         var folder = Directory.CreateTempSubdirectory("oasis-ochain-anchor-");
         string Database(string name) => $"Data Source={Path.Combine(folder.FullName, name)};Pooling=False";
         var store = new SQLLiteDBOASIS(Database("main.db")) { IsVersionControlEnabled = true }; // Earlier versions are proved below.
+        var secondStore = new SQLLiteDBOASIS(Database("main.db")) { IsVersionControlEnabled = true }; // Each node has its own connection to the shared store.
         try
         {
             Console.WriteLine("Connecting to the local " + args[0] + " chain...");
-            foreach (var provider in new[] { store, chain })
+            foreach (var provider in new[] { store, secondStore, chain })
             {
                 var activated = await provider.ActivateProviderAsync();
                 if (activated.IsError) { Console.Error.WriteLine(activated.Message); return 1; }
@@ -59,14 +60,14 @@ internal static class AnchorChecks
 
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
                 OChain = new OChainSettings { Enabled = true, CoverAllHolons = true, Anchoring = new OChainAnchoringSettings { Enabled = true, Providers = { name }, LookBackHours = 2 } } } };
-            HolonManager Node()
+            HolonManager Node(SQLLiteDBOASIS own)
             {
-                var providers = new ProviderManager(store, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
-                providers.RegisterProvider(store);
+                var providers = new ProviderManager(own, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+                providers.RegisterProvider(own);
                 providers.RegisterProvider(chain);
-                return new HolonManager(store, dna, providers);
+                return new HolonManager(own, dna, providers);
             }
-            var (first, second) = (Node(), Node());
+            var (first, second) = (Node(store), Node(secondStore));
             var evm = args[0] == "evm";
             using var rpc = new HttpClient { BaseAddress = endpoint };
             async Task<string?> RpcAsync(string method, params object[] values)
@@ -193,7 +194,7 @@ internal static class AnchorChecks
 
             Console.WriteLine("Removing the anchor record...");
             Check("the anchor record was removed", await DeleteAsync(Database("main.db"), anchor.Id) == 1);
-            var removed = await Node().VerifyOChainAsync(root.Id, includeSubtree: false, includeAnchors: true);
+            var removed = await Node(store).VerifyOChainAsync(root.Id, includeSubtree: false, includeAnchors: true);
             Check("a holon whose anchor record is gone is not Verified", removed.Result?.Status == OChainStatus.Partial && removed.Result.NotAnchoredVersions == 1, removed.Message + " " + removed.Result?.Status);
         }
         finally
@@ -201,6 +202,8 @@ internal static class AnchorChecks
             await chain.DeActivateProviderAsync();
             await store.DeActivateProviderAsync();
             store.Dispose();
+            await secondStore.DeActivateProviderAsync();
+            secondStore.Dispose();
             folder.Delete(true);
         }
         Console.WriteLine(_failures == 0 ? "All anchor checks passed." : _failures + " check(s) failed.");
