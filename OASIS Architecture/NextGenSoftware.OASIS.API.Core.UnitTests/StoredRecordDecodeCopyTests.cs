@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Serialization;
@@ -79,6 +80,50 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             }
             _output.WriteLine($"{decoded} of {types.Count} holon types compared");
             Assert.True(decoded >= 10, "Only " + decoded + " holon types could be captured.");
+        }
+
+        // The delta summary is now built when first asked for. It must be what was built eagerly: the stored delta as a
+        // "Summary" view without historical values or relationships.
+        [Fact]
+        public void TheLazyDeltaSummaryIsTheEagerOneForEveryHolonType()
+        {
+            int compared = 0;
+            foreach (var type in HolonTypes())
+            {
+                HolonCommittedDelta delta;
+                try
+                {
+                    var id = Guid.NewGuid();
+                    var rows = new[] { "before", "after" }.Select((name, i) =>
+                    {
+                        var row = (IHolon)Activator.CreateInstance(type);
+                        row.Id = id; row.Name = name; row.Version = i + 1; row.VersionId = Guid.NewGuid();
+                        row.MetaData = MetaData(3);
+                        CosmicConcurrency.SetProviderRevisionId(row, ProviderType.SQLLiteDBOASIS, Guid.NewGuid());
+                        return row;
+                    }).ToArray();
+                    delta = HolonCommittedDelta.Capture(Guid.NewGuid(), Guid.NewGuid(), ProviderType.SQLLiteDBOASIS,
+                        ConditionalHolonOperation.Save, new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc), new[] { rows[0] }, new[] { rows[1] }, true);
+                }
+                catch (Exception exception) { _output.WriteLine($"no delta: {type.Name} ({exception.GetType().Name})"); continue; }
+                var expected = Parse(delta.StoredJson); expected["view"] = "Summary";
+                foreach (JObject record in (JArray)expected["records"])
+                {
+                    foreach (JObject change in (JArray)record["changes"]) { change.Remove("previousJson"); change.Remove("currentJson"); }
+                    record["relationships"] = new JArray();
+                }
+                Assert.Equal(expected.ToString(Newtonsoft.Json.Formatting.None), delta.SummaryJson);
+                Assert.Same(delta.SummaryJson, delta.SummaryJson);
+                compared++;
+            }
+            _output.WriteLine($"{compared} holon types: delta summary compared");
+            Assert.True(compared >= 5, "Only " + compared + " holon types produced a delta.");
+        }
+
+        private static JObject Parse(string json)
+        {
+            using var reader = new Newtonsoft.Json.JsonTextReader(new System.IO.StringReader(json)) { DateParseHandling = Newtonsoft.Json.DateParseHandling.None };
+            return JObject.Load(reader);
         }
 
         [Fact]
