@@ -24,3 +24,11 @@ await startedLink.ConnectAsync(address.Address.ToString(), address.Port, window.
 Use NearbyNode and NearbyPeerSyncTransport for the signed exchange. Discovery alone conveys no authority to access data. The LAN must allow IPv4 multicast to 239.255.77.42 on UDP 43742 and TCP to the advertised listener. Clocks must agree within 30 seconds. Announcements carry a local IP, port, time, random nonce and signature. LAN observers can see the address. Signed announcements can be repeated during the freshness window. They provide no transport confidentiality. Never send bearer credentials over the raw TCP link.
 
 This discovers Edge TCP listeners. Holochain conductor discovery and Bluetooth radio discovery have separate transports. The socket test uses two local peers and an echo responder. It does not exercise a mobile radio, persistent writes or hosted reconciliation.
+
+## Combining LAN and Bluetooth
+
+Use one NearbySession per avatar. Give it an already paired NearbyIdentity and a selected IPv4 address, a running IBleGattPort, or both. Relay forwarding requires explicit opt-in. The session bounds advertising and joining to 30 seconds. ConnectAsync accepts a paired node ID. AdvertiseAsync announces the listener. Both accept cancellation tokens.
+
+Unity hosts can pass this session to the four-argument OASISEdgeUnityMessaging.Initialize overload. The host owns radio permissions and the lifetime of the port and identity. Stop messaging, dispose the session, then shut down the radio on sign-out or suspension. A new avatar needs its own session. Battery Saver should leave the regular hosted queue enabled.
+
+NearbySessionTests exercises signed exchanges over a simulated Bluetooth port, a relay and a real loopback TCP link. Physical radio and cross-device tests remain separate.
