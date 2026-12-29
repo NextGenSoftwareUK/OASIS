@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
+using Xunit.Abstractions;
 using BootLoader = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader;
 using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
 using IoFile = System.IO.File;
@@ -13,7 +14,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 /// <summary>How long kept conductor state takes to open again, and how much it reads, as the number of records grows.</summary>
 [Collection("COSMIC hosted global state")]
-public sealed class CqlHoloOasisKeptStartTimeTests
+public sealed class CqlHoloOasisKeptStartTimeTests(ITestOutputHelper output)
 {
     [HoloOasisLinuxConductorFact]
     public async Task ReportsStartTimeOfKeptStateByRecordCount()
@@ -72,7 +73,7 @@ public sealed class CqlHoloOasisKeptStartTimeTests
                 var size = files.Sum(file => file.Length);
                 var largest = string.Join(", ", files.OrderByDescending(file => file.Length).Take(4)
                     .Select(file => $"{file.Directory!.Name}/{file.Name[..Math.Min(12, file.Name.Length)]}{file.Extension}={file.Length / 1048576}MB"));
-                Console.WriteLine($"[kept start] records={count} killed={killed} seconds={watch.Elapsed.TotalSeconds:F0} stateMB={size / 1048576} readMB={read / 1048576} diskReadMB={disk / 1048576} largest=[{largest}]");
+                output.WriteLine($"[kept start] records={count} killed={killed} seconds={watch.Elapsed.TotalSeconds:F0} stateMB={size / 1048576} readMB={read / 1048576} diskReadMB={disk / 1048576} largest=[{largest}]");
             }
         }
         finally

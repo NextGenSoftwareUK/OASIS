@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/holooasis-kept-start-time.yml'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlHoloOasisKeptStartTimeTests.cs'
+  push:
+    branches: [test/holo-kept-start-time]
   workflow_dispatch:
 
 permissions:
