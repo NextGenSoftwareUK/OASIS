@@ -1208,6 +1208,7 @@
    "POST /api/hyperdrive/sync/onet-peer-binding",
    "POST /api/karma/add-karma-to-avatar/{}",
    "POST /api/karma/add-karma-to-avatar/{}/{}/{}",
+   "POST /api/karma/outdoor-activity/{}/{}",
    "POST /api/karma/remove-karma-from-avatar/{}",
    "POST /api/karma/remove-karma-from-avatar/{}/{}/{}",
    "POST /api/karma/set-negative-karma-weighting/{}/{}",

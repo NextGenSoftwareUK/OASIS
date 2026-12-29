@@ -12,12 +12,16 @@ on:
       - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.Contracts/**'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm'
       - '.github/workflows/edge-nearby-ble-compile.yml'
   push:
     branches: [Development, master]
     paths:
       - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging*/**'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm'
       - '.github/workflows/edge-nearby-ble-compile.yml'
 
 permissions:
@@ -35,6 +39,22 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Read the pinned HyperDrive source revision
+        id: core
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse 'HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core')
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out the linked HyperDrive sources
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Core
+          ref: ${{ steps.core.outputs.revision }}
+          path: OASIS Architecture/NextGenSoftware.OASIS.API.Core
+          sparse-checkout: Managers/OASIS HyperDrive/Synchronization
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
@@ -48,8 +68,13 @@ jobs:
           dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.UnitTests/NextGenSoftware.OASIS.Edge.NearbySync.UnitTests.csproj' -c Release -m:2 -nr:false
           dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging.UnitTests/NextGenSoftware.OASIS.Edge.Messaging.UnitTests.csproj' -c Release -m:2 -nr:false
           dotnet run --project 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging.TestHarness/NextGenSoftware.OASIS.Edge.Messaging.TestHarness.csproj' -c Release
+      - name: Compile the Unity Android Bluetooth bridge
+        run: |
+          set -euo pipefail
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -d "$RUNNER_TEMP/edge-ble" UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java
       - name: Compile net10.0-android
-        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-android -m:2 -nr:false
+        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-android -p:EdgeBlePlatform=android -m:2 -nr:false
 
   ios:
     # The iOS workload builds only on macOS.
@@ -58,12 +83,34 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Read the pinned HyperDrive source revision
+        id: core
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse 'HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core')
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out the linked HyperDrive sources
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Core
+          ref: ${{ steps.core.outputs.revision }}
+          path: OASIS Architecture/NextGenSoftware.OASIS.API.Core
+          sparse-checkout: Managers/OASIS HyperDrive/Synchronization
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             8.0.x
             10.0.x
+      - name: Compile the Unity Core Bluetooth bridge for iPhone
+        run: |
+          xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc \
+            -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" -c \
+            UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm \
+            -o "$RUNNER_TEMP/OASISEdgeBle.o"
       - name: Install the iOS workload
         run: dotnet workload install ios --skip-sign-check
       - name: Compile net10.0-ios
-        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-ios -m:2 -nr:false
+        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-ios -p:EdgeBlePlatform=ios -m:2 -nr:false

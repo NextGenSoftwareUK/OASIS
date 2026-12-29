@@ -73,6 +73,11 @@ foreach ($assembly in @('NextGenSoftware.OASIS.Edge.Messaging.dll', 'NextGenSoft
     Copy-Item -LiteralPath (Join-Path $messagingOutput $assembly) -Destination $managedRoot -Force
 }
 
+# Unity Mono does not implement ECDsa.Create(ECCurve). Keep the portable signer with NearbySync.
+$nearbyOutput = Join-Path $repoRoot "OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync/bin/$Configuration/netstandard2.1"
+Copy-Item -LiteralPath (Join-Path $nearbyOutput 'BouncyCastle.Cryptography.dll') -Destination $managedRoot -Force
+Copy-Item -LiteralPath (Join-Path $nearbyOutput 'BouncyCastle-LICENSE.md') -Destination $packageRoot -Force
+
 if ($Profile -eq 'HoloEnabled') {
     $holoProject = Join-Path $repoRoot 'Providers\Network\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.csproj'
     & dotnet build $holoProject --configuration $Configuration --framework netstandard2.1 --nologo
@@ -174,14 +179,17 @@ if ($Profile -eq 'HoloEnabled') {
             Expand-Archive -LiteralPath $source -DestinationPath $iosPluginRoot -Force
         }
         Copy-Item -LiteralPath $holoIosManifestPath -Destination (Join-Path $iosPluginRoot 'build-manifest.json') -Force
-        $iosBridgeDestination = Join-Path $packageRoot 'Runtime\Holochain\UnityHolochainIosBridge.cs'
-        New-Item -ItemType Directory -Path (Split-Path $iosBridgeDestination -Parent) -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $packageRoot 'HoloEnabled~\UnityHolochainIosBridge.cs') `
-            -Destination $iosBridgeDestination -Force
     }
     else {
         Write-Warning 'No Holochain iOS conductor in artifacts\holochain-ios-runtime; this package is Android-only for Holo.'
     }
+
+    # Compile both managed bridges even on Android-only CI. The iOS player guard
+    # separately requires the native framework before an iOS build can ship.
+    $iosBridgeDestination = Join-Path $packageRoot 'Runtime\Holochain\UnityHolochainIosBridge.cs'
+    New-Item -ItemType Directory -Path (Split-Path $iosBridgeDestination -Parent) -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $packageRoot 'HoloEnabled~\UnityHolochainIosBridge.cs') `
+        -Destination $iosBridgeDestination -Force
 
     $unityBridgeSource = Join-Path $packageRoot 'HoloEnabled~\UnityHolochainAndroidServiceBridge.cs'
     $unityBridgeDestination = Join-Path $packageRoot 'Runtime\Holochain\UnityHolochainAndroidServiceBridge.cs'
@@ -279,19 +287,29 @@ $iosPluginImporter = "PluginImporter:`n  externalObjects: {}`n  serializedVersio
 $linuxPluginImporter = "PluginImporter:`n  externalObjects: {}`n  serializedVersion: 2`n  iconMap: {}`n  executionOrder: {}`n  defineConstraints: []`n  isPreloaded: 0`n  isOverridable: 0`n  isExplicitlyReferenced: 0`n  validateReferences: 1`n  platformData:`n  - first:`n      Any: `n    second:`n      enabled: 0`n      settings: {}`n  - first:`n      Standalone: Linux64`n    second:`n      enabled: 1`n      settings:`n        CPU: x86_64`n  userData: `n  assetBundleName: `n  assetBundleVariant: `n"
 $macPluginImporter = "PluginImporter:`n  externalObjects: {}`n  serializedVersion: 2`n  iconMap: {}`n  executionOrder: {}`n  defineConstraints: []`n  isPreloaded: 0`n  isOverridable: 0`n  isExplicitlyReferenced: 0`n  validateReferences: 1`n  platformData:`n  - first:`n      Any: `n    second:`n      enabled: 0`n      settings: {}`n  - first:`n      Editor: Editor`n    second:`n      enabled: 1`n      settings:`n        DefaultValueInitialized: true`n        OS: OSX`n  - first:`n      Standalone: OSXUniversal`n    second:`n      enabled: 1`n      settings:`n        CPU: AnyCPU`n  userData: `n  assetBundleName: `n  assetBundleVariant: `n"
 
+$androidArchiveImporter = $iosPluginImporter.Replace('iPhone: iOS', 'Android: Android')
+
 # UPM Asset Store submissions require committed metadata for every shipped asset. Generated assemblies receive
 # deterministic GUIDs so rebuilding the package never breaks Unity references.
 Get-ChildItem -LiteralPath $packageRoot -Directory -Recurse | ForEach-Object {
-    if (-not (Test-Path -LiteralPath "$($_.FullName).meta")) { Write-UnityMeta $_.FullName $folderImporter }
+    # Unity imports an XCFramework as one plugin. Leave its slices and headers untouched.
+    if ($_.FullName -match '\.xcframework[\\/]') { return }
+    if (-not (Test-Path -LiteralPath "$($_.FullName).meta")) {
+        if ($_.Extension -eq '.xcframework') { Write-UnityMeta $_.FullName $iosPluginImporter }
+        else { Write-UnityMeta $_.FullName $folderImporter }
+    }
 }
 Get-ChildItem -LiteralPath $packageRoot -File -Recurse | Where-Object { $_.Extension -ne '.meta' } | ForEach-Object {
     if (Test-Path -LiteralPath "$($_.FullName).meta") { return }
     $relative = [IO.Path]::GetRelativePath($packageRoot, $_.FullName).Replace('\', '/')
-    if ($relative.StartsWith('Runtime/Plugins/Managed/', [StringComparison]::Ordinal) -and $_.Extension -eq '.dll') {
+    if ($relative -match '\.xcframework/') { return }
+    if ($relative.StartsWith('Runtime/Plugins/Android/', [StringComparison]::Ordinal) -and
+        $_.Extension -in @('.aar', '.jar')) { Write-UnityMeta $_.FullName $androidArchiveImporter }
+    elseif ($relative.StartsWith('Runtime/Plugins/Managed/', [StringComparison]::Ordinal) -and $_.Extension -eq '.dll') {
         Write-UnityMeta $_.FullName $managedPluginImporter
     }
     elseif ($relative.StartsWith('Runtime/Plugins/iOS/', [StringComparison]::Ordinal) -and
-        $_.Extension -in @('.a', '.mm')) { Write-UnityMeta $_.FullName $iosPluginImporter }
+        $_.Extension -in @('.a', '.mm', '.swift')) { Write-UnityMeta $_.FullName $iosPluginImporter }
     elseif ($relative.StartsWith('Runtime/Plugins/Linux/', [StringComparison]::Ordinal) -and
         $_.Extension -eq '.so') { Write-UnityMeta $_.FullName $linuxPluginImporter }
     elseif ($relative.StartsWith('Runtime/Plugins/macOS/', [StringComparison]::Ordinal) -and

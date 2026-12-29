@@ -3093,6 +3093,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestKarmaMutation
     {
+        [GraphQLName("karmaCreditOutdoorActivity")]
+        public Task<RestOperationResult> KarmaCreditOutdoorActivity([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/karma/outdoor-activity/{activity}/{operationId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("karmaSetNegativeKarmaWeighting")]
         public Task<RestOperationResult> KarmaSetNegativeKarmaWeighting([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)

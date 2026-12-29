@@ -42,8 +42,7 @@ namespace NextGenSoftware.OASIS.Edge.Unity.Holochain
             {
                 if (options.AppBundle == null || options.AppBundle.Length == 0)
                     return ErrorLifecycle("HOLO_EDGE_APP_BUNDLE_REQUIRED", "The packaged Holochain hApp is required.");
-                return new OASISResult<IUnityEdgeLocalProviderLifecycle>(new HoloEdgeUnityLocalProvider(
-                    new HolochainAndroidRuntimeOptions
+                var runtime = new HolochainAndroidRuntimeOptions
                     {
                         AppBundle = options.AppBundle,
                         InstalledAppId = string.IsNullOrWhiteSpace(options.InstalledAppId) ? "oasis" : options.InstalledAppId,
@@ -52,7 +51,10 @@ namespace NextGenSoftware.OASIS.Edge.Unity.Holochain
                             ? "https://dev-test-bootstrap2.holochain.org" : options.BootstrapUrl,
                         RelayUrl = string.IsNullOrWhiteSpace(options.RelayUrl)
                             ? "https://use1-1.relay.n0.iroh-canary.iroh.link./" : options.RelayUrl
-                    }));
+                    };
+                if (options.UseSiteNetwork && !runtime.TryUseSiteNetwork(options.BootstrapUrl, options.RelayUrl))
+                    return ErrorLifecycle("HOLO_SITE_NETWORK_INVALID", "Site discovery requires both HTTPS service origins.");
+                return new OASISResult<IUnityEdgeLocalProviderLifecycle>(new HoloEdgeUnityLocalProvider(runtime));
             });
 
         public async Task<OASISResult<bool>> StartAsync(CancellationToken cancellationToken = default)

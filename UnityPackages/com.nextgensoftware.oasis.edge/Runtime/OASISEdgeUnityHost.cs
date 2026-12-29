@@ -165,12 +165,18 @@ namespace NextGenSoftware.OASIS.Edge.Unity
         private async Task StartLocalProviderAsync(IUnityEdgeLocalProviderLifecycle localProvider)
         {
             if (localProvider == null) return;
-            var started = await localProvider.StartAsync();
-            if (started == null || started.IsError || !started.Result || localProvider.ReplicationTarget == null)
+            try
             {
+                var started = await localProvider.StartAsync();
+                if (started == null || started.IsError || !started.Result || localProvider.ReplicationTarget == null)
+                    throw new InvalidOperationException(started?.Message ??
+                        "The Unity Edge local provider did not return a replication target.");
+            }
+            catch
+            {
+                // Native startup may throw after acquiring resources, before the host takes ownership.
                 await localProvider.DisposeAsync();
-                throw new InvalidOperationException(started?.Message ??
-                    "The Unity Edge local provider did not return a replication target.");
+                throw;
             }
             _localProvider = localProvider;
         }

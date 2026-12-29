@@ -434,6 +434,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             Message = "Karma weighting changes require a versioned hosted governance policy and are not available in this runtime."
         };
 
+        /// <summary>Claim a walking batch or nature interval for the signed-in avatar. Reuse the operation ID on retries.</summary>
+        [Authorize]
+        [HttpPost("outdoor-activity/{activity}/{operationId}")]
+        public async Task<OASISResult<KarmaAkashicRecord>> CreditOutdoorActivity(string activity, Guid operationId)
+        {
+            if (operationId == Guid.Empty || (activity != nameof(KarmaTypePositive.Walking100Steps) &&
+                activity != nameof(KarmaTypePositive.SpendingTimeInNature)))
+                return new() { IsError = true, Message = "Invalid outdoor activity." };
+            var actor = Avatar.Id;
+            var gardens = (Services.Gardens.GardenService)HttpContext.RequestServices.GetService(typeof(Services.Gardens.GardenService));
+            return await gardens.WithOutdoorCreditLease(actor, HttpContext.RequestAborted,
+                () => new OASISResult<KarmaAkashicRecord> { IsError = true, Message = "Another reward is being saved. Retry this activity." },
+                () => KarmaManager.Instance.CreditOutdoorActivityAsync(actor, operationId, Enum.Parse<KarmaTypePositive>(activity)));
+        }
+
         /// <summary>
         /// Add positive karma to the given avatar. karmaType = The type of positive karma, karmaSourceType = Where the karma was earnt (App, dApp, hApp, Website, Game, karmaSourceTitle/karamSourceDesc = The name/desc of the app/website/game where the karma was earnt. They must be logged in &amp; authenticated for this method to work. 
         /// </summary>
