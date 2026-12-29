@@ -409,3 +409,18 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - HoloNET on Holochain 0.7.3: the full suite passed, 1,775 of 1,775, and the live job passed (run 52437656551).
 - HoloOASIS on 0.7.3: kept state reopened in 2 to 3 seconds with up to 2,000 records (run 52437298969). The 0.7.1 figures to compare with are not in yet (run 52436034168).
 - Open: opening state written by 0.7.1 with 0.7.3 is not proven. The first run failed before reaching the conductor, because two tests shared one process. They now run in separate processes (2c534119), and that run's result is not read yet.
+
+## 28 December 2026 - Holochain 0.7.3 proven, paged replies in the client (Cosmo (Claude))
+- Slow reopening of kept state is measured and fixed by 0.7.3. Same test, offline, seconds to start again after a clean stop / after a kill. The 0.7.1 test read 114 to 188 GB from its 93 MB of state at 2,000 records; 0.7.3 read under 0.4 GB.
+
+| Records | 0.7.1 (run 52436034168) | 0.7.3 (run 52444921885) |
+|---|---|---|
+| 100 | 3 / 3 | 2 / 2 |
+| 500 | 7 / 7 | 2 / 2 |
+| 2,000 | 282 / 448 | 3 / 3 |
+
+- State written by 0.7.1 opens on 0.7.3: that test now passes (run 52444921885). Going back from 0.7.3 to 0.7.1 is not tested, so still treat it as one-way.
+- OASIS `fix/holochain-0.7.3` is ready for its PR (2a9a10fd; the temporary push trigger is removed). The PR waits for a free CI slot.
+- HoloNET client `fix/decode-paged-records` (3fd90dbb, on top of PR 38): `DecodeRecords` reads the records inside a paged reply. Suite 1,777 of 1,777, and 46 of 46 live tests on both 0.7.0 and 0.7.1 (run 52446274315). For the next HoloNET package; HoloOASIS uses it once the bundle is replaced.
+- OASIS PR 891: Solution Integrity fails until STAR ODK PR 74 merges, and also because Core has moved on Development. The Hub test failure is not from that PR and is handed to Gaia on the board.
+- Open: PRs for `fix/holochain-0.7.3` and for hApp `feat/holon-replicas` (284b0745, never compiled); reviews and merges as in the handover. Nothing is published.
