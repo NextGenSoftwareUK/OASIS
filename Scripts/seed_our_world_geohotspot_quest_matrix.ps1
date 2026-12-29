@@ -15,6 +15,7 @@ param(
     [string]$GeoNFTManifestPath=(Join-Path $env:LOCALAPPDATA 'OASIS/our-world-quest-test-matrix.json'),
     [double]$Latitude=31.54998,
     [double]$Longitude=74.27728,
+    [switch]$Story,
     [switch]$PlanOnly
 )
 $ErrorActionPreference='Stop'; Set-StrictMode -Version Latest
@@ -35,7 +36,14 @@ $cases=@(
  @{key='permanent-delayed';name='Magenta Renewal Portal';group='policies';trigger='WhenAtGeoLocationForXSeconds';content='Text';karma=120;xp=130;bearing=355;distance=330;radius=18;dwell=3;perm=$true;share=$true;global=0;player=1;cooldown=30;safe=$true;near=$true;visible=$true}
 )
 function Point($bearing,$distance){$r=[Math]::PI/180;$lat=$Latitude*$r;$lon=$Longitude*$r;$h=$bearing*$r;$a=$distance/6371008.8;$nlat=[Math]::Asin([Math]::Sin($lat)*[Math]::Cos($a)+[Math]::Cos($lat)*[Math]::Sin($a)*[Math]::Cos($h));$nlon=$lon+[Math]::Atan2([Math]::Sin($h)*[Math]::Sin($a)*[Math]::Cos($lat),[Math]::Cos($a)-[Math]::Sin($lat)*[Math]::Sin($nlat));@{lat=[Math]::Round($nlat/$r,8);long=[Math]::Round((($nlon/$r+540)%360)-180,8)}}
-if($PlanOnly){$cases|ForEach-Object{[pscustomobject]@{key=$_.key;name=$_.name;group=$_.group;rewardKarma=$_.karma;rewardXP=$_.xp}}|ConvertTo-Json -Depth 10;return}
+if($Story){
+ $book=Import-PowerShellDataFile (Join-Path $PSScriptRoot 'OurWorldStory.psd1')
+ foreach($c in $cases){
+   if(!$book.Signals[$c.key]){throw "Missing signal: $($c.key)"}
+   $c.share=$true;$c.global=0;$c.player=1
+ }
+}
+if($PlanOnly){$cases|ForEach-Object{[pscustomobject]@{key=$_.key;name=$_.name;group=$_.group;clue=if($Story){$book.Signals[$_.key]};rewardKarma=$_.karma;rewardXP=$_.xp}}|ConvertTo-Json -Depth 10;return}
 $schema=Invoke-RestMethod "$($Web5BaseUrl.TrimEnd('/'))/swagger/v1/swagger.json"
 $objectiveRewardContract=@($schema.components.schemas.PSObject.Properties|Where-Object{$propertiesProperty=$_.Value.PSObject.Properties['properties'];$properties=if($null-ne$propertiesProperty){$propertiesProperty.Value}else{$null};$_.Name-match'Objective'-and$null-ne$properties-and$null-ne$properties.PSObject.Properties['rewardKarma']-and$null-ne$properties.PSObject.Properties['rewardXP']})
 if($objectiveRewardContract.Count-eq0){throw 'Deploy the WEB5 objective XP/Karma reward contract before running this seed. No data has been changed.'}
@@ -78,7 +86,7 @@ function IsArCase($case){return $case.trigger-in@('WhenLookingAtObjectOrImageFor
 function HotSpotBody($case,$point){
  $ar=IsArCase $case
  @{
-  name=$case.name;description="$($case.content) fixture for $($case.trigger).";lat=$point.lat;long=$point.long
+  name=$case.name;description=if($Story){$book.Signals[$case.key]}else{"$($case.content) fixture for $($case.trigger)."};lat=$point.lat;long=$point.long
   triggerType=(TriggerValue $case.trigger);hotSpotRadiusInMetres=$case.radius;boundaryType='Circle';boundaryLatitudes=@();boundaryLongitudes=@()
   recognitionTargetKey=if($ar){'our-world-tree-v1'}else{''};recognitionTargetClass=if($ar){'Tree'}else{''};minimumRecognitionConfidence=if($ar){0.65}else{0}
   rewardKarma=$case.karma;rewardXP=$case.xp
@@ -88,7 +96,7 @@ function HotSpotBody($case,$point){
   globalSpawnQuantity=$case.global;playerSpawnQuantity=$case.player;respawnDurationInSeconds=$case.cooldown
   spawnInSafeZone=$case.safe;spawnNearPlayer=$case.near;spawnWithinXMetersFromPlayer=80
   spawnXMetersAwayFromPlayer=$case.distance;isVisibleOnMap=$case.visible
-  image2DURI="$imageRoot/mycelium-tree.png";textContent="GeoHotSpot matrix: $($case.content)";websiteUrl='https://oasisweb4.one'
+  image2DURI="$imageRoot/mycelium-tree.png";textContent=if($Story){$book.Signals[$case.key]}else{"GeoHotSpot matrix: $($case.content)"};websiteUrl='https://oasisweb4.one'
   metaData=@{'OurWorld.TestSuite'=$suite;'OurWorld.FixtureKey'=$case.key;'OurWorld.ContentType'=$case.content;'OurWorld.RecognitionProfile'=if($ar){'our-world-tree-v1'}else{''};'GeoHotSpotType'=$case.content}
  }
 }
@@ -127,6 +135,7 @@ try{
    rewards='ANY-ORDER REWARD/EVENT TEST: All incomplete portals are visible and each objective progresses independently. Objective 1 grants the Violet Access Shard and fires ShowNarration, ShowImage, and PlayAudio. Objective 2 grants the first tagged GeoNFT, enforces a global quantity of 3, and fires PlayVideo, OpenWebsite, and PlayAnimation. Objective 3 grants the Amethyst Field Key plus the second tagged GeoNFT, uses unlimited global quantity with zero per-player limit and a 10-second cooldown, and fires SpawnEntity, UnlockPortal, and TeleportTo. Objective 4 grants the Purple Signal Crystal, disallows sharing, permits 2 collections per player, and has a 5-second cooldown.'
    policies='ANY-ORDER SPAWN-POLICY TEST: All incomplete portals are visible and each objective progresses independently. Objective 1 proves finite global quantity 2 takes precedence over per-player quantity 5. Objective 2 proves no global cap plus unlimited per-player quantity (-1) with a 10-second cooldown. Objective 3 proves an exclusive/non-shareable, near-player, unsafe-zone spawn limited to 1 per player. Objective 4 proves a permanent, shareable, near-player dwell trigger (3 seconds) with a 30-second cooldown.'
  }
+ if($Story){$questDescriptions=$book.Chapters}
  $questRewards=@{triggers=@{karma=80;xp=120};rewards=@{karma=175;xp=225};policies=@{karma=300;xp=200}}
  $questRows=@(Api $Web5BaseUrl 'quests/all-for-avatar/game')
  foreach($group in 'triggers','rewards','policies') {
@@ -138,16 +147,30 @@ try{
    foreach($h in $members) {
      $case=@($cases|Where-Object key -eq $h.key)|Select-Object -First 1
      $events=@()
-     if($group-eq'rewards') {
+     if($Story) {
+       $events=@(@{eventType='ShowNarration';targetGame='Our World';narrationText=$book.Signals[$case.key]})
+     } elseif($group-eq'rewards') {
        for($e=$index*3;$e-lt[Math]::Min($index*3+3,$eventTypes.Count);$e++) {
          $events+=@{eventType=$eventTypes[$e];targetGame='Our World';narrationText="$($eventTypes[$e]) fixture";imageUrl="$imageRoot/rainbow-tree.png";audioUrl='https://oasisweb4.one';videoUrl='https://oasisweb4.one';websiteUrl='https://oasisweb4.one';animationKey='objective-complete';entityClassname='GeoHotSpotFixture';spawnCount=1;portalId='fixture';targetMap='UnityWorldSpace'}
        }
      }
-     $objectives+=@{title="Trigger $($h.name)";description="Complete the $group fixture $($h.name).";gameSource='Our World';order=$index;rewardKarma=$case.karma;rewardXP=$case.xp;linkedGeoHotSpotId=$h.id;dictionaries=@{needToGoToGeoHotSpots=@{'Our World'=@("$($h.id)")}};crossGameEventsOnGeoHotSpotTriggered=$events}
+     $objectives+=@{title="Trigger $($h.name)";description=if($Story){$book.Signals[$case.key]}else{"Complete the $group fixture $($h.name)."};gameSource='Our World';order=$index;rewardKarma=$case.karma;rewardXP=$case.xp;linkedGeoHotSpotId=$h.id;dictionaries=@{needToGoToGeoHotSpots=@{'Our World'=@("$($h.id)")}};crossGameEventsOnGeoHotSpotTriggered=$events}
      $index++
    }
    $order=if($group-eq'triggers'){0}else{1}
-   $questBody=@{name=$title;description=$questDescriptions[$group];gameSource='Our World';status=1;createdByAvatarId=$avatar.id;objectiveCompletionOrder=$order;rewardKarma=$questRewards[$group].karma;rewardXP=$questRewards[$group].xp;objectives=$objectives;metaData=@{'OurWorld.TestSuite'=$suite;'OurWorld.TestGroup'=$group}}
+   $questBody=@{name=$title;description=$questDescriptions[$group];gameSource='Our World';status=if($Story -and $group -eq 'rewards'){0}else{1};createdByAvatarId=$avatar.id;objectiveCompletionOrder=$order;rewardKarma=$questRewards[$group].karma;rewardXP=$questRewards[$group].xp;objectives=$objectives;metaData=@{'OurWorld.TestSuite'=$suite;'OurWorld.TestGroup'=$group}}
+   if($Story -and $existing.Count-eq1){
+     $savedQuest=Api $Web5BaseUrl "quests/$($existing[0].id)"
+     if([Guid]$savedQuest.createdByAvatarId-ne[Guid]$avatar.id -or @($savedQuest.objectives).Count-ne$objectives.Count){throw "Unexpected owner or objectives for $title"}
+     foreach($change in $objectives){
+       $old=@($savedQuest.objectives | Where-Object linkedGeoHotSpotId -eq $change.linkedGeoHotSpotId)
+       if($old.Count-ne1){throw "Missing unique portal in $title"}
+       $old[0].description=$change.description
+       $old[0]|Add-Member -NotePropertyName crossGameEventsOnGeoHotSpotTriggered -NotePropertyValue $change.crossGameEventsOnGeoHotSpotTriggered -Force
+     }
+     $savedQuest.description=$questBody.description
+     $questBody=$savedQuest
+   }
    $quest=if($existing.Count-eq1){Api $Web5BaseUrl "quests/$($existing[0].id)" 'Put' $questBody}else{Api $Web5BaseUrl 'quests' 'Post' $questBody}
    $manifest.quests=@($manifest.quests|Where-Object group -ne $group)
    $manifest.quests+=@{group=$group;id="$($quest.id)";name=$title};SaveManifest

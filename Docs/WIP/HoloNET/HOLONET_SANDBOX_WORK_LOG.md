@@ -329,3 +329,35 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - Correction to any note here that says live lists do not name HoloOASIS. The V2 lists and the four AutoFailOverProvidersFor lists do not; the older StorageProviders failover, load-balance, local failover and replication lists (replication off) do, on dev, staging and live for WEB4, WEB5 and WEB6 (Tech Lead read).
 - 7dd58f1f waits for #842 and for Warp to trace whether anything still reads the older lists with V2 on.
 - Warp: on live a plain save copies inline today, so it would wait for a HoloOASIS copy. The V2 outbox is not yet traced.
+
+## 28 December 2026 - sandbox qualification passes again
+
+- Run 51813504585 (b223a019) failed on 25 December; the next two runs on Development passed: 51850145445 (1efe85c2) and 52198284762 (e1cc370c). Not reproduced since, cause never found. If it recurs, merge fix/sandbox-qualification-logs (7f0994dd) first so the run says why.
+
+## 28 December 2026 - conversion crash, batch time and reflection-off saves
+
+- 1eb9a014 (no more crash converting a holon without save options) compiles and passes the HoloOASIS unit tests (19/19); cleared for Development after #842. It replaces 7dd58f1f. Not for live.
+- 541fafa4 on top: the grand superstar id is no longer filled from the great grand one (20/20). No real data known to be affected.
+- Timing: 50 single saves 4.7 s; 50 new holons in one save_all_holons call 3.0 s (small payload). Not worth a new DNA hash for that alone.
+- Open: with HoloNETORMUseReflection false (the DNA default) holon saves failed on the conductor. Fix 681306f5 (fix/holo-reflection-off) is in test.
+- All HoloOASIS 2.0.x packages on NuGet were published after the crashing code was written (packages not opened).
+
+### 28 December 2026: saving with ORM reflection off (Cosmo)
+
+- Published HoloOASIS 2.0.8 has the fault: with HoloNETORMUseReflection off (the default) a holon cannot be saved (run 52292202927).
+- Fixed on `fix/holo-orm-save` (da6f86d9ac) and HoloNET-ORM `fix/audit-params` (403bdf70): holons, avatars and avatar details save and load the same with the setting off or on; metadata dictionaries now load back. Avatar details are always saved through the ORM mapping. No DNA hash change.
+- Proof: real conductor 8/8 (run 52303183105); HoloOASIS unit tests 18 passed, 2 skipped because they need a running conductor (run 52327106052).
+- Package versions and notes prepared, nothing published: HoloOASIS 2.0.9, HoloNET ORM 4.6.7. Publishing needs David's yes. HoloNET packages are normally released together at one version, so decide whether the ORM ships alone.
+- Open: review; merge to Development after #842 with 1eb9a01451 first; merge the ORM branch and repin; the no-source fallback in HoloOASIS.csproj still references ORM 4.4.0 until 4.6.7 is published; the two skipped unit tests should move to a conductor-backed project.
+
+## 28 December 2026 - shared sealer in Core, first two uses in HoloOASIS (Cosmo)
+- Core has one sealer for stores that several parties share (`SharedStoreSealer`, Core branch `feat/shared-store-sealer`), so other providers can use it too.
+- HoloOASIS uses it for replicated records, avatars and avatar details (branch `feat/shared-store-sealing`, dbfdf70f47). It needs a data encryption key in the DNA and refuses the save without one.
+- Tests are written; CI is queued, so nothing is proven yet. Not merged, not live.
+- Open: private holons, a list of previous keys, code review. The network question for David is HOLOCHAIN-NETWORK-2026-12-28 in ACTIONS-FOR-DAVID.
+
+## 28 December 2026 - install samples keep an installed app (Cosmo)
+- HoloNET up to 4.6.6 deletes an app that is already installed, unless `uninstallhAppIfAlreadyInstalled: false` is passed. Every published sample now passes it, with a short warning: README, getting started, client guide, app generation guide, docs site, tutorial and home page.
+- The new default (keep the app, delete only when asked) is in holochain-client-csharp PR 38, now with a real-conductor test: install, save, install again, same agent and record.
+- PR 38 needs NextGenSoftware-Libraries PR 4 merged first: it fixes a disconnect error that fails PR 38's test suite. The next HoloNET release therefore needs a Libraries release with it. CI on the two together is running.
+- Open: the guides in the holochain-open-dev repo change when PR 38 merges. Nothing is published.
