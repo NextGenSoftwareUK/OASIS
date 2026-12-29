@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS.Infrastructure.Services
         {
             _baseUrl = baseUrl?.TrimEnd('/');
             _apiKey = apiKey;
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             
             if (!string.IsNullOrEmpty(_apiKey))
             {

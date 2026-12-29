@@ -147,6 +147,7 @@ public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBa
 
     private sealed class ImageMetadataBackend(Guid owner, IEnumerable<string> catalogue, HttpClient client) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Dictionary<Guid, string> assets = catalogue.ToDictionary(asset => LogicalId(owner, asset));
 
         public async Task<string?> ReadAsync(Guid id, CancellationToken token)

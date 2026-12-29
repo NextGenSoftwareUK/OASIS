@@ -54,7 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TypesenseOASIS
         private const string ColDetails = "oasis_avatar_details";
         private const string ColHolons = "oasis_holons";
 
-        public TypesenseOASIS(string host, string apiKey) : this(new HttpClient(), host, apiKey) { }
+        public TypesenseOASIS(string host, string apiKey) : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), host, apiKey) { }
 
         // Supply a dedicated caller-owned client.
         public TypesenseOASIS(HttpClient client, string host, string apiKey)

@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GoldskyOASIS
         public GoldskyOASIS(string projectId, string subgraphName = "uniswap-v3", string version = "v0.0.1", string apiKey = "")
         {
             var url = $"https://api.goldsky.com/api/public/{projectId}/subgraphs/{subgraphName}/{version}/gn";
-            _http = new HttpClient { BaseAddress = new Uri(url) };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(url) };
             if (!string.IsNullOrEmpty(apiKey))
                 _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
             ProviderName = "GoldskyOASIS";

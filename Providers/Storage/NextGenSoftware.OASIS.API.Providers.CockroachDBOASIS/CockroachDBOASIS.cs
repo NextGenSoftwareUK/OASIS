@@ -34,6 +34,9 @@ public class CockroachDBOASIS : PostgreSqlFamilyProviderBase
     private sealed class OwnedSandboxReadSource(string connectionString, Guid probeId)
         : CockroachDBOASIS(connectionString), ICosmicReadOnlyQueryActivation
     {
+
+        // CockroachDB does not allow a user-defined function in an index expression.
+        protected override bool SupportsMetadataTokenIndex => false;
         public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
         {
             IsProviderActivated = false;

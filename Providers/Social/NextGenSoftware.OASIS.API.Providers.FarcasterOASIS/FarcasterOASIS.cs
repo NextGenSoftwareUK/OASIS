@@ -35,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
         public FarcasterOASIS(string neynarApiKey = null, string snapchainEndpoint = null)
         {
             _snapchain = CreateSnapchainClient(snapchainEndpoint ?? Environment.GetEnvironmentVariable("SNAPCHAIN_ENDPOINT"));
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             var key = neynarApiKey
                       ?? Environment.GetEnvironmentVariable("NEYNAR_API_KEY")
                       ?? string.Empty;

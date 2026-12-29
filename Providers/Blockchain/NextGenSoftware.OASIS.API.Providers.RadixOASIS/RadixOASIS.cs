@@ -101,7 +101,7 @@ public partial class RadixOASIS : KeyValueStorageProviderBase, IOASISStorageProv
 
         _config = config;
         _ledger = ledger;
-        _httpClient = new HttpClient();
+        _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
         _radixService = new RadixService(_config, _httpClient);
         // Bridge and oracle need no storage: they are usable whether or not storage is configured or activated.
         _chainObserver = new RadixChainObserver(_radixService, _config);

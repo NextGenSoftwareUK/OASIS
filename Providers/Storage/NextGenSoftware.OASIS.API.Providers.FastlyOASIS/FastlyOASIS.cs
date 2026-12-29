@@ -61,7 +61,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
                 throw new ArgumentException("The Fastly Compute service URL must be https, or http on a loopback address (Fastly's local runtime).", nameof(computeServiceUrl));
             if (string.IsNullOrWhiteSpace(serviceToken) || serviceToken.Length < 32)
                 throw new ArgumentException("The Fastly Compute service token (32+ characters) is required.", nameof(serviceToken));
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             if (maximumResponseBytes.HasValue)
                 _http.MaxResponseContentBufferSize = maximumResponseBytes.Value;
             _http.BaseAddress = new Uri(computeServiceUrl.AbsoluteUri.TrimEnd('/') + "/");
@@ -146,7 +146,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
             if (string.IsNullOrWhiteSpace(apiToken)) throw new ArgumentException("A Fastly API token is required.", nameof(apiToken));
             if (string.IsNullOrWhiteSpace(storeId)) throw new ArgumentException("A Fastly KV store id is required.", nameof(storeId));
             _storeId = storeId;
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri("https://api.fastly.com/");
             _http.DefaultRequestHeaders.Add("Fastly-Key", apiToken);
             _http.DefaultRequestHeaders.Accept.ParseAdd("application/json");

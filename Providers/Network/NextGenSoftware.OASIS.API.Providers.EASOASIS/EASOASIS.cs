@@ -51,7 +51,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EASOASIS
         public EASOASIS(string rpcUrl = "https://easscan.org/graphql")
         {
             _rpcUrl = rpcUrl?.TrimEnd('/') ?? "https://easscan.org/graphql";
-            _http = new HttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
 
             ProviderName = "EASOASIS";
             ProviderDescription = "EAS provider — Ethereum Attestation Service for on/off-chain attestations.";

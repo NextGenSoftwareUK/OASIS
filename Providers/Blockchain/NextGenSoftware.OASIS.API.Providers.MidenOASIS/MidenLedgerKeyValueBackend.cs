@@ -39,7 +39,7 @@ internal sealed class MidenLedgerKeyValueBackend : IKeyValueBackend, IDisposable
         _rpcUrl = rpcUrl ?? throw new ArgumentNullException(nameof(rpcUrl));
         _accountId = accountId ?? throw new ArgumentNullException(nameof(accountId));
         _keySeed = keySeed ?? throw new ArgumentNullException(nameof(keySeed));
-        _kubo = new HttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _kubo = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
     }
 
     public async Task VerifyAsync(CancellationToken cancellationToken = default)

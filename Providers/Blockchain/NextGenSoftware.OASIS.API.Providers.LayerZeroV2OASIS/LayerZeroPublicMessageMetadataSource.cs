@@ -168,6 +168,7 @@ public class LayerZeroPublicMessageMetadataSource : KeyValueStorageProviderBase,
 
     private sealed class MessagesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly string sourceName;
         private readonly Action<LayerZeroScanMessageClient.Observation> validate;
         public PType Provider { get; }

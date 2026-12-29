@@ -38,7 +38,7 @@ public sealed class TfChainTwinReader : IDisposable
     {
         if (string.IsNullOrWhiteSpace(rpcUrl)) throw new ArgumentException("TFChain RPC URL is required.", nameof(rpcUrl));
         _ownsClient = http == null;
-        _http = http ?? new HttpClient();
+        _http = http ?? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
         RpcUrl = rpcUrl;
     }
 

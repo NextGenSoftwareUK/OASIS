@@ -81,7 +81,8 @@ public partial class SQLLiteDBOASIS
         using(var profileIdentity=connection.CreateCommand())
         {
             profileIdentity.Transaction=transaction.GetDbTransaction();
-            profileIdentity.CommandText=RepairDuplicateAvatarIdentitiesSql+"CREATE UNIQUE INDEX IF NOT EXISTS oasis_avatar_username_unique ON Avatar(Username COLLATE BINARY) WHERE typeof(Username)='text' AND Username<>''; "
+            profileIdentity.CommandText=RepairDuplicateAvatarIdentitiesSql+"CREATE INDEX IF NOT EXISTS IX_Holon_ParentHolonId ON Holon(ParentHolonId); "
+                +"CREATE UNIQUE INDEX IF NOT EXISTS oasis_avatar_username_unique ON Avatar(Username COLLATE BINARY) WHERE typeof(Username)='text' AND Username<>''; "
                 +"CREATE UNIQUE INDEX IF NOT EXISTS oasis_avatar_email_unique ON Avatar(Email COLLATE BINARY) WHERE typeof(Email)='text' AND Email<>'';";
             await profileIdentity.ExecuteNonQueryAsync().ConfigureAwait(false);
         }

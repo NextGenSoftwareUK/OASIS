@@ -59,7 +59,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
             _rpcUrl = rpcUrl?.TrimEnd('/') ?? "https://api.pimlico.io";
             _apiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey;
             _chainId = chainId;
-            _http = new HttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
 
             ProviderName = "PimlicoOASIS";
             ProviderDescription = "Pimlico provider — ERC-4337 bundler and paymaster infrastructure.";

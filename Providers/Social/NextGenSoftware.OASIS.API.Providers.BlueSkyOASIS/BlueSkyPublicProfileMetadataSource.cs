@@ -176,6 +176,7 @@ public sealed class BlueSkyPublicProfileMetadataSource : KeyValueStorageProvider
 
     private sealed class ProfilesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "bluesky-public-profiles";
         private readonly HttpClient client;
         private readonly Uri api;

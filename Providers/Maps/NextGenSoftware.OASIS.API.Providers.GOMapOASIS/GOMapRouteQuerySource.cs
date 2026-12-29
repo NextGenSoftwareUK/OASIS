@@ -72,6 +72,7 @@ public sealed class GOMapRouteQuerySource : KeyValueStorageProviderBase,
 
     private sealed class RouteBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> routes;
         private readonly HttpClient client;

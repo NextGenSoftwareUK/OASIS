@@ -76,7 +76,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
         private HolonRepository _holonRepository = null;
         private GenericRepository _genericRepository = null;
         private string _holochainConductorAppAgentURI = "";
-        private readonly HttpClient _httpClient = new HttpClient();
+        private readonly HttpClient _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
 
         public delegate void Initialized(object sender, EventArgs e);
         public event Initialized OnInitialized;

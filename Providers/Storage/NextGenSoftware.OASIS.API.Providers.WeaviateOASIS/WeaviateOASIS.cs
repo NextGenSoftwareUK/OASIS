@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WeaviateOASIS
         };
 
         public WeaviateOASIS(string host, string? apiKey = null)
-            : this(new HttpClient(), host, apiKey) { }
+            : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), host, apiKey) { }
 
         /// <summary>Explicit caller-owned REST/gRPC clients; no endpoint guessing or GraphQL fallback.</summary>
         public WeaviateOASIS(HttpClient client, string host, string? apiKey = null,

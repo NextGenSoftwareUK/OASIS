@@ -54,6 +54,7 @@ public sealed partial class TONOASIS : KeyValueStorageProviderBase, IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             await _owner.Private.VerifyAsync().ConfigureAwait(false);
+            await EnsureSecondaryIndexesAsync().ConfigureAwait(false);
             IsProviderActivated = true;
             return new OASISResult<bool>(true) { Message = "Native local TON TVM source verified." };
         }

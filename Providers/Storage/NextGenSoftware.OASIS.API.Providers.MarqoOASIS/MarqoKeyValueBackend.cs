@@ -22,6 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MarqoOASIS;
 /// </summary>
 internal sealed class MarqoKeyValueBackend : IKeyValueBackend, IDisposable
 {
+    public bool IsReadOnly => _readOnly;
     private const int PageSize = 1000;
     private const int MaximumOffset = 10_000;
     private readonly HttpClient _http;

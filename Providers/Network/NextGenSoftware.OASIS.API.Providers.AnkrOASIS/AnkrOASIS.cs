@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AnkrOASIS
         {
             _blockchains = blockchains ?? new[] { "eth", "bsc", "polygon" };
             var url = string.IsNullOrEmpty(apiKey) ? "https://rpc.ankr.com/multichain/" : $"https://rpc.ankr.com/multichain/{apiKey}/";
-            _http = new HttpClient { BaseAddress = new Uri(url) };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(url) };
             ProviderName = "AnkrOASIS";
             ProviderDescription = "Ankr multi-chain RPC and Advanced API infrastructure provider.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.AnkrOASIS);

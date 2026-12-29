@@ -37,7 +37,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         {
             _rpcUrl = rpcUrl;
             _postgrestUrl = postgrestUrl?.TrimEnd('/') ?? "https://postgrest.mainnet.connext.ninja";
-            _http = new HttpClient { BaseAddress = new Uri(_postgrestUrl + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_postgrestUrl + "/") };
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             ProviderName = "ConnextOASIS";
             ProviderDescription = "Connext Modular Cross-Chain Interoperability Provider";

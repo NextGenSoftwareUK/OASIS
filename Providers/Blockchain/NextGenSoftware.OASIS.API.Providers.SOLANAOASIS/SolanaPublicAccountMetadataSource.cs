@@ -244,6 +244,7 @@ public sealed class SolanaPublicAccountMetadataSource : KeyValueStorageProviderB
 
     internal sealed class AccountsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri rpc;
         private readonly string genesis, sourceName;

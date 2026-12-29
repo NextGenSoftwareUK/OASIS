@@ -5,6 +5,20 @@
 	  
   </PropertyGroup>
 
+  <PropertyGroup>
+    <PackageId>NextGenSoftware.OASIS.API.Providers.Neo4jOASIS</PackageId>
+    <Version>2.0.1</Version>
+    <Title>OASIS Neo4j Provider</Title>
+    <Description>Stores OASIS holons, avatars and their relationships in Neo4j.</Description>
+    <Authors>David Ellams (NextGen Software Ltd)</Authors>
+    <Company>NextGen Software Ltd</Company>
+    <PackageTags>OASIS; Neo4j; Graph; Provider; HyperDrive; NextGenSoftware</PackageTags>
+    <PackageProjectUrl>https://oasisomniverse.one</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/NextGenSoftwareUK/OASIS</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- One explicit, pinned driver source owner. Legacy ORM packages are unused. -->
     <ProjectReference Include="../Neo4j.Driver.OASIS/Neo4j.Driver.OASIS.csproj" />

@@ -53,7 +53,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
         };
 
         public PocketBaseOASIS(string baseUrl, string adminEmail, string adminPassword)
-            : this(baseUrl, adminEmail, adminPassword, new HttpClient()) { }
+            : this(baseUrl, adminEmail, adminPassword, new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()) { }
 
         public PocketBaseOASIS(string baseUrl, string adminEmail, string adminPassword, HttpClient httpClient)
         {

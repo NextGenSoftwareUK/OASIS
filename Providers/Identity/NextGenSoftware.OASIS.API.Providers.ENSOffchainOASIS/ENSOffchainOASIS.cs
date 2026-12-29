@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
         /// <summary>Resolves names against the given web3.bio-compatible API base address.</summary>
         public ENSOffchainOASIS(Uri baseAddress)
         {
-            _http = new HttpClient { BaseAddress = baseAddress ?? throw new ArgumentNullException(nameof(baseAddress)) };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = baseAddress ?? throw new ArgumentNullException(nameof(baseAddress)) };
             _http.DefaultRequestHeaders.Add("User-Agent", "OASISAPI/1.0");
             ProviderName = "ENSOffchainOASIS";
             ProviderDescription = "ENS offchain name resolution and Web3 identity profile provider via web3.bio.";

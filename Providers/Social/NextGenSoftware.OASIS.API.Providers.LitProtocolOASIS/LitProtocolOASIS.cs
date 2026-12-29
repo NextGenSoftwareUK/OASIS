@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
 
         public LitProtocolOASIS(string apiKey = null)
         {
-            _http = new HttpClient();
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             var key = apiKey ?? Environment.GetEnvironmentVariable("LIT_API_KEY") ?? string.Empty;
             if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
 

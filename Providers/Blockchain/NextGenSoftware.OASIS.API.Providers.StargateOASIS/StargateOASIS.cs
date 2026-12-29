@@ -71,7 +71,7 @@ namespace NextGenSoftware.OASIS.API.Providers.StargateOASIS
 
         internal StargateOASIS(string apiKey, string apiUrl, LayerZeroV2OASIS.LayerZeroV2OASIS scan, HttpMessageHandler handler)
         {
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(apiUrl.TrimEnd('/') + "/");
             // The Value Transfer API's CloudFront front door answers 403 to requests without a User-Agent.
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware.OASIS.StargateOASIS/1.0");

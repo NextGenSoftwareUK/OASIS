@@ -157,6 +157,7 @@ public sealed class UrbitContactBookQuerySource : KeyValueStorageProviderBase,
 
     private sealed class ReadOnlyBackend : IKeyValueBackend
     {
+        public bool IsReadOnly => true;
         private static NotSupportedException Unsupported() => new("This source admits only bounded owner-authorized CQL reads; canonical CRUD and native writes are not supported.");
         public Task<string> GetAsync(string key, CancellationToken cancellationToken = default) => Task.FromException<string>(Unsupported());
         public Task PutAsync(string key, string value, CancellationToken cancellationToken = default) => Task.FromException(Unsupported());

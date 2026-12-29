@@ -52,7 +52,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
         private const string CollAvatarDetails = "oasis_avatar_details";
         private const string CollHolons = "oasis_holons";
 
-        public ZillizOASIS(string clusterEndpoint, string apiKey) : this(new HttpClient(), clusterEndpoint, apiKey) { }
+        public ZillizOASIS(string clusterEndpoint, string apiKey) : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), clusterEndpoint, apiKey) { }
 
         // Supply a dedicated client; it remains caller-owned.
         public ZillizOASIS(HttpClient client, string baseUrl, string? token = null)

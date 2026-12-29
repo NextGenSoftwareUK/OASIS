@@ -178,6 +178,7 @@ public sealed class MatrixPublicRoomMetadataSource : KeyValueStorageProviderBase
 
     private sealed class RoomsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "matrix-public-room-aliases";
         private readonly HttpClient client;
         private readonly Uri api;

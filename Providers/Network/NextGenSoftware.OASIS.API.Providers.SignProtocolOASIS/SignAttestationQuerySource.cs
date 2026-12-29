@@ -77,6 +77,7 @@ public sealed class SignAttestationQuerySource : KeyValueStorageProviderBase,
 
     private sealed class AttestationBackend(Catalogue catalogue) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client = new(NativeConnectionGuard.CreateGuardedHttpHandler());
         private readonly Dictionary<Guid, string> records = catalogue.Uids.ToDictionary(uid =>
             NativeRecordHolonMapper.StableHolonId(catalogue.SourceOwner, Core.Enums.ProviderType.SignProtocolOASIS, Source, uid));

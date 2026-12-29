@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
 
         public EspressoSystemsOASIS(string baseUrl = "https://query.main.net.espresso.network/v0")
         {
-            _http = new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
             ProviderName = "EspressoSystemsOASIS";
             ProviderDescription = "Espresso Systems decentralised sequencer — confirmed block and transaction data provider.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.EspressoSystemsOASIS);

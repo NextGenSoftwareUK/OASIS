@@ -130,7 +130,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
             this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.SmartContract));
             this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage));
 
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.BaseAddress = new Uri(rpcEndpoint);
         }
 
@@ -150,7 +150,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
         {
             try
             {
-                using (var httpClient = new System.Net.Http.HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var response = await httpClient.GetAsync($"{_apiUrl}/v1/accounts/{accountAddress}");
                     if (response.IsSuccessStatusCode)

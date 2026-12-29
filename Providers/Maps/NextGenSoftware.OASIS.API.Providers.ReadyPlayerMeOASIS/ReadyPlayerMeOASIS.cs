@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReadyPlayerMeOASIS
         public ReadyPlayerMeOASIS(string apiKey = "", string appId = "demo")
         {
             _appId = appId;
-            _http = new HttpClient { BaseAddress = new Uri("https://api.readyplayer.me/v2/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.readyplayer.me/v2/") };
             if (!string.IsNullOrEmpty(apiKey))
                 _http.DefaultRequestHeaders.Add("X-API-Key", apiKey);
             ProviderName = "ReadyPlayerMeOASIS";

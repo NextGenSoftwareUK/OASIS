@@ -77,6 +77,7 @@ public abstract class LoopbackPublicHolonQuerySource : KeyValueStorageProviderBa
 
     private sealed class TeachingBackend(HttpClient client, Uri sidecar, string readerToken, string provider) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         public async Task<string> ReadAsync(Guid id, CancellationToken cancellationToken)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(sidecar, $"/oasis/cql/holon?id={id:D}"));

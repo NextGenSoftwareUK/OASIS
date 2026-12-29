@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
         public GelatoNetworkOASIS(string sponsorApiKey = "", string relayBaseUrl = "https://api.gelato.digital")
         {
             _sponsorApiKey = sponsorApiKey;
-            _http = new HttpClient { BaseAddress = new Uri(relayBaseUrl.TrimEnd('/') + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(relayBaseUrl.TrimEnd('/') + "/") };
             ProviderName = "GelatoNetworkOASIS";
             ProviderDescription = "Gelato Network gasless relay and Web3 functions automation provider.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.GelatoNetworkOASIS);

@@ -105,6 +105,7 @@ public sealed class ReviewedEvmHeaderQuerySource : KeyValueStorageProviderBase, 
 
     private sealed class HeaderBackend(Chain chain, Guid owner) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly ReviewedEvmReadClient client = new();
         private readonly Dictionary<Guid, ReviewedEvmReadClient.Block> headers =
             chain.Headers.ToDictionary(header => NativeRecordHolonMapper.StableHolonId(owner, chain.Provider, Source, header.Number));

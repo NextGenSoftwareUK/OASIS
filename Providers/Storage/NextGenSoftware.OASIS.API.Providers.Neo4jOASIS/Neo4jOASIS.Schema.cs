@@ -36,6 +36,8 @@ public partial class Neo4jOASIS
                     throw new InvalidDataException("Neo4j requires native holon, receipt, replica-head, historical-version, unique-claim and primary-outbox identity constraints before activation.");
             }
             await EnsureOutboxTargetOrderingIndexAsync(session).ConfigureAwait(false);
+            await EnsureHolonProviderKeyIndexAsync(session).ConfigureAwait(false);
+            await EnsureHolonMetadataIndexAsync(session).ConfigureAwait(false);
             await EnsureMigrationFenceSchemaAsync(session).ConfigureAwait(false);
             await EnsureProfileIdentitySchemaAsync(session).ConfigureAwait(false);
         }

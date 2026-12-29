@@ -160,6 +160,7 @@ public sealed class HyperlanePublicMessageMetadataSource : KeyValueStorageProvid
 
     private sealed class MessagesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "hyperlane-explorer-messages";
         private const string Endpoint = "https://explorer4.hasura.app/v1/graphql";
         private const int MaximumBytes = 65536;

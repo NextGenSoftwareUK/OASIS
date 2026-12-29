@@ -174,6 +174,7 @@ public sealed class PolygonIdSchemaQuerySource : KeyValueStorageProviderBase,
 
     private sealed class SchemaBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> schemas;
         private readonly HttpClient client;

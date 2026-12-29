@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
 
         private static HttpClient CreateSnapchainClient(string endpoint) => string.IsNullOrWhiteSpace(endpoint)
             ? null
-            : new HttpClient { BaseAddress = new Uri(endpoint.TrimEnd('/') + "/") };
+            : new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(endpoint.TrimEnd('/') + "/") };
 
         private async Task<OASISResult<IEnumerable<IHolon>>> LoadCastRepliesAsync(string providerKey, HolonType type)
         {

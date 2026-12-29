@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LayerZeroOASIS
 
         public LayerZeroOASIS(string apiKey)
         {
-            _http = new HttpClient { BaseAddress = new Uri("https://scan.layerzero-api.com") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://scan.layerzero-api.com") };
             if (!string.IsNullOrEmpty(apiKey))
                 _http.DefaultRequestHeaders.Add("X-API-KEY", apiKey);
             _http.DefaultRequestHeaders.Add("Accept", "application/json");

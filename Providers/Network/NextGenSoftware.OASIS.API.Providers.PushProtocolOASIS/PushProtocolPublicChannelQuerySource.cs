@@ -117,6 +117,7 @@ public sealed class PushProtocolPublicChannelQuerySource : KeyValueStorageProvid
 
     private sealed class ChannelBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> channels;
         private readonly HttpClient client;

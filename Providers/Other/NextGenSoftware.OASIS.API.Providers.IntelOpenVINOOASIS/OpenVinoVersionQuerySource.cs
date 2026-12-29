@@ -97,6 +97,7 @@ public sealed class OpenVinoVersionQuerySource : KeyValueStorageProviderBase,
 
     private sealed class ModelBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> versions;
         private readonly HttpMessageHandler handler;

@@ -44,4 +44,8 @@
   <PropertyGroup Condition="'$(RunSettingsFilePath)' == '' and '$(RunRequiresSetting)' != 'true' and (($([System.String]::Copy('$(MSBuildProjectName)').StartsWith('NextGenSoftware.OASIS.API.Providers.')) and $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.UnitTests'))) or '$(MSBuildProjectName)' == 'NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests')">
     <RunSettingsFilePath>$(MSBuildThisFileDirectory)Providers/unit-tests.runsettings</RunSettingsFilePath>
   </PropertyGroup>
+  <!-- Providers reuse pooled HTTP connections: each non-test provider assembly gets its own ProviderHttpClient. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('NextGenSoftware.OASIS.API.Providers.')) and !$([System.String]::Copy('$(MSBuildProjectName)').Contains('Test'))">
+    <Compile Include="$(MSBuildThisFileDirectory)Providers/Shared/Http/ProviderHttpClient.cs" Link="Shared/ProviderHttpClient.cs" />
+  </ItemGroup>
 </Project>

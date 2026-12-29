@@ -36,7 +36,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOASIS
         internal ENSOASIS(string rpcUrl, HttpMessageHandler handler)
         {
             if (string.IsNullOrWhiteSpace(rpcUrl)) throw new ArgumentException("An Ethereum JSON-RPC endpoint is required.", nameof(rpcUrl));
-            _httpClient = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _httpClient = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _httpClient.BaseAddress = new Uri(rpcUrl);
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-ENSOASIS/2.0");

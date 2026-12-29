@@ -53,7 +53,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
         };
 
         public ElasticsearchOASIS(string host, string? username = null, string? password = null, string? apiKey = null)
-            : this(new HttpClient(), host, username, password, apiKey) { }
+            : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), host, username, password, apiKey) { }
 
         /// <summary>Use a dedicated caller-owned client, including its TLS trust/transport policy.</summary>
         public ElasticsearchOASIS(HttpClient client, string host, string? username = null, string? password = null, string? apiKey = null)

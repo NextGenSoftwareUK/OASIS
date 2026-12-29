@@ -43,7 +43,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS
             if (string.IsNullOrWhiteSpace(rpcUrl)) throw new ArgumentException("A JSON-RPC endpoint is required.", nameof(rpcUrl));
             if (string.IsNullOrWhiteSpace(routerAddress) || routerAddress.Length != 42 || !routerAddress.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("A 20-byte Functions Router address is required.", nameof(routerAddress));
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(rpcUrl);
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-ChainlinkFunctionsOASIS/2.0");
             _router = routerAddress;

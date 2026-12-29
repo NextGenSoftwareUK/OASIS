@@ -223,6 +223,7 @@ public sealed class CelestiaPublicHeaderMetadataSource : KeyValueStorageProvider
 
     private sealed class HeadersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "celestia-public-pinned-headers";
         private readonly HttpClient client;
         private readonly Uri api;

@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CovalentOASIS
         public CovalentOASIS(string apiKey, string chainName = "eth-mainnet")
         {
             _chainName = chainName;
-            _http = new HttpClient { BaseAddress = new Uri("https://api.covalenthq.com/v1/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.covalenthq.com/v1/") };
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             ProviderName = "CovalentOASIS";
             ProviderDescription = "Covalent unified blockchain data REST API provider.";

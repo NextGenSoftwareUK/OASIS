@@ -162,6 +162,7 @@ public sealed class ConnextPublicOriginMetadataSource : KeyValueStorageProviderB
 
     private sealed class MessagesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "connext-ethereum-origin";
         private readonly HttpClient client;
         private readonly ConnextOriginEventClient origin;

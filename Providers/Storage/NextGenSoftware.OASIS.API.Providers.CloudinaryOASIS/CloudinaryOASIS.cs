@@ -70,7 +70,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
             _cloudName = cloudName;
             _apiKey = apiKey;
             _apiSecret = apiSecret;
-            _http = new HttpClient();
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             var creds = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{apiKey}:{apiSecret}"));
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", creds);
             ProviderName = "CloudinaryOASIS";

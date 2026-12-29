@@ -41,7 +41,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PolybaseOASIS
             _namespace = namespace_;
             _holonCollection = HttpUtility.UrlEncode($"{namespace_}/OASISHolons");
             _avatarCollection = HttpUtility.UrlEncode($"{namespace_}/OASISAvatars");
-            _http = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(baseUrl) };
             _http.DefaultRequestHeaders.Add("Accept", "application/json");
 
             ProviderName = "PolybaseOASIS";

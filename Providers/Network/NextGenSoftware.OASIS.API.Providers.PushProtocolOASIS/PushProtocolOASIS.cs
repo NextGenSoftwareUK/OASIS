@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
 
         internal PushProtocolOASIS(string apiBase, HttpMessageHandler handler)
         {
-            _httpClient = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _httpClient = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _httpClient.BaseAddress = new Uri(apiBase.TrimEnd('/') + "/");
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             ProviderName = "PushProtocolOASIS";

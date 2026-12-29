@@ -31,9 +31,9 @@ namespace NextGenSoftware.OASIS.API.Providers.AlchemyOASIS
         {
             var rpcBase = string.IsNullOrEmpty(apiKey) ? "https://eth-mainnet.g.alchemy.com/v2/demo" : $"https://eth-mainnet.g.alchemy.com/v2/{apiKey}";
             var nftBase = string.IsNullOrEmpty(apiKey) ? "https://eth-mainnet.g.alchemy.com/nft/v3/demo" : $"https://eth-mainnet.g.alchemy.com/nft/v3/{apiKey}";
-            _rpcClient = new HttpClient { BaseAddress = new Uri(rpcBase) };
+            _rpcClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(rpcBase) };
             _rpcClient.DefaultRequestHeaders.Add("Accept", "application/json");
-            _nftClient = new HttpClient { BaseAddress = new Uri(nftBase) };
+            _nftClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(nftBase) };
             _nftClient.DefaultRequestHeaders.Add("Accept", "application/json");
             ProviderName = "AlchemyOASIS";
             ProviderDescription = "Alchemy Ethereum RPC Gateway and NFT API Provider";

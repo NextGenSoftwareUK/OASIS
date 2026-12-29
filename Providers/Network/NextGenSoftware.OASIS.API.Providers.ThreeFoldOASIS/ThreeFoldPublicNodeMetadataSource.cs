@@ -203,6 +203,7 @@ public sealed class ThreeFoldPublicNodeMetadataSource : KeyValueStorageProviderB
 
     internal sealed class NodesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Guid owner;
         private readonly bool ownsClient;

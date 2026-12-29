@@ -55,7 +55,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CelestiaOASIS
             if (string.IsNullOrWhiteSpace(authToken)) throw new ArgumentException("A celestia-node auth token with write permission is required.", nameof(authToken));
             if (encryptionKey == null || encryptionKey.Length != 32)
                 throw new ArgumentException("Celestia storage requires an explicit 32-byte record encryption key.", nameof(encryptionKey));
-            var client = new HttpClient { BaseAddress = new Uri(nodeUrl), Timeout = TimeSpan.FromMinutes(2) };
+            var client = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(nodeUrl), Timeout = TimeSpan.FromMinutes(2) };
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", authToken);
             try { return new CelestiaBlobKeyValueBackend(client, namespaceIdHex, startHeight, writerAddress, ownsClient: true); }
             catch { client.Dispose(); throw; }

@@ -168,6 +168,7 @@ public sealed class D1WorkerSymbolQuerySource : KeyValueStorageProviderBase, ICo
         => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = error };
     private sealed class SymbolBackend : IKeyValueBackend
     {
+        public bool IsReadOnly => true;
         public const string Prefix = "d1-worker-symbols/";
         private readonly Guid owner;
         private readonly string sourceName;

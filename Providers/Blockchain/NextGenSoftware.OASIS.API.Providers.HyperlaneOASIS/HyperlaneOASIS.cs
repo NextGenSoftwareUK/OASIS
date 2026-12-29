@@ -42,7 +42,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HyperlaneOASIS
         internal HyperlaneOASIS(string graphQlUrl, HttpMessageHandler handler)
         {
             var uri = new Uri(graphQlUrl);
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(uri.GetLeftPart(UriPartial.Authority) + "/");
             _graphQlPath = uri.AbsolutePath.TrimStart('/');
             ProviderName = "HyperlaneOASIS";

@@ -162,6 +162,7 @@ public sealed class QuestDbSymbolQuerySource : KeyValueStorageProviderBase, ICos
         => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = error };
     private sealed class SymbolBackend : IKeyValueBackend
     {
+        public bool IsReadOnly => true;
         public const string Prefix = "questdb-symbols/";
         private readonly Guid owner;
         private readonly string sourceName;

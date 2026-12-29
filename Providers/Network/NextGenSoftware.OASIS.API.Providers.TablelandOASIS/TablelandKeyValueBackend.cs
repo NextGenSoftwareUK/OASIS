@@ -123,7 +123,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TablelandOASIS
             var account = new Account(connection.PrivateKeyHex, connection.ChainId);
             WalletAddress = account.Address;
             _web3 = new Web3(account, connection.RpcUrl.ToString());
-            _http = new HttpClient { BaseAddress = connection.ValidatorUrl, Timeout = TimeSpan.FromSeconds(60) };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = connection.ValidatorUrl, Timeout = TimeSpan.FromSeconds(60) };
             _pacer = ValidatorRequestPacer.For(connection);
         }
 
@@ -142,7 +142,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TablelandOASIS
                 throw new ArgumentException("A table prefix must start with a letter and contain only ASCII letters, digits and underscores.", nameof(prefix));
             var account = new Account(connection.PrivateKeyHex, connection.ChainId);
             var web3 = new Web3(account, connection.RpcUrl.ToString());
-            using var http = new HttpClient { BaseAddress = connection.ValidatorUrl, Timeout = TimeSpan.FromSeconds(60) };
+            using var http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = connection.ValidatorUrl, Timeout = TimeSpan.FromSeconds(60) };
             await RequireChainAsync(web3, connection.ChainId);
             var statement = $"CREATE TABLE {prefix}_{connection.ChainId} (k TEXT PRIMARY KEY, v TEXT NOT NULL)";
             var receipt = await web3.Eth.GetContractTransactionHandler<CreateFunction>()

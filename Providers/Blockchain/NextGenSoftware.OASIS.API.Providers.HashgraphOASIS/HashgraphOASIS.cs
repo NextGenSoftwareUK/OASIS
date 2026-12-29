@@ -177,7 +177,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HashgraphOASIS
 
             try
             {
-                using (var httpClient = new System.Net.Http.HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     // Try common mirror node query formats for public key.
                     var candidates = new[]
@@ -220,7 +220,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HashgraphOASIS
         {
             try
             {
-                using (var httpClient = new System.Net.Http.HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var response = await httpClient.GetAsync($"{_networkUrl}/api/v1/accounts/{accountId}");
                     if (response.IsSuccessStatusCode)
@@ -256,7 +256,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HashgraphOASIS
         {
             try
             {
-                using (var httpClient = new System.Net.Http.HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     // Search for account by email in Hashgraph network
                     var response = await httpClient.GetAsync($"{_networkUrl}/api/v1/accounts?email={email}");
@@ -312,7 +312,7 @@ public HashgraphTransactionData SendTransaction(HashgraphTransactionData transac
         {
             try
             {
-                using (var httpClient = new System.Net.Http.HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var response = await httpClient.GetAsync($"{_networkUrl}/api/v1/tokens/{nftTokenAddress}");
                     if (response.IsSuccessStatusCode)
@@ -400,7 +400,7 @@ public HashgraphTransactionData SendTransaction(HashgraphTransactionData transac
         /// </summary>
         public async Task<NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums.BridgeTransactionStatus> GetTransactionStatusAsync(string transactionId)
         {
-            using var httpClient = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            using var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { Timeout = TimeSpan.FromSeconds(20) };
             using var response = await httpClient.GetAsync($"{_networkUrl.TrimEnd('/')}/api/v1/transactions/{Uri.EscapeDataString(HashgraphOASIS.NativeMirrorTransactionId(transactionId))}?nonce=0&scheduled=false");
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                 return NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums.BridgeTransactionStatus.NotFound;
