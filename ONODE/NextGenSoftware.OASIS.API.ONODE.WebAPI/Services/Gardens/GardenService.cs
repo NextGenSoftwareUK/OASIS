@@ -296,16 +296,11 @@ public sealed class GardenService
     public async Task<GardenRewardDelivery> Settle(Guid actor,CancellationToken token)
     {
         await indexes.Value;
-        string lease=Guid.NewGuid().ToString("D");var f=Builders<BsonDocument>.Filter;
-        // Cross-replica ownership is held while the Core ledger/audit is credited. Six minutes
-        // exceeds the bounded provider timeout; renew before each additional outbox row.
-        var locked=await Gardeners.FindOneAndUpdateAsync(Id(Actor(actor))&(f.Exists("creditLeaseUntil",false)|f.Lt("creditLeaseUntil",DateTime.UtcNow)),
-            Builders<BsonDocument>.Update.Set("creditLease",lease).Set("creditLeaseUntil",DateTime.UtcNow.AddMinutes(6)),cancellationToken:token);
-        if(locked==null)return new(){Pending=await Pending(actor,token),Message="Gardening rewards are being processed."};
-        using var renewalCancellation=new CancellationTokenSource();
-        var renewal=RenewCreditLease(actor,lease,renewalCancellation.Token);
-        try
+        return await WithCreditLease<GardenRewardDelivery>(actor,token,
+            async () => new GardenRewardDelivery { Pending=await Pending(actor,token),Message="Gardening rewards are being processed." },
+            async (lease,renewal) =>
         {
+        var f=Builders<BsonDocument>.Filter;
         var pending=await Rewards.Find(Builders<BsonDocument>.Filter.Eq("avatar",Actor(actor))&Builders<BsonDocument>.Filter.Eq("credited",false)).Sort(Builders<BsonDocument>.Sort.Ascending("at")).Limit(100).ToListAsync(token);
         foreach(var reward in pending){
             var renewed=await Gardeners.UpdateOneAsync(Id(Actor(actor))&f.Eq("creditLease",lease),Builders<BsonDocument>.Update.Set("creditLeaseUntil",DateTime.UtcNow.AddMinutes(6)),cancellationToken:token);
@@ -317,6 +312,33 @@ public sealed class GardenService
             await Rewards.UpdateOneAsync(Id(reward["_id"].AsString),Builders<BsonDocument>.Update.Set("credited",true),cancellationToken:token);
         }
         return new(){Pending=await Pending(actor,token)};
+        });
+    }
+
+    public async Task<T> WithOutdoorCreditLease<T>(Guid actor,CancellationToken token,Func<T> busy,Func<Task<T>> creditActivity)
+    {
+        await EnsureGardener(actor,token);
+        return await WithCreditLease(actor,token,()=>Task.FromResult(busy()),async (_,renewal)=>
+        {
+            var receipt=await creditActivity();
+            if(renewal.IsCompleted)await renewal;
+            return receipt;
+        });
+    }
+
+    private async Task<T> WithCreditLease<T>(Guid actor,CancellationToken token,Func<Task<T>> busy,Func<string,Task,Task<T>> work)
+    {
+        string lease=Guid.NewGuid().ToString("D");var f=Builders<BsonDocument>.Filter;
+        // Cross-replica ownership is held while the Core ledger/audit is credited. Six minutes
+        // exceeds the bounded provider timeout; renew before each additional outbox row.
+        var locked=await Gardeners.FindOneAndUpdateAsync(Id(Actor(actor))&(f.Exists("creditLeaseUntil",false)|f.Lt("creditLeaseUntil",DateTime.UtcNow)),
+            Builders<BsonDocument>.Update.Set("creditLease",lease).Set("creditLeaseUntil",DateTime.UtcNow.AddMinutes(6)),cancellationToken:token);
+        if(locked==null)return await busy();
+        using var renewalCancellation=new CancellationTokenSource();
+        var renewal=RenewCreditLease(actor,lease,renewalCancellation.Token);
+        try
+        {
+            return await work(lease,renewal);
         }
         finally{
             renewalCancellation.Cancel();
