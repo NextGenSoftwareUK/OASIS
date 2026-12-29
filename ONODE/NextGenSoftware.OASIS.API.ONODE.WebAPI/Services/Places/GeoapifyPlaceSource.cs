@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Managers;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -54,6 +55,9 @@ public sealed class GeoapifyPlaceSource
         "Mindfulness"=>("sport,healthcare,education,leisure","mindful",null),
         "Ecstatic Dance"=>("entertainment,sport,education","ecstatic",null),
         "Vegan Food"=>("catering.restaurant,catering.cafe,catering.fast_food",null,"vegan"),
+        "Cafe"=>("catering.cafe",null,null),
+        "Restaurant"=>("catering.restaurant",null,null),
+        "Gym" or "Sports" or "Tennis" or "Badminton" or "Squash" or "Table Tennis" or "Cricket" or "Football" or "Rugby" or "Basketball" or "Swimming" or "Volleyball" or "Hockey" or "Baseball"=>("sport",null,null),
         "Health Shops"=>("commercial.food_and_drink.health_food,commercial.food_and_drink.organic",null,null),
         "All"=>("leisure.park,natural,sport,healthcare,education,entertainment,catering,commercial.food_and_drink",null,null),
         _=>throw new ArgumentException("Unsupported place category.")
@@ -68,6 +72,8 @@ public sealed class GeoapifyPlaceSource
             var raw=p.TryGetProperty("datasource",out var source)&&source.TryGetProperty("raw",out var r)?r:p;
             string actual=WorldscapePlaceCatalogue.Classify(raw);
             if(category=="All"&&actual==null)continue;
+            if(category=="Sports" ? !KarmaManager.IsSport(actual) :
+                KarmaManager.ActivityMinutes(category)>0 && category!=actual) continue;
             if(category is "River" or "Lake" or "Stream" or "Farm" or "Forest" or "Woodland")
                 if(actual!=category)continue; // Broad provider categories must not relabel a lake as a river/farm.
             var coordinates=feature.GetProperty("geometry").GetProperty("coordinates");
@@ -77,7 +83,7 @@ public sealed class GeoapifyPlaceSource
                 ?"osm:"+type+":"+osm.ToString():"geoapify:"+p.GetProperty("place_id").GetString();
             string name=p.TryGetProperty("name",out var n)?n.GetString():null;
             result.Add(new WorldscapePlace {Id=id,Name=string.IsNullOrWhiteSpace(name)?"Unnamed "+(actual??category).ToLowerInvariant():name,
-                Category=category=="All"?actual:category,Latitude=coordinates[1].GetDouble(),Longitude=coordinates[0].GetDouble(),
+                Category=category=="All"||category=="Sports"?actual:category,Latitude=coordinates[1].GetDouble(),Longitude=coordinates[0].GetDouble(),
                 Website=Read(raw,"website"),OpeningHours=Read(raw,"opening_hours"),Phone=Read(raw,"phone"),MenuUrl=Read(raw,"website:menu"),
                 Source="Geoapify / OpenStreetMap",SourceUrl="https://www.geoapify.com/",FetchedUtc=DateTime.UtcNow});
         }

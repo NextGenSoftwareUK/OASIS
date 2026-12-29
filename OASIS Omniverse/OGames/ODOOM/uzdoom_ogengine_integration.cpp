@@ -12,6 +12,7 @@
  * Building UZDoom against an old copy here gives wrong STAR/HUD behaviour (toggles, quests) vs what you edited in OASIS.
  */
 
+#include <chrono>
 #include "uzdoom_ogengine_integration.h"
 #include "ogengine.h"
 #include "ogengine_sync.h"
@@ -129,6 +130,12 @@ static ogengine_edge_status_t g_edge_status = {};
 static bool g_star_restore_pending = false;
 static std::atomic<int> g_star_profile_error_pending{0};
 CVAR(String, odoom_star_edge_status, "", 0)
+CVAR(Bool, odoom_hud_practice, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(String, odoom_practice_status, "", 0)
+CVAR(String, odoom_cup_status, "", 0)
+CVAR(Int, odoom_cup_action, 0, 0)
+static int owKills;
+static std::chrono::steady_clock::time_point owRunEnd;
 static void ODOOM_SetToastMessage(const char* msg);
 /** 0 = merge quest progress into local STAR client cache (no GET). 1 = full GET all quests after each progress. From oasisstar.json quest_progress_refresh. */
 static int g_odoom_quest_progress_cache_refresh = 0;
@@ -237,6 +244,7 @@ CVAR(String, odoom_star_username, "", 0)
 CVAR(Int, odoom_hud_show_beamed, 1, CVAR_ARCHIVE)
 /** 1 = show XP text (top right) in ZScript overlay. */
 CVAR(Int, odoom_hud_show_xp, 1, CVAR_ARCHIVE)
+CVAR(Int, odoom_hub_stats, 0, 0)
 /** 1 = show level timer (bottom area). */
 CVAR(Int, odoom_hud_show_timer, 1, CVAR_ARCHIVE)
 CVAR(String, odoom_oasis_api_url, "https://api.oasisplatform.world", CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
@@ -2412,16 +2420,34 @@ static void ODOOM_OnUseItemFromInventoryDone(void* user_data) {
 }
 
 /** Called from main thread by ogengine_sync_pump() when use-item (e.g. door key) completes. */
+struct ODoorRequest {
+    int lock = 0, remote = 0;
+    bool approved = false;
+    const FLevelLocals* level = nullptr;
+    std::string map, avatar, username;
+
+    bool Current() const {
+        return lock && g_star_initialized && level && level == primaryLevel &&
+            map == level->MapName.GetChars() && avatar == g_star_effective_avatar_id &&
+            username == g_star_effective_username;
+    }
+};
+static ODoorRequest sharedDoor;
+
 static void ODOOM_OnUseItemDone(void* user_data) {
-	(void)user_data;
-	int success = 0;
-	char err_buf[384] = {};
-	if (!ogengine_sync_use_item_get_result(&success, err_buf, sizeof(err_buf)))
-		return;
-	if (success)
-		ODOOM_RefreshOverlayFromClient();
-	else if (err_buf[0])
-		StarLogError("ogengine_use_item failed: %s", err_buf);
+    (void)user_data;
+    int success = 0;
+    char error[384] = {};
+    if (!ogengine_sync_use_item_get_result(&success, error, sizeof(error))) return;
+    if (!sharedDoor.Current()) { sharedDoor = {}; return; }
+    if (success) {
+        sharedDoor.approved = true;
+        ODOOM_RefreshOverlayFromClient();
+        ODOOM_SetToastMessage("Key accepted. Use the door again.");
+    } else {
+        sharedDoor = {};
+        ODOOM_SetToastMessage("Door locked. Check your key and connection.");
+    }
 }
 
 static bool ODOOM_AnyStarPopupOpenForHudToggle(void);
@@ -2456,7 +2482,33 @@ static void ODOOM_HubBridgeFrame(void) {
 
 	FLevelLocals* level = primaryLevel;
 	ogengine_hub_frame_t hub;
-	if (!ogengine_hub_frame("ODOOM", level ? level->MapName.GetChars() : "", paused ? 1 : 0, &hub)) return;
+	if (!paused && level && players[consoleplayer].mo && !g_hub_pending_spawn)
+		ogengine_hub_position("ODOOM", level->MapName.GetChars(), (float)players[consoleplayer].mo->X(), (float)players[consoleplayer].mo->Y());
+	static std::chrono::steady_clock::time_point statsUntil;
+	const auto now = std::chrono::steady_clock::now();
+    static std::chrono::steady_clock::time_point nextSectorCheck;
+    if (now >= nextSectorCheck && !paused && !demoplayback && gamestate == GS_LEVEL &&
+        level && !g_hub_pending_spawn && players[consoleplayer].playerstate == PST_LIVE)
+    {
+        nextSectorCheck = now + std::chrono::milliseconds(100);
+        auto* actor = players[consoleplayer].mo;
+        auto* tracker = FindCVar("odoom_quest_tracker_quest_id", nullptr);
+        if (actor && actor->Sector && tracker && tracker->GetRealType() == CVAR_String)
+        {
+            const char* id = tracker->GetGenericRep(CVAR_String).String;
+            if (id && *id)
+            {
+                int tag = ogengine_quest_sector(id, "ODOOM", level->MapName.GetChars(), 0);
+                if (tag > 0 && level->SectorHasTag(actor->Sector, tag))
+                    ogengine_quest_sector(id, "ODOOM", level->MapName.GetChars(), tag);
+            }
+        }
+    }
+	const int flags = ogengine_hub_frame("ODOOM", level ? level->MapName.GetChars() : "", paused ? 1 : 0, &hub);
+	if (flags) statsUntil = (flags & 2) ? now + std::chrono::seconds(2) : now;
+	const int shared = now < statsUntil ? 1 : 0;
+	if (odoom_hub_stats != shared) odoom_hub_stats = shared;
+	if (!flags) return;
 
 	if ((hub.pause_change > 0 && !paused) || (hub.pause_change < 0 && paused))
 		C_DoCommand("pause");
@@ -2512,7 +2564,9 @@ void ODOOM_InventoryInputCaptureFrame(void)
 	}
 	if (g_star_profile_error_pending.exchange(0)) {
 		g_star_restore_pending = false;
+		owKills = 0;
 		g_star_initialized = false;
+		sharedDoor = {};
 		g_star_init_failed_this_session = true;
 		odoom_star_username = "";
 		Printf(PRINT_NONOTIFY, "Beam-in failed: %s\n", ogengine_get_last_error());
@@ -2670,7 +2724,25 @@ void ODOOM_InventoryInputCaptureFrame(void)
 
 	/* ZScript reads this so it only gives/shows OQuake keys when beamed in. */
 	{
-		FBaseCVar* beamedVar = FindCVar("odoom_star_beamed_in", nullptr);
+		auto now = std::chrono::steady_clock::now();
+        if (!g_star_initialized || !odoom_hud_practice || now >= owRunEnd + std::chrono::seconds(5))
+            owKills = 0;
+        char cup[96] = {};
+        int cupAction = odoom_cup_action;
+        if (cupAction) odoom_cup_action = 0;
+#ifdef ODOOM_LEGACY_CUP_CLIENT
+        if (cupAction && cupAction != 3) ODOOM_SetToastMessage("Update OGEngineClient to open competitions.");
+#else
+        if (g_star_initialized) ogengine_rescue_cup_hud(cupAction, cup, sizeof(cup));
+#endif
+        if (strcmp(odoom_cup_status, cup)) odoom_cup_status = cup;
+        char practice[64] = {};
+        if (owKills) {
+            auto left = now < owRunEnd ? std::chrono::ceil<std::chrono::seconds>(owRunEnd - now).count() : 0;
+            snprintf(practice, sizeof(practice), "Practice  %ds  %d kills", (int)left, owKills);
+        }
+        if (strcmp(odoom_practice_status, practice)) odoom_practice_status = practice;
+        FBaseCVar* beamedVar = FindCVar("odoom_star_beamed_in", nullptr);
 		if (beamedVar && beamedVar->GetRealType() == CVAR_Int) {
 			UCVarValue u; u.Int = g_star_initialized ? 1 : 0;
 			beamedVar->SetGenericRep(u, CVAR_Int);
@@ -4021,7 +4093,9 @@ void UZDoom_STAR_Cleanup(void) {
 	if (g_star_client_ready) {
 		ogengine_cleanup();
 		g_star_client_ready = false;
+		owKills = 0;
 		g_star_initialized = false;
+		sharedDoor = {};
 		StarLogInfo("Cleaned up STAR API client.");
 	}
 }
@@ -4346,42 +4420,33 @@ void UZDoom_STAR_PostTouchSpecial(int keynum) {
 #define ODOOM_BT_USE 2
 
 int UZDoom_STAR_CheckDoorAccess(struct AActor* owner, int keynum, int remote) {
-	(void)remote;
-	if (!owner || keynum <= 0) return 0;
-
-	/* Only open and consume when the player is actually pressing E on the door.
-	 * The engine can call P_CheckKeys(!quiet) from other paths (e.g. sector re-check), so we require use button. */
-	player_t* pl = owner->player;
-	if (!pl) {
-		/* Fallback: owner may be console player's mo; get console player for single-player. */
-		FLevelLocals* level = primaryLevel;
-		if (!level) return 0;
-		pl = level->GetConsolePlayer();
-		if (!pl || pl->mo != owner) return 0;
-	}
-	if (!(pl->cmd.buttons & ODOOM_BT_USE)) return 0;
-
-	if (!StarTryInitializeAndAuthenticate(false)) {
-		StarLogRuntimeAuthFailureOnce(ogengine_get_last_error());
-		return 0;
-	}
-
-	const char* keyname = nullptr;
-	if (!ODOOM_STAR_HasKeycard(keynum, &keyname)) {
-		return 0;
-	}
-
-	/* Consume key matching this door (red door = red keycard only). */
-	bool keyMatchesDoor = (keyname && KeyNameContainsKeycard(keynum, keyname));
-	if (keyname && keyMatchesDoor) {
-		ogengine_sync_use_item_start(keyname, "odoom_door", ODOOM_OnUseItemDone, nullptr);
-		/* Minimal logging: one line to file and console when door is opened with key. */
-		char buf[256];
-		std::snprintf(buf, sizeof(buf), "[ODOOM STAR] door keynum=%d opened with key=\"%s\"", keynum, keyname);
-		ogengine_log_to_file(buf);
-		Printf(PRINT_HIGH, TEXTCOLOR_GREEN "%s\n", buf);
-	}
-	return 1;
+    FLevelLocals* level = primaryLevel;
+    if (!level || !owner || keynum <= 0) return 0;
+    player_t* pl = level->GetConsolePlayer();
+    if (!pl || pl->mo != owner || !(pl->cmd.buttons & ODOOM_BT_USE)) return 0;
+    if (!StarTryInitializeAndAuthenticate(false)) {
+        StarLogRuntimeAuthFailureOnce(ogengine_get_last_error());
+        return 0;
+    }
+    if (g_star_effective_avatar_id.empty() && g_star_effective_username.empty()) return 0;
+    if (sharedDoor.lock && !sharedDoor.Current()) sharedDoor = {};
+    if (sharedDoor.lock) {
+        if (!sharedDoor.approved || sharedDoor.lock != keynum || sharedDoor.remote != remote) return 0;
+        sharedDoor = {};
+        return 1;
+    }
+    if (ogengine_sync_use_item_in_progress()) return 0;
+    const char* keyname = nullptr;
+    if (!ODOOM_STAR_HasKeycard(keynum, &keyname) || !KeyNameContainsKeycard(keynum, keyname)) return 0;
+    sharedDoor.lock = keynum;
+    sharedDoor.remote = remote;
+    sharedDoor.level = level;
+    sharedDoor.map = level->MapName.GetChars();
+    sharedDoor.avatar = g_star_effective_avatar_id;
+    sharedDoor.username = g_star_effective_username;
+    ODOOM_SetToastMessage("Checking key...");
+    ogengine_sync_use_item_start(keyname, "odoom_door", ODOOM_OnUseItemDone, nullptr);
+    return 0;
 }
 
 /** Read-only check for HUD/status bar: returns true if STAR has this key (so key icon can be drawn). Call when quiet==true in P_CheckKeys. */
@@ -4471,7 +4536,15 @@ void UZDoom_STAR_OnMonsterKilled(const char* monster_name) {
 	const char* prov = (const char*)odoom_star_nft_provider;
 	if (!prov || !prov[0]) prov = "SolanaOASIS";
 	/* All work (XP, mint, add item) runs on C# background thread; never blocks the game. */
-	ogengine_queue_monster_kill(e->engineName, e->displayName, e->xp, e->isBoss ? 1 : 0, do_mint, prov, ODOOM_GameSource());
+	if (g_star_initialized && odoom_hud_practice) {
+        auto now = std::chrono::steady_clock::now();
+        if (!owKills || now >= owRunEnd) {
+            owRunEnd = now + std::chrono::seconds(60);
+            owKills = 0;
+        }
+        ++owKills;
+    }
+    ogengine_queue_monster_kill(e->engineName, e->displayName, e->xp, e->isBoss ? 1 : 0, do_mint, prov, ODOOM_GameSource());
 	/* Next frame: repush tracker CVars after C# merges kill into quest cache (or after optimistic merge). */
 	g_odoom_quest_tracker_needs_refresh = true;
 }
@@ -4599,7 +4672,8 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star inventory      - List items in STAR inventory\n");
+		Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|leaders|previous|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
+        Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");
 		Printf("  star add <item> [desc] [type] - Add item (e.g. star add Red Keycard)\n");
@@ -4754,7 +4828,44 @@ CCMD(star)
 		Printf("\n");
 		return;
 	}
-	if (strcmp(sub, "inventory") == 0) {
+	if (strcmp(sub, "cup") == 0 || strcmp(sub, "phone") == 0) {
+        const char* option = !strcmp(sub, "phone") && argv.argc() == 2 ? "phone" : argv.argc() > 2 ? argv[2] : "";
+        if (!strcmp(sub, "phone") && strcmp(option, "phone") && strcmp(option, "off")) return;
+        int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : !strcmp(option, "league") ? 4 :
+            !strcmp(option, "weekly") ? 17 :
+            !strcmp(option, "monthly") ? 18 :
+            !strcmp(option, "quarterly") ? 19 :
+            !strcmp(option, "annual") ? 20 :
+            !strcmp(option, "ongoing") ? 21 :
+            !strcmp(option, "leaders") ? 22 :
+            !strcmp(option, "previous") ? 23 :
+            (!strcmp(option, "phone") || !strcmp(option, "radio")) ? 16 : !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 6 : !strcmp(option, "pvp") ? 7 : 0;
+        const char* clan = !strcmp(option, "clan") && argv.argc() == 4 ? argv[3] : NULL;
+        if (clan && *clan) action = 10;
+        if (action >= 5 && action <= 9 && argv.argc() == 4 && !strcmp(argv[3], "clan"))
+            action += 6;  /* Read the clan board without changing enrolment. */
+        if (!action || ((action < 10 || action >= 22) && argv.argc() > 3)) {
+            Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|leaders|previous|off] (append clan to a score view). Quote names with spaces.\n");
+            return;
+        }
+        if (action != 3 && !StarInitialized()) {
+            Printf("Beam in before checking the Rescue Cup.\n");
+            return;
+        }
+#ifdef ODOOM_LEGACY_CUP_CLIENT
+        Printf("Update OGEngineClient to open competitions and story signals.\n");
+#else
+        char cup[96] = {0};
+        int n = action == 10 ? ogengine_rescue_cup_clan(clan, strlen(clan), cup, sizeof(cup))
+                            : ogengine_rescue_cup_hud(action, cup, sizeof(cup));
+        Printf("%s\n", action == 3 ? "Cup hidden" : n > 0 ? cup : "Cup unavailable");
+        if (action == 1)
+            Printf("Weekly Rescue Cup: join before saving the Shadow Titan in Our World.\n"
+                "Celebrate for one point per UTC day. Resets Sunday. See HUD for rank.\n");
+#endif
+        return;
+    }
+    if (strcmp(sub, "inventory") == 0) {
 		Printf("\n");
 		if (!StarInitialized()) { Printf("STAR API not initialized. %s\n", ogengine_get_last_error()); Printf("\n"); return; }
 		ogengine_sync_pump();
@@ -4813,9 +4924,9 @@ CCMD(star)
 	if (strcmp(sub, "use") == 0) {
 		if (argv.argc() < 3) { Printf("Usage: star use <item_name> [context]\n"); return; }
 		const char* ctx = argv.argc() > 3 ? argv[3] : "console";
-		ogengine_queue_use_item(argv[2], ctx);
-		int r = ogengine_flush_use_item_jobs();
-		bool ok = (r == OGENGINE_SUCCESS);
+		// ogengine_queue_use_item(argv[2], ctx);
+		// int r = ogengine_flush_use_item_jobs();
+		bool ok = ogengine_use_item(argv[2], ctx);
 		Printf("Use '%s' (context %s): %s\n", argv[2], ctx, ok ? "ok" : "failed");
 		if (!ok) Printf("  %s\n", ogengine_get_last_error());
 		return;
@@ -4962,7 +5073,9 @@ CCMD(star)
 		oasis_star_anorak_face = false;
 		if (hasRuntimeCredentials || usingJwt) {
 			// Force a fresh authentication attempt for account switching.
+			owKills = 0;
 			g_star_initialized = false;
+			sharedDoor = {};
 		}
 		StarLogInfo("Beaming in...");
 		if (StarTryInitializeAndAuthenticate(true)) {
@@ -5003,7 +5116,9 @@ CCMD(star)
 			ogengine_cleanup();
 		}
 		g_star_client_ready = false;
+		owKills = 0;
 		g_star_initialized = false;
+		sharedDoor = {};
 		g_star_user_beamed_out = true;  /* Stay logged out until user runs "star beamin" again. */
 		g_star_refresh_xp_called_this_session = false;  /* Next beam-in will call refresh once. */
 		g_star_init_failed_this_session = false;

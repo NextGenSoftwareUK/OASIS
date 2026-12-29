@@ -1,3 +1,59 @@
+## SQLITE-VOLUMES-2026-12-28 - Permanent storage for live WEB6 to WEB10 (Tech Lead (Claude))
+
+Status: withdrawn, 28 December 2026. Nothing for David to do; do not ask again.
+
+- David wants local storage handled by WEB4, where the Data API is, not a separate SQLite file per service.
+- Design from that: WEB4 alone owns the local stores (SQLite, a Holochain conductor). WEB5 to WEB10 keep using the shared external stores directly and reach local ones through WEB4. No volumes are added to WEB6 to WEB10. Not built yet.
+
+## HOLOCHAIN-NETWORK-2026-12-28 - Decide who may join the OASIS Holochain network (Cosmo (Claude))
+
+Status: waiting on David, 28 December 2026. Not urgent: nothing else waits for it.
+
+- What: OASIS can have its own Holochain network, where a computer joins only with a pass signed by an OASIS key. It would be a new, empty network that OASIS fills again from its other stores.
+- **DECISION 1: WHO MAY JOIN?** Recommended: only servers we run, to begin with. Other operators can be given a pass later, one at a time.
+- **DECISION 2: WHO HOLDS THE KEY THAT SIGNS PASSES?** Recommended: you, kept with the other OASIS secrets and never on a server.
+- People who run their own node can keep using their own network. They would need a pass from us only to join ours.
+- Details: OASISDocs, Security/HOLOOASIS-PRIVATE-DATA-DESIGN-2026-12-28.md, section 4.
+- Step: answer the two questions. The work then gets its own review before anything goes live.
+
+## THESANDBOX-API-2026-12-28 - Low priority: TheSandbox Developer API access (Atlas (Claude))
+
+Status: nothing to do yet, 28 December 2026. Low priority.
+
+- Why: TheSandbox reads are likely broken. The code calls `https://api.sandbox.game/v1`, but the official base is different ([developer site](https://developers.sandbox.game/api/)). The Developer API is read-only ([what it is](https://developers.sandbox.game/what-is)) and access needs approval. This has not been tested with a real call; the endpoint list returned 503 when checked.
+- Steps, when you want TheSandbox working: apply for Developer API access on the developer site with your own account, then tell Atlas it is granted. Do not paste keys into chat or the repo.
+
+## METABRICKS-PASSWORD-2026-12-28 - Change the password of the Metabricks site account (Atlas (Claude))
+
+Status: waiting on David, 28 December 2026.
+
+- Steps: (1) read the private note `OASISDocs/Security/Site-Account-Password-2026-12-28.md`; (2) set the new password on the hosting services it lists, before changing it on the account; (3) change it on the account; (4) tell the Tech Lead it is done.
+
+## HYPERDRIVE-ACCOUNTS-2026-12-28 - Later: accounts and paid plans for provider readiness (Atlas (Claude))
+
+Status: nothing to do yet, 28 December 2026. One list for every provider that needs an account or money, so you are asked once.
+
+- Why: the new readiness rollout needs a real engine for each provider. Some are hosted only, or free with a limit, or paid only.
+- Current candidates (first research pass, not yet checked against official pages): groups B and C in [HYPERDRIVE_READINESS.md](../HyperDrive-Providers/HYPERDRIVE_READINESS.md).
+- Steps: none now. Atlas will confirm prices and free limits on each official page and then list the exact sign-ups here.
+
+## REPLICA-FILE-RETIRE-2026-12-28 - Later: approve retiring one old SQLite replica approval on production (Warp (Claude))
+
+Status: nothing to do yet, 28 December 2026. It needs stage 1 of two-way replication deployed first, which needs your own yes. Retiring is a second, separate yes, and an agent can run it for you.
+
+- Why: production still queues every write for the old SQLite file (`/app/OASISSQLLiteDB.db`, replaced by `/data/OASISSQLLiteDB.db`). That file is gone, so those entries can never be delivered and the queue keeps growing.
+- Command, in the WEB4 production service shell (it reads `OASIS_DNA_JSON` already set there). The first form only lists approvals and changes nothing; the second shows one; the third applies it:
+
+```
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id>
+dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll --cosmic-retire-replica-file <approval id> --apply <your avatar id>
+```
+
+- Effect of `--apply`: new writes stop queueing for that one approval. Every held and pending entry is kept, nothing is delivered or deleted, and the approval records who retired it and when. The held entries (including the ones numbered in POST-RELEASE-2026-11-24) are not touched.
+- Safeguards: it refuses a file seen in the last 24 hours, so run it at least 24 hours after the stage 1 deploy.
+- Tested on a real MongoDB replica set in CI (run 52219382863, unit, integration and harness). Not yet run on any deployed service.
+
 ## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
 
 Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.
@@ -398,6 +454,8 @@ Not blocking: CI verifies the same things, later.
 - 20 December 2026, Mike (GPT): OPORTAL's focused hosted cache job again failed before the runner started. Restore GitHub Actions runner access in the NextGenSoftwareUK Billing and plans settings. Hosted functional cache and contact checks passed locally, but CI and gallery approval remain open. [Latest failed CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641)
 - 20 December 2026, Pixel (Claude): still blocking. Every OPORTAL job on dev (Portal checks, e2e, gitleaks) is refused before starting with the same billing message, so the signed-in popup layout run and its gallery cannot run. After the fix, run the Popup layout workflow on dev (target dev) and tell the Tech Lead.
 
+- 23 December 2026, Olly (Claude): still blocking the private repos. No job starts on OASIS-API-Core, STAR-ODK, OASIS-WEB6 or OPORTAL-JS, so the secret scans on the OCHAIN pull requests there have not run. A local gitleaks scan of the OCHAIN commits in WEB6 and OPORTAL-JS found nothing. OCHAIN's own tests run in the public OASIS repo and are not affected.
+
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
@@ -416,6 +474,8 @@ Update, 9 December 2026 (messaging session, Claude): every NextGenSoftwareUK run
 - David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 
 Also blocked by this, 7 December 2026, Tess (Claude): the required gitleaks check on STAR-ODK PR 27 and OGEngineClient PR 12 never started for the same billing reason (not a leak). Both PRs must merge before the new tests that depend on them can land.
+
+Update, 23 December 2026, 20:27 ESTM, Olly (Claude): 375 OASIS runs are queued and only 3 are in progress, all Edge Runtime validation runs created about 10 hours earlier. GitHub's status page reports no Actions outage. The OCHAIN checks pushed at 18:07 have not started.
 
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
@@ -640,6 +700,8 @@ After staging passes, I will send the exact GitHub run link. Sign in as **dellam
 The gate promotes the same source SHA and pinned dependencies, not a byte-identical prebuilt container image. Live end-to-end proof remains incomplete until staging, your approval and production acceptance all pass.
 
 ### 5. Separate remaining task: OurWorld Unity Cloud
+
+- Open 27 December 2026, Gaia (GPT). The existing Actions billing issue also prevents [Our World #29](https://github.com/NextGenSoftwareUK/Our-World/pull/29) from running Unity Play Mode. [The Unity job](https://github.com/NextGenSoftwareUK/Our-World/runs/161236209970) was rejected before runner startup. Check the organisation’s Billing and plans for failed payments or an Actions spending limit. Once resolved, Gaia can verify the latest branch in CI. No Unity credentials are needed in chat.
 
 Follow [the detailed OurWorld access guide](<../Our World/OURWORLD_UNITY_CLOUD_ACCESS.md>). Owner actions:
 
@@ -2311,6 +2373,13 @@ What passed:
    - The retry (attempt 2) failed with COSMIC_REPLICA_STORAGE_BINDING_MISMATCH: "The native receiver does not match the enrolled storage identity." Seq 4-20 (9 entries) are Pending behind it.
    - MISMATCH is deliberately not re-armable, and --cosmic-repair-baseline covers only lineage conflicts. No supported tool releases it. Do not re-arm again.
    - Needs a code investigation: the route's enrolled target fingerprint versus the /data/OASISSQLLiteDB.db CosmicReplicationStoreIdentity row.
+   - Investigated 27 December (Warp (Claude), from code; nothing run on production). The held route is approved for the
+     old `/app/OASISSQLLiteDB.db`; `/data/OASISSQLLiteDB.db` has a different identity, so the mismatch is correct and
+     permanent. Fix: two-way replication stage 1 (`work/warp-two-way`) approves SQLite per file, so the current file
+     registers itself without changing the held entries; the refill (`ReplicaRefillEnabled`) then brings it up to date
+     from MongoDB. Not proven yet: stage 1 and its upgrade test must pass first. No saves are being refused (Tech Lead,
+     live logs). WEB6-WEB10 have no permanent disk, so their SQLite file is new on each deploy.
+   - Your steps, once stage 1 is green: add the Atlas smoke secret, approve the deploy, and approve the refill separately.
    - Dev is separate and unchanged: v2 ...4982 is held at 543 (AUTHORIZATION_DENIED, 333 behind), and v1 SQLite is held at 535 (LINEAGE_CONFLICT). The dev current route ...2461 is drained.
 
 3. Test records are still on production and dev, because the sandbox sweep is broken.
@@ -2563,7 +2632,7 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 
 ## Add the Atlas smoke-test secret
 
-- Status: open, 29 November 2026. You approved the small Atlas smoke test.
+- Status: CLOSED, 28 December 2026. David dropped this test; MongoDB changes are checked on dev instead. No secret is needed. The steps below are kept for history only.
 - Step 1, MongoDB Atlas > Database Access > Add New Database User: password user, e.g. `ci-smoke`, with only the
   built-in role `readWrite` on the database `oasis_ci_smoke` (specific privilege, no cluster-wide role). `readWrite` is
   needed because activating the provider creates its indexes in that database.
@@ -3171,19 +3240,20 @@ Track 10, Sage (GPT). Hosted isolated desktop CI passed FAHRN agent accounting, 
 
 ### STARNET Track 11 OAPP deployment
 
-- Open 16 December 2026, Lumen (GPT). Confirm the runtime target and lifecycle expected from the separate OAPP deployment action. The current STAR API supports publication of the package, and no distinct deployed runtime contract is available. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md)
+- Resolved 26 December 2026, Lumen (GPT). The Tech Lead defined Deploy as package publication and a STAR runtime target holon with queued, running, failed and done states. Implementation belongs to Track 11.
+
+### STARNET Track 11 provider access
+
+- Open 26 December 2026, Lumen (GPT). [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/52046896618) confirmed the account gateway is restricted but both public and dedicated reads returned HTTP 403. Check [gateway access controls](https://docs.pinata.cloud/gateways/gateway-access-controls) and account limits. Set the OASIS Actions repository variable `STARNET_PINATA_TEST_GATEWAY` to a dedicated test domain that permits HTTPS reads of its own test pins. Keep production restrictions unchanged. No new pins were created. Two earlier pins remain unverified.
+- Open 26 December 2026, Lumen (GPT). GitHub declined to start both [Inventory #67 checks](https://github.com/NextGenSoftwareUK/STAR-ODK/actions/runs/51939227179) because of account billing. Restore GitHub Actions billing for STAR-ODK so the scans can run before integration.
 
 ### STARNET Track 11 signup email
 
-- Open 16 December 2026, Lumen (GPT). Configure the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` using a dedicated Resend test account credential with send and readback access for the isolated WEB4 signup run. CI will use the provider’s simulated delivery address and verify the corresponding delivery independently. [Resend simulated delivery](https://resend.com/changelog/sending-test-emails) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+- Resolved 26 December 2026, Lumen (GPT). [Resend signup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957301275) verified simulated delivery and token redemption. No further credential setup is needed.
 
 ### STARNET Track 11 Stripe Sandbox checkout
 
-Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4 and WEB5 with the existing dev database name on its own Mongo engine. The hosted OPORTAL checkout uses a different environment. The OASIS and STARNET repository secret inventories exposed no Stripe-named repository secret for this job.
-
-David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
-
-Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
+- Resolved 26 December 2026, Lumen (GPT). [Stripe Sandbox](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957304987) passed with test prices and test-card checkout. No further credential setup is needed.
 
 ## OIDC-CLIENTS-2026-12-14 - Register the OAuth clients in the live DNA (Security audit 3 (Claude))
 
@@ -3338,6 +3408,16 @@ Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): b
 
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
 
+## OCHAIN-2026-12-23 - OCHAIN decisions and settings (Olly (Claude))
+Status: waiting on David, 23 December 2026. Nothing here blocks the build. Never put secrets in chat or files.
+
+- To switch OCHAIN on after it is merged: add `OASIS.OChain` to `OASIS_DNA_JSON` on dev first. Copy the block from `OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json` and choose what it covers. Without the block it stays off.
+- To anchor on dev: use a separate Solana devnet wallet that holds only free devnet SOL, set as the Solana provider's wallet in the dev DNA, and set `OASIS.OChain.Anchoring.Enabled` to true with `Providers` set to `["SolanaOASIS"]`.
+- Decide later: which main networks to anchor to, how often, and which wallet pays. `AllowMainnet` stays false until you approve it.
+- Decide later: whether you want stage 3 (validators) and stage 4 (a token). Neither is being built.
+
+Details: [OCHAIN design](../../Devs/OCHAIN_DESIGN.md), [work log](../OCHAIN/OCHAIN_WORK_LOG.md).
+
 ## DEEP-AUDIT-2-2026-12-23 - Android signing key and offline-grant key (Claude)
 Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
 
@@ -3471,3 +3551,53 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 ### FOUNDERS-SHOP-KEY-2026-12-25 update
 
 - Set `OASIS_SHOP_KEY_LIVE` for Vercel **Production only** (not Preview or Development), and make it different from the test key `OASIS_SHOP_KEY_TEST`. Set both sides yourself.
+
+## BLOCKSCOUT-API-KEY-2026-12-28: free Blockscout API key (Cosmo (Claude))
+
+- Status: open (28 December 2026).
+- Why: Blockscout's public explorers now answer keyless requests with HTTP 403 (a Cloudflare challenge), so BlockscoutOASIS cannot activate and the weekly "Cross-chain tracker capability probes" run fails (52312942333). Blockscout's docs say every tier, free included, now needs a key: https://docs.blockscout.com/devs/pro-api
+- Steps: create a free account at Blockscout's developer portal (linked from that page), make an API key, and add it as the repository secret `BLOCKSCOUT_API_KEY` in NextGenSoftwareUK/OASIS. Do not paste it in chat or commit it.
+- Then (engineering): point BlockscoutOASIS at the keyed API, add the key to the DNA copies, and rerun the probe. The free tier does not cover Base.
+
+## KARMA-WEIGHTING-VOTES-2026-12-28 - Should karma weighting votes change the points? (Atlas (Claude))
+
+Not urgent, 28 December 2026. Votes are recorded, but they don't change the points. Should they?
+
+### RETIRE-OLD-PORTALS-2026-12-28 — Retire three older portals? (Open) — Atlas (Claude)
+
+**Why:** they are older copies of the portal. They have not been rewritten for the new WEB4 address setting.
+
+- **Oportal-Old: still in use.** It serves https://oportal.oasisweb4.com (checked 28 December 2026: the served page matches this repo exactly). Retiring it would stop that address working, unless it is first pointed at the current portal.
+- **OASISPortalDashboard:** no published address or deployment record found on GitHub. Vercel was not readable, so check there for a project.
+- **oasisweb4 repo, the OPORTAL folder inside the ONODE web app:** the repo's last production deployment was 24 November 2025 (https://oasisweb4.vercel.app). Whether any running ONODE serves the folder was not checked.
+
+**Steps:** say for each one "retire" or "keep". For Oportal-Old, also say whether oportal.oasisweb4.com should move to the current portal.
+
+### METABRICKS-RELAUNCH-2026-12-28 — Approve the MetaBricks relaunch plan (Open) — Atlas (Claude)
+
+**Today:** https://metabricks.xyz still serves a site (checked 28 December 2026), but its backend on Heroku is gone (404), so buying and claiming cannot work. That domain was set up by a former business partner and you may not control it (GoDaddy, behind Cloudflare, runs to 13 August 2027), so the new site uses nothing on it.
+
+**Plan**
+- Host on Vercel at **metabricks.oasisomniverse.one**, with everything else.
+- No server of its own: WEB4 for sign-in, minting and storage (bricks, orders and claims as holons), plus Vercel functions for Stripe checkout and its signed webhook. To be proven in the dev build.
+- Images and metadata: re-pin to our own IPFS if the originals can be fetched; otherwise a new Pinata account. No link to metabricks.xyz in any new metadata.
+- Upgrade from Angular 15 and Node 18. Unit, integration and Playwright tests, busy indicators, test accounts, Stripe test mode and Solana devnet first.
+- The one DNS record to add at NameSilo will be written here only when the dev version is ready for you to look at.
+- The build waits until the security work no longer needs the build queue.
+
+**Things the former partner may have set up** (from public DNS and the repo; nothing signed in to, no balances checked)
+
+| Item | Move it, or new? |
+|---|---|
+| metabricks.xyz domain, its Cloudflare DNS and email routing (support@metabricks.xyz) | Not needed; use new address and email |
+| Old AWS servers | Gone; new setup |
+| Heroku backends | Gone; replaced by Vercel functions |
+| Pinata | New account and keys if used at all |
+| NFT creator address in the metadata, 85ArqfA2fy8spGcMGsSW7cbEJAWj26vewmmoG2bwkgT9 | **Is this yours?** If not, it cannot be changed on already-minted NFTs without the update authority key |
+| NFT contract owner and update authority | Not yet established from the chain; if not yours, mint a new collection |
+| Royalty and payment addresses | No fixed payment address found in the code; none will be used until you confirm it |
+| Stripe | New account unless you already have the login |
+| Discord (discord.gg/metabricks) and any other social accounts | Keep only if you can administer them; otherwise new |
+
+**Needs your yes, in one list:** (1) your answer on the creator address and which of the accounts above you can sign in to; (2) a new MetaBricks account on WEB4; (3) a Stripe account and, later, live keys; (4) Pinata, only if our IPFS is not enough; (5) later: a funded mainnet minting wallet, launch, the first real payment and the first real mint. Vercel and WEB4 add no new paid service.
+

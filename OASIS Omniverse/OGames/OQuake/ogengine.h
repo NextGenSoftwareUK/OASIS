@@ -94,6 +94,13 @@ typedef void (*ogengine_operation_callback_t)(ogengine_result_t result, int oper
 ogengine_result_t ogengine_init(const ogengine_config_t* config);
 /** Configure the integrated Edge runtime before ogengine_init. Additive/versioned so the original init ABI remains stable. */
 ogengine_result_t ogengine_configure_edge(const ogengine_edge_config_t* config);
+/* Nonblocking Rescue Cup HUD. 0 polls, 1 reads, 2 joins the displayed week,
+ * 3 hides, 4 shows the weekly Karma league, 5 shared sprint, 6/7 ODOOM monsters/frags,
+ * 8/9 OQUAKE monsters/frags. Returns ASCII bytes written, excluding NUL. Capacity at least 96. */
+/* 17-21 read weekly, monthly, quarterly, annual and ongoing adventures. */
+int ogengine_rescue_cup_hud(int action, char* text, size_t capacity);
+/* Read the Cup first. Supply a UTF-8 clan name and a 96-byte HUD buffer. */
+int ogengine_rescue_cup_clan(const char* name, size_t length, char* text, size_t capacity);
 /** Read current connectivity/synchronization state without blocking. */
 ogengine_result_t ogengine_get_edge_status(ogengine_edge_status_t* status);
 /** Bit 0: Edge included in this release. Bit 1: enabled for this session. */
@@ -320,6 +327,10 @@ int ogengine_hub_consume_arrive_file(const char* avatar_id, char* map_buf, size_
  *  Result is cached ~1 s so polling every frame avoids per-frame file I/O.
  *  A signal file older than 60 s is treated as stale (hub crash) and returns 0. */
 int ogengine_hub_is_hidden(const char* avatar_id);
+
+int ogengine_quest_sector(const char* quest_id, const char* game_id, const char* map, int tag);
+void ogengine_quest_position(const char* quest_id, const char* game_id, const char* map, float x, float y, float z);
+void ogengine_hub_position(const char* game_id, const char* current_map, float x, float y);
 
 /** Result of ogengine_hub_frame. */
 typedef struct {

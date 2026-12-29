@@ -19,6 +19,7 @@ param(
     [double]$Latitude = 31.54998,
     [double]$Longitude = 74.27728,
     [string]$ManifestPath = (Join-Path $env:LOCALAPPDATA 'OASIS/our-world-quest-test-matrix.json'),
+    [switch]$Story,
     [switch]$PlanOnly
 )
 
@@ -42,6 +43,15 @@ $fixtures = @(
     [ordered]@{ key='exhausted-cone'; name='Exhausted Cone'; description='A deliberately unavailable exclusive zero-limit fixture used to verify suppression and filtering.'; symbol='OWXC'; rarity='Exhausted'; image="$imageRoot/fruit-tree.png"; bearing=235; distance=245; quest='eligibility'; karma=0; xp=0; perm=$false; share=$false; global=0; player=0; cooldown=60 }
 )
 
+if ($Story) {
+    $book=Import-PowerShellDataFile (Join-Path $PSScriptRoot 'OurWorldStory.psd1')
+    $fixtures=@($fixtures | Where-Object quest -ne 'eligibility')
+    foreach($f in $fixtures) {
+        if(!$book.Finds[$f.key]) { throw "Missing story clue: $($f.key)" }
+        $f.description=$book.Finds[$f.key]
+        $f.share=$true; $f.global=0; $f.player=1
+    }
+}
 function Get-Coordinate([double]$bearing, [double]$distance) {
     $r = [Math]::PI / 180; $lat = $Latitude * $r; $lon = $Longitude * $r
     $heading = $bearing * $r; $angle = $distance / 6371008.8
@@ -51,7 +61,7 @@ function Get-Coordinate([double]$bearing, [double]$distance) {
 }
 
 $plan = @($fixtures | ForEach-Object { $point=Get-Coordinate $_.bearing $_.distance; [pscustomobject]@{
-    key=$_.key; name=$_.name; quest=$_.quest; rarity=$_.rarity; image=$_.image; rewardKarma=$_.karma; rewardXP=$_.xp; lat=$point.lat; long=$point.long
+    key=$_.key; name=$_.name; description=$_.description; quest=$_.quest; rarity=$_.rarity; image=$_.image; rewardKarma=$_.karma; rewardXP=$_.xp; lat=$point.lat; long=$point.long
     permSpawn=$_.perm; allowOtherPlayersToAlsoCollect=$_.share; globalSpawnQuantity=$_.global
     playerSpawnQuantity=$_.player; respawnDurationInSeconds=$_.cooldown
 } })
@@ -184,6 +194,7 @@ try {
         @{ key='respawn-any-order'; name='Renewal Cycle: Living Echoes'; karma=50; xp=225; description='ANY-ORDER RESPAWN TEST: All three incomplete portals are visible and progress independently. Objective 1 collects Solar Lotus, a permanent/shareable unlimited spawn with immediate respawn. Objective 2 collects Tideglass Moss, a permanent/shareable unlimited spawn with a 20-second cooldown. Objective 3 collects Echo Seed, a non-permanent/shareable spawn with unlimited per-player quantity (-1) and a 10-second personal cooldown. Each objective fires objective-complete; the third completed objective also fires quest-complete.'; order=0; fixtures=@($fixtures | Where-Object quest -eq 'respawn') },
         @{ key='limits-in-order'; name='Custodians of Scarcity'; karma=250; xp=150; description='IN-ORDER PRECEDENCE AND EXCLUSIVITY TEST: Only the current incomplete portal is visible. Objective 1 collects Crystal Thistle and proves finite global quantity 2 overrides per-player quantity 5. Objective 2 collects Obsidian Pod and proves unlimited global quantity (-1) overrides zero per-player quantity, with a 15-second cooldown. Objective 3 collects Silver Lichen, an exclusive/non-shareable placement allowing its claiming player 2 collections with a 5-second cooldown. Each objective fires objective-complete; the final objective also fires quest-complete.'; order=1; fixtures=@($fixtures | Where-Object quest -eq 'limits') }
     )
+    if ($Story) { foreach ($d in $questDefinitions) { $d.description=$book.Hunts[$d.key] } }
     $allQuests = @(Invoke-OasisApi $Web5BaseUrl 'quests/all-for-avatar/game')
     foreach ($definition in $questDefinitions) {
         $existing = @($allQuests | Where-Object {
@@ -198,6 +209,7 @@ try {
         }
         if ($existing.Count -eq 1) {
             $persisted = Invoke-OasisApi $Web5BaseUrl "quests/$($existing[0].id)"
+            if ([Guid]$persisted.createdByAvatarId -notin @([Guid]::Empty,[Guid]$avatar.id)) { throw "Quest owner mismatch." }
             $requiresUpdate = $false
             if ([Guid]$persisted.createdByAvatarId -eq [Guid]::Empty) {
                 $persisted.createdByAvatarId = $avatar.id
@@ -214,6 +226,7 @@ try {
                 $token="geonft:$($saved.geoNFTId)"
                 $objective=@($persisted.objectives | Where-Object { @($_.needToCollectItems.'Our World') -contains $token }) | Select-Object -First 1
                 if ($null -eq $objective) { throw "Could not map reward data to objective $token." }
+                if ($Story) { $objective.description=$fixture.description }
                 $objective | Add-Member -NotePropertyName rewardKarma -NotePropertyValue $fixture.karma -Force
                 $objective | Add-Member -NotePropertyName rewardXP -NotePropertyValue $fixture.xp -Force
             }
@@ -231,7 +244,7 @@ try {
             $objectives += @{ id=[Guid]::NewGuid().ToString(); order=$index; title="Collect $($fixture.name)"; description=$fixture.description; gameSource='Our World'; rewardKarma=$fixture.karma; rewardXP=$fixture.xp; needToCollectItems=@{ 'Our World'=@("geonft:$($saved.geoNFTId)") }; crossGameEventsOnComplete=$completeEvents }
             $index++
         }
-        $created=Invoke-OasisApi $Web5BaseUrl 'quests' 'Post' @{ name=$definition.name; description=$definition.description; gameSource='Our World'; status=1; createdByAvatarId=$avatar.id; objectiveCompletionOrder=$definition.order; rewardKarma=$definition.karma; rewardXP=$definition.xp; objectives=$objectives; metaData=@{ 'OurWorld.TestSuite'='quest-mode-spawn-matrix'; 'OurWorld.TestSuiteKey'=$definition.key } }
+        $created=Invoke-OasisApi $Web5BaseUrl 'quests' 'Post' @{ name=$definition.name; description=$definition.description; gameSource='Our World'; status=if($Story -and $definition.key -in 'in-order','limits-in-order'){0}else{1}; createdByAvatarId=$avatar.id; objectiveCompletionOrder=$definition.order; rewardKarma=$definition.karma; rewardXP=$definition.xp; objectives=$objectives; metaData=@{ 'OurWorld.TestSuite'='quest-mode-spawn-matrix'; 'OurWorld.TestSuiteKey'=$definition.key } }
         $created=Invoke-OasisApi $Web5BaseUrl "quests/$($created.id)"
         if ([string]$created.createdByAvatarId -ne [string]$avatar.id) { throw "Created quest $($created.id) did not persist its creator." }
         $manifest.quests += [pscustomobject]@{ key=$definition.key; id=[string]$created.id; name=$definition.name; objectiveCompletionOrder=$definition.order }; Save-Manifest
