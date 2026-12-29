@@ -44,6 +44,40 @@ public sealed class RpcCallerOnlyTests
         Assert.Equal("AVATAR_NOT_CALLER", refused.Errors[0].Code);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EggReadsAndHatchingRequireTheSignedInOwner(bool authenticated)
+    {
+        var http = authenticated ? SignedIn().Http : new DefaultHttpContext();
+        var accessor = new HttpContextAccessor { HttpContext = http };
+        var other = Guid.NewGuid();
+        var egg = Guid.NewGuid();
+        var query = new GraphQL.Query();
+        var mutation = new GraphQL.Mutation();
+        await Assert.ThrowsAsync<GraphQLException>(() => query.GetAllEggs(other, accessor));
+        await Assert.ThrowsAsync<GraphQLException>(() => query.GetCurrentEggQuests(other, accessor));
+        await Assert.ThrowsAsync<GraphQLException>(() => query.GetEggQuestLeaderboard(other, accessor));
+        await Assert.ThrowsAsync<GraphQLException>(() => mutation.HatchEgg(other, egg, accessor));
+
+        var context = new MessagingCallerOnlyTests.TestCallContext("/oasis.web4.EggsService/GetAllEggs", http);
+        var service = new EggsGrpcService();
+        var id = other.ToString();
+        var replies = new[]
+        {
+            await service.GetAllEggs(new GetAllEggsRequest { AvatarId = id }, context),
+            await service.GetCurrentEggQuests(new GetCurrentEggQuestsRequest { AvatarId = id }, context),
+            await service.GetEggQuestLeaderboard(new GetEggQuestLeaderboardRequest { AvatarId = id }, context),
+            await service.HatchEgg(new HatchEggRequest { AvatarId = id, EggId = egg.ToString() }, context)
+        };
+        Assert.All(replies, reply =>
+        {
+            Assert.True(reply.IsError);
+            Assert.Equal("The avatar id must be the signed-in avatar.", reply.Message);
+            Assert.Empty(reply.Json);
+        });
+    }
+
     [Fact]
     public async Task GrpcMapAndSocialMethodsRefuseAnotherAvatarsId()
     {

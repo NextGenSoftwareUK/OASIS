@@ -362,24 +362,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Eggs ──────────────────────────────────────────────────────────────────
 
-        public async Task<IEnumerable<Egg>> GetAllEggs(Guid avatarId)
+        public async Task<IEnumerable<Egg>> GetAllEggs(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await EggsManager.Instance.GetAllEggsAsync(avatarId);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<Egg>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<EggQuest>> GetCurrentEggQuests(Guid avatarId)
+        public async Task<IEnumerable<EggQuest>> GetCurrentEggQuests(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await EggsManager.Instance.GetCurrentEggQuestsAsync(avatarId);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<EggQuest>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<EggQuestLeaderboard>> GetEggQuestLeaderboard(Guid avatarId)
+        public async Task<IEnumerable<EggQuestLeaderboard>> GetEggQuestLeaderboard(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await EggsManager.Instance.GetCurrentEggQuestLeaderboardAsync(avatarId);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<EggQuestLeaderboard>()

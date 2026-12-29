@@ -462,8 +462,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Eggs ──────────────────────────────────────────────────────────────────
 
-        public async Task<Egg?> HatchEgg(Guid avatarId, Guid eggId)
+        public async Task<Egg?> HatchEgg(Guid avatarId, Guid eggId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await EggsManager.Instance.HatchEggAsync(avatarId, eggId);
             return result.IsError ? null : result.Result;
         }
