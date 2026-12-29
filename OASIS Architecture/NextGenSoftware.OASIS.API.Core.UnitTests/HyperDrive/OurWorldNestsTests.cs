@@ -281,6 +281,43 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void HitPreviewsMatchBothSeatsAndDoNotSpendShieldsOrBoosts()
+    {
+        var now=DateTime.UtcNow;
+        foreach(var mode in new[]{"Duel","Restore","Rescue","Practice"})
+        foreach(var seat in mode=="Practice"?new[]{0}:new[]{0,1})
+        foreach(var pulse in new[]{true,false})
+        foreach(var target in new[]{1,9,100})
+        {
+            var m=new HarmonyArenaManager.Match {Mode=mode,Begun=true,Until=now.AddMinutes(2),Turn=seat,
+                PreviousElement="Earth",Shield=7,EnemyShield=2};
+            m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Fire","Air"},Role="Defender",Pets=new Guid[2]});
+            if(mode!="Practice")
+                m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water","Earth","Ether"},Role="Attacker",Pets=new Guid[3]});
+            bool reversed=mode=="Duel" && seat==1;
+            if(reversed) m.Energy=target; else m.Target=target;
+            if(mode=="Rescue") m.AssistedBy=m.Players[1-seat].Owner;
+            if(mode=="Restore" && seat==1) m.LightCasters.Add(m.Players[0].Owner);
+            var boost=m.AssistedBy;
+            var preview=HarmonyArenaManager.HitPreview(m,seat,pulse,now);
+            Assert.NotNull(preview);
+            Assert.Null(HarmonyArenaManager.HitPreview(m,1-seat,pulse,now));
+            Assert.Null(HarmonyArenaManager.HitPreview(m,seat,pulse,m.Until));
+            Assert.Equal(7,m.Shield);
+            Assert.Equal(2,m.EnemyShield);
+            Assert.Equal(boost,m.AssistedBy);
+            if(mode=="Restore" && target==1)
+                Assert.Equal(seat==1 && pulse?1:0,preview.Value);
+            if(mode=="Duel" && target==100 && pulse)
+                Assert.Equal(17,preview.Value);
+            if(mode=="Rescue" && target==100 && pulse)
+                Assert.Equal(seat==0?35:39,preview.Value);
+            HarmonyArenaManager.Move(m,seat,pulse?(mode=="Restore"?"Love & Light":"Pulse"):"Guard",now);
+            Assert.Equal(preview.Value,target-(reversed?m.Energy:m.Target));
+        }
+    }
+
+    [Fact]
     public void ComboPreviewBelongsToTheCurrentTurnAndDoesNotSpendTheLastCharge()
     {
         var now=DateTime.UtcNow;
@@ -295,6 +332,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         m.Mode="Rescue";
         m.Charged.UnionWith(new[]{"Air","Fire","Earth","Ether"});
         Assert.Equal("Cosmic",HarmonyArenaManager.PulsePreview(m,0,now));
+        Assert.Equal(43,HarmonyArenaManager.HitPreview(m,0,true,now).Value);
         Assert.Equal(4,m.Charged.Count);
         Assert.False(m.CosmicUsed);
         HarmonyArenaManager.Move(m,0,"Pulse");
@@ -506,6 +544,23 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Equal(flower,CrossTimeManager.TendSeed(flower,day.AddDays(20)));
         foreach(var bad in new[]{null,"","x","9|2026-12-24","2|soon","-1|2026-12-24"})
             Assert.Equal(0,CrossTimeManager.ReadSeed(bad).Days);
+    }
+
+    [Fact]
+    public void ExpeditionReceiptKeepsTheExactEggUntilAnotherAction()
+    {
+        var progress=new PetProgress();
+        var egg=new Egg { Id=Guid.NewGuid(),Name="Fire Egg" };
+        progress.RecordEggReward(egg);
+        var json=Newtonsoft.Json.JsonConvert.SerializeObject(progress);
+        var copy=Newtonsoft.Json.JsonConvert.DeserializeObject<PetProgress>(json);
+        Assert.Equal(egg.Id,copy.FoundEggId);
+        Assert.Equal(egg.Name,copy.FoundEgg);
+        copy.RecordEggReward(null);
+        Assert.Null(copy.FoundEggId);
+        Assert.Null(copy.FoundEgg);
+        Assert.Null(Newtonsoft.Json.JsonConvert.DeserializeObject<PetProgress>(
+            @"{""FoundEgg"":""Fire Egg""}").FoundEggId);
     }
 
     [Fact]

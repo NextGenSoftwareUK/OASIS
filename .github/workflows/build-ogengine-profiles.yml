@@ -86,6 +86,20 @@ jobs:
           if ($native.Count -ne 1) { throw 'Expected exactly one OGEngineClient native library.' }
           python Scripts/check_ogengine_exports.py $native[0].FullName 'OASIS Omniverse/OGEngineClient/ogengine.def'
           if ($LASTEXITCODE -ne 0) { throw 'Native gameplay exports are incomplete.' }
+          if ($env:RID -eq 'win-x64' -and $edge -eq 'true') {
+            if (!(Test-Path "$root/Native/e_sqlite3.dll" -PathType Leaf)) { throw 'Missing native SQLite runtime.' }
+            $env:OGENGINE_NATIVE_TEST_DLL = $native[0].FullName
+            $test = 'OGEngine.Client.Tests.NativeAbiGameplayTests.NativeDll_OfflineRestart_PreservesGameplay_AndNeverReportsTransientLoginFailure'
+            $results = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+            dotnet test 'OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Client.Tests/OGEngine.Client.Tests.csproj' -c Release -m:1 -p:PublishAot=false -p:OGEngineIncludeEdge=true -p:BuildInParallel=false --filter "FullyQualifiedName=$test" --logger 'trx;LogFileName=restart.trx' --results-directory $results
+            if ($LASTEXITCODE -ne 0) { throw 'Native offline restart failed.' }
+            # dotnet test also returns zero for a skipped test or an empty filter.
+            [xml]$report = Get-Content "$results/restart.trx" -Raw
+            $runs = $report.SelectNodes("//*[local-name()='UnitTestResult']")
+            if ($runs.Count -ne 1 -or $runs[0].testName -ne $test -or $runs[0].outcome -ne 'Passed') {
+              throw 'Expected exactly one passing native offline restart test.'
+            }
+          }
           Copy-Item 'OASIS Omniverse/OGEngineClient/ogengine.h' "$root/Native/ogengine.h"
           Copy-Item "Docs/WIP/Edge and Games/OGENGINE_DOWNLOADS.md" "$root/README.md"
           "Profile=$env:PROFILE; Gameplay=$env:GAMEPLAY; RID=$env:RID; Source=$env:GITHUB_SHA" | Set-Content "$root/PROFILE.txt"

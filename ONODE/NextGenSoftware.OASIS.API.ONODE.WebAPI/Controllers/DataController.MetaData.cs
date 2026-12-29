@@ -367,6 +367,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     response.Result = OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult(written, response.Result);
                     if (written.Result != null)
                         response.Result.Result = Mapper.Convert<IHolon, Holon>(written.Result)?.ToList();
+                    if (!written.IsError && AvatarProgressionManager.IncludesCharacter(callerId, request.Holons))
+                    {
+                        var sync = await AvatarProgressionManager.SyncAsync(callerId);
+                        if (sync.IsError) { response.Result.IsWarning = true; response.Result.Message = sync.Message; }
+                    }
                     var status = HolonWriteEndpoint.Status(written);
                     Response.StatusCode = (int)status;
                     return HttpResponseHelper.FormatResponse(response, status, request.ShowDetailedSettings).BindRoutingPolicy(context.Result.Policy);
@@ -392,6 +397,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
                 OASISResultHelper<IHolon, Holon>.CopyResult(result, response.Result);
                 response.Result.Result = Mapper.Convert<IHolon, Holon>(result.Result)?.ToList();
+                if (!result.IsError && AvatarProgressionManager.IncludesCharacter(callerId, request.Holons))
+                {
+                    var sync = await AvatarProgressionManager.SyncAsync(callerId);
+                    if (sync.IsError) { response.Result.IsWarning = true; response.Result.Message = sync.Message; }
+                }
 
                 return HttpResponseHelper.FormatResponse(response, System.Net.HttpStatusCode.OK, request.ShowDetailedSettings);
             }
