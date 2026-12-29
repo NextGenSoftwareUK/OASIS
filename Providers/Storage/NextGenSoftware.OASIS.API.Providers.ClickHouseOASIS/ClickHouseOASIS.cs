@@ -507,7 +507,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS
                 {
                     var l = await LoadHolonAsync(id, loadChildren: false);
                     if (l.IsError || l.Result == null) { OASISErrorHandling.HandleError(ref result, l.Message); result.ErrorCode = l.ErrorCode; return result; }
-                    var h = (Holon)l.Result; h.DeletedDate = DateTime.UtcNow;
+                    var h = (Holon)l.Result; h.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(h);
                     var saved = await SaveHolonAsync(h, saveChildren: false);
                     if (saved.IsError || !saved.IsSaved) { OASISErrorHandling.HandleError(ref result, saved.Message); return result; }
                 }

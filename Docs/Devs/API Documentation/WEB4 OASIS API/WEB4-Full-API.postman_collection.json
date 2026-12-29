@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "WEB4 OASIS API (all routes)",
-    "description": "Every WEB4 OASIS API route (880 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
+    "description": "Every WEB4 OASIS API route (906 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -1234,6 +1234,143 @@
     {
       "name": "Avatar Profile",
       "item": [
+        {
+          "name": "Achievements  [GET /api/avatar/achievements]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/achievements"
+          }
+        },
+        {
+          "name": "Confirm Attendance  [POST /api/avatar/achievements/attendance/confirm]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/achievements/attendance/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sync Badge Collection  [POST /api/avatar/achievements/collection/sync]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/achievements/collection/sync",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sync Journal Badges  [POST /api/avatar/achievements/journal/sync]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/achievements/journal/sync",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Claim Achievement  [POST /api/avatar/achievements/{code}]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/achievements/{{code}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
         {
           "name": "Add Karma To Avatar  [POST /api/avatar/add-karma-to-avatar/{avatarId}]",
           "request": {
@@ -6184,6 +6321,36 @@
       "name": "Eggs",
       "item": [
         {
+          "name": "Cleanup  [POST /api/eggs/cleanup/{visitId:guid}]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/eggs/cleanup/{{visitId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Discover Egg  [POST /api/eggs/discover]",
           "request": {
             "method": "POST",
@@ -6295,6 +6462,36 @@
           }
         },
         {
+          "name": "Incubate  [POST /api/eggs/incubate/{eggId:guid}]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/eggs/incubate/{{eggId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Get My Eggs  [GET /api/eggs/my-eggs]",
           "request": {
             "method": "GET",
@@ -6309,6 +6506,66 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/eggs/my-eggs"
+          }
+        },
+        {
+          "name": "Arena  [POST /api/pets/arena]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/pets/arena",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{arenaId}}\",\n  \"action\": \"Read\",\n  \"revision\": 0,\n  \"operationId\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Care  [POST /api/pets/care]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/pets/care",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"petId\": \"{{petId}}\",\n  \"action\": \"Feed\",\n  \"revision\": 0,\n  \"operationId\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
@@ -14329,6 +14586,156 @@
       ]
     },
     {
+      "name": "O Chain",
+      "item": [
+        {
+          "name": "Get Anchor Proof  [GET /api/ochain/anchor-proof/{holonId}/{version}]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/ochain/anchor-proof/{{holonId}}/{{version}}"
+          }
+        },
+        {
+          "name": "Get Anchor  [GET /api/ochain/anchor/{anchorId}]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/ochain/anchor/{{anchorId}}"
+          }
+        },
+        {
+          "name": "Retry Anchor  [POST /api/ochain/anchor/{anchorId}/retry]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/ochain/anchor/{{anchorId}}/retry",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Anchor Now  [POST /api/ochain/anchor/{holonId}]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/ochain/anchor/{{holonId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Anchors  [GET /api/ochain/anchors/{window}]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/ochain/anchors/{{window}}"
+          }
+        },
+        {
+          "name": "Get Proof  [GET /api/ochain/proof/{holonId}/{version}]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/ochain/proof/{{holonId}}/{{version}}"
+          }
+        },
+        {
+          "name": "Verify  [GET /api/ochain/verify/{holonId}]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/ochain/verify/{{holonId}}"
+          }
+        }
+      ]
+    },
+    {
       "name": "O Land",
       "item": [
         {
@@ -15893,6 +16300,203 @@
       "name": "Places",
       "item": [
         {
+          "name": "Cross Time  [POST /api/places/cross-time]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/cross-time",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{crossTimeSessionId}}\",\n  \"action\": \"Read\",\n  \"revision\": 0,\n  \"operationId\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Forecast  [POST /api/places/forecast]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/forecast",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 51.5,\n  \"longitude\": -0.1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Journal  [GET /api/places/journal]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/journal"
+          }
+        },
+        {
+          "name": "Learn  [POST /api/places/journal]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/journal",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habitat\": \"{{habitat}}\",\n  \"answer\": \"{{answer}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Journey  [POST /api/places/journey]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/journey",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"read\",\n  \"revision\": 0,\n  \"operationId\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Restore Light  [POST /api/places/light-mission]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/light-mission",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visitId\": \"{{visitId}}\",\n  \"action\": \"Read\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Light Zones  [POST /api/places/light-zones]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/light-zones",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"{{placeId}}\"\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Nearby  [GET /api/places/nearby]",
           "request": {
             "method": "GET",
@@ -15940,6 +16544,23 @@
           }
         },
         {
+          "name": "Read Planet Light  [GET /api/places/planet-light]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/planet-light"
+          }
+        },
+        {
           "name": "Presence  [GET /api/places/presence]",
           "request": {
             "method": "GET",
@@ -15954,6 +16575,66 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/places/presence"
+          }
+        },
+        {
+          "name": "Pair Ranked Seat  [POST /api/places/ranked-seat]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/ranked-seat",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Species  [POST /api/places/species]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/places/species",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 51.5,\n  \"longitude\": -0.1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

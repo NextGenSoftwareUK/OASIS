@@ -49,3 +49,20 @@ They were started by the old Tech Lead, so their turn-end notes still go to it. 
 - Atlas / provider completeness (paused): local_dc74d2d5-09a6-46fc-b2d6-3affc256e46e
 - Messaging (done): local_51014f22-b1bc-4297-8efc-e124ac9dfa71
 - Leela WEB6: CLIENT ONLY, never use for OASIS: local_5bb95ce8-a455-4dd9-aa10-d61208b78beb
+
+## 23 December 2026 (Tech Lead (Claude)): live changes
+
+| What | Where | Result |
+|---|---|---|
+| Avatar save keeps hidden fields (2df146fc79) | Production WEB4 | Live, health 200 |
+| Password layer switch corrected (a layer was on without a key) | All 7 APIs on dev, staging, production | Read back, all other settings identical; production kept its running commits |
+| Staging replication list set to SQLite only | Staging, 7 APIs | Read back; staging was rebuilt on master 8f26dc741a |
+| RecordIdKey copied from WEB4 | WEB5 and WEB6 on dev, staging, production | Matches WEB4; loads at the next deployment |
+| PR 713 merged to Development (61085d77af) | Dev | WEB4 crashed at startup from about 18:35 UTC; put back on 5ce90e4dcf, health 200. WEB5 to WEB10 run be8b26ead9, all healthy |
+
+Lessons:
+- A Railway variable write rebuilds the newest commit of the branch, not the running one. Write with `set_dna_value.py --no-deploy`, then deploy the running commit with `deploy_production.py`.
+- Health paths: WEB4 and WEB5 `/api/health`, WEB6 `/v1/health`, WEB7 to WEB10 `/health`.
+- 713 was merged before its CI had run and the startup test missed the crash. Don't merge again before the real-database lanes pass.
+
+Open: the 713 startup fix (until it lands, any code push to Development can take dev WEB4 down again), password fix PRs 756 and Core 67, 713's CI before it can join a release.

@@ -52,6 +52,10 @@ function Get-Disposition([string]$body, [string]$methodName, [string]$controller
     if ($body -match '\b(?:AvatarManager|HolonManager|SearchManager|WalletManager)\b') {
         return 'DirectModeAwareManagerBoundary'
     }
+    # The ranked worker reads the avatar and the authoritative story before pairing the seat.
+    if ($controllerName -eq 'PlacesController' -and $body -match '\bRankedRoundWorker\.PairSeat\s*\(') {
+        return 'CoveredFeatureManagerDelegation'
+    }
     if ($body -match '\bOASISAPI\.[A-Za-z_][A-Za-z0-9_]*\b') {
         return 'CoveredFeatureManagerDelegation'
     }

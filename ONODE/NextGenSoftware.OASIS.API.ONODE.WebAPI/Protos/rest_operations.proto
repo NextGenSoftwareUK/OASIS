@@ -41,6 +41,7 @@ service RestAvatarProfileService {
   rpc DeleteByUsername (RestRequest) returns (RestResponse);
   rpc RemoveItemFromAvatarInventory (RestRequest) returns (RestResponse);
   rpc Delete (RestRequest) returns (RestResponse);
+  rpc Achievements (RestRequest) returns (RestResponse);
   rpc GetAllAvatarDetails (RestRequest) returns (RestResponse);
   rpc GetAllAvatarNamesGroupedByName (RestRequest) returns (RestResponse);
   rpc GetAllAvatarNames (RestRequest) returns (RestResponse);
@@ -69,6 +70,10 @@ service RestAvatarProfileService {
   rpc AvatarHasItem (RestRequest) returns (RestResponse);
   rpc SearchDirectory (RestRequest) returns (RestResponse);
   rpc GetSharing (RestRequest) returns (RestResponse);
+  rpc ConfirmAttendance (RestRequest) returns (RestResponse);
+  rpc SyncBadgeCollection (RestRequest) returns (RestResponse);
+  rpc SyncJournalBadges (RestRequest) returns (RestResponse);
+  rpc ClaimAchievement (RestRequest) returns (RestResponse);
   rpc AddKarmaToAvatar (RestRequest) returns (RestResponse);
   rpc AddXp (RestRequest) returns (RestResponse);
   rpc AddItemToAvatarInventory (RestRequest) returns (RestResponse);
@@ -469,7 +474,11 @@ service RestCqlV1Service {
 service RestEggsService {
   rpc GetCurrentEggQuestLeaderBoard (RestRequest) returns (RestResponse);
   rpc GetMyEggs (RestRequest) returns (RestResponse);
+  rpc Cleanup (RestRequest) returns (RestResponse);
   rpc DiscoverEgg (RestRequest) returns (RestResponse);
+  rpc Incubate (RestRequest) returns (RestResponse);
+  rpc Arena (RestRequest) returns (RestResponse);
+  rpc Care (RestRequest) returns (RestResponse);
 }
 
 service RestEOSIOService {
@@ -573,6 +582,28 @@ service RestNftService {
   rpc MintOnChainCollectionNFTAsync (RestRequest) returns (RestResponse);
   rpc SetCollectionSizeAsync (RestRequest) returns (RestResponse);
   rpc UpdateGeoNFT (RestRequest) returns (RestResponse);
+}
+
+service RestOChainService {
+  rpc GetAnchorProof (RestRequest) returns (RestResponse);
+  rpc GetAnchor (RestRequest) returns (RestResponse);
+  rpc GetAnchors (RestRequest) returns (RestResponse);
+  rpc GetProof (RestRequest) returns (RestResponse);
+  rpc Verify (RestRequest) returns (RestResponse);
+  rpc AnchorNow (RestRequest) returns (RestResponse);
+  rpc RetryAnchor (RestRequest) returns (RestResponse);
+}
+
+service RestPlacesService {
+  rpc Journal (RestRequest) returns (RestResponse);
+  rpc ReadPlanetLight (RestRequest) returns (RestResponse);
+  rpc Forecast (RestRequest) returns (RestResponse);
+  rpc Learn (RestRequest) returns (RestResponse);
+  rpc Journey (RestRequest) returns (RestResponse);
+  rpc RestoreLight (RestRequest) returns (RestResponse);
+  rpc LightZones (RestRequest) returns (RestResponse);
+  rpc PairRankedSeat (RestRequest) returns (RestResponse);
+  rpc Species (RestRequest) returns (RestResponse);
 }
 
 service RestProviderService {

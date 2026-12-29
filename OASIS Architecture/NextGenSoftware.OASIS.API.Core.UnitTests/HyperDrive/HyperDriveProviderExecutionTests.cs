@@ -8,6 +8,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.Search;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs;
 using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Services;
@@ -2160,13 +2161,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-write-failure");
-        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"isolated-eggs-write-failure");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
-            .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "egg write rejected" });
+        var records=new Dictionary<Guid,IHolon>();
+        MessagingQueryProviderDouble.Attach(provider,()=>records.Values);
+        var writes=MessagingQueryProviderDouble.AttachConditionalStore(provider,records,_=>"egg write rejected");
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
         var manager = new EggsManager(null, dna, providerManager);
@@ -2177,27 +2177,21 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.IsError.Should().BeTrue();
         result.Result.Should().BeNull();
         result.Message.Should().Contain("could not be committed");
-        provider.Verify(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false), Times.Once);
+        writes.Verify(x=>x.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(),It.IsAny<CancellationToken>()),Times.Once);
     }
 
     [Fact]
     public async Task EggsManagerDiscoveryAndHatchSurviveManagerRestart()
     {
         var avatarId = Guid.NewGuid();
-        IHolon stored = new Holon { CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() };
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
-        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        var provider=CreateQueryableProvider(ProviderType.IPFSOASIS,"isolated-eggs-durable");
+        provider.Setup(x=>x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,stored)));
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
-            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
-            {
-                stored = holon;
-                return new OASISResult<IHolon>(holon) { IsSaved = true };
-            });
+        var records=new Dictionary<Guid,IHolon>();
+        MessagingQueryProviderDouble.Attach(provider,()=>records.Values);
+        var writes=MessagingQueryProviderDouble.AttachConditionalStore(provider,records);
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
@@ -2215,17 +2209,31 @@ public sealed partial class HyperDriveProviderExecutionTests
         hatch.IsError.Should().BeFalse(hatch.Message);
         hatch.IsSaved.Should().BeTrue();
         afterHatchRestart.Result.Should().ContainSingle(x => x.Id == discovery.Result.Id && x.IsHatched);
-        provider.Verify(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false), Times.AtLeast(2));
+        writes.Verify(x=>x.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(),It.IsAny<CancellationToken>()),Times.AtLeast(2));
     }
 
     [Fact]
     public async Task CompetitionLeaderboardSurvivesManagerRestart()
+        => await CheckLeaderboardPersistence(false);
+
+    [Fact]
+    public async Task KarmaRetriesOnlyTheFailedStatsSnapshot()
+        => await CheckLeaderboardPersistence(true);
+
+    [Fact]
+    public async Task ArenaScoresSurviveLostRepliesAcrossManagerRestarts()
+        => await CheckLeaderboardPersistence(false,true);
+
+    private async Task CheckLeaderboardPersistence(bool failFirstSnapshot,bool replayArena=false)
     {
         var avatarId = Guid.NewGuid();
+        var teammate = Guid.NewGuid();
+        int scoreWrites = 0, statsWrites = 0;
         var stored = new Dictionary<Guid, IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-competition-durable");
+        var provider = replayArena ? CreateQueryableProvider(ProviderType.IPFSOASIS,"isolated-arena")
+            : CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-competition-durable");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
@@ -2234,23 +2242,80 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool children, bool _, int _, bool _, bool _) =>
             {
+                if (holon.MetaData.ContainsKey("entries"))
+                {
+                    scoreWrites++;
+                    if(replayArena) CosmicConcurrency.SetProviderRevisionId(holon,ProviderType.IPFSOASIS,Guid.NewGuid());
+                }
+                if (holon.MetaData.ContainsKey("totalScore") && ++statsWrites == 1 && failFirstSnapshot)
+                    return new OASISResult<IHolon> { IsError = true, Message = "Temporary stats failure" };
                 children.Should().Be(!stored.ContainsKey(holon.Id), "only cold settings creation selects children");
                 stored[holon.Id] = holon;
                 return new OASISResult<IHolon>(holon) { IsSaved = true };
+            });
+        if(replayArena)
+            MessagingQueryProviderDouble.AttachConditionalStore(provider,stored,row=>{
+                if(row.MetaData.ContainsKey("entries")) scoreWrites++;
+                return null;
             });
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
         var update = await new CompetitionManager(null, dna, providerManager).UpdateAvatarScoreAsync(
             avatarId, CompetitionType.Karma, SeasonType.Weekly, 75);
+        if(replayArena)
+        {
+            var completed=DateTime.UtcNow;
+            // Another host commits a score after this host reads the board.
+            bool raced=false;
+            provider.Setup(x=>x.LoadHolonAsync(It.IsAny<Guid>(),It.IsAny<bool>(),It.IsAny<bool>(),
+                It.IsAny<int>(),It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>()))
+                .ReturnsAsync((Guid id,bool _,bool _,int _,bool _,bool _,int _)=>{
+                    if(!stored.TryGetValue(id,out var row))
+                        return new OASISResult<IHolon>{IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound};
+                    if(!raced && row.MetaData.ContainsKey("entries"))
+                    {
+                        raced=true;
+                        var other=StoredRecordJson.DeserializeStored<Holon>(StoredRecordJson.Serialize(row));
+                        var rows=Newtonsoft.Json.Linq.JArray.Parse(other.MetaData["entries"].ToString()!);
+                        rows[0]["Score"]=82;
+                        var friend=(JObject)rows[0].DeepClone();
+                        friend["Id"]=Guid.NewGuid();
+                        friend["AvatarId"]=teammate;
+                        friend["Score"]=1000;
+                        rows.Add(friend);
+                        other.MetaData["entries"]=rows.ToString();
+                        CosmicConcurrency.SetProviderRevisionId(other,ProviderType.IPFSOASIS,Guid.NewGuid());
+                        stored[id]=other;
+                    }
+                    return new OASISResult<IHolon>(row){IsLoaded=true};
+                });
+            foreach(bool duel in new[]{true,true,false,false})
+            {
+                var result=await new CompetitionManager(null,dna,providerManager)
+                    .ProjectArenaAsync(avatarId,SeasonType.Weekly,duel,completed);
+                result.IsError.Should().BeFalse(result.Message);
+                result.Result.Should().BeTrue();
+            }
+            raced.Should().BeTrue();
+        }
         var leaderboard = await new CompetitionManager(null, dna, providerManager).GetLeaderboardAsync(
             CompetitionType.Karma, SeasonType.Weekly);
 
         update.IsError.Should().BeFalse(update.Message);
+        scoreWrites.Should().Be(replayArena ? 3 : 1);
+        statsWrites.Should().Be(replayArena ? 5 : failFirstSnapshot ? 2 : 1);
+        update.WarningCount.Should().Be(0);
         update.Result.Should().BeTrue();
         leaderboard.IsError.Should().BeFalse(leaderboard.Message);
         leaderboard.Result.Should().ContainSingle(entry =>
-            entry.AvatarId == avatarId && entry.Score == 75 && entry.Rank == 1);
+            entry.AvatarId == avatarId && entry.Score == (replayArena ? 1092 : 75) && entry.Rank == 1);
+        if(replayArena)
+        {
+            leaderboard.Result.Should().HaveCount(2);
+            leaderboard.Result.Should().ContainSingle(entry =>
+                entry.AvatarId==teammate && entry.Score==1000 && entry.Rank==2);
+        }
     }
 
     [Fact]

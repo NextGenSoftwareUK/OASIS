@@ -178,24 +178,26 @@ public class ONETIntegrationTests : IDisposable
         await mgr.InitializeAsync();
         await mgr.StartNetworkAsync();
         await peer.StartNetworkAsync();
+        // A node is enrolled only once it answers at its address with the key whose SHA-256 is its id.
+        var id = GiveIdentity(peer);
 
         try
         {
             await Task.Delay(300);
             (await mgr.GetNetworkStatsAsync()).Result["totalNodes"].Should().Be(0,
                 "this test's new state directory has no persisted peers to reconnect");
-            (await mgr.ConnectToNodeAsync("peer-1", $"127.0.0.1:{peer.ListenPort}")).IsError.Should().BeFalse();
+            (await mgr.ConnectToNodeAsync(id, $"127.0.0.1:{peer.ListenPort}")).IsError.Should().BeFalse();
 
             var connected = (await mgr.GetNetworkStatsAsync()).Result;
             connected["totalNodes"].Should().Be(1);
             connected["consensusActiveMembers"].Should().Be(1, "connected peers become consensus members");
-            (await mgr.GetConnectedNodesAsync()).Result.Should().ContainSingle(n => n.Id == "peer-1");
+            (await mgr.GetConnectedNodesAsync()).Result.Should().ContainSingle(n => n.Id == id);
 
-            (await mgr.DisconnectFromNodeAsync("peer-1")).IsError.Should().BeFalse();
+            (await mgr.DisconnectFromNodeAsync(id)).IsError.Should().BeFalse();
             var disconnected = (await mgr.GetNetworkStatsAsync()).Result;
             disconnected["totalNodes"].Should().Be(0);
             disconnected["consensusActiveMembers"].Should().Be(0);
-            (await mgr.DisconnectFromNodeAsync("peer-1")).IsError.Should().BeTrue("the peer is no longer connected");
+            (await mgr.DisconnectFromNodeAsync(id)).IsError.Should().BeTrue("the peer is no longer connected");
         }
         finally
         {
@@ -314,20 +316,21 @@ public class ONETIntegrationTests : IDisposable
 
         (await nodeA.StartNetworkAsync()).IsError.Should().BeFalse();
         (await nodeB.StartNetworkAsync()).IsError.Should().BeFalse();
+        var id = GiveIdentity(nodeB);
         try
         {
             var address = $"127.0.0.1:{nodeB.ListenPort}";
-            (await nodeA.ConnectToNodeAsync("peer-b", address)).IsError.Should().BeFalse();
-            (await nodeA.ConnectToNodeAsync("peer-b", address)).IsError.Should().BeFalse();
-            connected.Should().Equal(new[] { "peer-b" }, "reconnecting an already-connected peer is not a new connection");
+            (await nodeA.ConnectToNodeAsync(id, address)).IsError.Should().BeFalse();
+            (await nodeA.ConnectToNodeAsync(id, address)).IsError.Should().BeFalse();
+            connected.Should().Equal(new[] { id }, "reconnecting an already-connected peer is not a new connection");
 
-            (await nodeA.DisconnectFromNodeAsync("peer-b")).IsError.Should().BeFalse();
-            disconnected.Should().ContainSingle(d => d.NodeId == "peer-b");
+            (await nodeA.DisconnectFromNodeAsync(id)).IsError.Should().BeFalse();
+            disconnected.Should().ContainSingle(d => d.NodeId == id);
 
-            (await nodeA.ConnectToNodeAsync("peer-b", address)).IsError.Should().BeFalse();
+            (await nodeA.ConnectToNodeAsync(id, address)).IsError.Should().BeFalse();
             await nodeA.StopNetworkAsync();
-            connected.Should().Equal(new[] { "peer-b", "peer-b" });
-            disconnected.Should().HaveCount(2).And.Contain(d => d.NodeId == "peer-b" && d.Reason == "ONET network stopped");
+            connected.Should().Equal(new[] { id, id });
+            disconnected.Should().HaveCount(2).And.Contain(d => d.NodeId == id && d.Reason == "ONET network stopped");
         }
         finally
         {
@@ -347,15 +350,16 @@ public class ONETIntegrationTests : IDisposable
 
         (await nodeA.StartNetworkAsync()).IsError.Should().BeFalse();
         (await nodeB.StartNetworkAsync()).IsError.Should().BeFalse();
+        var id = GiveIdentity(nodeB);
         try
         {
             // Connected through the protocol (as reconnect and peer exchange do), not through the provider.
-            (await nodeA.ConnectToNodeAsync("peer-b", $"127.0.0.1:{nodeB.ListenPort}")).IsError.Should().BeFalse();
+            (await nodeA.ConnectToNodeAsync(id, $"127.0.0.1:{nodeB.ListenPort}")).IsError.Should().BeFalse();
 
             var topology = (await provider.GetNetworkTopologyAsync()).Result;
 
-            topology.Nodes.Should().ContainSingle(n => n.Id == "peer-b");
-            topology.Connections.Should().ContainSingle(c => c.ToNodeId == "peer-b" && c.IsActive);
+            topology.Nodes.Should().ContainSingle(n => n.Id == id);
+            topology.Connections.Should().ContainSingle(c => c.ToNodeId == id && c.IsActive);
         }
         finally
         {
@@ -374,18 +378,29 @@ public class ONETIntegrationTests : IDisposable
         await nodeA.StartNetworkAsync();
         await nodeB.StartNetworkAsync();
         nodeA.RegisterLocalNodeIdentity(a.Id, a.Public, a.Private);
-        // nodeB has no identity, so it cannot answer ONET_KEY and A never learns a key to encrypt for.
+        // nodeB has no identity, so it cannot answer ONET_KEY: A does not enrol it over TCP and never learns a key to
+        // encrypt for. A Holochain address is not asked for a key, so it reaches the send with none.
         var received = 0;
         nodeB.MessageReceived += (_, _) => received++;
         try
         {
-            (await nodeA.ConnectToNodeAsync(b.Id, $"127.0.0.1:{nodeB.ListenPort}")).IsError.Should().BeFalse();
+            (await nodeA.ConnectToNodeAsync(b.Id, $"127.0.0.1:{nodeB.ListenPort}")).IsError.Should().BeTrue();
+            (await nodeA.SendMessageAsync(new ONETMessage { TargetNodeId = b.Id, Content = "secret" })).IsError.Should().BeTrue();
+
+            var handedToHolochain = 0;
+            nodeA.HolochainFrameSender = (_, _, _) =>
+            {
+                handedToHolochain++;
+                return Task.FromResult(new OASISResult<bool> { Result = true });
+            };
+            (await nodeA.ConnectToNodeAsync(b.Id, ONETProtocol.HolochainAddressPrefix + "uhCAkAgentB")).IsError.Should().BeFalse();
 
             var send = await nodeA.SendMessageAsync(new ONETMessage { TargetNodeId = b.Id, Content = "secret" });
 
             send.IsError.Should().BeTrue();
             send.Message.Should().Contain("no registered public key");
             received.Should().Be(0);
+            handedToHolochain.Should().Be(0);
         }
         finally
         {
@@ -434,6 +449,14 @@ public class ONETIntegrationTests : IDisposable
             await nodeA.StopNetworkAsync();
             await nodeB.StopNetworkAsync();
         }
+    }
+
+    /// <summary>Gives a started node its own key pair and returns the node id derived from it.</summary>
+    private static string GiveIdentity(ONETProtocol node)
+    {
+        var identity = NewNodeIdentity();
+        node.RegisterLocalNodeIdentity(identity.Id, identity.Public, identity.Private);
+        return identity.Id;
     }
 
     private static (string Id, string Public, string Private) NewNodeIdentity()
@@ -489,8 +512,9 @@ public class ONETIntegrationTests : IDisposable
         await nodeA.StartNetworkAsync();
         await silent.StartNetworkAsync();
         nodeA.RegisterLocalNodeIdentity(a.Id, a.Public, a.Private);
-        // The silent peer's key is known, so the frame is encrypted and sent; the peer has no endpoint to answer it.
-        nodeA.RegisterNodePublicKey(s.Id, s.Public);
+        // The silent peer answers with its key, so it is enrolled and the frame is encrypted and sent; it has no
+        // endpoint to answer the frame.
+        silent.RegisterLocalNodeIdentity(s.Id, s.Public, s.Private);
 
         try
         {

@@ -448,7 +448,7 @@ const mobileConfig = {
 - **[OAPP Builder Guide](./STARNET_OAPP_BUILDER_UI_GUIDE.md)** - Builder interface
 
 ### **Community Support**
-- **Discord**: [Join our Discord](https://discord.gg/oasis)
+- **Discord**: [Join our Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [Contribute on GitHub](https://github.com/oasisplatform)
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
 

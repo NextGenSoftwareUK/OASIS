@@ -35,6 +35,54 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     [Produces("application/json")]
     public class AvatarProfileController : OASISControllerBase
     {
+        [Authorize]
+        [HttpPost("progression/sync")]
+        [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+        public Task<OASISResult<AvatarGameProgression>> SyncGameProgression()
+            => AvatarProgressionManager.SyncAsync(AvatarId);
+
+        [Authorize]
+        [HttpGet("player-card/{username}")]
+        [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+        public Task<OASISResult<PlayerCard>> PlayerCardByUsername(string username)
+            => Program.AvatarManager.PlayerCardAsync(AvatarId,username);
+
+        [Authorize]
+        [HttpGet("achievements")]
+        [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+        public Task<OASISResult<List<KarmaManager.Badge>>> Achievements()
+            => KarmaManager.Instance.AchievementsAsync(AvatarId);
+
+        [Authorize]
+        [HttpPost("achievements/{code}")]
+        public Task<OASISResult<List<KarmaManager.Badge>>> ClaimAchievement([FromRoute] string code)
+            => KarmaManager.Instance.AchievementsAsync(AvatarId,code);
+
+        public sealed record JournalTiers(int[] Tiers);
+
+        [Authorize]
+        [HttpPost("achievements/journal/sync")]
+        public Task<OASISResult<List<KarmaManager.Badge>>> SyncJournalBadges([FromBody] JournalTiers request)
+            => KarmaManager.Instance.SyncJournalBadgesAsync(AvatarId,request?.Tiers);
+
+        [Authorize]
+        [HttpPost("achievements/collection/sync")]
+        public Task<OASISResult<KarmaManager.BadgeCollection>> SyncBadgeCollection([FromBody] JournalTiers request)
+            => KarmaManager.Instance.SyncBadgeCollectionAsync(AvatarId,request?.Tiers);
+
+        public sealed record VenueAttendance(Guid PlayerId,Guid VisitId,string PlaceId);
+
+        [Authorize]
+        [HttpPost("achievements/attendance/confirm")]
+        public Task<OASISResult<bool>> ConfirmAttendance([FromBody] VenueAttendance request)
+        {
+            if(request==null || AvatarId==Guid.Empty || AvatarId==request.PlayerId ||
+                !Guid.TryParse(NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places.PlaceVisitService.Partner(
+                    _configuration,request.PlaceId),out var partner) || partner!=AvatarId)
+                return Task.FromResult(new OASISResult<bool>{IsError=true,Message="Registered venue required."});
+            return KarmaManager.Instance.ConfirmVenueAsync(request.PlayerId,request.VisitId,request.PlaceId);
+        }
+
         private AvatarManager AvatarManager => Program.AvatarManager;
         private readonly ILogger<AvatarProfileController> _logger;
         private readonly IConfiguration _configuration;
@@ -1150,7 +1198,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return HttpResponseHelper.FormatResponse(new OASISResult<bool> { IsError = true, Message = "AvatarId is required but was not found. Please authenticate or provide X-Avatar-Id header." }, HttpStatusCode.BadRequest);
                 if (quantity < 1)
                     return HttpResponseHelper.FormatResponse(new OASISResult<bool> { IsError = true, Message = "Quantity must be 1 or greater." }, HttpStatusCode.BadRequest);
-                var result = await AvatarManager.RemoveItemFromAvatarInventoryAsync(AvatarId, itemId, quantity);
+                var door=Request?.Query["door"].ToString();
+                var result = string.IsNullOrEmpty(door)
+                    ? await AvatarManager.RemoveItemFromAvatarInventoryAsync(AvatarId, itemId, quantity)
+                    : await AvatarManager.ConsumeDoorKeyAsync(AvatarId,itemId,quantity,door);
                 if (starLogEnabled) StarLog($"RemoveItemFromAvatarInventory result: itemId={itemId} success={!result.IsError}");
                 return HttpResponseHelper.FormatResponse(result);
             }

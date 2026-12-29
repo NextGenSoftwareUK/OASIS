@@ -11,14 +11,20 @@ namespace NextGenSoftware.OASIS.Web10.WebAPI.IntegrationTests
         public const string Name = "WEB10 process-wide state";
     }
 
+    /// <summary>The shipping host, booted from the same test DNA as every other test in this assembly.</summary>
+    public sealed class Web10TestDnaFactory : WebApplicationFactory<Program>
+    {
+        public Web10TestDnaFactory() => TestHost.UseTestDna();
+    }
+
     /// <summary>
     /// The shared API key gate in the shipping WEB10 pipeline (the WEB10 OASIS Source Layer API): the deploy health check and Swagger answer
     /// without the key, and every other route needs it.
     /// </summary>
     [Collection(ProcessStateCollection.Name)]
-    public sealed class Web10ApiKeyGateHostTests : ApiKeyGateHostTests, IClassFixture<WebApplicationFactory<Program>>
+    public sealed class Web10ApiKeyGateHostTests : ApiKeyGateHostTests, IClassFixture<Web10TestDnaFactory>
     {
-        public Web10ApiKeyGateHostTests(WebApplicationFactory<Program> factory) : base(factory.Server) { }
+        public Web10ApiKeyGateHostTests(Web10TestDnaFactory factory) : base(factory.Server) { }
 
         protected override string DeployHost => "web10";
 

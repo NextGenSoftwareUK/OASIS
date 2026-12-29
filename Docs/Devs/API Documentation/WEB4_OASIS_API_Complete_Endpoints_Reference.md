@@ -206,6 +206,7 @@ GET    /api/karma/get-karma-stats/{avatarId}                                   #
 GET    /api/karma/get-karma-stats/{avatarId}/{providerType}/{setGlobally}
 GET    /api/karma/get-karma-history/{avatarId}                                 # Get karma history
 GET    /api/karma/get-karma-history/{avatarId}/{providerType}/{setGlobally}
+GET    /api/karma/activity?limit=50&offset=0                                    # Signed-in avatar's karma history (Akashic records)
 ```
 
 ### **NFT Controller**
@@ -828,7 +829,7 @@ pip install oasis-api-client
 ## 📞 **Support**
 
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
-- **Community**: [Discord](https://discord.gg/oasis)
+- **Community**: [Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [github.com/oasisplatform](https://github.com/oasisplatform)
 - **Email**: support@oasisplatform.world
 

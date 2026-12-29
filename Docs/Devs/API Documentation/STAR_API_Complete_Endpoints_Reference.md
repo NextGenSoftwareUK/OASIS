@@ -838,7 +838,7 @@ pip install oasis-star-api-client
 ## 📞 **Support**
 
 - **Documentation**: [docs.oasisplatform.world/star](https://docs.oasisplatform.world/star)
-- **Community**: [Discord](https://discord.gg/oasis)
+- **Community**: [Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [github.com/oasisplatform/star](https://github.com/oasisplatform/star)
 - **Email**: star-support@oasisplatform.world
 

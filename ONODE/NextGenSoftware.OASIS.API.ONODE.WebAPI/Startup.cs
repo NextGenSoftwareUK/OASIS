@@ -486,6 +486,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 services.AddSingleton(cursorHost.Result);
             services.AddSingleton<Services.HyperDrive.HyperDriveHostedProviderAccessor>();
             services.AddHostedService<Services.HyperDrive.OASISInitializationHostedService>();
+            services.AddHostedService<NextGenSoftware.OASIS.API.Core.Managers.RankedRoundWorker>();
             // Registered on every WEB4, but it does nothing unless that node's DNA has OASIS.Sandbox.Enabled (see SandboxCleanupHostedService).
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Sandbox.SandboxCleanupHostedService>(services, Configuration);
 
@@ -506,6 +507,10 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 () => new NextGenSoftware.OASIS.API.Core.Managers.HolonManager(null, OASISBootLoader.OASISBootLoader.OASISDNA, NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance)));
             services.AddSingleton<Services.Purge.HolonPurgeService>();
             services.AddHostedService<Services.Purge.HolonPurgeHostedService>();
+            // Opt-in anchoring of each hour's OCHAIN stamps to test networks: OASIS.OChain.Anchoring in OASIS_DNA.json, off by default.
+            services.AddHostedService(provider => new Services.OChain.OChainAnchorHostedService(() => OASISBootLoader.OASISBootLoader.OASISDNA,
+                dna => new NextGenSoftware.OASIS.API.Core.Managers.HolonManager(null, dna, NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance),
+                provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.OChain.OChainAnchorHostedService>>()));
             services.AddScoped<Services.AccessLog.AccessLogFilter>();
             // The second sign-in step lives in Core (AvatarManager applies it for every host); the MFA endpoints use the same service.
             services.AddSingleton(_ => NextGenSoftware.OASIS.API.Core.Security.Mfa.AvatarSecondFactor.Service);

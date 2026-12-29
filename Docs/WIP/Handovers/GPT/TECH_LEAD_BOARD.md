@@ -10,6 +10,7 @@ How it works:
 
 ## Instructions
 
+- 2026-12-28, all agents, Gaia (GPT) first: merge nothing into Development in OASIS, Core, ONODE Core, STAR ODK or WEB6 until the Tech Lead lifts this here. PR 842 is being merged first, and every change to those submodule links means testing it all again. Keep working and pushing on your own branches, and list what is ready to merge under Results.
 - 2026-12-23, all agents, Gaia (GPT) first: push at most once an hour per branch. GitHub runners are shared by every repo and over 300 runs are queued; `work/gaia-ourworld-gate` was pushing every 4 to 5 minutes, and each push starts about 12 runs that the next push makes useless. Commit locally as often as you like, compile and run unit tests locally, then push one batch. If a batch must be pushed sooner without needing CI, put `[skip ci]` in the head commit message, and make sure the last push of the batch does run CI. Keep working while CI is queued.
 - 2026-12-16, all agents: work breadth first as in AGENTS.md; keep log entries to one line per screen with the CI run link; check CI at most every 30 minutes; one claim per screen group.
 - 2026-12-16, Sandy (GPT), top priority, then back to your track: WEB4-WEB10 never reach Railway sleep, so David pays for idle services. The app's idle sleep logs "no requests for 5 minutes; pausing background work" (seen on prod WEB8), but Railway only sleeps a container after 10 minutes with no outbound traffic at all, and the services stay awake (only staging WEB5 and WEB10 ever reach SLEEPING). Find what still sends packets after the idle pause, most likely the MongoDB driver's connection pool and server heartbeats, Redis or other client sockets, timers or HTTP clients, and make the idle pause close them all, reopening them on the next request. Fix it in the shared idle-sleep code in Core so every WEB4-WEB10 service gets it, with unit tests, then prove on dev that an untouched service shows SLEEPING in Railway after about 10 minutes. Never use the shared Atlas cluster for tests. Log the result here.
@@ -18,13 +19,19 @@ How it works:
 - 2026-12-20, Claude (Railway sleep takeover), release started with David's yes: cut release/2026-12-20 and tag release-2026-12-20 at 009e82d75b (idle fix, Core pin 2cad647a; only red job in its pipeline was Provider Integration MinIO); Promote Development to master run 50651382086 queued behind the runner backlog. Staging WEB4 redeploy of 009e82d75b started (Railway deployment 0ec72609). Open: eight submodule Development to main pull requests probably follow, then merge the promotion PR, confirm prod WEB4-WEB10 SUCCESS, health 200 and SLEEPING. Staging WEB4 wake-ups (10:12, 11:27, 15:17 UTC) each come with ACCESS_LOG_OVERRIDE_REFRESH_FAILED MongoCommandException (access-log store, moving to holons in the three-databases session); the waking request is not in the logs. Dev services still QUEUED on fe93c79c at 16:50 UTC (build backlog), so the dev SLEEPING proof for this revision is pending.
 ## Blockers
 
+- 2026-12-27, Gaia (GPT), Our World. GitHub declined [Unity job 161236209970](https://github.com/NextGenSoftwareUK/Our-World/runs/161236209970) before startup for billing. Continued with managed profile builds, adventure tests and WEB4/WEB5 source checks.
+  - Tech Lead (2026-12-28): Already in ACTIONS-FOR-DAVID.md (Actions billing, includes this Unity job); carry on with local builds and source checks, and rerun the job once billing is restored.
+
 - 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [latest 99 screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50657094444/artifacts/17382289173) require human review and approval; moved on to the [corrected authenticated matrix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50647416558).
   - Tech Lead (2026-12-20): Visual baseline approval needs David: added to ACTIONS-FOR-DAVID.md; carry on with the authenticated matrix.
 
 - 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
   - Tech Lead (2026-12-20): Needs David: already in ACTIONS-FOR-DAVID.md (rotation of the exposed dev settings); carry on, and never print parsed DNA values in logs.
 
-- 2026-12-20, Lumen (GPT), STARNET Pinata metadata: the OASIS Actions secret list has no dedicated test-account Pinata JWT (`STARNET_PINATA_TEST_JWT`) to pin, independently read and unpin synthetic metadata; moved on to native private network qualification.
+- 2026-12-26, Lumen (GPT), [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/52046896618) authenticated and found a restricted test gateway but both reads returned HTTP 403. Check sandbox gateway limits and read policy or set the OASIS Actions variable `STARNET_PINATA_TEST_GATEWAY` to a readable test domain. No new pins, two earlier pins unverified.
+  - Tech Lead (2026-12-28): Already in ACTIONS-FOR-DAVID.md (test gateway 403); carry on without new pins, and verify the two earlier pins once the readable gateway variable is set.
+- 2026-12-26, Lumen (GPT), STARNET hosted dev runtime f0cecedf-4861-43d2-9fbb-6146c3bcd5a8 v2.3.4 still shows published, but both default and version=1 ZIP return 404. Publisher must restore the original archive or publish a replacement. Edge correctly reports Unavailable on Download and Retry.
+  - Tech Lead (2026-12-28): Not David's: publish a replacement version through the normal STARNET publish flow with a dev test publisher (your own test runtime if you cannot publish to this one), find and fix why a release shows published with no archive (with tests), then rerun Download and Retry.
   - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
 - 2026-12-20, Mike (GPT), Founders: dedicated dev service Wizard and Stripe test order passed, but mint stopped on the missing linked buyer wallet. Existing wallet-link branch repairs this; after deployment and lock expiry the paid order needs an authorized admin retry (the dev admin Secret is non-readable). Wallet had no finalized activity. Moved on to the Stripe invoices.
   - Tech Lead (2026-12-20): Do not wait for the admin Secret: add a Scripts/ retry that calls the same server-side mint path through the Core managers as the dev service avatar after deployment and lock expiry, then verify the order readback. No David action.
@@ -32,14 +39,8 @@ How it works:
 - 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
   - Tech Lead (2026-12-20): Runner billing is already in ACTIONS-FOR-DAVID.md (GITHUB-ACTIONS-RUNNER-CAPACITY); carry on with local passes and rerun when capacity returns.
 
-- 2026-12-20, Lumen (GPT), STARNET Plans checkout: OASIS Actions still lacks protected Stripe Sandbox secrets `STARNET_STRIPE_TEST_SECRET` and `STARNET_STRIPE_TEST_PRICE_IDS` ([CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953)); latest independent smoke now passes 366/367 with plans returning 503; moved on to remaining owned mint and catalogue actions.
-  - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
 
-- 2026-12-20, Lumen (GPT), STARNET signup email: dedicated simulated delivery needs the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` with send/readback access; moved on to real browser functional qualification.
-  - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
 
-- 2026-12-16, Lumen (GPT), OAPP Builder deployment: the separate Deploy action needs a supported runtime target and lifecycle contract. The current STAR API provides package publication. Moved on to native publication and dependency readback.
-  - Tech Lead (2026-12-20): Define the contract yourself: Deploy = publish the package, then register a runtime target as a holon with a status lifecycle (queued, running, failed, done) in STAR API; build it in Core/STAR, not as a UI fork. No David action.
 
 - 2026-12-20, Sage (GPT), Track 10 authenticated CI: desktop FAHRN agent accounting and vLLM memory/semantic search passed hosted CI. [Passing isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
   - Tech Lead (2026-12-16): Fix the vLLM HTTP 400 yourself: reproduce the same hosted request in CI, log the response body, and match the request to the model's accepted schema (max tokens, embedding vs chat route). Keep the corrected accounting.
@@ -80,6 +81,18 @@ How it works:
   - Tech Lead (2026-12-16): Run SQL Server as a container in the CI job (official image, generated SA password in the job env); no existing database or David approval needed.
 
 ## Results
+
+- 2026-12-28, Gaia (GPT). OQUAKE #10 (2c79a5d) fixes late per-player result notifications and two Windows compiler errors. OASIS #886 keeps the shared ranked header identical. C11 and C++17 round exports, campaign receipts, both ODOOM station tests and the OQUAKE respawn harness passed with the WEB4 worker and stub storage. Full platform CI and live multiplayer remain open. No Development merge during the hold.
+- 2026-12-28, Gaia (GPT). David overrode the development hold. OASIS #886 uses merged Development revisions Core #110 c76ecd4b, STAR #75 725775a8, OGEngineClient #24 1336be5a and Hub #11 4d3731a9. Local checks include 233 client tests (2 skipped), 875 Unity-side logic checks, 2 roster tests and 3 binding tests. Hosted checks failed to start due to billing. Recheck all pins when integrating #842. Live development still needs the rollout and authenticated verification of progression, companion care, co-op healing, competition history, shared clan roster and quest bindings. Hub #12 tracks future travel and HUD changes separately.
+
+- 2026-12-26, Lumen (GPT), OAPP Builder deployment contract accepted. Runtime lifecycle implementation in progress on Track 11.
+  - Tech Lead (2026-12-20): Define the contract yourself: Deploy = publish the package, then register a runtime target as a holon with a status lifecycle (queued, running, failed, done) in STAR API; build it in Core/STAR, not as a UI fork. No David action.
+
+- 2026-12-26, Lumen (GPT), [STARNET Resend signup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957301275) passed simulated delivery and verification.
+  - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
+
+- 2026-12-26, Lumen (GPT), [STARNET Stripe Sandbox checkout](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957304987) passed. Test prices and test checkout confirmed.
+  - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
 
 - 2026-12-20, Mike (GPT), Subscription invoice retry: isolated real Mongo replica and Stripe Sandbox passed [CI 50601229294](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601229294); hosted portal four actions remain open.
 

@@ -160,8 +160,16 @@ static ogengine_config_t g_star_config;
 static oglib_edge_settings_t g_edge_settings = OGLIB_EDGE_SETTINGS_DEFAULT;
 static ogengine_edge_status_t g_edge_status;
 static int g_star_initialized = 0;
+/* The sync pump runs on the game thread. Only one door request can own a reply. */
+static struct {
+    int pending, approved, silver, echo;
+    char target[256], map[256], player[64];
+} oq_door;
 /** 1 only after user has run "star beamin" and it succeeded (or async auth callback). Used to gate mint/add so we do not mint shells/shotgun etc. at startup before beamin. */
 static int g_star_beamed_in = 0;
+static cvar_t oq_practice = {"oquake_hud_practice", "0", CVAR_ARCHIVE};
+static double oq_run_end;
+static int oq_kills;
 /** Obsolete: was used to avoid calling ogengine_refresh_avatar_xp() twice; now we only call ogengine_refresh_avatar_profile() on beam-in. */
 static int g_star_refresh_xp_called_this_session = 0;
 /** Set by STAR API callback when profile refresh (XP + active quest/objective) completes. Main thread reads this in OQuake_STAR_PollItems and restores tracker + invalidates quest cache. */
@@ -2824,6 +2832,7 @@ void OQuake_STAR_Init(void) {
     Cvar_RegisterVariable(&oquake_star_use_powerup_on_pickup);
     Cvar_RegisterVariable(&oquake_hud_show_xp);
     Cvar_RegisterVariable(&oquake_hud_show_beamed);
+    Cvar_RegisterVariable(&oq_practice);
     Cvar_RegisterVariable(&oquake_star_cross_game_log);
 
     /* Default all monster mint flags to 1 (load from JSON may override) */
@@ -3419,6 +3428,7 @@ void OQuake_STAR_Init(void) {
             }
         } else if (g_star_config.api_key && g_star_config.avatar_id) {
             g_star_initialized = 1;
+            oq_kills = 0;
             g_star_beamed_in = 0;
             q_strlcpy(g_star_username, "Beaming in...", sizeof(g_star_username));
             if (ogengine_restore_session() != OGENGINE_SUCCESS)
@@ -3465,6 +3475,7 @@ void OQuake_STAR_Cleanup(void) {
     ogengine_sync_cleanup();
     if (g_star_initialized) {
         ogengine_cleanup();
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
         Cvar_SetValueQuick(&oasis_star_anorak_face, 0);
         printf("OQuake STAR API: Cleaned up.\n");
@@ -3554,6 +3565,13 @@ void OQuake_STAR_OnMonsterKilled(const char* monster_name) {
     Con_Printf("OQuake STAR: monster kill queued: %s (%d XP, mint=%d)\n", e->display_name, e->xp, do_mint);
     snprintf(star_log_buf, sizeof(star_log_buf), "OQUAKE: monster kill queued: %s (%d XP, mint=%d)", e->display_name, e->xp, do_mint);
     ogengine_log_to_file(star_log_buf);
+    if (g_star_beamed_in && oq_practice.value) {
+        if (!oq_kills || realtime >= oq_run_end) {
+            oq_run_end = realtime + 60;
+            oq_kills = 0;
+        }
+        ++oq_kills;
+    }
     ogengine_queue_monster_kill(e->engine_name, e->display_name, e->xp, e->is_boss, do_mint, prov, "OQUAKE");
 }
 
@@ -4179,7 +4197,9 @@ static void OQ_HubApplyPendingSpawn(void) {
     g_hub_pending_map[0] = 0;
 }
 
+static double oq_shared_stats_until;
 static void OQ_HubBridgeFrame(void) {
+    int flags;
     extern client_state_t cl;
     extern server_t sv;
     extern void Cbuf_AddText(const char* text);
@@ -4190,7 +4210,22 @@ static void OQ_HubBridgeFrame(void) {
     if (!g_star_initialized) return;
 
     game_paused = sv.active && sv.paused;
-    if (!ogengine_hub_frame("OQuake", cl.mapname, game_paused ? 1 : 0, &hub)) return;
+    if (!game_paused && sv.active && !g_hub_pending_spawn) {
+        extern client_static_t cls;
+        if (cls.signon == SIGNONS) {
+            edict_t *player = EDICT_NUM(1);
+            static double next_visit;
+            ogengine_hub_position("OQuake", cl.mapname, player->v.origin[0], player->v.origin[1]);
+            if (!cls.demoplayback && player->v.health > 0 && g_quest_tracker_id[0] && realtime >= next_visit) {
+                next_visit = realtime + 0.1;
+                ogengine_quest_position(g_quest_tracker_id, "OQUAKE", cl.mapname,
+                    player->v.origin[0], player->v.origin[1], player->v.origin[2]);
+            }
+        }
+    }
+    flags = ogengine_hub_frame("OQuake", cl.mapname, game_paused ? 1 : 0, &hub);
+    if (flags) oq_shared_stats_until = (flags & 2) ? realtime + 2.0 : 0.0;
+    if (!flags) return;
 
     if (sv.active && ((hub.pause_change > 0 && !sv.paused) || (hub.pause_change < 0 && sv.paused)))
         Cbuf_AddText("pause\n");
@@ -4235,7 +4270,9 @@ void OQuake_STAR_PollItems(void) {
     }
     if (Atomic_LoadUInt32(&g_star_profile_error_pending)) {
         Atomic_StoreUInt32(&g_star_profile_error_pending, 0);
+        oq_kills = 0;
         g_star_beamed_in = 0;
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_username[0] = 0;
         Con_Printf("Beam-in failed: %s\n", ogengine_get_last_error());
         OQ_SetToastMessage(ogengine_get_last_error());
@@ -4517,40 +4554,46 @@ static void OQ_OnUseItemDone(void* user_data) {
     (void)user_data;
     if (!ogengine_sync_use_item_get_result(&success, err_buf, sizeof(err_buf)))
         return;
-    if (success)
+    if (!oq_door.pending) return;
+    oq_door.pending = 0;
+    if (!g_star_initialized || strcmp(oq_door.map, cl.mapname) ||
+        strcmp(oq_door.player, g_star_username)) {
+        oq_door.approved = 0;
+        return;
+    }
+    if (success) {
+        oq_door.approved = 1;
         OQ_RefreshOverlayFromClient();
+        OQ_SetToastMessage("Key accepted. Use the door again to enter.");
+        Con_Printf("Key accepted. Use the door again to enter.\n");
+    } else {
+        OQ_SetToastMessage(oq_door.silver ? "Check your Silver Key and connection." : "Check your connection and open the silver door first.");
+        Con_Printf("Door locked. Check your keys and connection.\n");
+    }
 }
 
-/** 1 if item name (lowercase) contains substring. */
-static int OQ_ItemNameContains(const char* item_name, const char* sub) {
-    char lower[256];
-    size_t i, len;
-    if (!item_name || !sub || !sub[0]) return 0;
-    len = strlen(item_name);
-    if (len >= sizeof(lower)) len = sizeof(lower) - 1;
-    for (i = 0; i < len; i++)
-        lower[i] = (char)tolower((unsigned char)item_name[i]);
-    lower[len] = '\0';
-    return strstr(lower, sub) ? 1 : 0;
+/* Only explicit campaign key names may request or redeem a spend. */
+static int OQ_DoorKeyKind(const char* name) {
+    if (!name) return 0;
+    if (!q_strcasecmp(name, OQUAKE_ITEM_SILVER_KEY) || !q_strcasecmp(name, "Silver Key")) return 1;
+    if (!q_strcasecmp(name, OQUAKE_ITEM_GOLD_KEY) || !q_strcasecmp(name, "Gold Key")) return 2;
+    return 0;
 }
 
 /** Silver doors: only silver_key. Gold doors: only gold_key. No Doom keycards. */
-static int OQ_FindKeyForDoor(const char* required_key_name, char* out_name, size_t out_size) {
+static int OQ_FindKeyForDoor(int kind, char* out_name, size_t out_size) {
     ogengine_item_list_t* list = NULL;
     size_t i;
-    if (!required_key_name || !out_name || out_size < 2) return 0;
+    if (!kind || !out_name || out_size < 2) return 0;
     out_name[0] = '\0';
     if (ogengine_get_inventory(&list) != OGENGINE_SUCCESS || !list || !list->items)
         return 0;
     for (i = 0; i < list->count; i++) {
         const char* n = list->items[i].name;
         if (!n || !n[0]) continue;
-        if (OQ_ItemNameContains(required_key_name, "silver") && q_strcasecmp(n, OQUAKE_ITEM_SILVER_KEY) == 0) {
-            q_strlcpy(out_name, n, out_size);
-            ogengine_free_item_list(list);
-            return 1;
-        }
-        if (OQ_ItemNameContains(required_key_name, "gold") && q_strcasecmp(n, OQUAKE_ITEM_GOLD_KEY) == 0) {
+        /* Legacy Our World inventory uses both spellings. Keep map requests canonical. */
+        if (OQ_DoorKeyKind(n) == kind ||
+            (kind == 2 && (!q_strcasecmp(n, "Golden Key") || !q_strcasecmp(n, "golden_key")))) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
@@ -4563,12 +4606,43 @@ static int OQ_FindKeyForDoor(const char* required_key_name, char* out_name, size
 /** Door access: only open and consume when we have a key that matches this door. Uses actual item name from inventory for consumption (like ODOOM). QuakeC should call only when player presses use on the door, not on touch. */
 int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* required_key_name) {
     char actual_name[256];
-    if (!g_star_initialized || !required_key_name)
+    const char *target = door_targetname ? door_targetname : "";
+    const char *context;
+    int silver;
+    if (!g_star_initialized || !required_key_name || !g_star_username[0] ||
+        !cl.mapname[0] || strlen(g_star_username) >= sizeof(oq_door.player) ||
+        strlen(target) >= sizeof(oq_door.target) || strlen(cl.mapname) >= sizeof(oq_door.map))
         return 0;
-    if (!OQ_FindKeyForDoor(required_key_name, actual_name, sizeof(actual_name)))
+    int echo = !strcmp(required_key_name,"oasis_echo_silver") ? 1 :
+               !strcmp(required_key_name,"oasis_echo_gold") ? 2 : 0;
+    int kind = echo ? echo : OQ_DoorKeyKind(required_key_name);
+    if (!kind) return 0;
+    silver = kind == 1;
+    if (oq_door.pending) return 0;
+    if (oq_door.approved) {
+        if (!strcmp(oq_door.map, cl.mapname) && !strcmp(oq_door.player, g_star_username)) {
+            if (silver != oq_door.silver || echo != oq_door.echo || strcmp(oq_door.target, target)) return 0;
+            oq_door.approved = 0;
+            return 1;
+        }
+        oq_door.approved = 0;
+    }
+    if (ogengine_sync_use_item_in_progress()) return 0;
+    /* Only the two campaign relays may ask the authenticated worker to
+       recover an existing story milestone when the key has been spent. */
+    if (echo) q_strlcpy(actual_name, required_key_name, sizeof(actual_name));
+    else if (!OQ_FindKeyForDoor(kind, actual_name, sizeof(actual_name)))
         return 0;
-    ogengine_sync_use_item_start(actual_name, door_targetname && door_targetname[0] ? door_targetname : "quake_door", OQ_OnUseItemDone, NULL);
-    return 1;
+    oq_door.pending = 1;
+    oq_door.echo = echo;
+    oq_door.silver = silver;
+    q_strlcpy(oq_door.target, target, sizeof(oq_door.target));
+    q_strlcpy(oq_door.map, cl.mapname, sizeof(oq_door.map));
+    q_strlcpy(oq_door.player, g_star_username, sizeof(oq_door.player));
+    context = silver ? "oquake_door_silver" : "oquake_door_gold";
+    OQ_SetToastMessage("Checking key...");
+    ogengine_sync_use_item_start(actual_name, context, OQ_OnUseItemDone, NULL);
+    return 0;
 }
 
 /*-----------------------------------------------------------------------------
@@ -4609,6 +4683,7 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("\n");
         Con_Printf("  star version        - Show integration and API status\n");
         Con_Printf("  star status         - Show init state and last error\n");
+        Con_Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
         Con_Printf("  star inventory      - List items in STAR inventory\n");
         Con_Printf("  star lastpickup     - Show most recent synced pickup\n");
         Con_Printf("  star has <item>     - Check if you have an item (e.g. silver_key)\n");
@@ -4703,6 +4778,37 @@ void OQuake_STAR_Console_f(void) {
         Con_Printf("Last error: %s\n", ogengine_get_last_error());
         return;
     }
+    if (strcmp(sub, "cup") == 0 || strcmp(sub, "phone") == 0) {
+        const char* option = !strcmp(sub, "phone") && argc == 2 ? "phone" : argc > 2 ? Cmd_Argv(2) : "";
+        if (!strcmp(sub, "phone") && strcmp(option, "phone") && strcmp(option, "off")) return;
+        int action = !*option ? 1 : !strcmp(option, "join") ? 2 : !strcmp(option, "off") ? 3 : !strcmp(option, "league") ? 4 :
+            !strcmp(option, "weekly") ? 17 :
+            !strcmp(option, "monthly") ? 18 :
+            !strcmp(option, "quarterly") ? 19 :
+            !strcmp(option, "annual") ? 20 :
+            !strcmp(option, "ongoing") ? 21 :
+            (!strcmp(option, "phone") || !strcmp(option, "radio")) ? 16 : !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 8 : !strcmp(option, "pvp") ? 9 : 0;
+        const char* clan = !strcmp(option, "clan") && argc == 4 ? Cmd_Argv(3) : NULL;
+        if (clan && *clan) action = 10;
+        if (action >= 5 && action <= 9 && argc == 4 && !strcmp(Cmd_Argv(3), "clan"))
+            action += 6;  /* Read the clan board without changing enrolment. */
+        if (!action || (action < 10 && argc > 3)) {
+            Con_Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view). Quote names with spaces.\n");
+            return;
+        }
+        if (action != 3 && !g_star_beamed_in) {
+            Con_Printf("Beam in before checking the Rescue Cup.\n");
+            return;
+        }
+        char cup[96] = {0};
+        int n = action == 10 ? ogengine_rescue_cup_clan(clan, strlen(clan), cup, sizeof(cup))
+                            : ogengine_rescue_cup_hud(action, cup, sizeof(cup));
+        Con_Printf("%s\n", action == 3 ? "Cup hidden" : n > 0 ? cup : "Cup unavailable");
+        if (action == 1)
+            Con_Printf("Weekly Rescue Cup: join before saving the Shadow Titan in Our World.\n"
+                "Celebrate for one point per UTC day. Resets Sunday. See HUD for rank.\n");
+        return;
+    }
     if (strcmp(sub, "inventory") == 0) {
         if (!star_initialized()) { Con_Printf("STAR API not initialized. %s\n", ogengine_get_last_error()); return; }
         if (ogengine_sync_inventory_in_progress()) {
@@ -4754,9 +4860,9 @@ void OQuake_STAR_Console_f(void) {
     if (strcmp(sub, "use") == 0) {
         if (argc < 3) { Con_Printf("Usage: star use <item_name> [context]\n"); return; }
         const char* ctx = argc > 3 ? Cmd_Argv(3) : "console";
-        ogengine_queue_use_item(Cmd_Argv(2), ctx);
-        int r = ogengine_flush_use_item_jobs();
-        int ok = (r == OGENGINE_SUCCESS);
+        // ogengine_queue_use_item(Cmd_Argv(2), ctx);
+        // int r = ogengine_flush_use_item_jobs();
+        int ok = ogengine_use_item(Cmd_Argv(2), ctx);
         Con_Printf("Use '%s' (context %s): %s\n", Cmd_Argv(2), ctx, ok ? "ok" : "failed");
         if (!ok) Con_Printf("  %s\n", ogengine_get_last_error());
         return;
@@ -4857,7 +4963,9 @@ void OQuake_STAR_Console_f(void) {
         if (star_initialized() && !runtime_user) { Con_Printf("Already logged in. Use 'star beamout' first.\n"); return; }
         if (star_initialized() && runtime_user) {
         ogengine_cleanup();
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
+        oq_kills = 0;
         g_star_beamed_in = 0;
         OQ_ResetCrossGameBeamTransferState();
         }
@@ -4976,6 +5084,7 @@ void OQuake_STAR_Console_f(void) {
         }
         if (g_star_config.api_key && g_star_config.avatar_id) {
             g_star_initialized = 1;
+            oq_kills = 0;
             g_star_beamed_in = 0;
             q_strlcpy(g_star_username, "Beaming in...", sizeof(g_star_username));
             if (ogengine_restore_session() != OGENGINE_SUCCESS)
@@ -4988,10 +5097,13 @@ void OQuake_STAR_Console_f(void) {
     if (strcmp(sub, "beamout") == 0) {
         if (!star_initialized()) { Con_Printf("Not logged in. Use 'star beamin' to log in.\n"); return; }
         ogengine_cleanup();
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
+        oq_kills = 0;
         g_star_beamed_in = 0;
         OQ_ResetCrossGameBeamTransferState();
         g_star_refresh_xp_called_this_session = 0;  /* Next beam-in will call refresh once. */
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_username[0] = 0;
         Cvar_SetValueQuick(&oasis_star_anorak_face, 0);
         Con_Printf("Logged out (beamout). Use 'star beamin' to log in again.\n");
@@ -5365,6 +5477,9 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
     if (g_inventory_open)
         OQ_PollInventoryHotkeys();
 
+    static qboolean rescue_cup_open = false;
+    static int adventure_period = 0;
+    if (!g_quest_popup_open || !g_star_beamed_in) rescue_cup_open = false;
     if (!g_inventory_open && !g_quest_popup_open)
         return;
 
@@ -5486,6 +5601,42 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
     }
     } /* end if (g_inventory_open) */
 
+    if (g_quest_popup_open && g_star_beamed_in) {
+        qboolean input = key_dest != key_console && key_dest != key_message && key_dest != key_menu;
+        qboolean toggle = input && OQ_KeyPressed('p');
+        if (toggle) rescue_cup_open = !rescue_cup_open;
+        if (rescue_cup_open) {
+            char cup[96] = {0};
+            int action = (toggle || (input && OQ_KeyPressed('c'))) ? 1 :
+                input && OQ_KeyPressed('b') ? 4 : input && OQ_KeyPressed('s') ? 5 :
+                input && OQ_KeyPressed('m') ? 8 : input && OQ_KeyPressed('o') ? 9 :
+                input && OQ_KeyPressed('t') ? 11 : input && OQ_KeyPressed('a') ? 14 :
+                input && OQ_KeyPressed('d') ? 15 : input && OQ_KeyPressed('k') ? 2 : input && OQ_KeyPressed('n') ? 3 : 0;
+            if (action == 1) adventure_period = 0;
+            if (!action && input && OQ_KeyPressed(K_UPARROW)) action = 16;
+            if (!action && input) {
+                int right = OQ_KeyPressed(K_RIGHTARROW);
+                int left = OQ_KeyPressed(K_LEFTARROW);
+                if (right || left) {
+                    adventure_period = right ? adventure_period % 5 + 1 : (adventure_period <= 1 ? 5 : adventure_period - 1);
+                    action = 16 + adventure_period;
+                }
+            }
+            int width = q_min(glwidth - 12, OQ_TEXT_W_CHARS(46));
+            int x = (glwidth - width) / 2, y = (glheight - OQ_PY(128)) / 2;
+            ogengine_rescue_cup_hud(action, cup, sizeof(cup));
+            Draw_Fill(cbx, x, y, width, OQ_PY(128), 0, 0.90f);
+            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "PHASE SHIFT DEVICE | star phone", 255, 212, 80);
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(110), "Up: Phone   Left/Right: Adventures");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Clan entry: star cup clan <name>");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "You: S Shared  M Cycle monsters  O PvP");
+            OQ_DrawStr(cbx, x+8, y+OQ_PY(82), "Clan: T Shared  A Cycle monsters  D PvP");
+            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "C Cup  B League  K Solo  N Hide  P Back", 255, 212, 80);
+            return;
+        }
+        if (toggle) return;
+    }
     /* Quest popup (Q key): filter (B/N/M), list nav, Enter = focus details (ODOOM), K = Start quest / Set tracker (ODOOM). */
     if (g_quest_popup_open) {
         if (g_quest_popup_suppress_enter_frames > 0)
@@ -6582,7 +6733,7 @@ void OQuake_STAR_DrawInventoryOverlay(cb_context_t* cbx) {
         {
             const char* footer = g_quest_drill_parent_id[0]
                 ? "B/N/M=Filter  Tab=Switch  PgUp/PgDn  Home/End  Enter=Details  K=Start/Set  Esc=Back  Q=Close"
-                : "B/N/M=Filter  Tab=Switch  PgUp/PgDn  Home/End  Enter=Details  K=Start/Set  Q=Close";
+                : "P=Rescue Cup  B/N/M=Filter  Tab=Switch  Enter=Details  K=Start/Set  Q=Close";
             int footer_len = (int)strlen(footer);
             int footer_x = qx + (qw - OQ_TEXT_W_CHARS(footer_len)) / 2;
             if (g_quest_drill_parent_id[0])
@@ -7021,6 +7172,19 @@ void OQuake_STAR_DrawBeamedInStatus(cb_context_t* cbx) {
     if (glheight <= 0)
         return;
 
+    if (!g_star_beamed_in || !oq_practice.value || realtime >= oq_run_end + 5)
+        oq_kills = 0;
+    if (g_star_beamed_in && !g_inventory_open && !g_quest_popup_open && glheight > OQ_PY(140)) {
+        char cup[96] = {0};
+        if (ogengine_rescue_cup_hud(0, cup, sizeof(cup)) > 0)
+            OQ_DrawStrCol(cbx, 8, glheight - OQ_PY(60), cup, 255, 212, 80);
+    }
+    if (oq_kills && glheight > OQ_PY(100)) {
+        char run[64];
+        int left = realtime < oq_run_end ? (int)(oq_run_end - realtime + 0.999999) : 0;
+        snprintf(run, sizeof(run), "Practice  %ds  %d kills", left, oq_kills);
+        OQ_DrawStr(cbx, 8, glheight - OQ_PY(48), run);
+    }
     /* Quest tracker (when set from quest popup) above "Beamed In" */
     OQuake_STAR_DrawQuestTracker(cbx);
 
@@ -7072,7 +7236,7 @@ void OQuake_STAR_DrawXpStatus(cb_context_t* cbx) {
 
     if (!cbx || glwidth <= 0 || glheight <= 0)
         return;
-    if (!oquake_hud_show_xp.string || !atoi(oquake_hud_show_xp.string))
+    if (realtime < oq_shared_stats_until || !oquake_hud_show_xp.string || !atoi(oquake_hud_show_xp.string))
         return;
     if (!g_star_initialized || !g_star_beamed_in)
         return;

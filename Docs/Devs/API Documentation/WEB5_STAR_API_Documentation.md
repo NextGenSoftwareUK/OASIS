@@ -1115,7 +1115,7 @@ API calls are rate-limited to prevent abuse.
 For technical support and questions:
 - **Documentation**: [STAR API Docs](https://docs.oasisplatform.world/star-api)
 - **Support**: [support@oasisplatform.world](mailto:support@oasisplatform.world)
-- **Community**: [OASIS Discord](https://discord.gg/oasis)
+- **Community**: [OASIS Discord](https://discord.gg/q9gMKU6)
 
 ## 🔄 **Versioning**
 

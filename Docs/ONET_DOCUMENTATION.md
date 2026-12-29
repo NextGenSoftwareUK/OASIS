@@ -599,7 +599,7 @@ We welcome contributions to ONET! Please see our Contributing Guide for details 
 For support and questions:
 - GitHub Issues: [Create an issue](https://github.com/NextGenSoftwareUK/OASIS/issues)
 - Documentation: ONET Documentation
-- Community: [OASIS Community](https://discord.gg/oasis)
+- Community: [OASIS Community](https://discord.gg/q9gMKU6)
 
 ---
 

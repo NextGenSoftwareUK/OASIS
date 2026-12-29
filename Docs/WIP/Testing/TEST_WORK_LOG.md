@@ -400,3 +400,66 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Branch `work/tess-ci-fewer-runs` (`33c1f420b7`): coverage once a day, and pull requests run only the provider jobs they change (ci-cd.yml 55 jobs to 21-23). PR opens after 731 merges. The coverage schedule needs the file on master.
 
 - 23 Dec, Tess (Claude): PR 731 merged (13b0bb05a7). PR 740 open (daily coverage including the large WEB4 suite; PRs run only changed providers). PR 735: a local build found a compile error in the new test, fixed in 88ff4aed94; idle-aware client, garden and access-log tests 37 passed, 1 skipped, 0 failed. Image builds still waiting on CI.
+
+## 24 Dec 2026 (UTC) - PR 709 and coverage follow-ups - Tess (Claude)
+
+- PR 709 (Holochain client pin without the vulnerable YamlDotNet, plus PR 708's Mongo concurrent-save test): Security Scan, Mongo provider job and MinIO pass. Not merged yet: Integration Tests still queued at 02:54 UTC; coverage and Solution Integrity failed (Solution Integrity because the branch is older than Development's submodule pins, per the Tech Lead).
+- Blockscout coverage failure: `Live_explorer_activates_and_returns_mainnet_block_one` calls eth.blockscout.com, which answers 403 with a challenge page (also from the dev PC). PR 668 takes it out of the offline coverage run. A weekly/manual live-explorer workflow is being added, not yet committed or run. The provider's default base URL is that host; the Tech Lead is asking the provider session to check it.
+- Next, after 709 merges: PRs 668, 638, 649 and 674 go onto one branch with the live-explorer workflow, as one PR. Their coverage runs were cancelled, so their floors are not yet confirmed by CI.
+
+## 24 Dec 2026 (UTC) - CI failures from PRs 762 and 727, WEB7 session purge - Tess (Claude)
+
+- PR 788 and OASIS-WEB6 PR 80 regenerate the stale REST transport GraphQL files. The other 727 failures are covered by SDK draft OASIS-API-Javascipt-Package-WEB4 #19 (plus a later SDK pin bump), OASIS #767 (MCP account tools) and #781 (workflow concurrency group). The ledger protocol project is repaired by #781; the MCP catalogue already has a generator and a CI drift check; #775 adds unlisted projects to the solution.
+- PR 735: fixed two real bugs found by CI (`dotnet restore` rejected `--self-contained` in seven Dockerfiles; a ledger test still expected apps without overrides). Not yet CI-verified.
+- PR 792: the WEB7 session purge listed sessions as an anonymous reader and so purged nothing. The review (OASISDocs Security) then found that a record with missing details would have been deleted, including a Permanent one. The fix reads the deciding fields strictly, skips and counts unreadable records, and adds two tests. Tests queued for a local run; not pushed, so 792 must not merge yet. No record found that the purge script was ever run.
+- PR 709: still not merged; Integration Tests was queued at the last check (07:39 UTC).
+
+### 24 Dec 2026, later - Tess (Claude)
+
+- PR 709: Integration Tests and MinIO passed. Not pushed again: Solution Integrity also fails on Development (DenoDeployOASIC and Web7SignalPurge are in no solution) until PR 775 merges; the Development merge is ready (fcc873a8af) and passes the pin checks.
+- Coverage on PR 709: besides Blockscout being unreachable, 11 projects are below floor (ONODE.Core, DenoDeploy, DuckDB, MinIO, Nile, PlanetScale, RavenDB, Solr, Supabase, Turso, VercelKV). "OASIS.Core < 100.01" in the job log is the gate's own unit test, not a real result. Follow-up: the combined coverage PR (668, 638, 649, 674), then tests for what is still below.
+- OASIS-WEB6 PR 80 merged (GraphQL operations and MCP tool catalogue, both were stale output); PR 788 now pins it.
+- PR 792: the strict purge fix and its two tests are waiting on a local test run.
+
+### 24 Dec 2026, evening - Tess (Claude)
+
+- PR 792: strict purge fix and two tests pushed (f3d1ed6cd8). STAR WebAPI test fixture fix is STAR-ODK PR 65. Neither is compiled or run locally: the .NET 10.0.404 compiler crashes on this PC (ExecutionEngineException, "Illegal instruction") building Core and HoloNET-ORM. CI must pass before either merges.
+- YamlDotNet advisory is covered by PR 709. PR 709 stays unpushed until PR 775 merges.
+
+### 24 Dec 2026, late - Tess (Claude)
+
+- CI queue: draft PR 824 stops a dependency pin change starting every provider workflow (on a push to Development, Core 97 to 16, Libraries 78 to 12). The other 120 run on the following night, or by hand with Scripts/CI/pin_full_run.py until the workflow reaches master. Approved by the Tech Lead; merge waits for secret scan run 51643734368.
+- PR 792 and STAR-ODK PR 65 still wait for CI. PR 709 still waits for PR 775.
+
+### 24 Dec 2026, CI speed - Tess (Claude)
+
+- One snapshot: 353 runs queued, about 6 jobs running; the Free plan documents 20. Cause not explained; support question in ACTIONS-FOR-DAVID.
+- Draft PR 827 (WEB7 tests once per commit), PR 828 (drafts not tested and say so; native CQL restarts only when affected; marked ready), draft PR 829 (ONODE and STAR unit tests once; waits for a green Code coverage on Development). None has passed CI yet.
+
+### 25 Dec 2026 - Tess (Claude)
+
+- PR 824 secret scan passed (run 51643734368); ready for the Tech Lead to merge.
+- STAR-ODK PR 65 proven: coverage run 51642333364 passed STAR WebAPI 150/150. Its only failed test project is BlockscoutOASIS.UnitTests (live explorer).
+
+### 25 Dec 2026, deleted clans - Tess (Claude)
+
+- A deleted clan was still returned: ClanManager marked it deleted but never checked the mark. Fixed in draft PR 856 (Core branch work/tess-clan-delete), with a test on LocalFile, SQLite and MongoDB.
+- Open: the test run (51822830962) is still queued, so nothing is proven; remove the temporary tess-clan-delete.yml before merge.
+
+- 25 Dec, later: ClanDeleteTests passed 3/3 on LocalFile, SQLite and MongoDB (run 51822830962). PR 856 is ready for review; its other checks have not run (queue hold).
+
+### 25 Dec 2026, clan review fixes and push guard - Tess (Claude)
+
+- PR 856: reviewer changes pushed (parent 323224345e, Core fa5b8fefca). Not compiled or run; its test run waits for the release hold to end, then the reviewer gets the SHA and counts.
+- Branch-deletion guard for .githooks/pre-push on work/tess-push-guard (a77ca7ebb3), 7/7 local tests. PR not opened; its AGENTS.md rule is only on the branch; branch_cleanup.sh syntax-checked only.
+- Batch and coverage runs on the newest commits: still to start after the hold (work/tess-reading-fixes 7f4736831a).
+
+- 25 Dec, later: the branch-deletion guard is draft PR 861. Its AGENTS.md rule is in that PR, not yet on master.
+
+- 25 Dec, run results: the clan delete test did not compile (run 51847389438, wrong mode type); fixed at bb14726650 and re-running. Batch part 0 passed; part 1 showed the known failures plus one client test needing a live WEB4, now listed as not run. Coverage, deleted-reads and batch parts 2 and 3 are still queued.
+
+- 26 Dec, coverage failures on PR 738: the gate self-test failed because the job's gate scope leaked into it, and six DynamoDB unit tests lacked transaction support in their controlled client. Both fixed on work/tess-gate-fix (db5916a66d), coverage run 51905919269. The live Blockscout test is handled by PR 668 (stopgap) or 832 (conflicting). Development itself also shows coverage drops (Web7, Web8, Web9 and several providers), still to be investigated.
+
+- 27 Dec: gate self-test and DynamoDB fixes proven (run 51905919269), PR 868. Coverage passed on the fixes branch (run 51891012272), so the WEB7/8/9 and provider drops are answered by its real tests: merged Development in, draft PR 869, coverage re-running (52196737754). PR 856 checks started on 4766823a96. Deleted-reads failed on sign-in setup, fixed and re-running.
+
+- 28 Dec: PR 856 merged. PR 869 updated with Development (0c343bf150) after its coverage failed on a moved JWT middleware import; coverage 52224359682 pending. The 15 skipped STAR API tests now run on a real SQLite store (on PR 869), pending a CI run. Deleted-reads test now reads lists as the owner; not yet re-run.
