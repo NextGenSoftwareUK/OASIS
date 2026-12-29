@@ -1,12 +1,9 @@
-## SQLITE-VOLUMES-2026-12-28 - Add permanent storage to live WEB6 to WEB10 (Tech Lead (Claude))
+## SQLITE-VOLUMES-2026-12-28 - Permanent storage for live WEB6 to WEB10 (Tech Lead (Claude))
 
-Status: waiting on David, 28 December 2026.
+Status: withdrawn, 28 December 2026. Nothing for David to do; do not ask again.
 
-- Why: live WEB6, WEB7, WEB8, WEB9 and WEB10 keep their SQLite file at `/data`, but no Railway volume is attached there, so the file is lost on every deploy. WEB4 and WEB5 already have a 5 GB volume. HyperDrive needs the file to survive so that saves accepted while MongoDB is down are not lost.
-- What: attach one Railway volume at `/data` to each of the five services, then redeploy the version each is already running.
-- Cost: $0.15 per GB used per month ([Railway pricing](https://docs.railway.com/reference/pricing/plans)). The files' current size was not measured.
-- Side effects: a short gap in service on each later deploy, and a service with a volume cannot run more than one copy ([Railway volumes](https://docs.railway.com/reference/volumes)).
-- Step: say yes or no. An agent does the rest.
+- David wants local storage handled by WEB4, where the Data API is, not a separate SQLite file per service.
+- Design from that: WEB4 alone owns the local stores (SQLite, a Holochain conductor). WEB5 to WEB10 keep using the shared external stores directly and reach local ones through WEB4. No volumes are added to WEB6 to WEB10. Not built yet.
 
 ## HOLOCHAIN-NETWORK-2026-12-28 - Decide who may join the OASIS Holochain network (Cosmo (Claude))
 
