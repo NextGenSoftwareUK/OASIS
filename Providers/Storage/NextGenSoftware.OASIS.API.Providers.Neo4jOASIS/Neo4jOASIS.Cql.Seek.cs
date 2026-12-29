@@ -51,7 +51,8 @@ public partial class Neo4jOASIS
             return "WHERE h.Id IN " + translator.Bind(ids) + " ";
         foreach (var field in CqlSeekFields)
             if (pinned.TryGetValue(field, out var values))
-                return "MATCH (h)-[seek:HAS_CQL_PROJECTION]->(h) WHERE seek.f_" + field + " IN " + translator.Bind(values) + " ";
+                // The hint keeps small graphs from scanning the whole index and filtering it.
+                return "MATCH (h)-[seek:HAS_CQL_PROJECTION]->(h) USING INDEX SEEK seek:HAS_CQL_PROJECTION(f_" + field + ") WHERE seek.f_" + field + " IN " + translator.Bind(values) + " ";
         return "";
     }
 }

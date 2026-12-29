@@ -132,7 +132,11 @@ public partial class Neo4jNativeCqlTests
             Assert.AreEqual("CQL_QUERY_CANCELLED", stopped.ErrorCode);
             var before = (await (await inspection.RunAsync("MATCH (h:Holon {Id:$id}) RETURN h.SnapshotJson AS snapshot", new { id = ids[1] })).SingleAsync())["snapshot"].As<string>();
             await (await inspection.RunAsync("MATCH (h:Holon {Id:$id})-[p:HAS_CQL_PROJECTION]->(h) DELETE p", new { id = ids[1] })).ConsumeAsync();
-            var targetId = records[0].Id;
+            // A query pinned to a holon validates that holon alone; one broken projection elsewhere does not fail it.
+            var sound = records[0].Id;
+            var unaffected = await provider.ExecuteCosmicQueryAsync(Plan(h => h.Id == sound));
+            Assert.IsFalse(unaffected.IsError, unaffected.Message);
+            var targetId = records[1].Id;
             var invalid = await provider.ExecuteCosmicQueryAsync(Plan(h => h.Id == targetId));
             Assert.AreEqual("CQL_DATA_INVALID", invalid.ErrorCode, invalid.Message); Assert.IsNull(invalid.Result);
             invalid=await provider.ExecuteCosmicQueryAsync(PlanQuery(CosmicQuery<Holon>.Create().OrderBy(h=>h.Name).Skip(1000).Take(1).Result));

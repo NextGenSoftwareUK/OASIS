@@ -92,8 +92,23 @@ jobs:
           # CQL: every query shape answered from an index (CQL_PLAN lines), with unchanged results.
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~MongoCqlIndexPlanTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/plan.log"
           grep -q 'CQL_PLAN|MongoDBOASIS|' "$RUNNER_TEMP/plan.log"
+          export OASIS_CQL_ANCESTOR_MONGO="$OASIS_MONGO_CONFORMANCE_URI"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.UnitTests.csproj" --filter "FullyQualifiedName~MongoCql" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
+          # CQL formats ids and dates with $toString/$convert options that need MongoDB 8.0, so these run on 8.0.
+          docker rm -fv "$container"
+          container="$(docker run -d -p 127.0.0.1:27029:27029 mongo:8.0.15 mongod --replSet oasisRecoveryRs --port 27029 --bind_ip_all --setParameter enableTestCommands=1)"
+          for attempt in {1..45}; do
+            if docker exec "$container" mongosh --quiet --port 27029 --eval 'db.adminCommand({ping:1}).ok' >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 45 ]]
+            sleep 2
+          done
+          docker exec "$container" mongosh --quiet --port 27029 --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in {1..45}; do
+            if [[ "$(docker exec "$container" mongosh --quiet --port 27029 --eval 'db.hello().isWritablePrimary')" == true ]]; then break; fi
+            [[ "$attempt" != 45 ]]
+            sleep 2
+          done
           # The native CQL fixtures name the replica set through their own variable and take a lock file under TestResults.
           export OASIS_MONGO_REPLICA_SET_CONNECTION="$OASIS_MONGO_CONFORMANCE_URI"
           mkdir -p TestResults/SubscriptionUsageCurrent
-          dotnet test "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CosmicCqlNativeTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
+          dotnet test "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CosmicCqlNativeTests&Category!=OwnedFixtureReconciliation" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"

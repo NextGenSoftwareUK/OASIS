@@ -50,6 +50,9 @@ public sealed class CosmicCqlIndexPlanTests
                 explained.IsError.Should().BeFalse(explained.Message);
                 using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
+                // The provider registers these on its own connection; planning only needs them to exist.
+                connection.CreateFunction<int, int>("cosmic_cql_traversal_guard", _ => 0);
+                connection.CreateFunction<string, string, int>("cosmic_cql_membership_valid", (_, _) => 1);
                 using var command = connection.CreateCommand();
                 command.CommandText = "EXPLAIN QUERY PLAN " + explained.Result.CommandText;
                 foreach (var parameter in explained.Result.ParameterNames) command.Parameters.AddWithValue(parameter, 1);
