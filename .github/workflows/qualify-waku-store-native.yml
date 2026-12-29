@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/qualify-waku-store-native.yml'
       - 'Scripts/TestHosts/Verify-WakuStoreFixture.py'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlWakuStoreHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/CqlWakuStoreHttpTests.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.UnitTests/**'
   workflow_dispatch:
@@ -91,7 +91,7 @@ jobs:
             report=TestResults/WakuStoreNative
             dotnet test "Providers/Network/TestProjects/$test/$test.csproj" /m:2 /nr:false /p:UseSharedCompilation=false \
               --filter FullyQualifiedName~WakuStoreCqlTests --results-directory "$report" --logger "trx;LogFileName=native.trx"
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build \
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
               --filter FullyQualifiedName~WakuStoreNativeHttp --results-directory "$report" --logger "trx;LogFileName=web4.trx" \
               /m:2 /nr:false /p:UseSharedCompilation=false
             python3 -B -c "import sys,xml.etree.ElementTree as E; counts=E.parse(sys.argv[1]).find(\".//{*}Counters\").attrib; assert counts[\"passed\"] == counts[\"total\"] == sys.argv[2]" "$report/native.trx" 5

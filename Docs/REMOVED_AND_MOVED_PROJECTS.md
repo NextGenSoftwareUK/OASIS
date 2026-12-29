@@ -77,6 +77,15 @@ deliberately never committed.
 
 ---
 
+## Duplicate ONODE projects merged (audit 24, December 2026)
+
+- The WebAPI unit and integration tests are one project each, under `ONODE/`.
+- The ONODE Core test harness is the copy under `ONODE/TestProjects/`; the identical copy under `ONODE/` is deleted.
+- The two WebAPI harnesses are different programs. The endpoint sweep stays `ONODE/TestProjects/…WebAPI.TestHarness`; the
+  scenario flows (OIDC and webhooks) are `ONODE/TestProjects/…WebAPI.ScenarioHarness`.
+
+---
+
 ## Kept in the solution but made buildable
 
 **OAPP Console DNA templates** — `STAR ODK/STAR OAPP DNA Templates/…Console.DLL` and

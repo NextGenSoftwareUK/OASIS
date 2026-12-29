@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / 'TestResults/Web4SandboxCqlCurrent'
 DOTNET_ROOT = Path('/var/tmp/oasis-runtimes/dotnet-10.0.12')
 VSTEST = Path('/mnt/c/Users/david/.nuget/packages/microsoft.testplatform.portable/18.11.0/tools/net8.0/vstest.console.dll')
-DLL = ROOT / 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/bin/Debug/net10.0/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.dll'
+DLL = ROOT / 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/bin/Debug/net10.0/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.dll'
 
 
 def main():

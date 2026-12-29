@@ -7,8 +7,8 @@ on:
       - '.github/workflows/qualify-maplibre-web4.yml'
       - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.MapLibreOASIS/**'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlMapLibreHostedConfigurationTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlMapLibreStyleHttpTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/ReviewedPublicMongoHttpFixture.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/CqlMapLibreStyleHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/ReviewedPublicMongoHttpFixture.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlReviewedNetworkReadSourceRegistration.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Compiler.cs'
   workflow_dispatch:
@@ -90,7 +90,7 @@ jobs:
           COSMIC_MAPLIBRE_STYLE_NATIVE_HTTP: owned-loopback
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner maplibre-web4-native-ci -Operation {
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --no-restore /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~MapLibreStyleNativeHttp' --results-directory TestResults/MapLibreWeb4Current --logger 'trx;LogFileName=web4.trx'
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~MapLibreStyleNativeHttp' --results-directory TestResults/MapLibreWeb4Current --logger 'trx;LogFileName=web4.trx'
             if ($LASTEXITCODE) { throw 'MapLibre public style/MongoDB WEB4 qualification failed' }
             [xml]$report = Get-Content TestResults/MapLibreWeb4Current/web4.trx
             $counts = $report.TestRun.ResultSummary.Counters

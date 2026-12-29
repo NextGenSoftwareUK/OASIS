@@ -7,8 +7,8 @@ on:
       - '.github/workflows/qualify-polygon-id-schema-web4.yml'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS/**'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlPolygonIdSchemaHostedConfigurationTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlPolygonIdSchemaHttpTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/ReviewedPublicMongoHttpFixture.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/CqlPolygonIdSchemaHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/ReviewedPublicMongoHttpFixture.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlReviewedNetworkReadSourceRegistration.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Compiler.cs'
   workflow_dispatch:
@@ -90,7 +90,7 @@ jobs:
           COSMIC_POLYGON_ID_SCHEMA_NATIVE_HTTP: owned-loopback
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner polygon-id-schema-web4-native-ci -Operation {
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --no-restore /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~PolygonIdSchemaNativeHttp' --results-directory TestResults/PolygonIdSchemaWeb4Current --logger 'trx;LogFileName=web4.trx'
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~PolygonIdSchemaNativeHttp' --results-directory TestResults/PolygonIdSchemaWeb4Current --logger 'trx;LogFileName=web4.trx'
             if ($LASTEXITCODE) { throw 'Polygon ID schema public schema/MongoDB WEB4 qualification failed' }
             [xml]$report = Get-Content TestResults/PolygonIdSchemaWeb4Current/web4.trx
             $counts = $report.TestRun.ResultSummary.Counters

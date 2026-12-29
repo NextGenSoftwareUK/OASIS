@@ -27,7 +27,7 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
       - 'ONODE/ONODEManager'  # submodule pin
       - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/**'
-      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
       - 'Scripts/build_holonet_generated_fixture.ps1'
       - 'Scripts/fetch_holochain_ios_runtime.ps1'
       - 'Scripts/sync_our_world_edge_package.ps1'
@@ -79,7 +79,7 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
       - 'ONODE/ONODEManager'  # submodule pin
       - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/**'
-      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
       - 'Scripts/build_holonet_generated_fixture.ps1'
       - 'Scripts/fetch_holochain_ios_runtime.ps1'
       - 'Scripts/sync_our_world_edge_package.ps1'

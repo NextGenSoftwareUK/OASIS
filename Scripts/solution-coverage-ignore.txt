@@ -28,13 +28,6 @@ EOSNewYork.EOSCore.csproj
 # OGEngineClient submodule, so it only builds from in there.
 DemoQuestSeed.csproj
 
-# Duplicate project names - a solution cannot hold two projects with the same name.
-# In each of these the real implementation is in a solution and these empty shells
-# are kept on disk only. See Docs/REMOVED_AND_MOVED_PROJECTS.md.
-ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/
-ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.TestHarness/
-ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/
-ONODE/NextGenSoftware.OASIS.API.ONODE.Core.TestHarness/
 
 # Scratch worktrees.
 .claude/
