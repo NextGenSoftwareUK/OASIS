@@ -88,6 +88,10 @@ namespace Test
                 foreach (string fn in new[] { "create_player", "get_player", "update_player", "delete_player", "get_all_players", "get_player_collection", "add_player_to_collection", "remove_player_from_collection", "batch_update_player_collection", "create_game_item" })
                     Assert.Contains($"pub fn {fn}(", coordinator);
                 Assert.DoesNotContain("{{", coordinator);
+                // Lists, removals and deletes follow updates of updates to the newest version.
+                Assert.Contains("while let Some(Details::Record(details)) = get_details(", coordinator);
+                Assert.Contains("let target = newest_version(input.entry_action_hash)?;", coordinator);
+                Assert.Contains("delete_entry(newest)?", coordinator);
 
                 Assert.Contains("name: game_integrity", File.ReadAllText(Path.Combine(rust, "dnas", "oapp", "workdir", "dna.yaml")));
                 Assert.Contains("../dnas/oapp/workdir/oapp.dna", File.ReadAllText(Path.Combine(rust, "workdir", "happ.yaml")));
