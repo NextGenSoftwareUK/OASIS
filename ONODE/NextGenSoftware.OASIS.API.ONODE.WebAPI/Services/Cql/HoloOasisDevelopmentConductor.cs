@@ -94,8 +94,8 @@ internal sealed class HoloOasisDevelopmentConductor
     internal int? RelayProcessId => _relay?.ProcessId;
 
     /// <summary>
-    /// The Holochain release that runs the hosted conductor. 0.7.2 and later open kept state quickly; 0.7.1 read it all on every start.
-    /// A newer release upgrades the stored databases, and an older one then refuses them, so never lower this over kept state.
+    /// The Holochain release that runs the hosted conductor. 0.7.3 adds the indexes that 0.7.1 lacks for opening kept state.
+    /// A newer release upgrades the stored databases and an older one is not expected to open them again, so never lower this over kept state.
     /// </summary>
     internal const string HolochainVersion = "0.7.3";
 
