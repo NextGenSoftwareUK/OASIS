@@ -128,7 +128,7 @@ public sealed class GardenService
             var g=await Gardener(s,actor,t);await SaveGardener(s,g,t);return g;
         },token);
         var delivery=await Settle(actor,token);
-        return new{Water=gardener["water"].AsInt32,Capacity=Math.Max(GardenRules.WaterCapacity,gardener["water"].AsInt32),Reset="Daily at 00:00 UTC",
+        return new{RefillReplaySafe=true,Water=gardener["water"].AsInt32,Capacity=Math.Max(GardenRules.WaterCapacity,gardener["water"].AsInt32),Reset="Daily at 00:00 UTC",
             Seeds=gardener["seeds"].AsBsonDocument.Elements.ToDictionary(e=>e.Name,e=>e.Value.AsInt32),PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
     }
     public async Task<object> Plant(Guid actor,PlantSeedRequest request,CancellationToken token)
@@ -236,7 +236,16 @@ public sealed class GardenService
             throw new ArgumentException("Move near a mapped river or stream to refill your can.");
         await EnsureGardener(actor,token);
         var amount=GardenRules.RefillAmount(await companion(actor));
-        await Transaction(async(s,t)=>{var g=await Gardener(s,actor,t);g["water"]=Math.Max(amount,g["water"].AsInt32);await SaveGardener(s,g,t);return true;},token);
+        await Transaction(async(s,t)=>{
+            var g=await Gardener(s,actor,t);
+            var last=g.GetValue("lastRefillTicks",0L).ToInt64();
+            if(!GardenRules.NewRefill(location.ObservedUtc,last,DateTime.UtcNow))return false;
+            // Save the original precision in the same transaction as the balance.
+            g["lastRefillTicks"]=location.ObservedUtc.Ticks;
+            g["water"]=Math.Max(amount,g["water"].AsInt32);
+            await SaveGardener(s,g,t);
+            return true;
+        },token);
         return await Wallet(actor,token);
     }
     public async Task<object> MatureReward(Guid actor,string plantId,GardenLocation location,CancellationToken token)
