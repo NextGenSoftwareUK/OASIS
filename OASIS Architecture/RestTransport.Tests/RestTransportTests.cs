@@ -43,13 +43,15 @@ public class RestTransportTests
         }));
         app.Use(async (context, next) =>
         {
-            if (context.Request.Path.StartsWithSegments("/graphql") || context.Request.ContentType == "application/grpc")
+            if (context.Request.Path.StartsWithSegments("/graphql") || context.Request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) == true)
             { await next(); return; }
             if (context.Request.Headers.Authorization != "Bearer good") { context.Response.StatusCode = 401; return; }
             string body = await new StreamReader(context.Request.Body).ReadToEndAsync();
             await context.Response.WriteAsJsonAsync(new { method = context.Request.Method, path = context.Request.Path.Value, query = context.Request.QueryString.Value, body });
         });
         app.UseRouting();
+        // Preserve gRPC calls through HTTP/1.1 upstream proxies. Native HTTP/2 uses the same services.
+        app.UseGrpcWeb(new global::Microsoft.AspNetCore.Builder.GrpcWebOptions { DefaultEnabled = true });
         app.MapRestOperationGrpcServices();
         app.MapGraphQL();
         await app.StartAsync();
@@ -100,11 +102,15 @@ public class RestTransportTests
         Assert.Fail("No generated mutation without path values.");
     }
 
-    [Fact]
-    public async Task GrpcMethodRunsTheRestRouteWithTheCallersToken()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GrpcMethodRunsTheRestRouteWithTheCallersToken(bool web)
     {
         await using var app = await Host();
-        using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = app.GetTestServer().CreateHandler() });
+        HttpMessageHandler transport = app.GetTestServer().CreateHandler();
+        if (web) transport = new Grpc.Net.Client.Web.GrpcWebHandler(transport);
+        using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = transport, HttpVersion = web ? System.Net.HttpVersion.Version11 : System.Net.HttpVersion.Version20, HttpVersionPolicy = HttpVersionPolicy.RequestVersionExact });
         var clients = typeof(RestGrpcEndpoints).Assembly.GetTypes().Where(t => t.IsClass && t.Name.StartsWith("Rest") && t.Name.EndsWith("ServiceClient"));
         foreach (var type in clients)
         {
