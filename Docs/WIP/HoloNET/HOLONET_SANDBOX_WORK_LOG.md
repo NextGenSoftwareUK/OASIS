@@ -10,8 +10,8 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 |---|---|
 | Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. On `53c23543` all four CI jobs pass. On `316e9f2e` three pass and the shared-conductor job failed once on a fault in the published HoloNET client (below) |
 | Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Asleep 60 to 64 MiB, awake and idle about 420 to 450 MiB, highest 1,793 MiB with 12 agents and the file cache |
-| WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 6/6. The image builds in CI (9 minutes); its first test run failed on a wrong port in the test, and the short test is running |
-| Page with both modes and Compare | Browser check 2/2 (desktop and phone) on the standalone container, `53c23543`. Two page faults found in its screenshots are fixed in `316e9f2e`, no CI result yet. Not deployed |
+| WEB4 mode | Merged (PR 605) and live on dev since 14 December |
+| Page with both modes and Compare | Live on dev. All 9 browser jobs (three sizes, three engines) passed on 24 December |
 | Other surfaces | gRPC, GraphQL, proto, Postman, MCP index and docs on the branch. WEB4 SDK and WEB6 MCP list are on their own branches |
 | Live on dev, cold and warm (14 December) | With WEB4 mode (WEB4 OASIS API, stays awake): first write with the conductor cold 16.7 s, warm 0.46 s. Standalone mode (holonet-sandbox service): Railway wake 11.3 s, then first write cold 16.1 s (about 27 s for a first visitor), warm 0.62 s. Any other HoloOASIS call on WEB4 (HyperDrive, CQL) uses the same conductor, so it has the same cold and warm cost (not timed separately) |
 | Save through HoloNET, read the same record through WEB4 | Written on every surface (`POST /api/sandbox/holonet/records`). Not yet shown on a real WEB4 conductor |
@@ -19,10 +19,12 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 ## Open
 
-- Dev WEB4 needs `OASIS_SANDBOX_HOLONET=true` (not a secret). The Tech Lead sets it once the evidence is in. They read the rest on dev: `Sidecars.OnDemand`, `CQL_HOLOOASIS_LOCAL_DEMO__Enabled` and `__UseBootLoader` are all true.
-- Not shown yet on WEB4's live conductor: visitor writes, HyperNET, and the effect on WEB4's memory and processor time.
-- The standalone service needs David's approval of the monthly price first.
-- Several visitors in one HyperNET zone, and the prototype, stay off the public site until their owner clears them.
+State on 28 December. Both modes have been live on dev since mid-December; the dated entries below have the detail.
+
+- Client, Libraries, hApp, ORM, provider and template fixes are on branches, waiting for review and merge. Merge order: [handover](<../Handovers/COSMO_HOLONET_HANDOVER_2026-12-28.md>).
+- HoloOASIS uses the new hApp calls only after the bundle in this repo is replaced.
+- CI does not start in the private repos (HoloNET-ORM, STAR-ODK, HoloNET-HyperNET) because of a GitHub billing problem. David's action.
+- Several visitors in one HyperNET zone stay off the public site until their owner clears them.
 
 ## 2026-12-07
 
@@ -355,3 +357,48 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - HoloOASIS uses it for replicated records, avatars and avatar details (branch `feat/shared-store-sealing`, dbfdf70f47). It needs a data encryption key in the DNA and refuses the save without one.
 - Tests are written; CI is queued, so nothing is proven yet. Not merged, not live.
 - Open: private holons, a list of previous keys, code review. The network question for David is HOLOCHAIN-NETWORK-2026-12-28 in ACTIONS-FOR-DAVID.
+
+## 28 December 2026 - install samples keep an installed app (Cosmo)
+- HoloNET up to 4.6.6 deletes an app that is already installed, unless `uninstallhAppIfAlreadyInstalled: false` is passed. Every published sample now passes it, with a short warning: README, getting started, client guide, app generation guide, docs site, tutorial and home page.
+- The new default (keep the app, delete only when asked) is in holochain-client-csharp PR 38, now with a real-conductor test: install, save, install again, same agent and record.
+- PR 38 needs NextGenSoftware-Libraries PR 4 merged first: it fixes a disconnect error that fails PR 38's test suite. The next HoloNET release therefore needs a Libraries release with it. CI on the two together is running.
+- Open: the guides in the holochain-open-dev repo change when PR 38 merges. Nothing is published.
+
+## 28 December 2026 - HoloNET audit fixes, all on branches (Cosmo (Claude))
+- HoloNET client, holochain-client-csharp PR 38 (3f28e1b5): starts the conductor directly; keeps an installed app; leaves a shared conductor running; every call has a time limit; request records are cleared; each reply is decoded once, and an empty or unknown reply is an error; connects again when a connection drops; settings that did nothing are gone; a refused sign-in token is always reported (before, only if the refusal came within 25 ms).
+- NextGenSoftware-Libraries PR 4 (b0f6e93f): safe sends, received messages no longer kept, sockets disposed, log files written in the background, warnings and errors only by default, connection settings that work. All four CI runs pass. It merges before PR 38, which does not compile without it.
+- CI on the two together: the client suite passed on 18fa3a57 apart from one log-rotation test. That test and the sign-in fix are in 3f28e1b5; its run is pending.
+- hApp PR 3 (6c4b2e26, validation rules, deletes and reads) and PR 6 (a3b87c09, membership links that expire after an hour) pass CI. Merge 3 first. An app with `PeerRefreshInterval` 0 never renews its membership link. The bundle in this repo is not replaced yet.
+- HoloNET ORM PR 16 (ca50fa9a, prepared as 4.6.7) and the provider part, OASIS `fix/holo-entry-release` (8679076001): 6 of 6 OASIS runs pass.
+- Templates: STAR-ODK PR 74, then OASIS PR 891.
+- HyperNET PR 8 (7a822016): returning to a zone, prepared zones closed, crashed players removed. Not compiled or tested yet.
+- Shared sealer: HoloOASIS part finished on `feat/shared-store-sealing` (48b6d922), CI green, in code review. Not merged, not live. It adds two DNA settings, `PreviousRijndael256Keys` and `TrustedAgentKeys`, both empty lists by default.
+- Blocked: GitHub does not start CI in the private repos (HoloNET-ORM, STAR-ODK, HoloNET-HyperNET) because of a billing problem. David's action.
+- Open: review of all of the above; paging on hApp list calls; merges after OASIS #842; then new HoloNET and Libraries versions. Nothing is published.
+
+## 28 December 2026 - list pages, account lookups and template checks (Cosmo (Claude))
+- hApp PR 7 (edfb55fe): list calls take a page size and a "since" time, with tests. Coordinator only, so the DNA hash stays the same. No CI result read yet. Merge order: PR 3, 6, 7.
+- HoloOASIS `fix/holo-entry-release` (439b4a7a): a lookup by email or username that finds nothing answers "not found" with its own code, and an avatar keeps its DID and DID key. The test for both runs on a real conductor; no result yet.
+- HoloNET client PR 38 (bae962b7): the log-file test wrote an Info line, which the default level drops. The test is corrected. The run together with Libraries PR 4 has no result yet.
+- STAR ODK PR 74 (8c6c091b) and OASIS PR 891 (aa24b06e): STAR coverage had dropped to 2.04% (baseline 2.06%). The non-interactive check now knows the right command names and has unit tests. Not compiled or run yet.
+- Open: read those four runs.
+
+## 28 December 2026 - client run passed, ORM tests, conductor start time (Cosmo (Claude))
+- HoloNET client PR 38 (bae962b7) with Libraries PR 4: passed. Suite 1,774 tests; 46 live tests on Holochain 0.7.0 and 46 on 0.7.1 (run 52431952752). PR 38 is now 18c05598: `IsReconnecting` is on the interface and received signals have a memory measurement. Its run has started, no result yet.
+- HoloNET ORM PR 16 (38ff6bf4): tests for entry changes and closing. Not compiled or run, CI does not start in that repo (billing).
+- OASIS PR 891 conflicted with Development after the STAR ODK pin moved, so its checks did not start. Development is merged into STAR ODK PR 74 (c2290125) and PR 891 (0627e64b).
+- OASIS PR 757 (24b68b94): Development merged in; the qualification test uses its own bootstrap and keeps its logs. No result yet.
+- Slow reopening of kept conductor state: a measurement runs on `test/holo-kept-start-time`, offline, with 1 to 2,000 records, after a clean stop and after a kill. No result yet.
+- hApp `feat/holon-replicas` (7b1ec8d3) is the replica work, ready for a PR after PR 7. Never compiled.
+- Tidied: PR 855 closed (its result is in HOLOOASIS_CONDUCTOR_DESIGN.md) and finished branches deleted.
+- Open: read those runs; review and merges as in the handover. Nothing is published.
+
+## 28 December 2026 - hosted conductor to Holochain 0.7.3 (Cosmo (Claude))
+- Why: reading the Holochain source, 0.7.1 scans every stored action when it opens kept state and every 15 minutes after. 0.7.3 adds the missing database indexes. This fits the slow reopening seen on 13 December, but our own before and after measurement has no result yet.
+- OASIS `fix/holochain-0.7.3` (0065a0c3): the WEB4 conductor, relay and CI scripts use 0.7.3. A new test writes a holon with 0.7.1 and reads it back with 0.7.3. The HoloNET sandbox shows the version that runs, with a check that keeps the two equal.
+- HoloNET client `fix/holochain-0.7.3-hashes` (d70d5de6, on top of PR 38): the 0.7.3 program hashes are pinned and the live tests also run on 0.7.3.
+- Before going live: state opened once by 0.7.3 probably cannot be opened by 0.7.1 again (from reading the source, not tested). Treat it as a one-way upgrade.
+- Not changed: the default version in the DNA, generated hApps, mobile runtimes, embedded packages and the standalone sandbox stay on 0.7.1.
+- Not compiled or tested yet. Open: read the runs, merge Development in, open the two PRs, then delete the measurement branch and the temporary client branches.
+- Later: Development is merged in (58f0b7a2 is the head now). Fork PR 9 conflicted with today's guide change; both paragraphs are kept (ed67ab17) and it can merge again.
+- Test results, late evening: the HoloOASIS routing tests passed 8 of 8 on a real conductor (439b4a7a), including missing emails and usernames and the DID. HoloNET PR 38 with Libraries PR 4 passed 1,775 of 1,775, and 46 of 46 live tests on both Holochain 0.7.0 and 0.7.1. The temporary branch and tag for those runs are deleted. hApp PR 7's first run did not compile because of a test; fixed in 9de55275, new run not read yet. Fork PRs 9 to 12 have no conflicts. Holochain 0.7.3 results are still open.

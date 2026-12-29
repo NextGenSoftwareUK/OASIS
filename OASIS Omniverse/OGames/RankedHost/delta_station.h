@@ -45,6 +45,19 @@ static int lab_start(lab_station *s,const char *root)
 
 /* Polling may consume a reply. It must never create a challenge, spend a
  * card, issue a new story event, or execute a line special. */
+/* Seat 4 means the OQUAKE escape is confirmed. Two earlier key doors
+ * count toward the phone's eight checkpoints, so the phone reads 5/8. */
+static const char *lab_chapter(int progress)
+{
+    switch(progress) {
+        case 4: return "Chapter 1  5/8 - Linked!\nUse the blue door to send a signal.";
+        case 5: return "Chapter 1  6/8 - Our World\nOpen Second Signal on your phone.\nReturn with the Blue Access Card.";
+        case 6: return "Chapter 1  7/8 - Card accepted!\nOpen the blue door. Find the generator.";
+        case 7: return "Chapter 1  8/8 - Signal restored!\nUse the generator to leave.\nOpen The Story in Our World.";
+        default: return "Check The Story in Our World.";
+    }
+}
+
 static int lab_poll(lab_station *s,int64_t ms,char message[160])
 {
     message[0]=0;
@@ -63,9 +76,7 @@ static int lab_poll(lab_station *s,int64_t ms,char message[160])
         if(poll<0) strcpy(message,"Code expired. Use the door for a new one.");
         else {
             s->expires=ms+1800000;
-            strcpy(message,seat->progress==5?"Linked. Check Second Signal on your phone.":
-                seat->progress>=6?"Linked. Open the blue door and find the generator.":
-                "Linked. Use the blue door to send a signal.");
+            strcpy(message,lab_chapter(seat->progress));
         }
         return 1;
     }
@@ -85,10 +96,7 @@ static int lab_poll(lab_station *s,int64_t ms,char message[160])
         return 1;
     }
     seat->progress++;
-    strcpy(message,s->step==OW_BLUE_DOOR ?
-        "Open Second Signal on your phone.\nReturn with the Blue Access Card." :
-        s->step==OW_BLUE_OPENED ? "Card accepted! Use the blue door to enter." :
-        "Signal restored! Use the generator to leave.");
+    strcpy(message,lab_chapter(seat->progress));
     return 1;
 }
 
@@ -107,7 +115,7 @@ static int lab_use(lab_station *s,int generator,int64_t ms,char message[160])
             strcpy(message,"Station offline. Ask the operator.");
             return 0;
         }
-        snprintf(message,160,"Our World > Next Steps > Link Game\n%.5s-%.5s-%.5s-%.5s\nKeep this private. Expires in %lld seconds.",
+        snprintf(message,160,"Our World > The Story\nNext Steps > Link Game\n%.5s-%.5s-%.5s-%.5s\nKeep this private. Expires in %lld seconds.",
             seat->code,seat->code+5,seat->code+10,seat->code+15,120-(now-seat->issued));
         return 0;
     }
@@ -116,7 +124,7 @@ static int lab_use(lab_station *s,int generator,int64_t ms,char message[160])
         return 0;
     }
     if((!generator && seat->progress>=6) || (generator && seat->progress==7)) {
-        strcpy(message,generator?"Signal restored! Check The Story.":"Access granted. Find the generator.");
+        strcpy(message,seat->progress==7?"Chapter 1  8/8 - Open The Story in Our World.":"Chapter 1  7/8 - Find the generator.");
         return 1;
     }
     if(generator && seat->progress!=6) {
