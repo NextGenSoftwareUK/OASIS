@@ -16,6 +16,44 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class WorldJourneyTests
 {
+    [Fact]
+    public async System.Threading.Tasks.Task OneFailedTeamReadCannotPublishAPartialPicker()
+    {
+        var actor=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var first=Guid.NewGuid();
+        var second=Guid.NewGuid();
+        var history=new Dictionary<string,object>{{"latestTeam",first.ToString()},{"previousTeams",second.ToString()}};
+        var match=new HarmonyArenaManager.Match{Mode="Rescue",Until=now.AddMinutes(5)};
+        match.Players.Add(new HarmonyArenaManager.Side{Owner=actor,Elements=new[]{"Fire"},Pets=new[]{Guid.NewGuid()}});
+        var record=new STARNETHolon(HolonType.GameSession){Id=first,MetaData=new Dictionary<string,object>{
+            {OwnedRecordTypes.EntityTypeKey,OwnedRecordTypes.HarmonyArena},
+            {HarmonyArenaManager.Key,Newtonsoft.Json.JsonConvert.SerializeObject(match)}}};
+        var good=new NextGenSoftware.OASIS.Common.OASISResult<(ProviderType Authority,IHolon Record)>
+            {Result=(ProviderType.Default,record)};
+        var other=new NextGenSoftware.OASIS.Common.OASISResult<(ProviderType Authority,IHolon Record)>{IsError=true};
+        System.Threading.Tasks.Task<HarmonyArenaManager.Match> Load(Guid id)=>
+            System.Threading.Tasks.Task.FromResult(HarmonyArenaManager.ResumeRecord(id==first?good:other));
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>HarmonyArenaManager.TeamChoicesAsync(history,actor,now,Load));
+        other.IsError=false;
+        Assert.Equal(first,Assert.Single(await HarmonyArenaManager.TeamChoicesAsync(history,actor,now,Load)).SessionId);
+        record.MetaData[HarmonyArenaManager.Key]="null";
+        Assert.Throws<Newtonsoft.Json.JsonException>(()=>HarmonyArenaManager.ResumeRecord(good));
+    }
+
+    [Fact]
+    public void ResumeSkipsMissingRecordsButNeverReportsAnOutageAsAnEmptyTeamList()
+    {
+        var saved=new NextGenSoftware.OASIS.Common.OASISResult<(ProviderType Authority,IHolon Record)>();
+        Assert.Null(HarmonyArenaManager.ResumeRecord(saved));
+        saved.IsError=true;
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.ResumeRecord(saved));
+        saved.IsError=false;
+        saved.IsWarning=true;
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.ResumeRecord(saved));
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.ResumeRecord(null));
+    }
+
     [Theory]
     [InlineData(true,"guide","previousGuides","keeper")]
     [InlineData(false,"keeper","previousKeepers","guide")]
