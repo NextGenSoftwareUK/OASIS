@@ -69,9 +69,9 @@ public sealed class FaunaNativeCoreStorageConformanceTests
         var result=await CoreStorageConformance.RunAsync(provider,"FaunaOASIS","native",synchronous,
             async report=>{current=report;await File.WriteAllTextAsync(reportPath+".next",JsonSerializer.Serialize(report));File.Move(reportPath+".next",reportPath,overwrite:true);},
             CleanOwnedTombstone,expectedDefaultDeletion:"soft",observeNativeTombstone:ObserveOwnedTombstone);
-        Console.WriteLine("FAUNA_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=result.Passed.Count,total=26,phase=result.CurrentCase,contract=result.FailureContract,cleanup=result.FixtureCleanupComplete}));
+        Console.WriteLine("FAUNA_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=result.Passed.Count,total=CoreStorageConformance.ChecksPerMode,phase=result.CurrentCase,contract=result.FailureContract,cleanup=result.FixtureCleanupComplete}));
         Assert.IsTrue(result.Succeeded,$"{result.CurrentCase}: {result.FailureType} {result.FailureContract}");
-        Assert.IsTrue(result.FixtureCleanupComplete);Assert.AreEqual(26,result.Passed.Count);
+        Assert.IsTrue(result.FixtureCleanupComplete);Assert.AreEqual(CoreStorageConformance.ChecksPerMode,result.Passed.Count);
         var hyperDrive = await HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native",
             // Default deletes are soft; remove the tombstone natively so the runner's independent count sees empty collections.
             async id => { var literal=JsonSerializer.Serialize(id.ToString()); await Query($"let d = oasis_holons.where(.id_field == {literal}).first(); if (d != null && d.is_deleted) {{ d.delete(); true }} else {{ false }}"); });

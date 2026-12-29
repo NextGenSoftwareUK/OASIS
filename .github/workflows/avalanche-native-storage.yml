@@ -107,5 +107,5 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Native Avalanche storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$fixture/$mode.json" >/dev/null
           done

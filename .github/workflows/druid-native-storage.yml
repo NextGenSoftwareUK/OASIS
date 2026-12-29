@@ -86,6 +86,6 @@ jobs:
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DruidOASIS.IntegrationTests" -p:NativeStorageConformance=true \
             --filter "FullyQualifiedName~DruidNativeStorageConformanceTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$fixture/$mode.json" >/dev/null
           done
           echo "Druid passed both storage modes against a single-machine Druid."

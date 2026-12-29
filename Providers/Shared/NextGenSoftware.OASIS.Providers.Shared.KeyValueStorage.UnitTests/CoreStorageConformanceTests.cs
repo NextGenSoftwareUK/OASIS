@@ -16,10 +16,12 @@ public class CoreStorageConformanceTests
     {
         var backend=new InMemoryBackend();var provider=new TestProvider(backend);
         var report=await CoreStorageConformance.RunAsync(provider,"KeyValueStorageProviderBase","controlled",sync,_=>Task.CompletedTask);
-        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType);
+        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual("",report.FailureContract);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);
+        await CoreStorageConformance.RemoveAwardRecordsAsync(provider,report.OwnerId,
+            async id=>Assert.IsTrue((await provider.DeleteHolonAsync(id)).IsDeleted));
         Assert.AreEqual(0,backend.Items.Count,"Healthy suite must remove its owned records.");
     }
 
@@ -45,7 +47,7 @@ public class CoreStorageConformanceTests
             File.Move(next,reportPath,overwrite:true);
         }
         var result=await CoreStorageConformance.RunAsync(provider,"LocalFileOASIS","native",sync,Checkpoint);
-        Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType+" "+result.FailureContract);
         Assert.IsFalse(Directory.EnumerateFiles(data,"*",SearchOption.AllDirectories).Any(),"Successful suite leaves no owned payload files.");
     }
 
@@ -61,10 +63,13 @@ public class CoreStorageConformanceTests
                 Assert.IsFalse(historical.IsError);Assert.IsNotNull(historical.Result);Assert.IsFalse(historical.Result.IsDeleted);
                 return await provider.HardCleanup(id,synchronous);
             },expectedDefaultDeletion:"soft");
-        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType);
-        Assert.AreEqual(26,report.Passed.Count);Assert.AreEqual(5,report.DeletionKinds.Count);
+        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
+        Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.AreEqual(5,report.DeletionKinds.Count);
         Assert.IsTrue(report.DeletionKinds.Values.All(kind=>kind=="soft"));Assert.AreEqual(5,report.HardCleanedFixtures.Count);
-        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(0,backend.Items.Count);
+        Assert.IsTrue(report.FixtureCleanupComplete);
+        await CoreStorageConformance.RemoveAwardRecordsAsync(provider,report.OwnerId,
+            async id=>Assert.IsTrue((await provider.HardCleanup(id,sync)).Result));
+        Assert.AreEqual(0,backend.Items.Count);
     }
 
     [DataTestMethod]
@@ -81,7 +86,7 @@ public class CoreStorageConformanceTests
         Func<Guid,bool,Task<NextGenSoftware.OASIS.Common.OASISResult<bool>>> cleanup=fault=="no-cleanup"?null:
             (id,synchronous)=>fault=="ineffective-cleanup"?Task.FromResult(new NextGenSoftware.OASIS.Common.OASISResult<bool>(true){IsDeleted=true}):provider.HardCleanup(id,synchronous);
         var report=await CoreStorageConformance.RunAsync(provider,"fault-model","controlled",sync,_=>Task.CompletedTask,cleanup,expectedDefaultDeletion:"soft");
-        Assert.IsFalse(report.Succeeded);Assert.IsFalse(report.FixtureCleanupComplete);Assert.AreEqual(18,report.Passed.Count);
+        Assert.IsFalse(report.Succeeded);Assert.IsFalse(report.FixtureCleanupComplete);Assert.IsTrue(report.Passed.Count<CoreStorageConformance.ChecksPerMode); // the run carries on past a failed check
         Assert.AreEqual(0,report.HardCleanedFixtures.Count);Assert.AreEqual("System.InvalidOperationException",report.FailureType);
         Assert.IsFalse(string.IsNullOrWhiteSpace(report.FailureContract));
     }
@@ -111,7 +116,7 @@ public class CoreStorageConformanceTests
     {
         private readonly string _fault;
         private Guid _lastCleaned;
-        public LifecycleModel(InMemoryBackend backend,string fault):base(backend,"lifecycle-conformance/"){_fault=fault;ProviderName="LifecycleModel";ProviderType=new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.VercelKVOASIS);}
+        public LifecycleModel(InMemoryBackend backend,string fault):base(backend,"lifecycle-conformance/"){_fault=fault;ProviderName="LifecycleModel";ProviderType=new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.VercelKVOASIS);ProviderCategory=new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory>(NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.Storage);}
         public override async Task<NextGenSoftware.OASIS.Common.OASISResult<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>> DeleteHolonAsync(Guid id)
         {
             if(_fault is "no-ack" or "no-tombstone")return new(){IsDeleted=true,DeletedCount=_fault=="no-ack"?0:1};

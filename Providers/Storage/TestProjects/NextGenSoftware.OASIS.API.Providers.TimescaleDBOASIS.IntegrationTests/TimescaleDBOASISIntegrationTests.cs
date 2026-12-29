@@ -1,66 +1,94 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
-using NextGenSoftware.OASIS.API.Core.Holons;
 using System;
 using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.IntegrationTests
 {
+    /// <summary>Runs against a real engine. A missing engine fails in setup; saved values are checked through a second, fresh provider.</summary>
     [TestClass]
     public class TimescaleDBOASISIntegrationTests
     {
-        private TimescaleDBOASIS _provider;
+        private TimescaleDBOASIS _provider = null!;
         private static readonly string ConnStr = Environment.GetEnvironmentVariable("TIMESCALEDB_CONN") ??
-            "Host=localhost;Port=5432;Database=oasis;Username=postgres;Password=test";
+            "Host=localhost;
+
+        private static TimescaleDBOASIS Create() => new TimescaleDBOASIS(ConnStr);
+
+        private static async Task<TimescaleDBOASIS> ActivatedAsync()
+        {
+            var provider = Create();
+            var activation = await provider.ActivateProviderAsync();
+            Assert.IsFalse(activation.IsError, "TimescaleDBOASIS engine is not available: " + activation.Message);
+            Assert.IsTrue(provider.IsProviderActivated, "TimescaleDBOASIS engine is not available.");
+            return provider;
+        }
 
         [TestInitialize]
-        public void Setup()
+        public async Task Setup() => _provider = await ActivatedAsync();
+
+        private async Task ReconnectAsync()
         {
-            _provider = new TimescaleDBOASIS(ConnStr);
+            await _provider.DeActivateProviderAsync();
+            _provider = await ActivatedAsync();
         }
 
         [TestMethod]
-        public async Task SaveAvatar_ShouldReturnSuccessResult()
+        public async Task SaveAvatar_IsStoredAndReadBackAfterAFreshLoad()
         {
-            var avatar = new Avatar
-            {
-                Id = Guid.NewGuid(),
-                Username = "TimescaleDBTestUser",
-                Email = "timescaledbtest@example.com",
-                FirstName = "TimescaleDB",
-                LastName = "Tester"
-            };
-            var result = await _provider.SaveAvatarAsync(avatar);
-            Assert.IsNotNull(result);
-            Assert.IsFalse(result.IsError);
+            var marker = "timescaledb-" + Guid.NewGuid().ToString("N");
+            var avatar = new Avatar { Id = Guid.NewGuid(), Username = marker, Email = marker + "@test.local" };
+            var saved = await _provider.SaveAvatarAsync(avatar);
+            Assert.IsFalse(saved.IsError, saved.Message);
+
+            await ReconnectAsync();
+            var loaded = await _provider.LoadAvatarAsync(avatar.Id);
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+            Assert.IsNotNull(loaded.Result, loaded.Message);
+            Assert.AreEqual(avatar.Id, loaded.Result!.Id);
+            Assert.AreEqual(marker, loaded.Result.Username);
+            Assert.AreEqual(marker + "@test.local", loaded.Result.Email);
         }
 
         [TestMethod]
-        public async Task LoadAvatar_ShouldReturnAvatar()
+        public async Task SaveHolon_IsStoredAndReadBackAfterAFreshLoad()
+        {
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "timescaledb holon " + Guid.NewGuid().ToString("N") };
+            var name = holon.Name;
+            var saved = await _provider.SaveHolonAsync(holon);
+            Assert.IsFalse(saved.IsError, saved.Message);
+
+            await ReconnectAsync();
+            var loaded = await _provider.LoadHolonAsync(holon.Id);
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+            Assert.IsNotNull(loaded.Result, loaded.Message);
+            Assert.AreEqual(holon.Id, loaded.Result!.Id);
+            Assert.AreEqual(name, loaded.Result.Name);
+        }
+
+        [TestMethod]
+        public async Task LoadAvatar_MissingId_IsReportedNotFound()
         {
             var result = await _provider.LoadAvatarAsync(Guid.NewGuid());
-            Assert.IsNotNull(result);
+            AssertNotFound(result);
         }
 
         [TestMethod]
-        public async Task SaveHolon_ShouldReturnSuccessResult()
-        {
-            var holon = new Holon
-            {
-                Id = Guid.NewGuid(),
-                Name = "TimescaleDBTestHolon",
-                Description = "Test Holon for TimescaleDBOASIS integration"
-            };
-            var result = await _provider.SaveHolonAsync(holon);
-            Assert.IsNotNull(result);
-            Assert.IsFalse(result.IsError);
-        }
-
-        [TestMethod]
-        public async Task LoadHolon_ShouldReturnHolon()
+        public async Task LoadHolon_MissingId_IsReportedNotFound()
         {
             var result = await _provider.LoadHolonAsync(Guid.NewGuid());
-            Assert.IsNotNull(result);
+            AssertNotFound(result);
+        }
+
+        // A transport failure is an error without RecordNotFound, so it cannot pass as absence.
+        private static void AssertNotFound<T>(OASISResult<T> result) where T : class
+        {
+            Assert.IsNull(result.Result);
+            Assert.IsFalse(result.IsLoaded);
+            Assert.IsTrue(!result.IsError || result.ErrorCode == OASISResultErrorCodes.RecordNotFound, result.Message);
         }
 
         [TestCleanup]

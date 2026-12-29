@@ -89,6 +89,6 @@ jobs:
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~AptosNativeStorageConformanceTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$fixture/$mode.json" >/dev/null
           done
           echo "Aptos passed both storage modes against a local testnet."

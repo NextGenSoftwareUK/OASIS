@@ -36,7 +36,9 @@ public class PostgreSqlCoreStorageConformanceTests
         // Shipping queries hide soft-deleted records: the public contract is interface absence.
         var result=await CoreStorageConformance.RunAsync(provider,"PostgreSQLOASIS","native",sync,Checkpoint,expectedDefaultDeletion:"absent");
         var after=await Snapshot(connection!);
-        var preserved=before.All(pair=>after.TryGetValue(pair.Key,out var count)&&count>=pair.Value);
+        // A karma award adds the avatar to the shared karma leaderboards. Those records, and only those, may change,
+        // and only by gaining an entry: every entry already there must keep its score.
+        var preserved=before.All(pair=>after.TryGetValue(pair.Key,out var count)&&count>=pair.Value||LeaderboardGainedOnly(pair.Key,after.Keys));
         await File.WriteAllTextAsync(Path.Combine(work,"existing-record-preservation.json"),JsonSerializer.Serialize(new {
             BeforeCount=before.Values.Sum(),AfterCount=after.Values.Sum(),Preserved=preserved,
             BeforeSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n",before.OrderBy(p=>p.Key).Select(p=>p.Key+":"+p.Value))))) }));
@@ -45,6 +47,35 @@ public class PostgreSqlCoreStorageConformanceTests
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
+    }
+
+    private const string KarmaLeaderboardName =
+        "^settings_avatar_00000000-0000-0000-0000-000000000000_leaderboard:Karma:[A-Za-z]+:[0-9]{8}$";
+
+    private static bool LeaderboardGainedOnly(string before, IEnumerable<string> after)
+    {
+        var was = KarmaLeaderboard(before);
+        if (was == null) return false;
+        var now = after.Select(KarmaLeaderboard).FirstOrDefault(x => x != null && x.Value.Id == was.Value.Id);
+        return now != null && now.Value.Name == was.Value.Name
+            && now.Value.Scores.Count > was.Value.Scores.Count
+            && was.Value.Scores.All(entry => now.Value.Scores.TryGetValue(entry.Key, out var score) && score == entry.Value);
+    }
+
+    // Null unless the row is a live karma leaderboard record.
+    private static (string Id, string Name, Dictionary<string,long> Scores)? KarmaLeaderboard(string key)
+    {
+        if (!key.StartsWith("oasis_holons:", StringComparison.Ordinal)) return null;
+        using var row = JsonDocument.Parse(key["oasis_holons:".Length..]);
+        if (row.RootElement.GetProperty("is_deleted").GetBoolean()) return null;
+        var column = row.RootElement.GetProperty("data_json");
+        using var data = column.ValueKind == JsonValueKind.String ? JsonDocument.Parse(column.GetString()!) : null;
+        var record = data?.RootElement ?? column;
+        var name = record.TryGetProperty("Name", out var value) ? value.GetString() : null;
+        if (name == null || !System.Text.RegularExpressions.Regex.IsMatch(name, KarmaLeaderboardName)) return null;
+        using var entries = JsonDocument.Parse(record.GetProperty("MetaData").GetProperty("entries").GetString()!);
+        return (row.RootElement.GetProperty("id").GetString()!, name, entries.RootElement.EnumerateArray()
+            .ToDictionary(entry => entry.GetProperty("AvatarId").GetString()!, entry => entry.GetProperty("Score").GetInt64()));
     }
 
     private static async Task<Dictionary<string,int>> Snapshot(string connection)

@@ -35,7 +35,7 @@ public class LanceNativeStorageTests
             File.Move(reportPath + ".next", reportPath, true);
         }, expectedDefaultDeletion: "absent");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType + " " + report.FailureContract);
-        Assert.AreEqual(26, report.Passed.Count);
+        Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.IsNull(provider.SdkProcessId, "Deactivation must stop the owned SDK worker.");
 

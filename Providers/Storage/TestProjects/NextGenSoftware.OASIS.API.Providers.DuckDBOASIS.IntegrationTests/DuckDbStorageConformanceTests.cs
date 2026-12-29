@@ -33,7 +33,7 @@ public class DuckDbStorageConformanceTests
     [TestMethod]
     public async Task NativeUpdateAcknowledgesChangedRecord()
     {
-        if (Environment.GetEnvironmentVariable("OASIS_DUCKDB_STORAGE_CONFORMANCE") != "1") Assert.Inconclusive("Native opt-in required.");
+        if (Environment.GetEnvironmentVariable("OASIS_DUCKDB_STORAGE_CONFORMANCE") != "1") Assert.Fail("Not run: set OASIS_DUCKDB_STORAGE_CONFORMANCE=1 for an isolated DuckDB fixture.");
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !Directory.Exists(Path.Combine(root.FullName, "Scripts", "TestHosts"))) root = root.Parent;
         Assert.IsNotNull(root);
@@ -95,7 +95,7 @@ public class DuckDbStorageConformanceTests
         {
             var report = System.Text.Json.JsonSerializer.Deserialize<CoreStorageConformance.Report>(await File.ReadAllTextAsync(Path.Combine(work, mode, "report.json")));
             Assert.IsTrue(report!.Succeeded && report.FixtureCleanupComplete);
-            Assert.AreEqual(26, report.Passed.Count);
+            Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);
             await AssertNativeEmpty(Path.Combine(work, mode, "storage.duckdb"));
         }
     }
@@ -110,7 +110,7 @@ public class DuckDbStorageConformanceTests
 
     private static string FixtureDirectory()
     {
-        if (Environment.GetEnvironmentVariable("OASIS_DUCKDB_STORAGE_CONFORMANCE") != "1") Assert.Inconclusive("Native opt-in required.");
+        if (Environment.GetEnvironmentVariable("OASIS_DUCKDB_STORAGE_CONFORMANCE") != "1") Assert.Fail("Not run: set OASIS_DUCKDB_STORAGE_CONFORMANCE=1 for an isolated DuckDB fixture.");
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !Directory.Exists(Path.Combine(root.FullName, "Scripts", "TestHosts"))) root = root.Parent;
         Assert.IsNotNull(root);
@@ -129,7 +129,7 @@ public class DuckDbStorageConformanceTests
     public async Task ShippingDuckDbRunsSharedStorageSuite(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_DUCKDB_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Explicit isolated DuckDB fixture opt-in required.");
+            Assert.Fail("Not run: set OASIS_DUCKDB_STORAGE_CONFORMANCE=1 for an isolated DuckDB fixture.");
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !Directory.Exists(Path.Combine(root.FullName, "Scripts", "TestHosts"))) root = root.Parent;
         Assert.IsNotNull(root);

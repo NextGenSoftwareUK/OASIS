@@ -10,7 +10,7 @@ public class Neo4jV2NativeTests
     public async Task V2EntryPointActivatesAgainstDedicatedNeo4j()
     {
         if (Environment.GetEnvironmentVariable("OASIS_NEO4J_V2_CONFORMANCE") != "1")
-            Assert.Inconclusive("Enable only for a dedicated Neo4j test endpoint.");
+            Assert.Fail("Not run: Enable only for a dedicated Neo4j test endpoint.");
 
         var endpoint = Environment.GetEnvironmentVariable("OASIS_NEO4J_V2_URI");
         var username = Environment.GetEnvironmentVariable("OASIS_NEO4J_V2_USERNAME");

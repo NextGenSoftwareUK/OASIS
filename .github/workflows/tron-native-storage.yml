@@ -156,7 +156,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Native TRON storage verification failed." }
             }'
           for mode in async sync; do
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/reports/$mode.json" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$fixture/reports/$mode.json" >/dev/null
             echo "$mode: 26 native checks and empty contract verified."
           done
           pwsh -NoProfile -File Scripts/TestHosts/Invoke-TronBootLoaderActivation.ps1

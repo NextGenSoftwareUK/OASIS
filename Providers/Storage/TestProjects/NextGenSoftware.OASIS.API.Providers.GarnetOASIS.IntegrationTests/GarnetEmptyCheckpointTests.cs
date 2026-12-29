@@ -13,7 +13,7 @@ public class GarnetEmptyCheckpointTests
     {
         if (!OperatingSystem.IsLinux() ||
             Environment.GetEnvironmentVariable("OASIS_GARNET_STORAGE_PROBE_STATE") is null)
-            Assert.Inconclusive("This checkpoint requires the retained isolated Linux Garnet probe.");
+            Assert.Fail("Not run: This checkpoint requires the retained isolated Linux Garnet probe.");
         var state = Environment.GetEnvironmentVariable("OASIS_GARNET_STORAGE_PROBE_STATE")!;
         Assert.AreEqual("/var/tmp/oasis-garnet-storage-probe", state);
         Assert.IsTrue(File.Exists(Path.Combine(state, "active-process.json")));

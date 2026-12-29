@@ -34,8 +34,8 @@ public sealed class HoloUnityNativeStorageConformanceTests
                 Assert.False(keyed.IsError);Assert.NotNull(keyed.Result);Assert.Equal(checkpoint.RootId,keyed.Result.Id);identityVerified=true;
             }
         });
-        Console.WriteLine("HOLO_UNITY_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
-        Assert.True(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);Assert.Equal(26,report.Passed.Count);Assert.True(report.FixtureCleanupComplete);Assert.True(identityVerified);
+        Console.WriteLine("HOLO_UNITY_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync,passed=report.Passed.Count,total=CoreStorageConformance.ChecksPerMode,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
+        Assert.True(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);Assert.Equal(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.True(report.FixtureCleanupComplete);Assert.True(identityVerified);
         await File.WriteAllTextAsync(Path.Combine(fixture,sync?"identity-sync.json":"identity-async.json"),JsonSerializer.Serialize(new{provider="HoloOASIS.Unity",canonicalIdentity="HoloOASIS",providerKeyRoundTrip=identityVerified,newProviderIdentity=false,androidDeviceAccepted=false}));
         // HoloOASIS answers CQL only for a reviewed catalogue, so the three saved identities are enrolled as one.
         if (!sync) await NativeStorageCqlConformance.RunAsync(provider, ids =>

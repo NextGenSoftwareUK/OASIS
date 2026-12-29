@@ -16,7 +16,7 @@ public sealed class QdrantNativeStorageConformanceTests
     {
         var directory = Environment.GetEnvironmentVariable("OASIS_QDRANT_REPORT_DIRECTORY");
         if (string.IsNullOrWhiteSpace(directory))
-            Assert.Inconclusive("Requires the disposable Qdrant CI fixture.");
+            Assert.Fail("Not run: Requires the disposable Qdrant CI fixture.");
 
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         Assert.AreEqual("owned-ci-16333", Environment.GetEnvironmentVariable("OASIS_QDRANT_SHARED_FIXTURE"));

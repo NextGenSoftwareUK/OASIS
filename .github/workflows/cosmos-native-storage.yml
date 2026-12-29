@@ -145,7 +145,7 @@ jobs:
             }'
           for mode in async sync; do
             report="TestResults/CosmosFreshConformance/CosmosBlockChainOASIS/$mode/report.json"
-            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$report" >/dev/null
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 50)' "$report" >/dev/null
             echo "$mode: 26 native checks and logical fixture cleanup passed."
           done
           "${cli[@]}" query wasm contract-state smart "$address" '{"list":{"prefix":""}}' --output json |

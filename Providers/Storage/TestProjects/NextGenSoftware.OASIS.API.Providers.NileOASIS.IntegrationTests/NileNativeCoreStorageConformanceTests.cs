@@ -51,7 +51,7 @@ public sealed class NileNativeCoreStorageConformanceTests
         watch.Stop();
         Console.WriteLine("NILE_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
-        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(identityVerified);
+        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.IsTrue(identityVerified);
         // Exact fixture maintenance follows the shipping default-delete checks; it never replaces them.
         await using var db=await observer.OpenConnectionAsync();
         await using var transaction=await db.BeginTransactionAsync();

@@ -222,12 +222,16 @@ jobs:
             filter: FullyQualifiedName~ValKeyOASISIntegrationTests
           - name: Garnet
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~GarnetEmptyCheckpointTests
+            # Lua is needed for conditional writes and the child-cleanup test.
+            command: --lua --lua-transaction-mode
             image: ghcr.io/microsoft/garnet:latest
             ports: 6379:6379
             wait: 6379
             test_env: |
               GARNET_CONN=127.0.0.1:6379
+              OASIS_GARNET_LIFECYCLE_REPORT_ROOT=/tmp/oasis-garnet-lifecycle
+              OASIS_GARNET_CHILD_CLEANUP_REPORT_ROOT=/tmp/oasis-garnet-child
 
           - name: Memcached
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.IntegrationTests
@@ -267,6 +271,8 @@ jobs:
             filter: FullyQualifiedName~ArangoDBOASISIntegrationTests
           - name: ArcadeDB
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.IntegrationTests
+            # The storage suite wrapper runs in popular-providers-native-storage.yml with its fixture.
+            filter: FullyQualifiedName!~ArcadeDBNativeStorageConformanceTests
             image: arcadedata/arcadedb:latest
             ports: 2480:2480
             wait: 2480
@@ -328,14 +334,14 @@ jobs:
           # Vector stores.
           - name: Qdrant
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~QdrantNativeStorageConformanceTests
             image: qdrant/qdrant:latest
             ports: 6333:6333
             wait: 6333
           # Hosted Weaviate acceptance requires the read-only source in ACTIONS-FOR-DAVID.md.
           - name: Weaviate
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~WeaviateNativeStorageConformanceTests&FullyQualifiedName!~WeaviateNativePaginationTests
             image: cr.weaviate.io/semitechnologies/weaviate:1.24.1
             ports: 8080:8080
             wait: 8080
@@ -352,6 +358,8 @@ jobs:
             wait: 8000
           - name: PgVector
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.IntegrationTests
+            # The storage suite wrapper runs in popular-providers-native-storage.yml with its fixture.
+            filter: FullyQualifiedName!~PgVectorNativeStorageConformanceTests
             image: pgvector/pgvector:pg16
             ports: 5432:5432
             wait: 5432

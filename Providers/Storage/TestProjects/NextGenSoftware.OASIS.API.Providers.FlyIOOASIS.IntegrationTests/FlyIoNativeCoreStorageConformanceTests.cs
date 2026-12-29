@@ -44,7 +44,7 @@ public sealed class FlyIoNativeCoreStorageConformanceTests
         },expectedDefaultDeletion:"absent");
         Console.WriteLine("FLYIO_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
-        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(identityVerified);
+        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);Assert.IsTrue(identityVerified);
         // Exact fixture maintenance follows the shipping default-delete checks; it never replaces them.
         await using var db=new NpgsqlConnection(settings.ConnectionString);await db.OpenAsync();
         await using var transaction=await db.BeginTransactionAsync();

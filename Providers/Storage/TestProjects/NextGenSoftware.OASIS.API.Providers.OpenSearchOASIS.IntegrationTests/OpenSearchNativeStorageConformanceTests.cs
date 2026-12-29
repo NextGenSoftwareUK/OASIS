@@ -13,7 +13,7 @@ public sealed class OpenSearchNativeStorageConformanceTests
     {
         var directory = Environment.GetEnvironmentVariable("OASIS_OPENSEARCH_REPORT_DIRECTORY");
         if (string.IsNullOrWhiteSpace(directory))
-            Assert.Inconclusive("Requires the disposable OpenSearch CI fixture.");
+            Assert.Fail("Not run: Requires the disposable OpenSearch CI fixture.");
 
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         Assert.AreEqual("owned-ci-19210", Environment.GetEnvironmentVariable("OASIS_OPENSEARCH_DOCUMENT_FIXTURE"));
