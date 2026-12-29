@@ -146,8 +146,8 @@ dotnet run --no-build -c Release --project "$harness" -- $base 1 1 || echo "that
 for i in $(seq 1 30); do docker logs web4 2>&1 | grep 'over its limit' && break; sleep 1; done
 docker logs web4 2>&1 | grep 'over its limit of 500 MB' > /dev/null && passed "the conductor was stopped at its limit" || fail "the limit did nothing"
 token=$(curl -sf -X POST $base/api/sandbox/session | jq -r .result.jwtToken); recovered=
-for i in $(seq 1 12); do curl -sf -m 120 -H "Authorization: Bearer $token" $base/api/sandbox/holonet/data && { recovered=yes; break; }; sleep 5; done
-[ -n "$recovered" ] && passed "the next visitor got a fresh one" || fail "it did not come back"
+for i in $(seq 1 12); do answer=$(curl -s -m 120 -w ' HTTP %{http_code}' -H "Authorization: Bearer $token" $base/api/sandbox/holonet/data); echo "attempt $i: ${answer:0:400}"; [[ "$answer" == *"HTTP 200" ]] && { recovered=yes; break; }; sleep 5; done
+[ -n "$recovered" ] && passed "the next visitor got a fresh one" || { fail "it did not come back"; docker logs web4 2>&1 | grep -E 'SIDECAR|HoloOASIS|HoloNET|conductor|relay|Unhandled|Exception' | tail -n 80 | cut -c1-300; }
 kill $watcher; health "at the conductor's limit" cap.txt && passed "WEB4 kept answering" || fail "WEB4 health at the limit"
 [ "$(pid ONODE.WebAPI.dll)" = "$web4" ] && passed "WEB4 is the same process" || fail "WEB4 restarted"
 exit $failed
