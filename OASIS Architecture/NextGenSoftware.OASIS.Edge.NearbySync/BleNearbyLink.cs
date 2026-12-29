@@ -9,6 +9,9 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
     public sealed class BleNearbyLink : INearbyLink
     {
         private readonly IBleGattPort _port;
+        private readonly SemaphoreSlim _writes = new SemaphoreSlim(1, 1);
+        private readonly CancellationTokenSource _closed = new CancellationTokenSource();
+        private int _disposed;
 
         public BleNearbyLink(IBleGattPort port)
         {
@@ -29,13 +32,29 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
 
         private void OnValue(string deviceId, byte[] value) => FrameReceived?.Invoke(deviceId, value);
 
-        public Task SendAsync(string peerId, byte[] frame, CancellationToken cancellationToken)
+        public async Task SendAsync(string peerId, byte[] frame, CancellationToken cancellationToken)
         {
-            if (frame.Length > MaximumFrameSize)
-                throw new ArgumentException($"Frame exceeds the negotiated BLE limit of {MaximumFrameSize} bytes.", nameof(frame));
-            return _port.WriteAsync(peerId, frame, cancellationToken);
+            if (Volatile.Read(ref _disposed) != 0) throw new ObjectDisposedException(nameof(BleNearbyLink));
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closed.Token);
+            // A GATT port may have a single outstanding notification callback across all peers.
+            await _writes.WaitAsync(stop.Token).ConfigureAwait(false);
+            try
+            {
+                stop.Token.ThrowIfCancellationRequested();
+                // A second peer may have negotiated a smaller MTU while this frame was waiting.
+                if (frame.Length > MaximumFrameSize)
+                    throw new ArgumentException($"Frame exceeds the negotiated BLE limit of {MaximumFrameSize} bytes.", nameof(frame));
+                await _port.WriteAsync(peerId, frame, stop.Token).ConfigureAwait(false);
+            }
+            finally { _writes.Release(); }
         }
 
-        public void Dispose() => _port.ValueReceived -= OnValue;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+            _port.ValueReceived -= OnValue;
+            _closed.Cancel();
+            _closed.Dispose();
+        }
     }
 }

@@ -19,6 +19,8 @@ internal sealed class AndroidBleCentralLink : BluetoothGattCallback
     private TaskCompletionSource<bool>? _written;
     private BluetoothGatt? _gatt;
     private BluetoothGattCharacteristic? _rx;
+    private volatile bool _subscribed;
+    public bool Ready => _subscribed && _gatt != null && _rx != null;
 
     public AndroidBleCentralLink(string id, Action<byte[]> received, Action<int> mtuChanged, Action closed)
     {
@@ -50,6 +52,8 @@ internal sealed class AndroidBleCentralLink : BluetoothGattCallback
 
     public void Close()
     {
+        _subscribed = false;
+        _written?.TrySetCanceled();
         _gatt?.Close();
         _gatt = null;
         _rx = null;
@@ -57,7 +61,11 @@ internal sealed class AndroidBleCentralLink : BluetoothGattCallback
 
     public override void OnConnectionStateChange(BluetoothGatt? gatt, GattStatus status, ProfileState newState)
     {
-        if (newState == ProfileState.Connected) gatt?.RequestMtu(BleGattProfile.PreferredMtu);
+        if (newState == ProfileState.Connected)
+        {
+            if (gatt != null && !gatt.RequestMtu(BleGattProfile.PreferredMtu))
+                gatt.DiscoverServices();
+        }
         else if (newState == ProfileState.Disconnected)
         {
             Close();
@@ -76,14 +84,24 @@ internal sealed class AndroidBleCentralLink : BluetoothGattCallback
         var service = gatt?.GetService(Java.Util.UUID.FromString(BleGattProfile.Service.ToString()));
         var tx = service?.GetCharacteristic(Java.Util.UUID.FromString(BleGattProfile.TxCharacteristic.ToString()));
         _rx = service?.GetCharacteristic(Java.Util.UUID.FromString(BleGattProfile.RxCharacteristic.ToString()));
-        if (gatt == null || tx == null || _rx == null) return;
-        gatt.SetCharacteristicNotification(tx, true);
+        if (gatt == null || tx == null || _rx == null || !gatt.SetCharacteristicNotification(tx, true))
+        {
+            gatt?.Disconnect();
+            return;
+        }
         var descriptor = tx.GetDescriptor(ClientConfig);
-        if (descriptor == null) return;
+        if (descriptor == null) { gatt.Disconnect(); return; }
 #pragma warning disable CA1422
         descriptor.SetValue(BluetoothGattDescriptor.EnableNotificationValue!.ToArray());
-        gatt.WriteDescriptor(descriptor);
+        if (!gatt.WriteDescriptor(descriptor)) gatt.Disconnect();
 #pragma warning restore CA1422
+    }
+
+    public override void OnDescriptorWrite(BluetoothGatt? gatt, BluetoothGattDescriptor? descriptor, GattStatus status)
+    {
+        if (descriptor?.Uuid?.Equals(ClientConfig) != true) return;
+        _subscribed = status == GattStatus.Success;
+        if (!_subscribed) gatt?.Disconnect();
     }
 
     public override void OnCharacteristicWrite(BluetoothGatt? gatt, BluetoothGattCharacteristic? characteristic, GattStatus status) =>
