@@ -283,6 +283,18 @@ AvatarDetail, inventory, quest-progress command results and GeoNFT collection hi
 local projection still keys each entity by its canonical entity type/id, so repeated capture of the same shared
 definition converges rather than producing a second user-visible world object.
 
+## Hub gateway coverage
+
+| Gateway method | Behavior without a connection |
+| --- | --- |
+| GetTrackedQuestAsync | Reads the saved avatar through GetAvatarAsync. The active quest and objective share the profile projection. |
+| ClanConversationAsync | Conversation and DirectMessage require the hosted service. The Hub does not queue outgoing private messages. |
+| CompetitionRowsAsync | Weekly Karma league, active tournaments and the weekly combat sprint need a live WEB5 response. Saved egg results in the mobile game are separate. |
+| EarnedAwardsAsync | MyAchievements needs WEB4. An unavailable response does not mean zero awards. |
+| PlayerCardAsync | PlayerCard needs WEB4. The local avatar projection cannot stand in for another player. |
+
+The release check verifies the projection and shared client calls separately. It does not prove radio behavior or successful message delivery.
+
 ## Implementation sequence
 
 1. **Implemented:** the release validation script inventories every public asynchronous gateway method, fails when

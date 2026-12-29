@@ -78,7 +78,8 @@ $classifiedGatewayMethods = @(
     'GetSharedInventoryAsync', 'GetCrossGameQuestsAsync', 'GetCrossGameNftsAsync',
     'GetAvatarProfileAsync', 'GetClanMembersAsync', 'GetKarmaOverviewAsync',
     'GetGlobalPreferencesAsync', 'SaveGlobalPreferencesAsync', 'SetActiveQuestAndObjectiveAsync',
-    'AuthenticateAsync'
+    'GetTrackedQuestAsync', 'AuthenticateAsync',
+    'ClanConversationAsync', 'CompetitionRowsAsync', 'EarnedAwardsAsync', 'PlayerCardAsync'
 )
 $gatewayMethods = [regex]::Matches($gateway,
     'public\s+async\s+Task<[^\r\n]+?>\s+(?<name>\w+Async)\s*\(') |
@@ -94,6 +95,7 @@ $requiredOfflineRoutes = @{
     GetCrossGameQuestsAsync = 'GetQuestsAsync'
     GetCrossGameNftsAsync = 'GetNftsAsync'
     GetAvatarProfileAsync = 'GetAvatarAsync'
+    GetTrackedQuestAsync = 'GetAvatarAsync'
     GetKarmaOverviewAsync = 'GetKarmaAsync'
     GetClanMembersAsync = 'GetClanMembersAsync'
     GetGlobalPreferencesAsync = 'GetPreferencesAsync'
@@ -110,6 +112,24 @@ foreach ($route in $requiredOfflineRoutes.GetEnumerator()) {
     }
     if ($edgeProjection -notmatch ('public\s+async\s+Task<[^\r\n]+?>\s+' + [regex]::Escape($route.Value) + '\s*\(')) {
         throw "Our World Edge projection source no longer implements $($route.Value)."
+    }
+}
+# These live Hub calls have no durable projection. Check the shared client
+# operations explicitly so adding them to the inventory cannot hide a missing binding.
+$hostedRoutes = @{
+    ClanConversationAsync = @('Conversation', 'DirectMessage')
+    CompetitionRowsAsync = @('WeeklyKarmaLeague', 'ActiveKarmaTournaments', 'WeeklyCombatSprint')
+    EarnedAwardsAsync = @('MyAchievements')
+    PlayerCardAsync = @('PlayerCard')
+}
+foreach ($route in $hostedRoutes.GetEnumerator()) {
+    $pattern = '(?s)public\s+async\s+Task<[^\r\n]+?>\s+' + [regex]::Escape($route.Key) +
+        '\s*\([^)]*\)\s*\{(?<body>.*?)(?=\r?\n[ \t]*(?:public|private|internal|protected)\s+|\z)'
+    $body = [regex]::Match($gateway, $pattern).Groups['body'].Value
+    foreach ($operation in $route.Value) {
+        if ($body -notmatch 'OGEngineWorldClient<' -or $body -notmatch ('\.' + [regex]::Escape($operation) + '\s*\(')) {
+            throw "Hub gateway method $($route.Key) lost its shared client operation $operation."
+        }
     }
 }
 if ($gateway -notmatch 'private\s+bool\s+HasEdgeProjectionSource\s*=>\s*_edgeSource\s*!=\s*null') {
