@@ -10,6 +10,8 @@ Private details of the sealing work and its review are in OASISDocs under `Secur
 4. HoloNET-ORM PR 16 (38ff6bf4, contains PRs 14 and 15), then OASIS `fix/holo-entry-release` (439b4a7a, stacked on the sealing branch, no PR yet).
 5. hApp PR 3, then PR 6, then PR 7 (edfb55fe, list pages), then `feat/holon-replicas` (7b1ec8d3, no PR yet, never compiled). Replace the bundle in the OASIS repo once, together with the next sealing step.
 6. STAR-ODK PR 74, then OASIS PR 891. HyperNET PR 8 once its CI can run.
+7. HoloNET client `fix/holochain-0.7.3-hashes` (d70d5de6, on top of PR 38, on the holochain-open-dev remote), and OASIS `fix/holochain-0.7.3` (58f0b7a2). No PRs yet: first read the runs and remove the measurement push trigger from `holooasis-kept-start-time.yml`. State opened by 0.7.3 probably cannot go back to 0.7.1, so treat it as one-way.
+8. Fork PR 9 (ed67ab17, upstream 4.6.6 into the fork) merges on its own.
 
 ## Still to do
 
@@ -17,7 +19,7 @@ Private details of the sealing work and its review are in OASISDocs under `Secur
 - Act on the reviewer's findings on the sealing difference.
 - HoloOASIS still loads all holons for a metadata search (`HoloOASIS.AvatarDetail.cs`) and should use the new by-id and page calls once the bundle is replaced.
 - ORM tests are on PR 16, not run yet.
-- Find and fix the cause of slow reopening of kept conductor state, using that measurement.
+- Slow reopening of kept conductor state: the likely cause is missing indexes in Holochain 0.7.1, fixed in 0.7.3 (step 7). Compare the before (`test/holo-kept-start-time`, adc64b11) and after (`fix/holochain-0.7.3`, 4231952f) measurements, and read the client run on `fix/tmp-cosmo-holochain-0.7.3` (9ee6344f). Then delete the measurement branch and both temporary client branches.
 - Prepare the HoloNET version after 4.6.6 and the Libraries version after 2.0.5 once step 2 is merged. HoloOASIS 2.0.9 and HoloNET ORM 4.6.7 are prepared. Publishing needs David's typed yes in the publishing session.
 - After ORM 4.6.7 is published, raise the 4.4.0 fallback in `HoloOASIS.csproj`.
 - At release, add `PreviousRijndael256Keys` and `TrustedAgentKeys` (empty lists) to the live DNA.
