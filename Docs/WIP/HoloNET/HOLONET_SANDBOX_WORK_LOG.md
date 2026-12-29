@@ -392,3 +392,11 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - hApp `feat/holon-replicas` (7b1ec8d3) is the replica work, ready for a PR after PR 7. Never compiled.
 - Tidied: PR 855 closed (its result is in HOLOOASIS_CONDUCTOR_DESIGN.md) and finished branches deleted.
 - Open: read those runs; review and merges as in the handover. Nothing is published.
+
+## 28 December 2026 - hosted conductor to Holochain 0.7.3 (Cosmo (Claude))
+- Why: reading the Holochain source, 0.7.1 scans every stored action when it opens kept state and every 15 minutes after. 0.7.3 adds the missing database indexes. This fits the slow reopening seen on 13 December, but our own before and after measurement has no result yet.
+- OASIS `fix/holochain-0.7.3` (0065a0c3): the WEB4 conductor, relay and CI scripts use 0.7.3. A new test writes a holon with 0.7.1 and reads it back with 0.7.3. The HoloNET sandbox shows the version that runs, with a check that keeps the two equal.
+- HoloNET client `fix/holochain-0.7.3-hashes` (d70d5de6, on top of PR 38): the 0.7.3 program hashes are pinned and the live tests also run on 0.7.3.
+- Before going live: state opened once by 0.7.3 probably cannot be opened by 0.7.1 again (from reading the source, not tested). Treat it as a one-way upgrade.
+- Not changed: the default version in the DNA, generated hApps, mobile runtimes, embedded packages and the standalone sandbox stay on 0.7.1.
+- Not compiled or tested yet. Open: read the runs, merge Development in, open the two PRs, then delete the measurement branch and the temporary client branches.
