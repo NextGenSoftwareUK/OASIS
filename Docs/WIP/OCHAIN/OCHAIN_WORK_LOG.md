@@ -215,3 +215,8 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 ### 28 December 2026, SQLite deletion test (Olly (Claude))
 - Account deletion ([OASIS#884](https://github.com/NextGenSoftwareUK/OASIS/pull/884)): one SQLite test still expected an account without a detail to refuse deletion. It is updated on `5ec4872648` and has not been run yet.
 - Store workflows: still 16/18.
+
+### 28 December 2026, evening (Olly (Claude))
+- OCHAIN stages: no change. Anchoring was last green on `e756bd2c77` (165/165) and stays switched off.
+- Waiting: [OASIS#842](https://github.com/NextGenSoftwareUK/OASIS/pull/842) goes into Development first, then [OASIS#848](https://github.com/NextGenSoftwareUK/OASIS/pull/848), [OASIS#859](https://github.com/NextGenSoftwareUK/OASIS/pull/859) and [OASIS#862](https://github.com/NextGenSoftwareUK/OASIS/pull/862) together.
+- Store workflows for account deletion: still 16/18.
