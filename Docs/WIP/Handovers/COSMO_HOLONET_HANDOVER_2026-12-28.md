@@ -5,17 +5,17 @@ Private details of the sealing work and its review are in OASISDocs under `Secur
 ## Merge order
 
 1. OASIS #842 (not mine). Then HoloNET-ORM `fix/audit-params` (403bdf70), then OASIS `fix/holo-orm-save` (da6f86d9, with 1eb9a01451 first). That branch is reviewed: do not move it.
-2. NextGenSoftware-Libraries PR 4 (b0f6e93f), then holochain-client-csharp PR 38 (3f28e1b5, branch on the holochain-open-dev remote).
+2. NextGenSoftware-Libraries PR 4 (b0f6e93f), then holochain-client-csharp PR 38 (bae962b7, branch on the holochain-open-dev remote).
 3. After code review: Core `feat/shared-store-sealer` (685ce919), STAR-ODK `feat/shared-store-dna` (00a1b5c2), OASIS `feat/shared-store-sealing` (48b6d922).
-4. HoloNET-ORM PR 16 (ca50fa9a, contains PRs 14 and 15), then OASIS `fix/holo-entry-release` (8679076001, stacked on the sealing branch, no PR yet).
-5. hApp PR 3, then PR 6. Replace the bundle in the OASIS repo once, together with the next sealing step.
+4. HoloNET-ORM PR 16 (ca50fa9a, contains PRs 14 and 15), then OASIS `fix/holo-entry-release` (439b4a7a, stacked on the sealing branch, no PR yet).
+5. hApp PR 3, then PR 6, then PR 7 (edfb55fe, list pages). Replace the bundle in the OASIS repo once, together with the next sealing step.
 6. STAR-ODK PR 74, then OASIS PR 891. HyperNET PR 8 once its CI can run.
 
 ## Still to do
 
-- Read CI on PR 38 at 3f28e1b5. PR 38 alone fails to compile until Libraries PR 4 merges. The temporary branch `fix/tmp-cosmo-with-libraries-4` (fa30df0a) builds the two together: delete it after the merge.
+- Read CI on PR 38 at bae962b7, hApp PR 7, OASIS PR 891, and the conductor test of `fix/holo-entry-release` (tag `ci-hyperdrive-holo-routing-20261228-accounts2`; delete the tag afterwards). PR 38 alone fails to compile until Libraries PR 4 merges. The temporary branch `fix/tmp-cosmo-with-libraries-4` (e5084389) builds the two together: delete it after the merge.
 - Act on the reviewer's findings on the sealing difference.
-- hApp list calls: page size and "since". HoloOASIS still loads all holons for a metadata search (`HoloOASIS.AvatarDetail.cs`) and should use the new by-id calls once the bundle is replaced.
+- HoloOASIS still loads all holons for a metadata search (`HoloOASIS.AvatarDetail.cs`) and should use the new by-id and page calls once the bundle is replaced.
 - ORM tests move into the ORM repo. An allocation benchmark for message decoding.
 - Prepare the HoloNET version after 4.6.6 and the Libraries version after 2.0.5 once step 2 is merged. HoloOASIS 2.0.9 and HoloNET ORM 4.6.7 are prepared. Publishing needs David's typed yes in the publishing session.
 - After ORM 4.6.7 is published, raise the 4.4.0 fallback in `HoloOASIS.csproj`.
