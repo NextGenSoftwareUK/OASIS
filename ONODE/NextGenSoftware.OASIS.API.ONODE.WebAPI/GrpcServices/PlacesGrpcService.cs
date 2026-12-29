@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
@@ -12,7 +11,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices;
 
 public sealed class PlacesGrpcService : PlacesService.PlacesServiceBase
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly PlaceVisitService places;
 
     public PlacesGrpcService(PlaceVisitService places) => this.places = places;
@@ -85,7 +83,7 @@ public sealed class PlacesGrpcService : PlacesService.PlacesServiceBase
             IsError = result.IsError,
             IsWarning = result.IsWarning,
             Message = result.Message ?? string.Empty,
-            Json = JsonSerializer.Serialize(result.Result, JsonOptions)
+            Json = PlacesPayload.Serialize(result.Result)
         };
     }
 }
