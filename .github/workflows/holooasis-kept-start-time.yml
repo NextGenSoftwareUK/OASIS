@@ -6,8 +6,6 @@ on:
       - '.github/workflows/holooasis-kept-start-time.yml'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlHoloOasisKeptStartTimeTests.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasisDevelopmentConductor.cs'
-  push:
-    branches: [fix/holochain-0.7.3]
   workflow_dispatch:
 
 permissions:
