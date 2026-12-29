@@ -23,6 +23,23 @@ namespace NextGenSoftware.OASIS.Edge.Runtime.Holochain
         /// </summary>
         public bool PreferSharedRuntime { get; set; } = true;
         public long SharedRuntimeApprovalTimeoutMs { get; set; } = 60_000;
+
+        /// <summary>Use a site's own bootstrap and iroh relay, including on isolated Wi-Fi.
+        /// The shared Android conductor owns its network configuration, so use the embedded one.</summary>
+        public bool TryUseSiteNetwork(string bootstrap, string relay)
+        {
+            if (!ServiceOrigin(bootstrap) || !ServiceOrigin(relay)) return false;
+            BootstrapUrl = bootstrap;
+            RelayUrl = relay;
+            PreferSharedRuntime = false;
+            return true;
+        }
+
+        private static bool ServiceOrigin(string value) =>
+            Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+            uri.Scheme == Uri.UriSchemeHttps && !uri.IsLoopback && uri.Port > 0 &&
+            uri.UserInfo.Length == 0 && uri.AbsolutePath == "/" &&
+            uri.Query.Length == 0 && uri.Fragment.Length == 0;
     }
 
     /// <summary>
