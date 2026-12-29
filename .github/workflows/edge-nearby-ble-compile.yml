@@ -13,6 +13,7 @@ on:
       - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.Contracts/**'
       - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm'
       - '.github/workflows/edge-nearby-ble-compile.yml'
   push:
     branches: [Development, master]
@@ -20,6 +21,7 @@ on:
       - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging*/**'
       - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm'
       - '.github/workflows/edge-nearby-ble-compile.yml'
 
 permissions:
@@ -102,6 +104,12 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - name: Compile the Unity Core Bluetooth bridge for iPhone
+        run: |
+          xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc \
+            -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" -c \
+            UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm \
+            -o "$RUNNER_TEMP/OASISEdgeBle.o"
       - name: Install the iOS workload
         run: dotnet workload install ios --skip-sign-check
       - name: Compile net10.0-ios
