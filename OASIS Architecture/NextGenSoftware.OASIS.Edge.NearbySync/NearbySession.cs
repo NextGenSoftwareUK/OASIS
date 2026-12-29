@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
         public NearbyNode Node { get; }
 
         public NearbySession(Guid avatarId, NearbyIdentity identity, IPAddress lanInterface = null,
-            IBleGattPort bluetooth = null, bool relayForOthers = false, int discoveryPort = 43742)
+            IBleGattPort bluetooth = null, bool relayForOthers = false, int discoveryPort = 43742, string bluetoothPeer = null)
         {
             if (avatarId == Guid.Empty) throw new ArgumentException("Avatar required.", nameof(avatarId));
             if (bluetooth == null && lanInterface == null) throw new ArgumentException("Enable a nearby link.");
@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
                 }
                 if (bluetooth != null)
                 {
-                    _ble = new BleNearbyLink(bluetooth);
+                    _ble = new BleNearbyLink(bluetooth, bluetoothPeer);
                     links.Add(_ble);
                 }
                 Node = new NearbyNode(identity, links, new NearbyNodeOptions { RelayForOthers = relayForOthers });

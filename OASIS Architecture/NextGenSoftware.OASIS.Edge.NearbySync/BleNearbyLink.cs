@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,8 +14,13 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
         private readonly CancellationTokenSource _closed = new CancellationTokenSource();
         private int _disposed;
 
-        public BleNearbyLink(IBleGattPort port)
+        private readonly string _onlyPeer;
+
+        public BleNearbyLink(IBleGattPort port) : this(port, null) { }
+
+        internal BleNearbyLink(IBleGattPort port, string onlyPeer)
         {
+            _onlyPeer = onlyPeer;
             _port = port ?? throw new ArgumentNullException(nameof(port));
             _port.ValueReceived += OnValue;
         }
@@ -27,13 +33,17 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
         /// </summary>
         public int MaximumFrameSize => _port.NegotiatedMtu - BleGattProfile.AttOverheadBytes;
 
-        public IReadOnlyCollection<string> ConnectedPeerIds => _port.ConnectedDeviceIds;
+        public IReadOnlyCollection<string> ConnectedPeerIds => _onlyPeer == null
+            ? _port.ConnectedDeviceIds : _port.ConnectedDeviceIds.Where(id => id == _onlyPeer).ToArray();
         public event Action<string, byte[]> FrameReceived;
 
-        private void OnValue(string deviceId, byte[] value) => FrameReceived?.Invoke(deviceId, value);
+        private void OnValue(string deviceId, byte[] value) {
+            if (_onlyPeer == null || _onlyPeer == deviceId) FrameReceived?.Invoke(deviceId, value);
+        }
 
         public async Task SendAsync(string peerId, byte[] frame, CancellationToken cancellationToken)
         {
+            if (_onlyPeer != null && _onlyPeer != peerId) throw new InvalidOperationException("Device is outside this guest session.");
             if (Volatile.Read(ref _disposed) != 0) throw new ObjectDisposedException(nameof(BleNearbyLink));
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closed.Token);
             // A GATT port may have a single outstanding notification callback across all peers.

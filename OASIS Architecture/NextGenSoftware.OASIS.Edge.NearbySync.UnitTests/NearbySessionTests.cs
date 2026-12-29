@@ -25,6 +25,62 @@ public class NearbySessionTests
     }
 
     [Fact]
+    public async Task StandaloneGuestsExchangeWithoutAccountsAndCloseOnCancellation()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var a = new Radio();
+        var b = new Radio { Other = a };
+        a.Other = b;
+        using var first = new NearbyGuestSession(a);
+        using var second = new NearbyGuestSession(b);
+        await Task.WhenAll(first.ExchangeAsync(timeout.Token), second.ExchangeAsync(timeout.Token));
+        Assert.Null(first.Node);
+        Assert.Equal(first.Comparison, second.Comparison);
+        first.Confirm(first.Comparison);
+        second.Confirm(second.Comparison);
+        second.Node.RegisterHandler(30, (_, _, bytes, _) => Task.FromResult(bytes));
+        Assert.Equal(new byte[] { 5 }, await first.Node.RequestAsync(first.PeerId, 30, new byte[] { 5 }, null, timeout.Token));
+        first.Dispose();
+        Assert.Null(first.Node);
+        using var cancelled = new NearbyGuestSession(a);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled.ExchangeAsync(new CancellationToken(true)));
+        Assert.True(cancelled.Closed);
+    }
+
+    [Fact]
+    public async Task GuestPairingRequiresMatchingScreensAndDoesNotBindAHostedAvatar()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var phone = new NearbyIdentity();
+        using var friend = new NearbyIdentity();
+        var a = new Radio();
+        var b = new Radio { Other = a };
+        a.Other = b;
+        using var first = new NearbyGuestPairing(phone, a);
+        using var second = new NearbyGuestPairing(friend, b);
+        Assert.Null(first.Comparison);
+        await Task.WhenAll(first.ExchangeAsync(timeout.Token), second.ExchangeAsync(timeout.Token));
+        var code = first.Comparison;
+        Assert.NotNull(code);
+        Assert.Equal(code, second.Comparison);
+        Assert.False(phone.IsTrusted(friend.NodeId));
+        Assert.Throws<InvalidOperationException>(() => first.Confirm("different"));
+        Assert.Equal(friend.NodeId, first.Confirm(code, out var phonePeer));
+        Assert.False(friend.IsTrusted(phone.NodeId));
+        Assert.Equal(phone.NodeId, second.Confirm(code, out var friendPeer));
+        Assert.False(phone.TryFindNodeByAvatar(AvatarId, out _));
+        Assert.Throws<InvalidOperationException>(() => first.Confirm(code));
+        first.Dispose();
+        second.Dispose();
+        using var guest = new NearbySession(AvatarId, phone, bluetooth: a, bluetoothPeer: phonePeer);
+        using var host = new NearbySession(Guid.NewGuid(), friend, bluetooth: b, bluetoothPeer: friendPeer);
+        using var unrelated = new NearbySession(Guid.NewGuid(), friend, bluetooth: b, bluetoothPeer: "another radio");
+        Assert.False(unrelated.Node.HasDirectConnection);
+        host.Node.RegisterHandler(30, (_, _, bytes, _) => Task.FromResult(bytes));
+        var result = await guest.Node.RequestAsync(friend.NodeId, 30, new byte[] { 7 }, null, timeout.Token);
+        Assert.Equal(new byte[] { 7 }, result);
+    }
+    [Fact]
     public async Task PairedEndpointsExchangeAcrossBluetoothAndLanRelay()
     {
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(6));

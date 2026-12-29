@@ -32,3 +32,14 @@ Use one NearbySession per avatar. Give it an already paired NearbyIdentity and a
 Unity hosts can pass this session to the four-argument OASISEdgeUnityMessaging.Initialize overload. The host owns radio permissions and the lifetime of the port and identity. Stop messaging, dispose the session, then shut down the radio on sign-out or suspension. A new avatar needs its own session. Battery Saver should leave the regular hosted queue enabled.
 
 NearbySessionTests exercises signed exchanges over a simulated Bluetooth port, a relay and a real loopback TCP link. Physical radio and cross-device tests remain separate.
+
+## Standalone guest pairing
+
+An app or IoT host can use NearbyGuestSession directly with its own IBleGattPort. No game client, account or web service is required. UnityNearbyGuest supplies the mobile port for Unity hosts. OGEngineClient can handle game rules above this layer.
+
+1. Get permission and connect two radios. Create one guest session per device.
+2. Await ExchangeAsync with a cancellation token. Show Comparison exactly, preserving case.
+3. Have both people compare the complete codes in person. On mismatch or cancellation, dispose and start over. Only call Confirm with the displayed code after explicit approval. A device without a trusted way to compare should use pre-provisioned identities instead.
+4. Use Node and PeerId for signed, non-sensitive messages. Dispose the session before closing the radio on pause or disconnect. The standalone host owns the radio.
+
+Each session generates a fresh identifier. A match proves neither account ownership nor eligibility for rewards. Messages are signed but lack payload encryption. Keep private data and credentials out. This direct link does not enable automatic relaying or reconcile cloud data.
