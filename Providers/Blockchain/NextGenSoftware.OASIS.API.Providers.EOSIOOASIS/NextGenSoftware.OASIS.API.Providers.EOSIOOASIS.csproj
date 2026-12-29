@@ -75,7 +75,7 @@
   <PropertyGroup>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;EOSNewYork.EOSCore/obj/**;EOSNewYork.EOSCore/bin/**</DefaultItemExcludes>
   </PropertyGroup>
 
 </Project>

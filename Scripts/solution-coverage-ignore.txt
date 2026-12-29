@@ -21,7 +21,7 @@ Spectre.Console.Testing.csproj
 # Vendored third-party doc project.
 doc/Documentation.csproj
 
-# Vendored EOS client library pinned to C# 7.3.
+# Vendored EOS client library; its sources are compiled into the EOSIOOASIS provider project.
 EOSNewYork.EOSCore.csproj
 
 # DemoQuestSeed's dependencies (StarQuestObjective and friends) live inside the
