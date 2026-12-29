@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -24,6 +25,47 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class ClanController : OASISControllerBase
     {
         private static ClanManager ClanManager => ClanManager.Instance;
+
+        private const int RosterPageSize = 32;
+
+        [NonAction]
+        public static ((Guid Id, bool Owner)[] Contacts, Guid? Next) RosterPage(IEnumerable<IClan> clans, Guid me, Guid? after)
+        {
+            if (me == Guid.Empty) return (Array.Empty<(Guid, bool)>(), null);
+            var contacts = clans
+                .Where(c => c.OwnerAvatarId == me || c.MemberIds?.Contains(me) == true)
+                .SelectMany(c => (c.MemberIds ?? Array.Empty<Guid>()).Append(c.OwnerAvatarId)
+                    .Select(id => new { id, owner = id == c.OwnerAvatarId }))
+                .Where(m => m.id != Guid.Empty && (!after.HasValue || m.id.CompareTo(after.Value) > 0))
+                .GroupBy(m => m.id).OrderBy(g => g.Key).Take(RosterPageSize + 1)
+                .Select(g => (Id: g.Key, Owner: g.Any(m => m.owner))).ToArray();
+            Guid? next = contacts.Length > RosterPageSize ? contacts[RosterPageSize - 1].Id : (Guid?)null;
+            return (contacts.Take(RosterPageSize).ToArray(), next);
+        }
+
+
+        /// <summary>Contacts from the signed-in avatar's own clans. No full avatar records leave this endpoint.</summary>
+        [HttpGet("my-roster")]
+        [Authorize]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> MyRoster([FromQuery] Guid? after = null)
+        {
+            var me = AvatarId;
+            if (me == Guid.Empty) return Unauthorized();
+            var clans = await ClanManager.ListClansAsync();
+            if (clans.IsError || clans.Result == null) return StatusCode(StatusCodes.Status503ServiceUnavailable);
+            var (contacts, next) = RosterPage(clans.Result, me, after);
+            var members = new List<object>();
+            foreach (var contact in contacts)
+            {
+                HttpContext.RequestAborted.ThrowIfCancellationRequested();
+                var profile = await Program.AvatarManager.LoadAvatarAsync(contact.Id, false, true);
+                if (profile.IsError || profile.Result == null || profile.Result.Id != contact.Id) continue;
+                members.Add(new { id = contact.Id, username = profile.Result.Username,
+                    isOnline = profile.Result.IsBeamedIn, clanRole = contact.Owner ? "Owner" : "Member" });
+            }
+            return Ok(new { members, next });
+        }
 
         /// <summary>Create a new clan. The authenticated avatar becomes the owner and first member.</summary>
         [HttpPost]
