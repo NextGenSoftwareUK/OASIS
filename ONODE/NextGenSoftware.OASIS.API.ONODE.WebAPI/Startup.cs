@@ -1085,6 +1085,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             });
 
             app.UseRouting();
+            // Preserve gRPC calls through HTTP/1.1 upstream proxies. Native HTTP/2 uses the same services.
+            app.UseGrpcWeb(new global::Microsoft.AspNetCore.Builder.GrpcWebOptions { DefaultEnabled = true });
             //app.UseSession();
 
             // global cors policy — open to any origin so OASIS APIs are pluggable everywhere

@@ -14,7 +14,11 @@ REST operations without a hand-written rpc or GraphQL field get a generated one 
 - Excluded: operations listed with a reason in `Scripts/api_surface_allowlist.json`, and `Files.UploadFile` (its REST action binds a raw body
   and form values at once).
 
-## Enabling
+## Development requirements
+
+WEB4 and WEB5 require REST, GraphQL and gRPC together. Keep `OASIS_REST_TRANSPORT=true` on both Development hosts. Validate generated fields after every rollout. Exercise authenticated reads through all transports and compare their payloads.
+
+The public Railway HTTP proxy forwards HTTP/1.1 upstream. Use a binary gRPC-Web client for unary RPCs there. Native gRPC and client streaming require an end-to-end HTTP/2 listener. Test these separately. An HTTP 426 response fails native verification even if unary gRPC-Web passes.
 
 ## File uploads
 
@@ -27,7 +31,7 @@ multipart/form-data. The route authorizes the caller before the file is read, an
   `GraphQL-preflight: 1` header. The HTTP request limit of the host (30 MB by default) applies, so publish large
   releases over gRPC or REST.
 
-Off by default. Set `OASIS_REST_TRANSPORT=true` on a host to expose the generated operations.
+A host missing the setting does not publish generated operations.
 
 ## Metering
 
