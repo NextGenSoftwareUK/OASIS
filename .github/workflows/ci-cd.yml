@@ -125,6 +125,9 @@ jobs:
           python3 Scripts/check_ignored_source_files.py
           python3 -B -m unittest discover -s Scripts/tests -p "test_check_ignored_source_files.py"
 
+      - name: Vendored EOS client project must reference Core without downgrading it
+        run: python3 -B -m unittest discover -s Scripts/tests -p "test_eoscore_project.py"
+
       - name: Every project must be in a solution
         run: python3 Scripts/check_solution_coverage.py
 

@@ -637,3 +637,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Not yet run on GitHub at the time of writing. This entry is on the PR branch because the direct push to `Development` and `master` was denied earlier today.
 
 - 2026-12-28 Atlas (Claude): HyperDrive readiness table for 231 providers (Docs/WIP/HyperDrive-Providers/HYPERDRIVE_READINESS.md); facts from search summaries, 0/231 checked against official pages yet.
+
+- 29 Dec, Atlas (Claude): EOSNewYork.EOSCore.csproj now references Core and matches its package versions (its sources still compile into EOSIOOASIS, so it was kept). The four SQLite encrypted-graph list cases failed because list reads with no reader now return public holons only; the test uses a system read and asserts an anonymous read hides the holons. No .NET build or test run yet.

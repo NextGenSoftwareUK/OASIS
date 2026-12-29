@@ -48,10 +48,15 @@ public partial class SQLLiteDBOASISIntegrationTests
         }
         else
         {
-            var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-                : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
+            var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS,systemRead:true)
+                : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS,systemRead:true);
             if (invalidChild) AssertFailure(result);
             else { result.IsError.Should().BeFalse(result.Message + result.Exception); loaded = result.Result.Single(row => row.Id == root.Id); }
+            // These holons are private: a list read that names no reader is anonymous and must not return them.
+            var anonymous = synchronous ? manager.LoadAllHolons(cache:false,providerType:ProviderType.SQLLiteDBOASIS)
+                : await manager.LoadAllHolonsAsync(providerType:ProviderType.SQLLiteDBOASIS);
+            anonymous.IsError.Should().BeFalse(anonymous.Message + anonymous.Exception);
+            anonymous.Result.Should().NotContain(row => row.Id == root.Id || row.Id == child.Id);
         }
         if (!invalidChild)
         {
