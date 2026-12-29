@@ -17,6 +17,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await EggsManager.Instance.GetAllEggsAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -31,6 +33,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await EggsManager.Instance.GetCurrentEggQuestsAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -45,6 +49,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await EggsManager.Instance.GetCurrentEggQuestLeaderboardAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -58,6 +64,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             try
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId)) return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 if (!Guid.TryParse(request.EggId, out var eggId)) return new JsonResponse { IsError = true, Message = "Invalid egg ID." };
                 var result = await EggsManager.Instance.HatchEggAsync(avatarId, eggId);
                 return result.IsError
