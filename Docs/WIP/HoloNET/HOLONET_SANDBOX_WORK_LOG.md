@@ -424,3 +424,14 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - HoloNET client `fix/decode-paged-records` (3fd90dbb, on top of PR 38): `DecodeRecords` reads the records inside a paged reply. Suite 1,777 of 1,777, and 46 of 46 live tests on both 0.7.0 and 0.7.1 (run 52446274315). For the next HoloNET package; HoloOASIS uses it once the bundle is replaced.
 - OASIS PR 891: Solution Integrity fails until STAR ODK PR 74 merges, and also because Core has moved on Development. The Hub test failure is not from that PR and is handed to Gaia on the board.
 - Open: PRs for `fix/holochain-0.7.3` and for hApp `feat/holon-replicas` (284b0745, never compiled); reviews and merges as in the handover. Nothing is published.
+
+## 29 December 2026 - HoloNET 4.6.7 and Libraries 2.0.6 prepared (nothing published)
+
+- **Pull requests:** client PRs 41 (Holochain 0.7.3 conductor) and 42 (records inside paged replies). Merge order: NextGenSoftware-Libraries PR 4, then client PR 38, 41, 42.
+- **Versions:** the HoloNET family goes to 4.6.7 (77 packages from 8 projects, all in step) and the NextGenSoftware libraries to 2.0.6. Release commit: client `release/4.6.7` dde9e2c892f7ea6d964fcdced744292416673814, Libraries 96b009536777afd019060dbfc99b14b9a7027019.
+- **Compatibility:** five unused settings classes come back marked obsolete, so apps built on 4.6.6 keep working.
+- **Docs:** READMEs and release notes state the supported Holochain versions, and that going back from 0.7.3 to an earlier version is untested.
+- **HoloOASIS 2.0.9 has to wait:** its Holochain reader uses `INativeDataQueryProvider` and `NativeRecordFilter`, which are not in the published OASIS.API.Core 2.0.7. It needs a newer Core package first. Its source is also still on an unmerged branch.
+- **Corrected:** the first client release commit changed the line endings of whole files. It was replaced before anything used it.
+- **Running (result not known yet):** client tests 52480434951; HoloNET built from full source, ORM included, on 0.7.3, 0.7.1 and 0.7.0 52480506544; build, compare and clean-project check without publishing 52480433938.
+- **Open:** the results of those runs, the code review, and David's approval to publish.
