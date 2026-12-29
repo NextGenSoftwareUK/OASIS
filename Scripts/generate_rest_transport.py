@@ -6,7 +6,7 @@
 
 An operation is a controller action (route variants count once). The generated code forwards to the REST
 route through RestOperationDispatcher, so the REST pipeline authorizes and meters it. Operations excluded
-in api_surface_allowlist.json, and actions that take form/file uploads, are not generated.
+in api_surface_allowlist.json are not generated. Single-file multipart actions use streaming uploads.
 """
 import fnmatch
 import re
@@ -67,6 +67,10 @@ def operations(api):
     generated = sync.GENERATED
     allow = sync.load("api_surface_allowlist.json", {})
     uploads = upload_actions(api) - set(file_fields(api))
+    # UploadFile binds a JSON base64 string to byte[] rather than an IFormFile.
+    # Its legacy optional FromForm metadata does not change the JSON body format.
+    if api == "WEB4":
+        uploads.discard(("Files", "UploadFile"))
     by_op = OrderedDict()
     for _, (verb, path, controller, action) in sorted(routes.items()):
         by_op.setdefault((controller, action), []).append((verb, path))

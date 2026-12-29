@@ -54,11 +54,19 @@ jobs:
             git -C "$dir" fetch -q --depth 1 "https://github.com/NextGenSoftwareUK/$1.git" "$2"
             git -C "$dir" checkout -q --detach FETCH_HEAD
           }
-          fetch_sdk OASIS-API-Javascipt-Package-WEB4 346579962f73158fcf9525b1c3663f858590fca1
-          fetch_sdk OASIS-API-Javascript-Package-WEB5 c0c0f7ded0de8a7b87cb968e397a98c2b1377704
+          fetch_sdk OASIS-API-Javascipt-Package-WEB4 4d64a89b0127671c82e653cae5fbf558b424cb33
+          fetch_sdk OASIS-API-Javascript-Package-WEB5 5bf6f3f133e5aad63c14ef5e9ee4a528b8582c3c
           for repo in OASIS-API-Javascript-Package-WEB{6,7,8,9,10}; do
             git clone -q --depth 1 "https://github.com/NextGenSoftwareUK/$repo.git" "$RUNNER_TEMP/sdk/$repo"
           done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Exercise pinned SDK request bindings
+        run: |
+          OASIS_CONTROLLERS_DIR="$GITHUB_WORKSPACE/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers" npm --prefix "$RUNNER_TEMP/sdk/OASIS-API-Javascipt-Package-WEB4" test
+          npm --prefix "$RUNNER_TEMP/sdk/OASIS-API-Javascript-Package-WEB5" test
+      - run: python3 Scripts/generate_web4_full_postman.py --check
       # The private STAR controllers are absent from this public checkout.
       - name: Check WEB5 gateway snapshot against the JavaScript SDK
         working-directory: Scripts

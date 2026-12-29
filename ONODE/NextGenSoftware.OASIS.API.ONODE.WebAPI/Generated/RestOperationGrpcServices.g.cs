@@ -939,6 +939,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/files/get-all-files-stored-for-current-logged-in-avatar") }, request, context);
         public override Task<RestResponse> GetFileCountForCurrentLoggedInAvatar(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/files/get-file-count-for-current-logged-in-avatar") }, request, context);
+        public override Task<RestResponse> UploadFile(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/files/upload-file") }, request, context);
         public override Task<RestResponse> UpdateFileMetadata(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/files/update-file-metadata/{fileId}") }, request, context);
     }
