@@ -4197,7 +4197,9 @@ static void OQ_HubApplyPendingSpawn(void) {
     g_hub_pending_map[0] = 0;
 }
 
+static double oq_shared_stats_until;
 static void OQ_HubBridgeFrame(void) {
+    int flags;
     extern client_state_t cl;
     extern server_t sv;
     extern void Cbuf_AddText(const char* text);
@@ -4212,10 +4214,18 @@ static void OQ_HubBridgeFrame(void) {
         extern client_static_t cls;
         if (cls.signon == SIGNONS) {
             edict_t *player = EDICT_NUM(1);
+            static double next_visit;
             ogengine_hub_position("OQuake", cl.mapname, player->v.origin[0], player->v.origin[1]);
+            if (!cls.demoplayback && player->v.health > 0 && g_quest_tracker_id[0] && realtime >= next_visit) {
+                next_visit = realtime + 0.1;
+                ogengine_quest_position(g_quest_tracker_id, "OQUAKE", cl.mapname,
+                    player->v.origin[0], player->v.origin[1], player->v.origin[2]);
+            }
         }
     }
-    if (!ogengine_hub_frame("OQuake", cl.mapname, game_paused ? 1 : 0, &hub)) return;
+    flags = ogengine_hub_frame("OQuake", cl.mapname, game_paused ? 1 : 0, &hub);
+    if (flags) oq_shared_stats_until = (flags & 2) ? realtime + 2.0 : 0.0;
+    if (!flags) return;
 
     if (sv.active && ((hub.pause_change > 0 && !sv.paused) || (hub.pause_change < 0 && sv.paused)))
         Cbuf_AddText("pause\n");
@@ -7226,7 +7236,7 @@ void OQuake_STAR_DrawXpStatus(cb_context_t* cbx) {
 
     if (!cbx || glwidth <= 0 || glheight <= 0)
         return;
-    if (!oquake_hud_show_xp.string || !atoi(oquake_hud_show_xp.string))
+    if (realtime < oq_shared_stats_until || !oquake_hud_show_xp.string || !atoi(oquake_hud_show_xp.string))
         return;
     if (!g_star_initialized || !g_star_beamed_in)
         return;

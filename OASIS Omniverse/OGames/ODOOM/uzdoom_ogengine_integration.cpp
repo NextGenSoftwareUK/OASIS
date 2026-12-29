@@ -244,6 +244,7 @@ CVAR(String, odoom_star_username, "", 0)
 CVAR(Int, odoom_hud_show_beamed, 1, CVAR_ARCHIVE)
 /** 1 = show XP text (top right) in ZScript overlay. */
 CVAR(Int, odoom_hud_show_xp, 1, CVAR_ARCHIVE)
+CVAR(Int, odoom_hub_stats, 0, 0)
 /** 1 = show level timer (bottom area). */
 CVAR(Int, odoom_hud_show_timer, 1, CVAR_ARCHIVE)
 CVAR(String, odoom_oasis_api_url, "https://api.oasisplatform.world", CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
@@ -2483,7 +2484,31 @@ static void ODOOM_HubBridgeFrame(void) {
 	ogengine_hub_frame_t hub;
 	if (!paused && level && players[consoleplayer].mo && !g_hub_pending_spawn)
 		ogengine_hub_position("ODOOM", level->MapName.GetChars(), (float)players[consoleplayer].mo->X(), (float)players[consoleplayer].mo->Y());
-	if (!ogengine_hub_frame("ODOOM", level ? level->MapName.GetChars() : "", paused ? 1 : 0, &hub)) return;
+	static std::chrono::steady_clock::time_point statsUntil;
+	const auto now = std::chrono::steady_clock::now();
+    static std::chrono::steady_clock::time_point nextSectorCheck;
+    if (now >= nextSectorCheck && !paused && !demoplayback && gamestate == GS_LEVEL &&
+        level && !g_hub_pending_spawn && players[consoleplayer].playerstate == PST_LIVE)
+    {
+        nextSectorCheck = now + std::chrono::milliseconds(100);
+        auto* actor = players[consoleplayer].mo;
+        auto* tracker = FindCVar("odoom_quest_tracker_quest_id", nullptr);
+        if (actor && actor->Sector && tracker && tracker->GetRealType() == CVAR_String)
+        {
+            const char* id = tracker->GetGenericRep(CVAR_String).String;
+            if (id && *id)
+            {
+                int tag = ogengine_quest_sector(id, "ODOOM", level->MapName.GetChars(), 0);
+                if (tag > 0 && level->SectorHasTag(actor->Sector, tag))
+                    ogengine_quest_sector(id, "ODOOM", level->MapName.GetChars(), tag);
+            }
+        }
+    }
+	const int flags = ogengine_hub_frame("ODOOM", level ? level->MapName.GetChars() : "", paused ? 1 : 0, &hub);
+	if (flags) statsUntil = (flags & 2) ? now + std::chrono::seconds(2) : now;
+	const int shared = now < statsUntil ? 1 : 0;
+	if (odoom_hub_stats != shared) odoom_hub_stats = shared;
+	if (!flags) return;
 
 	if ((hub.pause_change > 0 && !paused) || (hub.pause_change < 0 && paused))
 		C_DoCommand("pause");
@@ -4647,7 +4672,7 @@ CCMD(star)
 		Printf("  star version        - Show integration and API status\n");
 		Printf("  star status         - Show init state and last error\n");
 		Printf("  HUD: B / X / Z      - Toggle beamed-in line, XP, timer (native keys; off while inventory/quest/send open). O = tracker. Console: odoom_hud_toggle_* \n");
-		Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
+		Printf("  star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|leaders|previous|off] (append clan to a score view) - read first. Solo or clan entry lasts all week.\n");
         Printf("  star inventory      - List items in STAR inventory\n");
 		Printf("  star lastpickup     - Show most recent synced pickup\n");
 		Printf("  star has <item>     - Check if you have an item (e.g. Red Keycard)\n");
@@ -4812,13 +4837,15 @@ CCMD(star)
             !strcmp(option, "quarterly") ? 19 :
             !strcmp(option, "annual") ? 20 :
             !strcmp(option, "ongoing") ? 21 :
+            !strcmp(option, "leaders") ? 22 :
+            !strcmp(option, "previous") ? 23 :
             (!strcmp(option, "phone") || !strcmp(option, "radio")) ? 16 : !strcmp(option, "sprint") ? 5 : !strcmp(option, "monsters") ? 6 : !strcmp(option, "pvp") ? 7 : 0;
         const char* clan = !strcmp(option, "clan") && argv.argc() == 4 ? argv[3] : NULL;
         if (clan && *clan) action = 10;
         if (action >= 5 && action <= 9 && argv.argc() == 4 && !strcmp(argv[3], "clan"))
             action += 6;  /* Read the clan board without changing enrolment. */
-        if (!action || (action < 10 && argv.argc() > 3)) {
-            Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score view). Quote names with spaces.\n");
+        if (!action || ((action < 10 || action >= 22) && argv.argc() > 3)) {
+            Printf("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|leaders|previous|off] (append clan to a score view). Quote names with spaces.\n");
             return;
         }
         if (action != 3 && !StarInitialized()) {

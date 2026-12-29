@@ -48,6 +48,8 @@ ogengine_has_item
 ogengine_hub_consume_arrive_file
 ogengine_hub_frame
 ogengine_hub_position
+ogengine_quest_sector
+ogengine_quest_position
 ogengine_hub_is_hidden
 ogengine_hub_notify_avatar_state
 ogengine_hub_request_teleport

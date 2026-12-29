@@ -1457,6 +1457,8 @@ class OASISInventoryOverlayHandler : EventHandler
         CVar karmaVar = CVar.FindCVar("odoom_star_avatar_karma");
 		CVar showXpCv = CVar.FindCVar("odoom_hud_show_xp");
 		int showXpHud = (showXpCv != null) ? showXpCv.GetInt() : 1;
+		CVar sharedStats = CVar.FindCVar("odoom_hub_stats");
+		if (sharedStats != null && sharedStats.GetInt() != 0) showXpHud = 0;
 		if (beamedVar != null && beamedVar.GetInt() != 0 && xpVar != null && showXpHud != 0)
 		{
 			int xp = xpVar.GetInt();

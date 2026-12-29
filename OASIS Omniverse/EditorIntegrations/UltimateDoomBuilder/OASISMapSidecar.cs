@@ -85,14 +85,40 @@ namespace CodeImp.DoomBuilder.UDBScript
 					throw new InvalidOperationException("A portal has no destination. Place it again before exporting.");
 				portal.X = thing.Position.x;
 				portal.Y = thing.Position.y;
+				ValidateForExport(portal, export.Portals);
 				export.Portals.Add(portal);
 			}
 			if (export.Portals.Count == 0) throw new InvalidOperationException("This level has no portals.");
 			string target = Path.Combine(directory, Path.GetFileName(source));
 			if (string.Equals(Path.GetFullPath(target), Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase))
 				throw new InvalidOperationException("Choose the game folder, not the project folder.");
-			Save(target, export);
+			Save(target, export, true);
 			return target;
+		}
+
+		private static void ValidateForExport(PortalEntry portal, IEnumerable<PortalEntry> others)
+		{
+			string label = "Portal #" + portal.ThingId;
+			if (!Array.Exists(OASISPortalPanel.AllGames, game =>
+				string.Equals(game, portal.DestinationGame, StringComparison.OrdinalIgnoreCase)))
+				throw new InvalidOperationException(label + " needs a game from the Hub list.");
+			string map = portal.DestinationMap;
+			if (!string.IsNullOrEmpty(map) && (map.Length > 32 || !Regex.IsMatch(map, @"\A[A-Za-z0-9_]+(/[A-Za-z0-9_]+)*\z")))
+				throw new InvalidOperationException(label + " needs a map ID like MAP01 or e1m2.");
+			if (string.Equals(portal.DestinationGame, "OURWORLD", StringComparison.OrdinalIgnoreCase) &&
+				!string.IsNullOrEmpty(map) && !string.Equals(map, "rift", StringComparison.OrdinalIgnoreCase))
+				throw new InvalidOperationException(label + " must use rift for Our World.");
+			foreach (double n in new[] { portal.X, portal.Y, portal.DestinationX, portal.DestinationY, portal.DestinationZ })
+				if (double.IsNaN(n) || Math.Abs(n) > float.MaxValue)
+					throw new InvalidOperationException(label + " has a coordinate outside the game's range.");
+			// OGEngineClient tests player XY against an inclusive radius of 40 map units.
+			foreach (var other in others)
+			{
+				double dx = (float)portal.X - (float)other.X, dy = (float)portal.Y - (float)other.Y;
+				if (dx * dx + dy * dy <= 80 * 80)
+					throw new InvalidOperationException(label + " overlaps portal #" + other.ThingId +
+						". Move their centres more than 80 map units apart.");
+			}
 		}
 
 		/// <summary>Appends a portal entry to the sidecar (creates file if it does not exist).</summary>
@@ -133,13 +159,15 @@ namespace CodeImp.DoomBuilder.UDBScript
 			return ParseSidecar(json);
 		}
 
-		private static void Save(string path, SidecarData data)
+		private static void Save(string path, SidecarData data, bool forGame = false)
 		{
 			Directory.CreateDirectory(Path.GetDirectoryName(path));
 			var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 			try
 			{
 				File.WriteAllText(temp, Serialise(data), Encoding.UTF8);
+				if (forGame && new FileInfo(temp).Length > 1048576)
+					throw new InvalidOperationException("This level exceeds the game's 1 MiB portal limit. Split the portals across levels.");
 				if (File.Exists(path)) File.Replace(temp, path, null);
 				else File.Move(temp, path);
 			}
@@ -265,8 +293,14 @@ namespace CodeImp.DoomBuilder.UDBScript
 
 		private static double ParseDouble(string obj, string key)
 		{
-			var m = Regex.Match(obj, "\"" + Regex.Escape(key) + @"""\s*:\s*(-?[\d.]+(?:[Ee][+-]?\d+)?)");
-			return m.Success && double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 0.0;
+			string field = "\"" + Regex.Escape(key) + "\"";
+			if (!obj.Contains(field)) return 0.0; // Older levels omit optional spawn offsets.
+			var matches = Regex.Matches(obj, field + @"\s*:\s*([^,}]+)");
+			if (matches.Count != 1 || !double.TryParse(matches[0].Groups[1].Value,
+				System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ||
+				double.IsInfinity(v) || double.IsNaN(v))
+				throw new InvalidDataException("Check " + key + " on portal #" + ParseInt(obj, "thingId") + ".");
+			return v;
 		}
 
 		private static string ParseString(string obj, string key)
