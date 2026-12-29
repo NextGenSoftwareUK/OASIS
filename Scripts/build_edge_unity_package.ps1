@@ -287,19 +287,29 @@ $iosPluginImporter = "PluginImporter:`n  externalObjects: {}`n  serializedVersio
 $linuxPluginImporter = "PluginImporter:`n  externalObjects: {}`n  serializedVersion: 2`n  iconMap: {}`n  executionOrder: {}`n  defineConstraints: []`n  isPreloaded: 0`n  isOverridable: 0`n  isExplicitlyReferenced: 0`n  validateReferences: 1`n  platformData:`n  - first:`n      Any: `n    second:`n      enabled: 0`n      settings: {}`n  - first:`n      Standalone: Linux64`n    second:`n      enabled: 1`n      settings:`n        CPU: x86_64`n  userData: `n  assetBundleName: `n  assetBundleVariant: `n"
 $macPluginImporter = "PluginImporter:`n  externalObjects: {}`n  serializedVersion: 2`n  iconMap: {}`n  executionOrder: {}`n  defineConstraints: []`n  isPreloaded: 0`n  isOverridable: 0`n  isExplicitlyReferenced: 0`n  validateReferences: 1`n  platformData:`n  - first:`n      Any: `n    second:`n      enabled: 0`n      settings: {}`n  - first:`n      Editor: Editor`n    second:`n      enabled: 1`n      settings:`n        DefaultValueInitialized: true`n        OS: OSX`n  - first:`n      Standalone: OSXUniversal`n    second:`n      enabled: 1`n      settings:`n        CPU: AnyCPU`n  userData: `n  assetBundleName: `n  assetBundleVariant: `n"
 
+$androidArchiveImporter = $iosPluginImporter.Replace('iPhone: iOS', 'Android: Android')
+
 # UPM Asset Store submissions require committed metadata for every shipped asset. Generated assemblies receive
 # deterministic GUIDs so rebuilding the package never breaks Unity references.
 Get-ChildItem -LiteralPath $packageRoot -Directory -Recurse | ForEach-Object {
-    if (-not (Test-Path -LiteralPath "$($_.FullName).meta")) { Write-UnityMeta $_.FullName $folderImporter }
+    # Unity imports an XCFramework as one plugin. Leave its slices and headers untouched.
+    if ($_.FullName -match '\.xcframework[\\/]') { return }
+    if (-not (Test-Path -LiteralPath "$($_.FullName).meta")) {
+        if ($_.Extension -eq '.xcframework') { Write-UnityMeta $_.FullName $iosPluginImporter }
+        else { Write-UnityMeta $_.FullName $folderImporter }
+    }
 }
 Get-ChildItem -LiteralPath $packageRoot -File -Recurse | Where-Object { $_.Extension -ne '.meta' } | ForEach-Object {
     if (Test-Path -LiteralPath "$($_.FullName).meta") { return }
     $relative = [IO.Path]::GetRelativePath($packageRoot, $_.FullName).Replace('\', '/')
-    if ($relative.StartsWith('Runtime/Plugins/Managed/', [StringComparison]::Ordinal) -and $_.Extension -eq '.dll') {
+    if ($relative -match '\.xcframework/') { return }
+    if ($relative.StartsWith('Runtime/Plugins/Android/', [StringComparison]::Ordinal) -and
+        $_.Extension -in @('.aar', '.jar')) { Write-UnityMeta $_.FullName $androidArchiveImporter }
+    elseif ($relative.StartsWith('Runtime/Plugins/Managed/', [StringComparison]::Ordinal) -and $_.Extension -eq '.dll') {
         Write-UnityMeta $_.FullName $managedPluginImporter
     }
     elseif ($relative.StartsWith('Runtime/Plugins/iOS/', [StringComparison]::Ordinal) -and
-        $_.Extension -in @('.a', '.mm')) { Write-UnityMeta $_.FullName $iosPluginImporter }
+        $_.Extension -in @('.a', '.mm', '.swift')) { Write-UnityMeta $_.FullName $iosPluginImporter }
     elseif ($relative.StartsWith('Runtime/Plugins/Linux/', [StringComparison]::Ordinal) -and
         $_.Extension -eq '.so') { Write-UnityMeta $_.FullName $linuxPluginImporter }
     elseif ($relative.StartsWith('Runtime/Plugins/macOS/', [StringComparison]::Ordinal) -and
