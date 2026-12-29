@@ -1,3 +1,7 @@
+using System.Net;
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Grpc.Core;
@@ -26,11 +30,21 @@ public sealed class Mutation { public string Noop() => "ok"; }
 public class RestTransportTests
 {
     // A stand-in REST pipeline: authorizes the caller and echoes what the route received.
-    private static async Task<WebApplication> Host(List<string>? metered = null)
+    private static async Task<WebApplication> Host(List<string>? metered = null, X509Certificate2? tls = null)
     {
         Environment.SetEnvironmentVariable("OASIS_REST_TRANSPORT", "true");
         var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseTestServer();
+        if (tls == null) builder.WebHost.UseTestServer();
+        else
+        {
+            builder.Configuration["Kestrel:Endpoints:Grpc:Url"] = "https://127.0.0.1:0";
+            builder.Configuration["Kestrel:Endpoints:Grpc:Protocols"] = "Http2";
+            builder.WebHost.ConfigureKestrel(options =>
+            {
+                options.Listen(IPAddress.Loopback, 0);
+                options.ConfigureHttpsDefaults(https => https.ServerCertificate = tls);
+            });
+        }
         builder.Services.AddRestOperationDispatcher();
         builder.Services.AddGrpc();
         builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType<Mutation>().AddRestOperationFields();
@@ -111,6 +125,38 @@ public class RestTransportTests
         HttpMessageHandler transport = app.GetTestServer().CreateHandler();
         if (web) transport = new Grpc.Net.Client.Web.GrpcWebHandler(transport);
         using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = transport, HttpVersion = web ? System.Net.HttpVersion.Version11 : System.Net.HttpVersion.Version20, HttpVersionPolicy = HttpVersionPolicy.RequestVersionExact });
+        await CheckGrpcAuth(channel);
+    }
+
+    [Fact]
+    public async Task GrpcMethodUsesTlsAndHttp2BesideThePlainHttpListener()
+    {
+        using var key = System.Security.Cryptography.RSA.Create(2048);
+        var request = new CertificateRequest("CN=localhost", key, System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddIpAddress(IPAddress.Loopback);
+        request.CertificateExtensions.Add(names.Build());
+        using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        using var cert = X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pfx), null);
+        await using var app = await Host(tls: cert);
+        Assert.Single(app.Urls, url => url.StartsWith("http://"));
+        var address = Assert.Single(app.Urls, url => url.StartsWith("https://"));
+        using var handler = new SocketsHttpHandler { UseProxy = false };
+        handler.SslOptions.CertificateChainPolicy = new X509ChainPolicy
+        {
+            TrustMode = X509ChainTrustMode.CustomRootTrust,
+            CustomTrustStore = { cert }
+        };
+        using var channel = GrpcChannel.ForAddress(address, new GrpcChannelOptions
+        {
+            HttpHandler = handler, HttpVersion = HttpVersion.Version20, HttpVersionPolicy = HttpVersionPolicy.RequestVersionExact
+        });
+        await CheckGrpcAuth(channel);
+    }
+
+    private static async Task CheckGrpcAuth(GrpcChannel channel)
+    {
         var clients = typeof(RestGrpcEndpoints).Assembly.GetTypes().Where(t => t.IsClass && t.Name.StartsWith("Rest") && t.Name.EndsWith("ServiceClient"));
         foreach (var type in clients)
         {
