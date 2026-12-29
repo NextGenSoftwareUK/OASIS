@@ -59,6 +59,28 @@ public sealed class HoloNativeRoutingTests
             Assert.Equal(username, Assert.Single(details.Result.Where(row => row.Id == id)).Username);
             Assert.DoesNotContain(avatars.Result, row => row.Id == unsealed);
             Assert.DoesNotContain(details.Result, row => row.Id == unsealed);
+
+            // Every lookup finds the account, and says "not found" in a way callers can act on when there is none.
+            var other = $"nobody-{Guid.NewGuid():N}";
+            foreach (var (address, name, exists) in new[] { (email, username, true), ($"{other}@oasis.test", other, false) })
+            {
+                Check(sync ? holo.LoadAvatarByEmail(address) : await holo.LoadAvatarByEmailAsync(address), exists);
+                Check(sync ? holo.LoadAvatarByUsername(name) : await holo.LoadAvatarByUsernameAsync(name), exists);
+                Check(sync ? holo.LoadAvatarDetailByEmail(address) : await holo.LoadAvatarDetailByEmailAsync(address), exists);
+                Check(sync ? holo.LoadAvatarDetailByUsername(name) : await holo.LoadAvatarDetailByUsernameAsync(name), exists);
+            }
+            void Check<T>(OASISResult<T> found, bool exists) where T : IHolonBase
+            {
+                if (exists)
+                {
+                    Assert.True(!found.IsError && found.IsLoaded, found.Message);
+                    Assert.Equal(id, found.Result.Id);
+                    return;
+                }
+                Assert.True(found.IsError);
+                Assert.Null(found.Result);
+                Assert.Equal(OASISResultErrorCodes.RecordNotFound, found.ErrorCode);
+            }
         }
         finally
         {
