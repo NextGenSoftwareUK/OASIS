@@ -361,3 +361,15 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - The new default (keep the app, delete only when asked) is in holochain-client-csharp PR 38, now with a real-conductor test: install, save, install again, same agent and record.
 - PR 38 needs NextGenSoftware-Libraries PR 4 merged first: it fixes a disconnect error that fails PR 38's test suite. The next HoloNET release therefore needs a Libraries release with it. CI on the two together is running.
 - Open: the guides in the holochain-open-dev repo change when PR 38 merges. Nothing is published.
+
+## 28 December 2026 - HoloNET audit fixes, all on branches (Cosmo (Claude))
+- HoloNET client, holochain-client-csharp PR 38 (3f28e1b5): starts the conductor directly; keeps an installed app; leaves a shared conductor running; every call has a time limit; request records are cleared; each reply is decoded once, and an empty or unknown reply is an error; connects again when a connection drops; settings that did nothing are gone; a refused sign-in token is always reported (before, only if the refusal came within 25 ms).
+- NextGenSoftware-Libraries PR 4 (b0f6e93f): safe sends, received messages no longer kept, sockets disposed, log files written in the background, warnings and errors only by default, connection settings that work. All four CI runs pass. It merges before PR 38, which does not compile without it.
+- CI on the two together: the client suite passed on 18fa3a57 apart from one log-rotation test. That test and the sign-in fix are in 3f28e1b5; its run is pending.
+- hApp PR 3 (6c4b2e26, validation rules, deletes and reads) and PR 6 (a3b87c09, membership links that expire after an hour) pass CI. Merge 3 first. An app with `PeerRefreshInterval` 0 never renews its membership link. The bundle in this repo is not replaced yet.
+- HoloNET ORM PR 16 (ca50fa9a, prepared as 4.6.7) and the provider part, OASIS `fix/holo-entry-release` (8679076001): 6 of 6 OASIS runs pass.
+- Templates: STAR-ODK PR 74, then OASIS PR 891.
+- HyperNET PR 8 (7a822016): returning to a zone, prepared zones closed, crashed players removed. Not compiled or tested yet.
+- Shared sealer: HoloOASIS part finished on `feat/shared-store-sealing` (48b6d922), CI green, in code review. Not merged, not live. It adds two DNA settings, `PreviousRijndael256Keys` and `TrustedAgentKeys`, both empty lists by default.
+- Blocked: GitHub does not start CI in the private repos (HoloNET-ORM, STAR-ODK, HoloNET-HyperNET) because of a billing problem. David's action.
+- Open: review of all of the above; paging on hApp list calls; merges after OASIS #842; then new HoloNET and Libraries versions. Nothing is published.
