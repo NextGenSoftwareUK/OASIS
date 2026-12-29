@@ -382,3 +382,13 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - HoloNET client PR 38 (bae962b7): the log-file test wrote an Info line, which the default level drops. The test is corrected. The run together with Libraries PR 4 has no result yet.
 - STAR ODK PR 74 (8c6c091b) and OASIS PR 891 (aa24b06e): STAR coverage had dropped to 2.04% (baseline 2.06%). The non-interactive check now knows the right command names and has unit tests. Not compiled or run yet.
 - Open: read those four runs.
+
+## 28 December 2026 - client run passed, ORM tests, conductor start time (Cosmo (Claude))
+- HoloNET client PR 38 (bae962b7) with Libraries PR 4: passed. Suite 1,774 tests; 46 live tests on Holochain 0.7.0 and 46 on 0.7.1 (run 52431952752). PR 38 is now 18c05598: `IsReconnecting` is on the interface and received signals have a memory measurement. Its run has started, no result yet.
+- HoloNET ORM PR 16 (38ff6bf4): tests for entry changes and closing. Not compiled or run, CI does not start in that repo (billing).
+- OASIS PR 891 conflicted with Development after the STAR ODK pin moved, so its checks did not start. Development is merged into STAR ODK PR 74 (c2290125) and PR 891 (0627e64b).
+- OASIS PR 757 (24b68b94): Development merged in; the qualification test uses its own bootstrap and keeps its logs. No result yet.
+- Slow reopening of kept conductor state: a measurement runs on `test/holo-kept-start-time`, offline, with 1 to 2,000 records, after a clean stop and after a kill. No result yet.
+- hApp `feat/holon-replicas` (7b1ec8d3) is the replica work, ready for a PR after PR 7. Never compiled.
+- Tidied: PR 855 closed (its result is in HOLOOASIS_CONDUCTOR_DESIGN.md) and finished branches deleted.
+- Open: read those runs; review and merges as in the handover. Nothing is published.
