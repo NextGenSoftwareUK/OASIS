@@ -51,10 +51,22 @@ jobs:
           dotnet-version: 10.0.x
       - name: Prepare the disposable Linux conductor state root
         run: sudo install -d -o "$(id -u)" -g "$(id -g)" /data/COSMIC/HoloOasisCql
+      - name: Build
+        working-directory: OASIS
+        run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false
+      # OASIS allows one fresh storage boot per process, so each test gets its own.
       - name: Measure
         working-directory: OASIS
         env:
           OASIS_CQL_HOLOOASIS_LINUX: '1'
           HOLONET_CONDUCTOR_FOLDER: ${{ runner.temp }}/oasis-holonet-tools
         run: |
-          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~CqlHoloOasisKeptStartTimeTests' --logger 'console;verbosity=detailed'
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --filter 'FullyQualifiedName~CqlHoloOasisKeptStartTimeTests.ReportsStartTimeOfKeptStateByRecordCount' --logger 'console;verbosity=detailed'
+      - name: Open state written by the previous release
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          OASIS_CQL_HOLOOASIS_LINUX: '1'
+          HOLONET_CONDUCTOR_FOLDER: ${{ runner.temp }}/oasis-holonet-tools
+        run: |
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --filter 'FullyQualifiedName~CqlHoloOasisKeptStartTimeTests.OpensStateWrittenByThePreviousRelease' --logger 'console;verbosity=detailed'
