@@ -68,6 +68,7 @@ service RestAvatarProfileService {
   rpc SearchAvatarInventory (RestRequest) returns (RestResponse);
   rpc GetAvatarInventoryItem (RestRequest) returns (RestResponse);
   rpc AvatarHasItem (RestRequest) returns (RestResponse);
+  rpc PlayerCardByUsername (RestRequest) returns (RestResponse);
   rpc SearchDirectory (RestRequest) returns (RestResponse);
   rpc GetSharing (RestRequest) returns (RestResponse);
   rpc ConfirmAttendance (RestRequest) returns (RestResponse);
@@ -80,6 +81,7 @@ service RestAvatarProfileService {
   rpc SendItemToAvatar (RestRequest) returns (RestResponse);
   rpc SendItemToClan (RestRequest) returns (RestResponse);
   rpc SendItemToClanAtomic (RestRequest) returns (RestResponse);
+  rpc SyncGameProgression (RestRequest) returns (RestResponse);
   rpc RemoveKarmaFromAvatar (RestRequest) returns (RestResponse);
   rpc SearchAvatar (RestRequest) returns (RestResponse);
   rpc SetActiveQuest (RestRequest) returns (RestResponse);
@@ -106,6 +108,7 @@ service RestClanService {
   rpc Delete (RestRequest) returns (RestResponse);
   rpc List (RestRequest) returns (RestResponse);
   rpc LoadByName (RestRequest) returns (RestResponse);
+  rpc MyRoster (RestRequest) returns (RestResponse);
   rpc Load (RestRequest) returns (RestResponse);
   rpc GetClanInventory (RestRequest) returns (RestResponse);
   rpc GetMembers (RestRequest) returns (RestResponse);

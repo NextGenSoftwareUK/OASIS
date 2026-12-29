@@ -89,6 +89,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/inventory/{itemId}") }, request, context);
         public override Task<RestResponse> AvatarHasItem(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/inventory/{itemId}/has") }, request, context);
+        public override Task<RestResponse> PlayerCardByUsername(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/player-card/{username}") }, request, context);
         public override Task<RestResponse> SearchDirectory(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/search-directory") }, request, context);
         public override Task<RestResponse> GetSharing(RestRequest request, ServerCallContext context)
@@ -113,6 +115,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/inventory/send-to-clan") }, request, context);
         public override Task<RestResponse> SendItemToClanAtomic(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/inventory/send-to-clan-atomic") }, request, context);
+        public override Task<RestResponse> SyncGameProgression(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/progression/sync") }, request, context);
         public override Task<RestResponse> RemoveKarmaFromAvatar(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/remove-karma-from-avatar/{avatarId}"), new("POST", "/api/avatar/remove-karma-from-avatar/{avatarId}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> SearchAvatar(RestRequest request, ServerCallContext context)
@@ -165,6 +169,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan") }, request, context);
         public override Task<RestResponse> LoadByName(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan/by-name") }, request, context);
+        public override Task<RestResponse> MyRoster(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan/my-roster") }, request, context);
         public override Task<RestResponse> Load(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan/{clanId:guid}") }, request, context);
         public override Task<RestResponse> GetClanInventory(RestRequest request, ServerCallContext context)
