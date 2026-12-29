@@ -231,6 +231,10 @@ private async Task PerformRealInitializationAsync()
 - **Features**: Centralized node lists, high availability
 - **Implementation**: Real HTTP requests with failover
 
+#### Nodes on HoloNET that sleep
+
+A node that uses HoloNET stays on the node list for an hour, and stays longer by reading the list, which it does about once a minute. While the OASIS service is asleep it doesn't read the list. So a node that sleeps for more than an hour drops off the list, and other nodes stop finding it. It comes back by itself about a minute after waking. This applies once the installed OASIS hApp includes membership expiry.
+
 ### Discovery Process Flow
 
 ```mermaid
