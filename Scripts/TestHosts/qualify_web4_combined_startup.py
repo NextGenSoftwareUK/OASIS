@@ -4306,10 +4306,10 @@ def seed_owned_holo(docker, network, marker, created, directory, api_image, sour
     work.mkdir(mode=0o700)
     binaries = work / 'runtime'
     binaries.mkdir(mode=0o755)
-    release = 'https://github.com/holochain/holochain/releases/download/holochain-0.7.1/'
+    release = 'https://github.com/holochain/holochain/releases/download/holochain-0.7.3/'
     assets = {
-        'hc': '56eb7de100a77a1883fd606a30b33bc2c17bd5b3bd32935304d4f6e34cbff718',
-        'holochain': '0c14700874349c8417c4bfebfe845e7ab036757442e4388e50dd622bb3c89974',
+        'hc': 'cc093421f8f24046ed12a0181d739adb95fa62d4d9d674a9cb567561683b57b6',
+        'holochain': '1221b0c240ae305f64fa34cc75abbbeb07d2a91e54b031ceb29ec0c3ee63f30a',
     }
     for name, digest in assets.items():
         target = binaries / name

@@ -19,15 +19,7 @@ public sealed class CqlHoloOasisKeptStartTimeTests(ITestOutputHelper output)
     [HoloOasisLinuxConductorFact]
     public async Task ReportsStartTimeOfKeptStateByRecordCount()
     {
-        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["RAILWAY_ENVIRONMENT_ID"] = "a31011a2-d047-4057-b5e8-57d52ebcfefe",
-            ["RAILWAY_SERVICE_ID"] = "5123199a-43c4-4439-9921-e10e2aec7841",
-            ["CQL_HOLOOASIS_LOCAL_DEMO:Enabled"] = "true",
-            [CqlPublicReadCatalogue.ConfigurationKey] = JsonSerializer.Serialize(
-                new Dictionary<string, Guid[]> { [nameof(ProviderType.HoloOASIS)] = ids })
-        }).Build();
+        var configuration = Configuration();
         RemoveState();
         var conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration)!;
         var boot = await BootLoader.BootOASISForAdmittedStorageAsync(
@@ -82,11 +74,67 @@ public sealed class CqlHoloOasisKeptStartTimeTests(ITestOutputHelper output)
             await conductor.StopAsync();
             RemoveState();
         }
+    }
 
-        static void RemoveState()
+    // The release before this one wrote the state that live nodes already hold.
+    [HoloOasisLinuxConductorFact]
+    public async Task OpensStateWrittenByThePreviousRelease()
+    {
+        var configuration = Configuration();
+        RemoveState();
+        var record = new Holon { Id = Guid.NewGuid(), Name = "Written by the previous release" };
+        var conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration)!;
+        conductor.ConductorVersion = "0.7.1";
+        var boot = await BootLoader.BootOASISForAdmittedStorageAsync(
+            CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464")));
+        Assert.True(boot.Result && !boot.IsError, boot.Message);
+        var provider = Assert.IsType<CanonicalHoloOasis>(ProviderManager.Instance.GetStorageProvider(ProviderType.HoloOASIS));
+        try
         {
-            if (Directory.Exists(HoloOasisDevelopmentConductor.ConductorDataDirectory))
-                HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
+            await conductor.StartAndProvisionAsync(configuration, default);
+            await ActivateAsync();
+            var saved = await provider.SaveHolonAsync(record, saveChildren: false);
+            Assert.False(saved.IsError, saved.Message);
+            await provider.DeActivateProviderAsync();
+            await conductor.StopAsync();
+
+            conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration)!;
+            await conductor.StartAndProvisionAsync(configuration, default);
+            await ActivateAsync();
+            var loaded = await provider.LoadHolonAsync(record.Id, loadChildren: false, recursive: false);
+            Assert.False(loaded.IsError, loaded.Message);
+            Assert.Equal(record.Name, loaded.Result.Name);
         }
+        finally
+        {
+            if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+            await conductor.StopAsync();
+            RemoveState();
+        }
+
+        async Task ActivateAsync()
+        {
+            var activated = await provider.ActivateProviderAsync();
+            Assert.True(activated.Result && !activated.IsError, activated.Message);
+        }
+    }
+
+    private static IConfiguration Configuration()
+    {
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
+        return new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["RAILWAY_ENVIRONMENT_ID"] = "a31011a2-d047-4057-b5e8-57d52ebcfefe",
+            ["RAILWAY_SERVICE_ID"] = "5123199a-43c4-4439-9921-e10e2aec7841",
+            ["CQL_HOLOOASIS_LOCAL_DEMO:Enabled"] = "true",
+            [CqlPublicReadCatalogue.ConfigurationKey] = JsonSerializer.Serialize(
+                new Dictionary<string, Guid[]> { [nameof(ProviderType.HoloOASIS)] = ids })
+        }).Build();
+    }
+
+    private static void RemoveState()
+    {
+        if (Directory.Exists(HoloOasisDevelopmentConductor.ConductorDataDirectory))
+            HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
     }
 }

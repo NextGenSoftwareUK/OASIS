@@ -15,7 +15,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
 /// <summary>Holochain's own bootstrap and relay server, listening on this computer only, for the offline hosted conductor.</summary>
 internal sealed class HoloOasisLocalRelay : IDisposable
 {
-    private const string Release = "https://github.com/holochain/holochain/releases/download/holochain-0.7.1/";
+    private const string Release = "https://github.com/holochain/holochain/releases/download/holochain-" + HoloOasisDevelopmentConductor.HolochainVersion + "/";
     private readonly Process _process;
 
     private HoloOasisLocalRelay(Process process, string url) { _process = process; Url = url; }
@@ -64,8 +64,8 @@ internal sealed class HoloOasisLocalRelay : IDisposable
     {
         var (asset, sha256) = RuntimeInformation.ProcessArchitecture switch
         {
-            Architecture.X64 => ("kitsune2-bootstrap-srv-iroh-relay-x86_64-unknown-linux-gnu", "c819a88262eef0cdc74f78203cfdcd19a778adb1d0fab8ff6abba8ea02519486"),
-            Architecture.Arm64 => ("kitsune2-bootstrap-srv-iroh-relay-aarch64-unknown-linux-gnu", "06dbcc65c30e9492b5646e3ec4a278ffa51231a956946db1516e70879118f186"),
+            Architecture.X64 => ("kitsune2-bootstrap-srv-iroh-relay-x86_64-unknown-linux-gnu", "2c84fd371729e723e40cb5cb159281f456ab87bd22ee77a50cfab2bdb4a9c1f6"),
+            Architecture.Arm64 => ("kitsune2-bootstrap-srv-iroh-relay-aarch64-unknown-linux-gnu", "53c01395f7d46508acac0ae414f94d0535b5a57cf8bba6dc4b586eff3f3bcba5"),
             var other => throw new PlatformNotSupportedException($"Holochain publishes no relay for {other}.")
         };
         Directory.CreateDirectory(folder);
