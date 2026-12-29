@@ -42,16 +42,19 @@ Filtered lookups read only matching records. Each save writes index keys next to
 | `index-owner/{avatarId}/{holonId}` | export of one avatar's holons |
 | `index-meta/{hash(key,value)}/{holonId}` | metadata lookups |
 | `index-token/{kind}/{hash(token)}/{avatarId}` | verification, reset and refresh tokens, public and private keys |
-| `index-state/{holon or avatar}` | marks an index as complete |
+| `index-type/{holonType}/{holonId}` | loading all holons of one type (untyped holons have no entry) |
+| `index-history/{meta, type or parent}/.../{holonId}` | historical (`version > 0`) lookups of a value or parent the holon no longer has |
+| `index-state/{holon-2 or avatar}` | marks an index as complete |
 
 Names are hashed, so no metadata value, token or wallet key appears in a key.
 
 - **When the index is built.** Activation builds it once for a store with no `index-state` marker (an empty store needs no build and is not written to). Lookups never write. This reads every record and writes one key per indexed value, so it takes time and, on metered or blockchain stores, costs money.
 - **Before the marker exists** (records that could not be read) lookups read the collection, so that those records are reported. An instance that was never activated refuses filtered lookups.
+- **Stores indexed by an earlier version** have no `holon-2` marker, so their next activation indexes every record again, including its archived versions.
 - **Older writers.** An instance running an older version saves records without index keys. After every writer is upgraded, call `RebuildSecondaryIndexesAsync()`.
-- **Historical versions** (`version > 0`) are not indexed and still read the collection.
+- **Historical versions** (`version > 0`) of child, metadata and type lookups read the current entries plus the history entries. History entries are written only when a value changes with version control on.
 - **Read-only stores** report `IKeyValueBackend.IsReadOnly`, keep no index and read their whole collection.
-- **Loading all** holons or avatars, search and visibility-scoped loads still read the collection.
+- **Loading all** holons or avatars (or all untyped holons), search and visibility-scoped loads still read the collection.
 
 ## Errors and security
 

@@ -93,7 +93,7 @@ public class AwsS3CqlNativeTests
                 foreach (var name in new[] { "Espresso-Quartz-7F3A91", "Latte-Quartz-9C1B42", "Tea-Quartz-2D8E65" })
                 { Assert.IsFalse(item.Key.Contains(name)); Assert.IsFalse(body.Contains(name)); }
                 // Secondary index entries are derived data that activation may rebuild; only record objects must be unchanged.
-                if (item.Key.Contains("index-meta/") || item.Key.Contains("index-owner/") || item.Key.Contains("index-token/") || item.Key.Contains("index-state/")) continue;
+                if (item.Key.Contains("index-meta/") || item.Key.Contains("index-owner/") || item.Key.Contains("index-token/") || item.Key.Contains("index-state/") || item.Key.Contains("index-type/") || item.Key.Contains("index-history/")) continue;
                 values.Add(item.Key + "|" + response.ETag + "|" + body);
             }
             return values.ToArray();

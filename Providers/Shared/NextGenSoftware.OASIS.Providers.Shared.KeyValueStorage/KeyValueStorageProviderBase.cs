@@ -735,6 +735,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 var previousEntries=HolonIndexKeys(previous);var nextEntries=HolonIndexKeys(holon);
                 await StampVersionAsync(recordKey, holon, previous,acknowledged,conditional);
                 await PutIndexEntriesAsync(nextEntries.Except(previousEntries));
+                // With version control the previous state has just been archived, so historical lookups must still find it.
+                if(IsVersionControlEnabled)await PutIndexEntriesAsync(HolonHistoryKeys(previous,holon));
                 ValidateCaller();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(holon),acknowledged);
                 else await PutObservedAcknowledgedAsync(conditional,recordKey,OasisJson.Serialize(holon),observed,acknowledged);
@@ -917,8 +919,12 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             }
             else if (version > 0)
             {
-                // Current parent indexes cannot represent a retained historical record's former parent.
-                var historicalKeys = await Backend.ListKeysAsync($"{KeyPrefix}holon/");
+                var refusal = FilteredLookupRefusal("holon");
+                if (refusal != null) throw new InvalidOperationException(refusal);
+                // A retained version may have had this parent even though the current record does not.
+                var historicalKeys = IsIndexed("holon")
+                    ? await IndexedHolonKeysAsync(new[] { ParentPrefix(parentId), ParentHistoryPrefix(parentId) }, false)
+                    : await Backend.ListKeysAsync($"{KeyPrefix}holon/");
                 children = (await ReadAllAsync<IHolon>(historicalKeys, version, continueOnError, failures)).Where(child => child.ParentHolonId == parentId).ToList();
             }
             else
@@ -959,7 +965,14 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             => LoadHolonsForParentAsync(providerKey, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).GetAwaiter().GetResult();
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-            => await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, continueOnError: continueOnError);
+        {
+            if (version < 0 || !IsTypeIndexed(type))
+                return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, continueOnError: continueOnError);
+            var refusal = FilteredLookupRefusal("holon");
+            if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
+            return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, continueOnError: continueOnError,
+                candidates: !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(new[] { TypeIndexPrefix(type) }, true, version > 0));
+        }
 
         private async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonCollectionAsync(HolonType type, bool loadChildren, bool recursive, int maxChildDepth, int curentChildDepth, int version, Func<IHolon, bool> predicate = null, bool continueOnError = false, Func<Task<IEnumerable<string>>> candidates = null)
         {
@@ -1001,12 +1014,10 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
             if (string.IsNullOrWhiteSpace(metaKey)) return Fail<IEnumerable<IHolon>>("A nonblank metadata key is required.");
-            // Historical versions are not indexed and read the collection by design.
-            var refusal = version == 0 ? FilteredLookupRefusal("holon") : null;
+            var refusal = version >= 0 ? FilteredLookupRefusal("holon") : null;
             if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
             return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, h => MetaMatches(h, metaKey, metaValue), continueOnError,
-                // Index entries describe current records; a historical version lookup still reads the collection.
-                version != 0 || !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(new[] { MetaIndexPrefix(metaKey, metaValue) }, true));
+                !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(new[] { MetaIndexPrefix(metaKey, metaValue) }, true, version > 0));
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -1018,8 +1029,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             if (metaKeyValuePairs.Keys.Any(string.IsNullOrWhiteSpace)) return Fail<IEnumerable<IHolon>>("Metadata keys must be nonblank.");
             if (!Enum.IsDefined(typeof(MetaKeyValuePairMatchMode), metaKeyValuePairMatchMode))
                 return Fail<IEnumerable<IHolon>>("A defined metadata match mode is required.");
-            // Historical versions are not indexed and read the collection by design.
-            var refusal = version == 0 ? FilteredLookupRefusal("holon") : null;
+            var refusal = version >= 0 ? FilteredLookupRefusal("holon") : null;
             if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
             var requested=metaKeyValuePairs.ToArray();
             bool Match(IHolon h) => metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.Any
@@ -1027,7 +1037,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 : requested.All(kv => MetaMatches(h, kv.Key, kv.Value));
             var prefixes=requested.Select(kv=>MetaIndexPrefix(kv.Key,kv.Value)).ToList();
             return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, Match, continueOnError,
-                version != 0 || !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(prefixes, metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All));
+                !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(prefixes, metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All, version > 0));
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -1064,6 +1074,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     await SyncSearchMirrorAsync(proposal);
                     return new OASISResult<IHolon>(proposal){IsDeleted=true,DeletedCount=1};
                 }
+                var historyEntries=await ArchivedHistoryKeysAsync(key);
                 if(conditional==null){
                     if(holon.ParentHolonId!=Guid.Empty)await DeleteAcknowledgedAsync(ParentKey(holon.ParentHolonId,id),acknowledged);
                     foreach(var childLink in await Backend.ListKeysAsync(ParentPrefix(id)))await DeleteAcknowledgedAsync(childLink,acknowledged);
@@ -1086,7 +1097,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     foreach(var link in links)await DeleteObservedAcknowledgedAsync(conditional,link.Key,link.Value,acknowledged);
                     foreach(var version in versions)await DeleteObservedAcknowledgedAsync(conditional,version.Key,version.Observation,acknowledged);
                 }
-                await DeleteIndexEntriesAsync(HolonIndexKeys(holon));
+                await DeleteIndexEntriesAsync(HolonIndexKeys(holon).Concat(historyEntries));
                 await SyncSearchMirrorAsync(holon,removed:true);
                 return new OASISResult<IHolon>(holon) { IsDeleted = true, DeletedCount=1, Message = $"Holon {id} deleted from {Name}." };
             }
