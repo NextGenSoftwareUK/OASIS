@@ -148,6 +148,23 @@ public class RestTransportTests
             TrustMode = X509ChainTrustMode.CustomRootTrust,
             CustomTrustStore = { cert }
         };
+        using var probeHandler = new SocketsHttpHandler { UseProxy = false };
+        probeHandler.SslOptions.CertificateChainPolicy = handler.SslOptions.CertificateChainPolicy;
+        using var probe = new HttpClient(probeHandler, disposeHandler: false)
+        {
+            BaseAddress = new Uri(address), DefaultRequestVersion = HttpVersion.Version20,
+            DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact
+        };
+        probe.DefaultRequestHeaders.Authorization = new("Bearer", "good");
+        using var rest = await probe.GetAsync("/api/avatar");
+        Assert.Equal(HttpStatusCode.NotFound, rest.StatusCode);
+        using var body = new ByteArrayContent(Array.Empty<byte>());
+        body.Headers.ContentType = new("application/grpc");
+        using var fakeRpc = await probe.PostAsync("/graphql", body);
+        Assert.Equal(HttpStatusCode.NotFound, fakeRpc.StatusCode);
+        using var ordinary = new HttpClient();
+        using var unauthenticated = await ordinary.GetAsync(app.Urls.Single(u => u.StartsWith("http://")) + "/api/avatar");
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthenticated.StatusCode);
         using var channel = GrpcChannel.ForAddress(address, new GrpcChannelOptions
         {
             HttpHandler = handler, HttpVersion = HttpVersion.Version20, HttpVersionPolicy = HttpVersionPolicy.RequestVersionExact

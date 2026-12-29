@@ -1,5 +1,7 @@
 # Generated gRPC and GraphQL operations (WEB4, WEB5, WEB6)
 
+WEB4 and WEB5 require REST, GraphQL and native gRPC on Development. Check generated files, test authorization and payload parity, and verify each deployed protocol independently. A passing schema check alone cannot confirm runtime behavior.
+
 REST operations without a hand-written rpc or GraphQL field get a generated one from
 `Scripts/generate_rest_transport.py`. Do not edit the generated files; re-run the script after changing controllers
 (`--check` fails when they are stale).
@@ -30,7 +32,7 @@ Kestrel__Endpoints__Grpc__Protocols=Http2
 Kestrel__Endpoints__Grpc__Certificate__Path=/run/secrets/grpc.pfx
 ```
 
-Supply `Kestrel__Endpoints__Grpc__Certificate__Password` from the secret store. Route TCP to 8443 with a DNS name covered by that service’s certificate. Use the assigned external port. Restrict ingress to gRPC and preserve the existing authentication and metering rules. Verify certificate renewal, HTTP/2 negotiation and rejection of invalid credentials before distributing the endpoint. Never send bearer tokens over plaintext.
+Supply `Kestrel__Endpoints__Grpc__Certificate__Password` from the secret store. Route TCP to 8443 with a DNS name covered by that service’s certificate. Use the assigned external port. The shared dispatcher checks the local Grpc port before forwarding external calls. It accepts TLS HTTP/2 POSTs to registered gRPC methods with application/grpc or application/grpc+proto. REST, GraphQL and gRPC-Web use the normal listener. Reserve a fixed, distinct port for Grpc. Restart the host after changing listener settings. Port zero is only for isolated tests with one TLS listener. Verify certificate renewal, HTTP/2 negotiation and rejection of invalid credentials before distributing the endpoint. Never send bearer tokens over plaintext.
 
 The `GrpcMethodUsesTlsAndHttp2BesideThePlainHttpListener` test uses loopback Kestrel, an isolated certificate trust store and the generated services. Run for WEB4 and WEB5 separately with distinct build output paths. This test uses a stand-in REST handler. Deployment verification still needs authenticated comparisons against the live services.
 
