@@ -37,7 +37,7 @@ public sealed class CqlHoloOasisKeptStartTimeTests
         {
             await conductor.StartAndProvisionAsync(configuration, default);
             var saved = 0;
-            foreach (var count in new[] { 1, 100, 500, 2000 })
+            foreach (var (count, killed) in new[] { (1, false), (100, false), (100, true), (500, false), (500, true), (2000, false), (2000, true) })
             {
                 var activated = await provider.ActivateProviderAsync();
                 Assert.True(activated.Result && !activated.IsError, activated.Message);
@@ -47,6 +47,13 @@ public sealed class CqlHoloOasisKeptStartTimeTests
                     Assert.False(result.IsError, result.Message);
                 }
                 await provider.DeActivateProviderAsync();
+                if (killed)
+                    foreach (var process in Process.GetProcessesByName("holochain"))
+                        using (process)
+                        {
+                            process.Kill();
+                            await process.WaitForExitAsync();
+                        }
                 await conductor.StopAsync();
 
                 var watch = Stopwatch.StartNew();
@@ -60,9 +67,12 @@ public sealed class CqlHoloOasisKeptStartTimeTests
                             if (line.StartsWith("rchar:")) read += long.Parse(line[6..]);
                             if (line.StartsWith("read_bytes:")) disk += long.Parse(line[11..]);
                         }
-                var size = new DirectoryInfo(HoloOasisDevelopmentConductor.ConductorDataDirectory)
-                    .EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length);
-                Console.WriteLine($"[kept start] records={count} seconds={watch.Elapsed.TotalSeconds:F0} stateMB={size / 1048576} readMB={read / 1048576} diskReadMB={disk / 1048576}");
+                var files = new DirectoryInfo(HoloOasisDevelopmentConductor.ConductorDataDirectory)
+                    .EnumerateFiles("*", SearchOption.AllDirectories).ToArray();
+                var size = files.Sum(file => file.Length);
+                var largest = string.Join(", ", files.OrderByDescending(file => file.Length).Take(4)
+                    .Select(file => $"{file.Directory!.Name}/{file.Name[..Math.Min(12, file.Name.Length)]}{file.Extension}={file.Length / 1048576}MB"));
+                Console.WriteLine($"[kept start] records={count} killed={killed} seconds={watch.Elapsed.TotalSeconds:F0} stateMB={size / 1048576} readMB={read / 1048576} diskReadMB={disk / 1048576} largest=[{largest}]");
             }
         }
         finally
