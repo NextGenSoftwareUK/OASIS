@@ -65,7 +65,7 @@ jobs:
           dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging.UnitTests/NextGenSoftware.OASIS.Edge.Messaging.UnitTests.csproj' -c Release -m:2 -nr:false
           dotnet run --project 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging.TestHarness/NextGenSoftware.OASIS.Edge.Messaging.TestHarness.csproj' -c Release
       - name: Compile net10.0-android
-        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-android -m:2 -nr:false
+        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-android -p:EdgeBlePlatform=android -m:2 -nr:false
 
   ios:
     # The iOS workload builds only on macOS.
@@ -98,4 +98,4 @@ jobs:
       - name: Install the iOS workload
         run: dotnet workload install ios --skip-sign-check
       - name: Compile net10.0-ios
-        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-ios -m:2 -nr:false
+        run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-ios -p:EdgeBlePlatform=ios -m:2 -nr:false
