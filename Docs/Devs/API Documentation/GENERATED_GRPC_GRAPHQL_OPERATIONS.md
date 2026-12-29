@@ -20,6 +20,20 @@ WEB4 and WEB5 require REST, GraphQL and gRPC together. Keep `OASIS_REST_TRANSPOR
 
 The public Railway HTTP proxy forwards HTTP/1.1 upstream. Use a binary gRPC-Web client for unary RPCs there. Native gRPC and client streaming require an end-to-end HTTP/2 listener. Test these separately. An HTTP 426 response fails native verification even if unary gRPC-Web passes.
 
+### Native gRPC deployment
+
+Keep the normal HTTP listener and health check. A dedicated TLS listener can coexist with that listener. Use the following per-service settings with a mounted certificate and a secret password supplied by the deployment environment.
+
+```text
+Kestrel__Endpoints__Grpc__Url=https://0.0.0.0:8443
+Kestrel__Endpoints__Grpc__Protocols=Http2
+Kestrel__Endpoints__Grpc__Certificate__Path=/run/secrets/grpc.pfx
+```
+
+Supply `Kestrel__Endpoints__Grpc__Certificate__Password` from the secret store. Route TCP to 8443 with a DNS name covered by that service’s certificate. Use the assigned external port. Restrict ingress to gRPC and preserve the existing authentication and metering rules. Verify certificate renewal, HTTP/2 negotiation and rejection of invalid credentials before distributing the endpoint. Never send bearer tokens over plaintext.
+
+The `GrpcMethodUsesTlsAndHttp2BesideThePlainHttpListener` test uses loopback Kestrel, an isolated certificate trust store and the generated services. Run for WEB4 and WEB5 separately with distinct build output paths. This test uses a stand-in REST handler. Deployment verification still needs authenticated comparisons against the live services.
+
 ## File uploads
 
 Actions that take one file (WEB4 voice enrol/verify, WEB5 `PublishRelease`) are streamed into the REST route as

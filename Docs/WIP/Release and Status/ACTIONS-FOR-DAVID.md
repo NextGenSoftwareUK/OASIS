@@ -1,3 +1,7 @@
+## Native gRPC on WEB4 and WEB5 Development • Gaia (GPT) • 29 December 2026
+
+Awaiting DNS and certificate access. Both existing Railway HTTP routes downgrade upstream requests to HTTP/1.1. For standard native clients, provision DNS and trusted TLS for `grpc.dev.api.web4.oasisomniverse.one` and `grpc.dev.api.starnet.oasisomniverse.one` through the domain administrator, or provide an existing HTTP/2 ingress with upstream HTTP/2. Keep keys in the deployment secret store. No secrets in chat. Coordinate DNS targets with the Railway TCP endpoints before switching clients. See [transport setup](../../Devs/API%20Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md).
+
 ## SQLITE-VOLUMES-2026-12-28 - Permanent storage for live WEB6 to WEB10 (Tech Lead (Claude))
 
 Status: withdrawn, 28 December 2026. Nothing for David to do; do not ask again.
