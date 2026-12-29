@@ -55,6 +55,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Install Linux Secret Service for protected restart tests
+        if: runner.os == 'Linux' && inputs.verify_desktop && matrix.profile == 'Edge'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsecret-tools gnome-keyring dbus
       - name: Build explicit managed and native profile outputs
         shell: pwsh
         env:
@@ -98,7 +103,22 @@ jobs:
             $env:OGENGINE_NATIVE_TEST_DLL = $native[0].FullName
             $test = 'OGEngine.Client.Tests.NativeAbiGameplayTests.NativeDll_OfflineRestart_PreservesGameplay_AndNeverReportsTransientLoginFailure'
             $results = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
-            dotnet test 'OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Client.Tests/OGEngine.Client.Tests.csproj' -c Release -m:1 -p:PublishAot=false -p:OGEngineIncludeEdge=true -p:BuildInParallel=false --filter "FullyQualifiedName=$test" --logger 'trx;LogFileName=restart.trx' --results-directory $results
+            $restartArgs = @(
+              'test', 'OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Client.Tests/OGEngine.Client.Tests.csproj',
+              '-c', 'Release', '-m:1', '-p:PublishAot=false', '-p:OGEngineIncludeEdge=true', '-p:BuildInParallel=false',
+              '--filter', "FullyQualifiedName=$test", '--logger', 'trx;LogFileName=restart.trx', '--results-directory', $results
+            )
+            if ($IsLinux) {
+              # Keep the unlocked test keyring and both client starts on one private session bus.
+              $keyring = @'
+          printf "%s" "oasis-ci-disposable-keyring" | gnome-keyring-daemon --daemonize --login
+          gnome-keyring-daemon --start --components=secrets
+          exec dotnet "$@"
+          '@
+              dbus-run-session -- bash -euo pipefail -c $keyring restart @restartArgs
+            } else {
+              dotnet @restartArgs
+            }
             if ($LASTEXITCODE -ne 0) { throw 'Native offline restart failed.' }
             # dotnet test also returns zero for a skipped test or an empty filter.
             [xml]$report = Get-Content "$results/restart.trx" -Raw
