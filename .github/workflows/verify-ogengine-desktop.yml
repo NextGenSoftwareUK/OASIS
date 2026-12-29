@@ -1,0 +1,22 @@
+name: Verify OGEngine desktop restart
+on:
+  push:
+    branches: [work/verify-ogengine-desktop]
+    paths:
+      - .github/workflows/verify-ogengine-desktop.yml
+      - .github/workflows/build-ogengine-profiles.yml
+      - OASIS Omniverse/OGEngineClient
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    uses: ./.github/workflows/build-ogengine-profiles.yml
+    with:
+      version: '0.0.0'
+      publish: false
+      verify_desktop: true
+      remote_only: false
+      edge: true
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}

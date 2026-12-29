@@ -8,6 +8,10 @@ on:
       publish:
         type: boolean
         required: true
+      verify_desktop:
+        description: Test the full Edge client on each native runner without packaging or publishing
+        type: boolean
+        default: false
       remote_only:
         type: boolean
         default: true
@@ -25,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         profile: ${{ fromJSON(inputs.remote_only && inputs.edge && '["RemoteOnly","Edge"]' || inputs.remote_only && '["RemoteOnly"]' || '["Edge"]') }}
-        gameplay: [Full, Shared]
+        gameplay: ${{ fromJSON(inputs.verify_desktop && '["Full"]' || '["Full","Shared"]') }}
         platform:
           - { os: windows-latest, rid: win-x64 }
           - { os: ubuntu-latest, rid: linux-x64 }
@@ -57,6 +61,7 @@ jobs:
       - name: Build explicit managed and native profile outputs
         shell: pwsh
         env:
+          VERIFY_DESKTOP: ${{ inputs.verify_desktop }}
           GAMEPLAY: ${{ matrix.gameplay }}
           PROFILE: ${{ matrix.profile }}
           RID: ${{ matrix.platform.rid }}
@@ -86,8 +91,13 @@ jobs:
           if ($native.Count -ne 1) { throw 'Expected exactly one OGEngineClient native library.' }
           python Scripts/check_ogengine_exports.py $native[0].FullName 'OASIS Omniverse/OGEngineClient/ogengine.def'
           if ($LASTEXITCODE -ne 0) { throw 'Native gameplay exports are incomplete.' }
-          if ($env:RID -eq 'win-x64' -and $edge -eq 'true') {
-            if (!(Test-Path "$root/Native/e_sqlite3.dll" -PathType Leaf)) { throw 'Missing native SQLite runtime.' }
+          if ($edge -eq 'true' -and ($env:RID -eq 'win-x64' -or $env:VERIFY_DESKTOP -eq 'true')) {
+            $sqlite = switch ($extension) {
+              'dll' { 'e_sqlite3.dll' }
+              'dylib' { 'libe_sqlite3.dylib' }
+              'so' { 'libe_sqlite3.so' }
+            }
+            if (!(Test-Path "$root/Native/$sqlite" -PathType Leaf)) { throw 'Missing native SQLite runtime.' }
             $env:OGENGINE_NATIVE_TEST_DLL = $native[0].FullName
             $test = 'OGEngine.Client.Tests.NativeAbiGameplayTests.NativeDll_OfflineRestart_PreservesGameplay_AndNeverReportsTransientLoginFailure'
             $results = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
@@ -100,17 +110,19 @@ jobs:
               throw 'Expected exactly one passing native offline restart test.'
             }
           }
+          if ($env:VERIFY_DESKTOP -eq 'true') { return }
           Copy-Item 'OASIS Omniverse/OGEngineClient/ogengine.h' "$root/Native/ogengine.h"
           Copy-Item "Docs/WIP/Edge and Games/OGENGINE_DOWNLOADS.md" "$root/README.md"
           "Profile=$env:PROFILE; Gameplay=$env:GAMEPLAY; RID=$env:RID; Source=$env:GITHUB_SHA" | Set-Content "$root/PROFILE.txt"
           New-Item artifacts/ogengine-assets -ItemType Directory -Force | Out-Null
           Compress-Archive "$root/*" "artifacts/ogengine-assets/OGEngineClient.$env:PROFILE$suffix.v$env:VERSION.$env:RID.zip"
       - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.verify_desktop }}
         with:
           name: ogengine-${{ matrix.profile }}-${{ matrix.gameplay }}-${{ matrix.platform.rid }}
           path: artifacts/ogengine-assets/*.zip
   publish:
-    if: inputs.publish
+    if: inputs.publish && !inputs.verify_desktop
     needs: build
     runs-on: ubuntu-latest
     # Only this job creates the GitHub release; the build jobs run third-party restores and stay read-only.
