@@ -114,8 +114,23 @@ if ($Profile -eq 'HoloEnabled') {
         'System.Threading.dll'
     )
     Get-ChildItem -LiteralPath $holoEdgeOutput -Filter '*.dll' -File |
-        Where-Object { $unityFrameworkFacades -notcontains $_.Name } |
+        Where-Object { $unityFrameworkFacades -notcontains $_.Name -and $_.Name -ne 'YamlDotNet.dll' } |
         Copy-Item -Destination $managedRoot -Force
+
+    # The upstream HoloNET pin still restores unused YamlDotNet (GHSA-r5w3-c3gf-w53h).
+    # Inspect metadata without executing the mobile assemblies. Fail on a new dependency.
+    foreach ($assembly in Get-ChildItem -LiteralPath $managedRoot -File -Filter '*.dll') {
+        if ($assembly.Name -eq 'YamlDotNet.dll') { throw 'Unexpected YAML runtime in the mobile package.' }
+        $reader = [System.Reflection.PortableExecutable.PEReader]::new($assembly.OpenRead())
+        try {
+            $metadata = [System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($reader)
+            foreach ($handle in $metadata.AssemblyReferences) {
+                if ($metadata.GetString($metadata.GetAssemblyReference($handle).Name) -eq 'YamlDotNet') {
+                    throw "$($assembly.Name) requires YamlDotNet. Update the HoloNET pin before packaging."
+                }
+            }
+        } finally { $reader.Dispose() }
+    }
 
     $linkerPath = Join-Path $packageRoot 'Runtime\link.xml'
     [xml]$linker = Get-Content -LiteralPath $linkerPath -Raw
