@@ -73,6 +73,11 @@ foreach ($assembly in @('NextGenSoftware.OASIS.Edge.Messaging.dll', 'NextGenSoft
     Copy-Item -LiteralPath (Join-Path $messagingOutput $assembly) -Destination $managedRoot -Force
 }
 
+# Unity Mono does not implement ECDsa.Create(ECCurve). Keep the portable signer with NearbySync.
+$nearbyOutput = Join-Path $repoRoot "OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync/bin/$Configuration/netstandard2.1"
+Copy-Item -LiteralPath (Join-Path $nearbyOutput 'BouncyCastle.Cryptography.dll') -Destination $managedRoot -Force
+Copy-Item -LiteralPath (Join-Path $nearbyOutput 'BouncyCastle-LICENSE.md') -Destination $packageRoot -Force
+
 if ($Profile -eq 'HoloEnabled') {
     $holoProject = Join-Path $repoRoot 'Providers\Network\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.csproj'
     & dotnet build $holoProject --configuration $Configuration --framework netstandard2.1 --nologo
@@ -174,14 +179,17 @@ if ($Profile -eq 'HoloEnabled') {
             Expand-Archive -LiteralPath $source -DestinationPath $iosPluginRoot -Force
         }
         Copy-Item -LiteralPath $holoIosManifestPath -Destination (Join-Path $iosPluginRoot 'build-manifest.json') -Force
-        $iosBridgeDestination = Join-Path $packageRoot 'Runtime\Holochain\UnityHolochainIosBridge.cs'
-        New-Item -ItemType Directory -Path (Split-Path $iosBridgeDestination -Parent) -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $packageRoot 'HoloEnabled~\UnityHolochainIosBridge.cs') `
-            -Destination $iosBridgeDestination -Force
     }
     else {
         Write-Warning 'No Holochain iOS conductor in artifacts\holochain-ios-runtime; this package is Android-only for Holo.'
     }
+
+    # Compile both managed bridges even on Android-only CI. The iOS player guard
+    # separately requires the native framework before an iOS build can ship.
+    $iosBridgeDestination = Join-Path $packageRoot 'Runtime\Holochain\UnityHolochainIosBridge.cs'
+    New-Item -ItemType Directory -Path (Split-Path $iosBridgeDestination -Parent) -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $packageRoot 'HoloEnabled~\UnityHolochainIosBridge.cs') `
+        -Destination $iosBridgeDestination -Force
 
     $unityBridgeSource = Join-Path $packageRoot 'HoloEnabled~\UnityHolochainAndroidServiceBridge.cs'
     $unityBridgeDestination = Join-Path $packageRoot 'Runtime\Holochain\UnityHolochainAndroidServiceBridge.cs'
