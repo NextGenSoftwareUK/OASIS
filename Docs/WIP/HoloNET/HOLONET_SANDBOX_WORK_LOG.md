@@ -10,8 +10,8 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 |---|---|
 | Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. On `53c23543` all four CI jobs pass. On `316e9f2e` three pass and the shared-conductor job failed once on a fault in the published HoloNET client (below) |
 | Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Asleep 60 to 64 MiB, awake and idle about 420 to 450 MiB, highest 1,793 MiB with 12 agents and the file cache |
-| WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 6/6. The image builds in CI (9 minutes); its first test run failed on a wrong port in the test, and the short test is running |
-| Page with both modes and Compare | Browser check 2/2 (desktop and phone) on the standalone container, `53c23543`. Two page faults found in its screenshots are fixed in `316e9f2e`, no CI result yet. Not deployed |
+| WEB4 mode | Merged (PR 605) and live on dev since 14 December |
+| Page with both modes and Compare | Live on dev. All 9 browser jobs (three sizes, three engines) passed on 24 December |
 | Other surfaces | gRPC, GraphQL, proto, Postman, MCP index and docs on the branch. WEB4 SDK and WEB6 MCP list are on their own branches |
 | Live on dev, cold and warm (14 December) | With WEB4 mode (WEB4 OASIS API, stays awake): first write with the conductor cold 16.7 s, warm 0.46 s. Standalone mode (holonet-sandbox service): Railway wake 11.3 s, then first write cold 16.1 s (about 27 s for a first visitor), warm 0.62 s. Any other HoloOASIS call on WEB4 (HyperDrive, CQL) uses the same conductor, so it has the same cold and warm cost (not timed separately) |
 | Save through HoloNET, read the same record through WEB4 | Written on every surface (`POST /api/sandbox/holonet/records`). Not yet shown on a real WEB4 conductor |
@@ -19,10 +19,12 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 ## Open
 
-- Dev WEB4 needs `OASIS_SANDBOX_HOLONET=true` (not a secret). The Tech Lead sets it once the evidence is in. They read the rest on dev: `Sidecars.OnDemand`, `CQL_HOLOOASIS_LOCAL_DEMO__Enabled` and `__UseBootLoader` are all true.
-- Not shown yet on WEB4's live conductor: visitor writes, HyperNET, and the effect on WEB4's memory and processor time.
-- The standalone service needs David's approval of the monthly price first.
-- Several visitors in one HyperNET zone, and the prototype, stay off the public site until their owner clears them.
+State on 28 December. Both modes have been live on dev since mid-December; the dated entries below have the detail.
+
+- Client, Libraries, hApp, ORM, provider and template fixes are on branches, waiting for review and merge. Merge order: [handover](<../Handovers/COSMO_HOLONET_HANDOVER_2026-12-28.md>).
+- HoloOASIS uses the new hApp calls only after the bundle in this repo is replaced.
+- CI does not start in the private repos (HoloNET-ORM, STAR-ODK, HoloNET-HyperNET) because of a GitHub billing problem. David's action.
+- Several visitors in one HyperNET zone stay off the public site until their owner clears them.
 
 ## 2026-12-07
 
@@ -361,3 +363,22 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - The new default (keep the app, delete only when asked) is in holochain-client-csharp PR 38, now with a real-conductor test: install, save, install again, same agent and record.
 - PR 38 needs NextGenSoftware-Libraries PR 4 merged first: it fixes a disconnect error that fails PR 38's test suite. The next HoloNET release therefore needs a Libraries release with it. CI on the two together is running.
 - Open: the guides in the holochain-open-dev repo change when PR 38 merges. Nothing is published.
+
+## 28 December 2026 - HoloNET audit fixes, all on branches (Cosmo (Claude))
+- HoloNET client, holochain-client-csharp PR 38 (3f28e1b5): starts the conductor directly; keeps an installed app; leaves a shared conductor running; every call has a time limit; request records are cleared; each reply is decoded once, and an empty or unknown reply is an error; connects again when a connection drops; settings that did nothing are gone; a refused sign-in token is always reported (before, only if the refusal came within 25 ms).
+- NextGenSoftware-Libraries PR 4 (b0f6e93f): safe sends, received messages no longer kept, sockets disposed, log files written in the background, warnings and errors only by default, connection settings that work. All four CI runs pass. It merges before PR 38, which does not compile without it.
+- CI on the two together: the client suite passed on 18fa3a57 apart from one log-rotation test. That test and the sign-in fix are in 3f28e1b5; its run is pending.
+- hApp PR 3 (6c4b2e26, validation rules, deletes and reads) and PR 6 (a3b87c09, membership links that expire after an hour) pass CI. Merge 3 first. An app with `PeerRefreshInterval` 0 never renews its membership link. The bundle in this repo is not replaced yet.
+- HoloNET ORM PR 16 (ca50fa9a, prepared as 4.6.7) and the provider part, OASIS `fix/holo-entry-release` (8679076001): 6 of 6 OASIS runs pass.
+- Templates: STAR-ODK PR 74, then OASIS PR 891.
+- HyperNET PR 8 (7a822016): returning to a zone, prepared zones closed, crashed players removed. Not compiled or tested yet.
+- Shared sealer: HoloOASIS part finished on `feat/shared-store-sealing` (48b6d922), CI green, in code review. Not merged, not live. It adds two DNA settings, `PreviousRijndael256Keys` and `TrustedAgentKeys`, both empty lists by default.
+- Blocked: GitHub does not start CI in the private repos (HoloNET-ORM, STAR-ODK, HoloNET-HyperNET) because of a billing problem. David's action.
+- Open: review of all of the above; paging on hApp list calls; merges after OASIS #842; then new HoloNET and Libraries versions. Nothing is published.
+
+## 28 December 2026 - list pages, account lookups and template checks (Cosmo (Claude))
+- hApp PR 7 (edfb55fe): list calls take a page size and a "since" time, with tests. Coordinator only, so the DNA hash stays the same. No CI result read yet. Merge order: PR 3, 6, 7.
+- HoloOASIS `fix/holo-entry-release` (439b4a7a): a lookup by email or username that finds nothing answers "not found" with its own code, and an avatar keeps its DID and DID key. The test for both runs on a real conductor; no result yet.
+- HoloNET client PR 38 (bae962b7): the log-file test wrote an Info line, which the default level drops. The test is corrected. The run together with Libraries PR 4 has no result yet.
+- STAR ODK PR 74 (8c6c091b) and OASIS PR 891 (aa24b06e): STAR coverage had dropped to 2.04% (baseline 2.06%). The non-interactive check now knows the right command names and has unit tests. Not compiled or run yet.
+- Open: read those four runs.

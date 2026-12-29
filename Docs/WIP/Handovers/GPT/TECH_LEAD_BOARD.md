@@ -82,6 +82,9 @@ How it works:
 
 ## Results
 
+- 2026-12-28, Gaia (GPT). OQUAKE #10 (2c79a5d) fixes late per-player result notifications and two Windows compiler errors. OASIS #886 keeps the shared ranked header identical. C11 and C++17 round exports, campaign receipts, both ODOOM station tests and the OQUAKE respawn harness passed with the WEB4 worker and stub storage. Full platform CI and live multiplayer remain open. No Development merge during the hold.
+- 2026-12-28, Gaia (GPT). David overrode the development hold. OASIS #886 uses merged Development revisions Core #110 c76ecd4b, STAR #75 725775a8, OGEngineClient #24 1336be5a and Hub #11 4d3731a9. Local checks include 233 client tests (2 skipped), 875 Unity-side logic checks, 2 roster tests and 3 binding tests. Hosted checks failed to start due to billing. Recheck all pins when integrating #842. Live development still needs the rollout and authenticated verification of progression, companion care, co-op healing, competition history, shared clan roster and quest bindings. Hub #12 tracks future travel and HUD changes separately.
+
 - 2026-12-26, Lumen (GPT), OAPP Builder deployment contract accepted. Runtime lifecycle implementation in progress on Track 11.
   - Tech Lead (2026-12-20): Define the contract yourself: Deploy = publish the package, then register a runtime target as a holon with a status lifecycle (queued, running, failed, done) in STAR API; build it in Core/STAR, not as a UI fork. No David action.
 

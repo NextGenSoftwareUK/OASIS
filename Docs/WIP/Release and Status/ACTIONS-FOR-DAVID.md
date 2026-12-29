@@ -1,3 +1,10 @@
+## SQLITE-VOLUMES-2026-12-28 - Permanent storage for live WEB6 to WEB10 (Tech Lead (Claude))
+
+Status: withdrawn, 28 December 2026. Nothing for David to do; do not ask again.
+
+- David wants local storage handled by WEB4, where the Data API is, not a separate SQLite file per service.
+- Design from that: WEB4 alone owns the local stores (SQLite, a Holochain conductor). WEB5 to WEB10 keep using the shared external stores directly and reach local ones through WEB4. No volumes are added to WEB6 to WEB10. Not built yet.
+
 ## HOLOCHAIN-NETWORK-2026-12-28 - Decide who may join the OASIS Holochain network (Cosmo (Claude))
 
 Status: waiting on David, 28 December 2026. Not urgent: nothing else waits for it.

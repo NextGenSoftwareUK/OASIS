@@ -17,6 +17,167 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public class WorldJourneyTests
 {
     [Fact]
+    public void AvatarDetailCombinesSavedSkillsWithoutChangingImportedRanksAndCardsRespectSharing()
+    {
+        var owner=Guid.NewGuid();
+        var item=Guid.NewGuid();
+        STARNETHolon Record(bool story,object state)=>new STARNETHolon(HolonType.Custom){
+            Id=AvatarProgressionManager.SourceId(owner,story),ParentHolonId=owner,CreatedByAvatarId=owner,
+            CustomHolonType=story?JourneyManager.Kind:"OurWorld.Character.v1",IsPublic=false,
+            MetaData=new Dictionary<string,object>{{"payload",Newtonsoft.Json.JsonConvert.SerializeObject(state)}}};
+        var character=Record(false,new {Gear=new {Helm=item.ToString()},Learned=new[]{"Heal","Spark"},
+            Bar=new[]{"Heal",null},Talents=new[]{"Deep Healing"}});
+        var journey=Record(true,new WorldJourney{Known=new List<string>{"6.0","6.1","8.0"}});
+        var value=AvatarProgressionManager.Project(owner,character,journey);
+        var detail=new AvatarDetail{Id=owner,Username="Moss",XP=80,Email="hidden@example.invalid",
+            MetaData=new Dictionary<string,object>{{"other","keep"}}};
+        detail.Skills.Fishing=7;
+        detail.Inventory=new List<IInventoryItem>{new InventoryItem{Id=item,Name="Gold Hat",Quantity=1}};
+        detail.Achievements=new List<IAchievement>{new Achievement{Name="First Walk",Description="private trail"}};
+        detail.Spells.Add(new Spell{Name="Sunrise"});
+        Assert.True(AvatarProgressionManager.Set(detail,value));
+        Assert.False(AvatarProgressionManager.Set(detail,value));
+        Assert.Equal("keep",detail.MetaData["other"]);
+        Assert.Equal(7,detail.Skills.Fishing);
+        Assert.Equal("Sunrise",detail.Spells.Single().Name);
+        var reloaded=new AvatarDetail{MetaData=Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string,object>>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(detail.MetaData))};
+        Assert.Equal("Heal",reloaded.GameProgression.EquippedSpells[0]);
+        Assert.Equal("Deep Healing",reloaded.GameProgression.Specialisations.Single());
+        Assert.Equal("Levitation",reloaded.GameProgression.Discoveries.Single(x=>x.Id=="6.1").Name);
+        Assert.Equal("Technology",reloaded.GameProgression.Discoveries.Single(x=>x.Id=="8.0").Discipline);
+        Assert.Null(AvatarManager.BuildPlayerCard(detail,HolonAccessRights.None));
+        var fields=new Dictionary<string,HolonPermission>{{"Username",HolonPermission.Read}};
+        var rights=new HolonAccessRights(HolonPermission.None,fields);
+        var minimal=AvatarManager.BuildPlayerCard(detail,rights);
+        Assert.Null(minimal.XP);
+        Assert.Empty(minimal.Equipment);
+        Assert.Empty(minimal.Spells);
+        Assert.Empty(minimal.Trophies);
+        Assert.Empty(minimal.Skills);
+        Assert.Null(minimal.Portrait);
+        foreach(var grant in new[]{"Equipment","Achievements","Spells","Skills","GameProgression","XP"})
+        {
+            var single=new Dictionary<string,HolonPermission>(fields){{grant,HolonPermission.Read}};
+            var limited=AvatarManager.BuildPlayerCard(detail,new HolonAccessRights(HolonPermission.None,single));
+            Assert.Equal(grant=="XP",limited.XP.HasValue);
+            Assert.Equal(grant=="Equipment",limited.Equipment.Any());
+            Assert.Equal(grant=="Achievements",limited.Trophies.Any());
+            Assert.Equal(grant=="Skills" || grant=="GameProgression",limited.Skills.Any());
+            Assert.Equal(grant=="Spells",limited.Spells.Contains("Sunrise"));
+            Assert.Equal(grant=="GameProgression",limited.Spells.Contains("Heal (equipped)"));
+        }
+        foreach(var key in new[]{"XP","Equipment","Skills","GameProgression","Achievements","Spells"})
+            fields[key]=HolonPermission.Read;
+        var card=AvatarManager.BuildPlayerCard(detail,new HolonAccessRights(HolonPermission.None,fields));
+        Assert.Equal(80,card.XP);
+        Assert.Contains("Helm • Gold Hat",card.Equipment);
+        Assert.Contains("Heal (equipped)",card.Spells);
+        Assert.Contains("Sunrise",card.Spells);
+        Assert.Contains("First Walk",card.Trophies);
+        string json=Newtonsoft.Json.JsonConvert.SerializeObject(card);
+        foreach(var secret in new[]{item.ToString(),owner.ToString(),"private trail","hidden@example.invalid","payload"})
+            Assert.DoesNotContain(secret,json);
+        character.IsPublic=true;
+        Assert.Throws<FormatException>(()=>AvatarProgressionManager.Project(owner,character,journey));
+        character.IsPublic=false;
+        journey.CreatedByAvatarId=Guid.NewGuid();
+        Assert.Throws<FormatException>(()=>AvatarProgressionManager.Project(owner,character,journey));
+    }
+
+    [Fact]
+    public void SpecialisedCareStillNeedsAVisitAndAwardsOneTrainingDay()
+    {
+        var pet=new Pet{Element="Earth",Progress=new PetProgress(),Level=99,Experience=9840};
+        var now=DateTime.UtcNow;
+        var skills=new WorldJourney{Chapter=5,Known=new List<string>{"1.0","1.1","1.2","1.3","27.2",
+            "26.0","26.1","26.2","26.3","26.4"}};
+        var park=new PlaceVisitRecord{Category="Park",VisitedUtc=now.AddSeconds(-91)};
+        string Care(string action,out int points)=>PetProgress.DailyCare(pet,action,now,skills,new[]{park},out points);
+        Assert.NotNull(Care("Explore",out var xp));
+        Assert.Equal(0,xp);
+        Assert.Equal(0,pet.Progress.Crystals);
+        Assert.Null(Care("Feed",out xp));
+        Assert.Equal(3,pet.Progress.Friendship);
+        Assert.Null(Care("Train",out xp));
+        Assert.Equal(65,xp);
+        PetProgress.Award(pet,xp);
+        Assert.Equal(9900,pet.Experience);
+        Assert.NotNull(Care("Train",out xp));
+        Assert.Equal(1,pet.Progress.Training);
+        park.LastPresenceUtc=now;
+        Assert.Null(Care("Explore",out xp));
+        Assert.Equal(65,xp);
+        Assert.NotNull(Care("Explore",out xp));
+        Assert.Equal(1,pet.Progress.Crystals);
+        Assert.Equal(1,pet.Progress.NatureDays);
+        Assert.Equal(7,pet.Progress.Friendship);
+    }
+
+    [Fact]
+    public void EveryJourneyBranchSupportsHybridBuildsAndDependencyAwareRefunds()
+    {
+        Assert.Equal(36,WorldJourney.Tree.Length);
+        for(int b=0;b<WorldJourney.Tree.Length;b++)
+        {
+            int other=WorldJourney.Tree[b].Alternative;
+            Assert.NotEqual(b,other);
+            var state=new WorldJourney{Chapter=2};
+            void Learn(int path,int tier)
+            {
+                Assert.True(state.Apply(WorldJourney.Key(path,tier),state.Revision,Guid.NewGuid()));
+                Assert.True(state.Valid());
+            }
+            Learn(other,0);
+            Learn(other,1);
+            for(int t=2;t<5;t++) Learn(b,t);
+            Assert.Equal(4,state.Refund(WorldJourney.Key(other,1)).Count);
+            Learn(b,0);
+            Learn(b,1);
+            Assert.Single(state.Refund(WorldJourney.Key(other,1)));
+            Assert.True(state.Apply("refund/"+WorldJourney.Key(other,1),state.Revision,Guid.NewGuid()));
+            Assert.True(state.Valid());
+            Assert.Contains(WorldJourney.Key(b,4),state.Known);
+            Assert.Equal(2,state.Points());
+            Assert.Contains(WorldJourney.Affinity,chapter=>chapter.Contains(b));
+        }
+    }
+
+    [Fact]
+    public void JourneyHealingOnlyBoostsTheCastersSharedCooperativeEnergy()
+    {
+        var state=new WorldJourney();
+        Assert.Equal(0,HarmonyArenaManager.HealingTier(state));
+        foreach(var key in new[]{"5.0","5.1","16.2"})
+            Assert.True(state.Apply(key,state.Revision,Guid.NewGuid()));
+        Assert.Equal(1,HarmonyArenaManager.HealingTier(state));
+        Assert.True(state.Apply("16.3",state.Revision,Guid.NewGuid()));
+        Assert.Equal(2,HarmonyArenaManager.HealingTier(state));
+        state.Chapter=2;
+        Assert.True(state.Apply("16.4",state.Revision,Guid.NewGuid()));
+        Assert.Equal(3,HarmonyArenaManager.HealingTier(state));
+        foreach(var mode in new[]{"Rescue","Restore","Duel","Practice"})
+        for(int count=1;count<=4;count++)
+        foreach(var tier in new[]{1,2,3,999})
+        foreach(var energy in new[]{10,25,26,98,100})
+        {
+            var match=new HarmonyArenaManager.Match {Mode=mode,Begun=true,Energy=energy};
+            for(int i=0;i<count;i++) match.Players.Add(new HarmonyArenaManager.Side{
+                Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Water"},Role="Healer"});
+            int standard=HarmonyArenaManager.HealGain(match,0);
+            match.Players[0].TeamHealingTier=tier;
+            if(count>1 && mode!="Duel") Assert.Equal(standard,HarmonyArenaManager.HealGain(match,1));
+            int bonus=count<2 || mode=="Duel" || mode=="Practice" || tier>3 ? 0 : tier==1?4:4+2*(count-1)+(tier==3 && energy<=25?4:0);
+            int gain=HarmonyArenaManager.HealGain(match,0);
+            Assert.Equal(Math.Min(100-energy,standard+bonus),gain);
+            HarmonyArenaManager.Move(match,0,"Heal");
+            Assert.Equal(energy+gain,match.Energy);
+        }
+        Assert.True(state.Apply("refund/5.1",state.Revision,Guid.NewGuid()));
+        Assert.Equal(0,HarmonyArenaManager.HealingTier(state));
+    }
+
+    [Fact]
     public void HealPreviewMatchesTheWholeTurnEvenNearFullEnergy()
     {
         foreach(var mode in new[]{"Rescue","Restore","Practice","Duel"})
@@ -28,7 +189,9 @@ public class WorldJourneyTests
             for(int i=0;i<2;i++) match.Players.Add(new HarmonyArenaManager.Side{
                 Owner=Guid.NewGuid(),Pets=new Guid[1],Elements=new[]{"Fire"},Evolutions=new[]{path},Role=role});
             int gain=HarmonyArenaManager.HealGain(match,1);
-            Assert.InRange(gain,Math.Min(5,100-energy),100-energy);
+            int baseGain=mode=="Duel"?15:5;
+            int roleBonus=(mode is "Rescue" or "Restore") && role=="Healer"?8:0;
+            Assert.Equal(Math.Min(100-energy,baseGain+roleBonus+(path=="Solar"?5:0)),gain);
             HarmonyArenaManager.Move(match,1,"Heal");
             Assert.Equal(energy+gain,mode=="Duel"?match.Target:match.Energy);
             Assert.Equal(energy,mode=="Duel"?match.Energy:match.Target);
@@ -638,7 +801,17 @@ public class WorldJourneyTests
         Assert.Equal(new[]{0,3},Cup(b,row:win with {Actor=b,Match=Guid.NewGuid(),At=start.AddDays(3)}).ScoredDays);
         Assert.True(Cup(a).ScoredToday);
         Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(2),null,null,out _).ScoredToday);
-        Assert.False(CompetitionManager.ApplyCup(players,a,start,start.AddDays(7),null,null,out _).ScoredToday);
+        var history=CompetitionManager.ApplyCup(players,a,start,start.AddDays(7),null,null,out var changed);
+        Assert.False(changed);
+        Assert.False(history.ScoredToday);
+        Assert.Equal(1,history.Rank);
+        Assert.Equal(new[]{0,1},history.ScoredDays);
+        Assert.Equal(new[]{2,2},history.LeadingScores);
+        var spectator=CompetitionManager.ApplyCup(players,Guid.NewGuid(),start,start.AddDays(7),null,null,out changed);
+        Assert.False(changed);
+        Assert.False(spectator.Joined);
+        Assert.Empty(spectator.ScoredDays);
+        Assert.Equal(2,players.Count);
     }
 
     [Fact]
@@ -717,6 +890,19 @@ public class WorldJourneyTests
         Assert.Equal(2,next.ClanScore);
         Assert.Equal(1,next.ClanRank);
         Assert.Equal(1,next.Clans);
+        Assert.Equal(new[]{2},next.LeadingClanScores);
+        Assert.Equal(new[]{1},same.LeadingClanScores);
+        for(int i=0;i<12;i++)
+        {
+            var player=Guid.NewGuid();
+            Join(player,Guid.NewGuid());
+            Award(win with {Actor=player,Match=Guid.NewGuid()});
+        }
+        var visitor=Join(Guid.NewGuid(),Guid.Empty);
+        Assert.Equal(13,visitor.Clans);
+        Assert.Equal(new[]{2,1,1,1,1,1,1,1,1,1},visitor.LeadingClanScores);
+        Assert.Null(visitor.ClanName);
+        Assert.Equal(0,visitor.ClanRank);
     }
 
     [Fact]
@@ -1274,8 +1460,9 @@ public class WorldJourneyTests
         HarmonyArenaManager.Move(m,0,"Begin");
         HarmonyArenaManager.Move(m,0,"Guard");
         Assert.Equal(90,m.Target);
+        Assert.Equal(13,HarmonyArenaManager.HealGain(m,1)); // 5 base and the advertised +8 Healer bonus
         HarmonyArenaManager.Move(m,1,"Heal");
-        Assert.Equal(67,m.Energy);
+        Assert.Equal(73,m.Energy);
         m.Mode="Duel";
         HarmonyArenaManager.Move(m,0,"Guard");
         Assert.Equal(85,m.Target);
@@ -1479,6 +1666,7 @@ public class WorldJourneyTests
         var receipt=EggsManager.CelebrateTeam(session,team,now,out bool changed);
         Assert.True(changed);
         Assert.Contains("+35 XP",receipt);
+        Assert.Contains("level 100!",receipt);
         Assert.Equal(100,team[0].Level);
         Assert.Equal(receipt,EggsManager.CelebrateTeam(session,team,now,out changed));
         Assert.False(changed);
@@ -1488,6 +1676,43 @@ public class WorldJourneyTests
         Assert.Contains("+25 XP",EggsManager.CelebrateTeam(Guid.NewGuid(),team,now.AddDays(1),out changed));
         Assert.True(changed);
         Assert.Equal(2,team[0].Progress.Friendship);
+    }
+
+    [Fact]
+    public void ArenaRewardsRequireEveryOriginalPetExactlyOnce()
+    {
+        var a=new Pet {Id=Guid.NewGuid(),Element="Air"};
+        var b=new Pet {Id=Guid.NewGuid(),Element="Earth",Progress=new PetProgress {ReturnUtc=DateTime.UtcNow.AddHours(1)}};
+        var team=new[]{b.Id,a.Id};
+        var egg=new Egg {IsHatched=true,Nest=new PetNest(),HatchedPets={null,a,new Pet {Id=a.Id}}};
+        var eggs=new Egg[]{null,egg};
+        Assert.Null(EggsManager.ResolveArenaPets(team,eggs));
+        egg.HatchedPets[2]=b;
+        Assert.Equal(new[]{b,a},EggsManager.ResolveArenaPets(team,eggs));
+        Assert.Null(HarmonyArenaManager.SelectTeam(Guid.NewGuid(),team,eggs));
+        Assert.Null(EggsManager.ResolveArenaPets(new[]{a.Id,a.Id},eggs));
+        Assert.Null(EggsManager.ResolveArenaPets(Array.Empty<Guid>(),eggs));
+    }
+
+    [Fact]
+    public void CelebrationReportsOnlyRealLevelUpsAndRetainsThemOnRetry()
+    {
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        var session=Guid.NewGuid();
+        var team=new[]{new Pet{Level=1,Experience=75},new Pet{Level=9,Experience=899}};
+        var receipt=EggsManager.CelebrateTeam(session,team,now,out bool changed);
+        Assert.Contains("2 pets leveled up!",receipt);
+        team[0].Level=3;
+        team[0].Experience=200;
+        Assert.Equal(receipt,EggsManager.CelebrateTeam(session,team,now,out changed));
+        Assert.False(changed);
+        var next=EggsManager.CelebrateTeam(Guid.NewGuid(),team,now.AddDays(1),out changed);
+        Assert.DoesNotContain("level",next);
+        var max=new[]{new Pet{Level=100,Experience=9900}};
+        var full=EggsManager.CelebrateTeam(Guid.NewGuid(),max,now,out changed);
+        Assert.Contains("+1 friendship",full);
+        Assert.DoesNotContain("XP",full);
+        Assert.DoesNotContain("level",full);
     }
 
     [Fact]
