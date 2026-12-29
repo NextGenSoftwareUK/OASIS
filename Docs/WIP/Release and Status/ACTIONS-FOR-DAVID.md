@@ -1,3 +1,13 @@
+## SQLITE-VOLUMES-2026-12-28 - Add permanent storage to live WEB6 to WEB10 (Tech Lead (Claude))
+
+Status: waiting on David, 28 December 2026.
+
+- Why: live WEB6, WEB7, WEB8, WEB9 and WEB10 keep their SQLite file at `/data`, but no Railway volume is attached there, so the file is lost on every deploy. WEB4 and WEB5 already have a 5 GB volume. HyperDrive needs the file to survive so that saves accepted while MongoDB is down are not lost.
+- What: attach one Railway volume at `/data` to each of the five services, then redeploy the version each is already running.
+- Cost: $0.15 per GB used per month ([Railway pricing](https://docs.railway.com/reference/pricing/plans)). The files' current size was not measured.
+- Side effects: a short gap in service on each later deploy, and a service with a volume cannot run more than one copy ([Railway volumes](https://docs.railway.com/reference/volumes)).
+- Step: say yes or no. An agent does the rest.
+
 ## HOLOCHAIN-NETWORK-2026-12-28 - Decide who may join the OASIS Holochain network (Cosmo (Claude))
 
 Status: waiting on David, 28 December 2026. Not urgent: nothing else waits for it.
@@ -2625,7 +2635,7 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 
 ## Add the Atlas smoke-test secret
 
-- Status: open, 29 November 2026. You approved the small Atlas smoke test.
+- Status: CLOSED, 28 December 2026. David dropped this test; MongoDB changes are checked on dev instead. No secret is needed. The steps below are kept for history only.
 - Step 1, MongoDB Atlas > Database Access > Add New Database User: password user, e.g. `ci-smoke`, with only the
   built-in role `readWrite` on the database `oasis_ci_smoke` (specific privilege, no cluster-wide role). `readWrite` is
   needed because activating the provider creates its indexes in that database.
@@ -3568,20 +3578,29 @@ Not urgent, 28 December 2026. Votes are recorded, but they don't change the poin
 
 ### METABRICKS-RELAUNCH-2026-12-28 — Approve the MetaBricks relaunch plan (Open) — Atlas (Claude)
 
-**Today:** https://metabricks.xyz loads (checked 28 December 2026), but the backend it calls on Heroku is gone (404), so listing, buying and claiming bricks cannot work. Last change to the app: September 2025.
-
-**Broken or out of date:** no backend host; the backend keeps its data in its own MongoDB collections instead of holons; minting goes through a hand-written WEB4 client; Angular 15 and Node 18 are out of support; many old guides and scripts in the repo.
+**Today:** https://metabricks.xyz still serves a site (checked 28 December 2026), but its backend on Heroku is gone (404), so buying and claiming cannot work. That domain was set up by a former business partner and you may not control it (GoDaddy, behind Cloudflare, runs to 13 August 2027), so the new site uses nothing on it.
 
 **Plan**
-- Front end: keep on the current host, same domain.
-- Backend: one small Railway service, the WEB4 address over https and the site account set as variables.
-- Sign-in, minting and storage through WEB4; bricks, orders and claims stored as holons.
-- Images and metadata: our own IPFS if the existing ones can be re-pinned there; otherwise Pinata with new keys.
-- Payments: Stripe checkout with a signed webhook. Chain: Solana.
-- Build first on a dev address with test accounts, Stripe test mode and Solana devnet, with unit, integration and Playwright tests and busy indicators.
+- Host on Vercel at **metabricks.oasisomniverse.one**, with everything else.
+- No server of its own: WEB4 for sign-in, minting and storage (bricks, orders and claims as holons), plus Vercel functions for Stripe checkout and its signed webhook. To be proven in the dev build.
+- Images and metadata: re-pin to our own IPFS if the originals can be fetched; otherwise a new Pinata account. No link to metabricks.xyz in any new metadata.
+- Upgrade from Angular 15 and Node 18. Unit, integration and Playwright tests, busy indicators, test accounts, Stripe test mode and Solana devnet first.
+- The one DNS record to add at NameSilo will be written here only when the dev version is ready for you to look at.
+- The build waits until the security work no longer needs the build queue.
 
-**Monthly cost (estimates, not quotes):** Railway about $5 to $10; front end and our own IPFS no new cost; Pinata free tier if used; Stripe takes a fee per sale; each mint costs a small amount of SOL.
+**Things the former partner may have set up** (from public DNS and the repo; nothing signed in to, no balances checked)
 
-**Recommendation:** rebuild the backend as above rather than revive the old one.
+| Item | Move it, or new? |
+|---|---|
+| metabricks.xyz domain, its Cloudflare DNS and email routing (support@metabricks.xyz) | Not needed; use new address and email |
+| Old AWS servers | Gone; new setup |
+| Heroku backends | Gone; replaced by Vercel functions |
+| Pinata | New account and keys if used at all |
+| NFT creator address in the metadata, 85ArqfA2fy8spGcMGsSW7cbEJAWj26vewmmoG2bwkgT9 | **Is this yours?** If not, it cannot be changed on already-minted NFTs without the update authority key |
+| NFT contract owner and update authority | Not yet established from the chain; if not yours, mint a new collection |
+| Royalty and payment addresses | No fixed payment address found in the code; none will be used until you confirm it |
+| Stripe | New account unless you already have the login |
+| Discord (discord.gg/metabricks) and any other social accounts | Keep only if you can administer them; otherwise new |
 
-**Needs your yes, all in one go:** (1) the Railway service; (2) a new site account for MetaBricks on WEB4; (3) Stripe account and live keys; (4) a funded mainnet minting wallet; (5) Pinata, only if our IPFS is not enough; (6) launching on metabricks.xyz and the first real mint. Items 1 to 2 are enough to build the dev version.
+**Needs your yes, in one list:** (1) your answer on the creator address and which of the accounts above you can sign in to; (2) a new MetaBricks account on WEB4; (3) a Stripe account and, later, live keys; (4) Pinata, only if our IPFS is not enough; (5) later: a funded mainnet minting wallet, launch, the first real payment and the first real mint. Vercel and WEB4 add no new paid service.
+
