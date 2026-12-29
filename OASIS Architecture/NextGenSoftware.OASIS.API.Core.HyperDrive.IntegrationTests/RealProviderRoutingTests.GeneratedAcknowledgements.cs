@@ -76,6 +76,6 @@ public sealed partial class RealProviderRoutingTests
             else (await local.LoadAllHolonsAsync(loadChildren:false)).Result.Should().BeEmpty();
             _preserveFixture=false;
         }
-        finally {await local.DeActivateProviderAsync();}
+        finally {await local.DeActivateProviderAsync();_preserveFixture=false;}
     }
 }
