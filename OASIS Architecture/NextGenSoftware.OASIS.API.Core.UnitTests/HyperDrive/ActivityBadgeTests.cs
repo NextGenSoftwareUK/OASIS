@@ -13,6 +13,19 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class ActivityBadgeTests
 {
     [Fact]
+    public void FirstBadgeReceiptMatchesMillisecondStorage()
+    {
+        var now=new DateTime(2026,12,28,17,0,0,DateTimeKind.Utc).AddTicks(1234567);
+        var badge=new KarmaManager.Badge("field.dino.1","Jurassic Lifeguard","Rescue",now,"Our World");
+        var award=KarmaManager.MakeBadge(Guid.NewGuid(),badge);
+        Assert.Equal(now.AddTicks(-4567),award.AchievementEarnt);
+        Assert.Equal(DateTimeKind.Utc,award.AchievementEarnt.Kind);
+        Assert.Equal(badge.Code,award.KarmaSourceDesc);
+        var exact=badge with {EarnedUtc=award.AchievementEarnt};
+        Assert.Equal(exact.EarnedUtc,KarmaManager.MakeBadge(Guid.NewGuid(),exact).AchievementEarnt);
+    }
+
+    [Fact]
     public void ChangedRescueNeedsFreshConsentAndConfirmedJoinCanRepairItsBookmark()
     {
         var now = DateTime.UtcNow;
