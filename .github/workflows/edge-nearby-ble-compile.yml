@@ -35,6 +35,22 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Read the pinned HyperDrive source revision
+        id: core
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse 'HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core')
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out the linked HyperDrive sources
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Core
+          ref: ${{ steps.core.outputs.revision }}
+          path: OASIS Architecture/NextGenSoftware.OASIS.API.Core
+          sparse-checkout: Managers/OASIS HyperDrive/Synchronization
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
@@ -58,6 +74,22 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Read the pinned HyperDrive source revision
+        id: core
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse 'HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core')
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out the linked HyperDrive sources
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Core
+          ref: ${{ steps.core.outputs.revision }}
+          path: OASIS Architecture/NextGenSoftware.OASIS.API.Core
+          sparse-checkout: Managers/OASIS HyperDrive/Synchronization
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
