@@ -4347,6 +4347,8 @@ def seed_owned_holo(docker, network, marker, created, directory, api_image, sour
         'set -eu; cd /fixture; '
         '/runtime/hc sandbox --piped create --in-process-lair --root /fixture '
         '--directories conductor network mem < /fixture/passphrase; '
+        'sed -i "s#bootstrap_url:.*#bootstrap_url: http://127.0.0.1:9/#" /fixture/conductor/conductor-config.yaml; '
+        'grep -q "bootstrap_url: http://127.0.0.1:9/" /fixture/conductor/conductor-config.yaml; '
         'exec /runtime/hc sandbox --piped --holochain-path /runtime/holochain '
         '-f=65464 run 0 < /fixture/passphrase'
     )
