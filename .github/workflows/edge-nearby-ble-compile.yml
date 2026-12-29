@@ -13,6 +13,8 @@ on:
       - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.Contracts/**'
       - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/SecureSessionStore.java'
+      - 'Scripts/AndroidStorageCheck.java'
       - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm'
       - '.github/workflows/edge-nearby-ble-compile.yml'
   push:
@@ -21,6 +23,8 @@ on:
       - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging*/**'
       - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java'
+      - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/SecureSessionStore.java'
+      - 'Scripts/AndroidStorageCheck.java'
       - 'UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/iOS/OASISEdgeBle.mm'
       - '.github/workflows/edge-nearby-ble-compile.yml'
 
@@ -73,6 +77,15 @@ jobs:
           set -euo pipefail
           javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-35/android.jar" \
             -d "$RUNNER_TEMP/edge-ble" UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/EdgeBlePort.java
+      - name: Check Android protected storage commit failures
+        run: |
+          set -euo pipefail
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          dir="$RUNNER_TEMP/edge-storage"
+          mkdir -p "$dir"
+          echo 'package com.unity3d.player; public class UnityPlayer { public static android.app.Activity currentActivity; }' > "$dir/UnityPlayer.java"
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$jar" -d "$dir" "$dir/UnityPlayer.java" Scripts/AndroidStorageCheck.java UnityPackages/com.nextgensoftware.oasis.edge/Runtime/Plugins/Android/SecureSessionStore.java
+          java -classpath "$dir:$jar" one.oasisomniverse.edge.AndroidStorageCheck
       - name: Compile net10.0-android
         run: dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj' -c Release -f net10.0-android -p:EdgeBlePlatform=android -m:2 -nr:false
 

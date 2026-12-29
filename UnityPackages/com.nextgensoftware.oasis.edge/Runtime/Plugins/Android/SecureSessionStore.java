@@ -27,7 +27,7 @@ public final class SecureSessionStore {
         payload[0] = (byte)cipher.getIV().length;
         System.arraycopy(cipher.getIV(), 0, payload, 1, cipher.getIV().length);
         System.arraycopy(encrypted, 0, payload, cipher.getIV().length + 1, encrypted.length);
-        preferences().edit().putString(key, Base64.encodeToString(payload, Base64.NO_WRAP)).commit();
+        commitOrThrow(preferences().edit().putString(key, Base64.encodeToString(payload, Base64.NO_WRAP)));
     }
 
     public static String load(String key) throws Exception {
@@ -50,7 +50,11 @@ public final class SecureSessionStore {
     }
 
     public static void delete(String key) {
-        preferences().edit().remove(key).commit();
+        commitOrThrow(preferences().edit().remove(key));
+    }
+
+    static void commitOrThrow(SharedPreferences.Editor editor) {
+        if (!editor.commit()) throw new IllegalStateException("Protected storage update failed.");
     }
 
     private static SecretKey getOrCreateKey(String alias) throws Exception {
