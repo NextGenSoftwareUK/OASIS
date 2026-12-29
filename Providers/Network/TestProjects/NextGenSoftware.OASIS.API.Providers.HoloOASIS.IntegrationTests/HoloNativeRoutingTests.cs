@@ -43,7 +43,9 @@ public sealed class HoloNativeRoutingTests
                 return hash;
             }
 
-            var avatar = new Avatar { Id = id, Username = username, Email = email, FirstName = "Original" };
+            var did = $"did:oasis:test-{id:N}";
+            var didKey = "02" + new string('a', 64);
+            var avatar = new Avatar { Id = id, Username = username, Email = email, FirstName = "Original", DID = did, DIDPublicKey = didKey };
             Assert.True((await holo.SaveAvatarAsync(avatar)).IsSaved);
             avatar.FirstName = "Current";
             Assert.True((await holo.SaveAvatarAsync(avatar)).IsSaved);
@@ -71,6 +73,11 @@ public sealed class HoloNativeRoutingTests
                 Check(sync ? holo.LoadAvatarDetailByEmail(address) : await holo.LoadAvatarDetailByEmailAsync(address), exists);
                 Check(sync ? holo.LoadAvatarDetailByUsername(name) : await holo.LoadAvatarDetailByUsernameAsync(name), exists);
             }
+            // The DID and its key are part of the account, so they have to come back with it.
+            var stored = sync ? holo.LoadAvatar(id) : await holo.LoadAvatarAsync(id);
+            Assert.True(!stored.IsError && stored.IsLoaded, stored.Message);
+            Assert.Equal((did, didKey), (stored.Result.DID, stored.Result.DIDPublicKey));
+
             void Check<T>(OASISResult<T> found, bool exists) where T : IHolonBase
             {
                 if (exists)
