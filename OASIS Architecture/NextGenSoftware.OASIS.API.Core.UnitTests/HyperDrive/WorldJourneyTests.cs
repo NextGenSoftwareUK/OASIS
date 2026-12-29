@@ -16,6 +16,73 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class WorldJourneyTests
 {
+    [Fact]
+    public void PresenceDistinguishesFirstVisitFromUnavailableOrUnreadableRenewal()
+    {
+        var now=DateTime.UtcNow;
+        var load=new NextGenSoftware.OASIS.Common.OASISResult<IHolon>();
+        Assert.Null(KarmaManager.OutdoorChecks(load,now));
+        load.ErrorCode=NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound;
+        Assert.Empty(KarmaManager.OutdoorChecks(load,now));
+        load.IsError=true;
+        Assert.Empty(KarmaManager.OutdoorChecks(load,now));
+        load.Exception=new TimeoutException();
+        Assert.Null(KarmaManager.OutdoorChecks(load,now));
+
+        var visit=Guid.NewGuid();
+        const string key="ourworld.outdoor.v1";
+        var record=new STARNETHolon(HolonType.GameSession){MetaData=new Dictionary<string,object>()};
+        load=new(){Result=record};
+        foreach(string bad in new[]{"null","", "{"})
+        {
+            record.MetaData[key]=bad;
+            Assert.Null(KarmaManager.OutdoorChecks(load,now));
+        }
+        record.MetaData[key]=Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<Guid,DateTime>{
+            {visit,now.AddSeconds(-90)},{Guid.NewGuid(),now.AddSeconds(-91)},{Guid.NewGuid(),now.AddSeconds(1)}});
+        Assert.Equal(visit,Assert.Single(KarmaManager.OutdoorChecks(load,now)).Key);
+        load.IsWarning=true;
+        Assert.Null(KarmaManager.OutdoorChecks(load,now));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task OneFailedTeamReadCannotPublishAPartialPicker()
+    {
+        var actor=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var first=Guid.NewGuid();
+        var second=Guid.NewGuid();
+        var history=new Dictionary<string,object>{{"latestTeam",first.ToString()},{"previousTeams",second.ToString()}};
+        var match=new HarmonyArenaManager.Match{Mode="Rescue",Until=now.AddMinutes(5)};
+        match.Players.Add(new HarmonyArenaManager.Side{Owner=actor,Elements=new[]{"Fire"},Pets=new[]{Guid.NewGuid()}});
+        var record=new STARNETHolon(HolonType.GameSession){Id=first,MetaData=new Dictionary<string,object>{
+            {OwnedRecordTypes.EntityTypeKey,OwnedRecordTypes.HarmonyArena},
+            {HarmonyArenaManager.Key,Newtonsoft.Json.JsonConvert.SerializeObject(match)}}};
+        var good=new NextGenSoftware.OASIS.Common.OASISResult<(ProviderType Authority,IHolon Record)>
+            {Result=(ProviderType.Default,record)};
+        var other=new NextGenSoftware.OASIS.Common.OASISResult<(ProviderType Authority,IHolon Record)>{IsError=true};
+        System.Threading.Tasks.Task<HarmonyArenaManager.Match> Load(Guid id)=>
+            System.Threading.Tasks.Task.FromResult(HarmonyArenaManager.ResumeRecord(id==first?good:other));
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>HarmonyArenaManager.TeamChoicesAsync(history,actor,now,Load));
+        other.IsError=false;
+        Assert.Equal(first,Assert.Single(await HarmonyArenaManager.TeamChoicesAsync(history,actor,now,Load)).SessionId);
+        record.MetaData[HarmonyArenaManager.Key]="null";
+        Assert.Throws<Newtonsoft.Json.JsonException>(()=>HarmonyArenaManager.ResumeRecord(good));
+    }
+
+    [Fact]
+    public void ResumeSkipsMissingRecordsButNeverReportsAnOutageAsAnEmptyTeamList()
+    {
+        var saved=new NextGenSoftware.OASIS.Common.OASISResult<(ProviderType Authority,IHolon Record)>();
+        Assert.Null(HarmonyArenaManager.ResumeRecord(saved));
+        saved.IsError=true;
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.ResumeRecord(saved));
+        saved.IsError=false;
+        saved.IsWarning=true;
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.ResumeRecord(saved));
+        Assert.Throws<InvalidOperationException>(()=>HarmonyArenaManager.ResumeRecord(null));
+    }
+
     [Theory]
     [InlineData(true,"guide","previousGuides","keeper")]
     [InlineData(false,"keeper","previousKeepers","guide")]
@@ -114,6 +181,10 @@ public class WorldJourneyTests
             "26.0","26.1","26.2","26.3","26.4"}};
         var park=new PlaceVisitRecord{Category="Park",VisitedUtc=now.AddSeconds(-91)};
         string Care(string action,out int points)=>PetProgress.DailyCare(pet,action,now,skills,new[]{park},out points);
+        Assert.Equal(KarmaManager.VisitCheckUnavailable,PetProgress.DailyCare(pet,"Explore",now,skills,null,out int offline));
+        Assert.Equal(0,offline);
+        Assert.Null(pet.Progress.ExploredUtc);
+        Assert.Equal(0,pet.Progress.NatureDays);
         Assert.NotNull(Care("Explore",out var xp));
         Assert.Equal(0,xp);
         Assert.Equal(0,pet.Progress.Crystals);
