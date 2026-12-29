@@ -400,3 +400,4 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - Before going live: state opened once by 0.7.3 probably cannot be opened by 0.7.1 again (from reading the source, not tested). Treat it as a one-way upgrade.
 - Not changed: the default version in the DNA, generated hApps, mobile runtimes, embedded packages and the standalone sandbox stay on 0.7.1.
 - Not compiled or tested yet. Open: read the runs, merge Development in, open the two PRs, then delete the measurement branch and the temporary client branches.
+- Later: Development is merged in (58f0b7a2 is the head now). Fork PR 9 conflicted with today's guide change; both paragraphs are kept (ed67ab17) and it can merge again.
