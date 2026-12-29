@@ -56,7 +56,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Linux Secret Service for protected restart tests
-        if: runner.os == 'Linux' && inputs.verify_desktop && matrix.profile == 'Edge'
+        if: runner.os == 'Linux' && matrix.profile == 'Edge'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libsecret-tools gnome-keyring dbus
@@ -93,7 +93,7 @@ jobs:
           if ($native.Count -ne 1) { throw 'Expected exactly one OGEngineClient native library.' }
           python Scripts/check_ogengine_exports.py $native[0].FullName 'OASIS Omniverse/OGEngineClient/ogengine.def'
           if ($LASTEXITCODE -ne 0) { throw 'Native gameplay exports are incomplete.' }
-          if ($edge -eq 'true' -and ($env:RID -eq 'win-x64' -or $env:VERIFY_DESKTOP -eq 'true')) {
+          if ($edge -eq 'true') {
             $sqlite = switch ($extension) {
               'dll' { 'e_sqlite3.dll' }
               'dylib' { 'libe_sqlite3.dylib' }
