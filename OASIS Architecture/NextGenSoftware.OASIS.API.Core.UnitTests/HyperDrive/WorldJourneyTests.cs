@@ -16,6 +16,26 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class WorldJourneyTests
 {
+    [Theory]
+    [InlineData(true,"guide","previousGuides","keeper")]
+    [InlineData(false,"keeper","previousKeepers","guide")]
+    public void EmptyRescueHistoryRequiresBothRoleBookmarksToBeAbsent(bool guide,string last,string earlier,string other)
+    {
+        var history=new Dictionary<string,object>{{other,Guid.NewGuid().ToString()}};
+        var empty=CrossTimeManager.EmptyRescueHistory(history,guide);
+        Assert.Equal("Empty",empty.Stage);
+        Assert.Equal(Guid.Empty,empty.SessionId);
+        Assert.Null(empty.Role);
+        Assert.Empty(empty.Actions);
+        Assert.Null(empty.RecentRescues);
+        Assert.Null(CrossTimeManager.EmptyRescueHistory(null,guide));
+        history[earlier]="broken";
+        Assert.Null(CrossTimeManager.EmptyRescueHistory(history,guide));
+        history.Remove(earlier);
+        history[last]=Guid.NewGuid().ToString();
+        Assert.Null(CrossTimeManager.EmptyRescueHistory(history,guide));
+    }
+
     [Fact]
     public void AvatarDetailCombinesSavedSkillsWithoutChangingImportedRanksAndCardsRespectSharing()
     {
