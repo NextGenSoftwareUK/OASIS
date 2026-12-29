@@ -161,6 +161,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/inventory/{itemId}/has") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfilePlayerCardByUsername")]
+        public Task<RestOperationResult> AvatarProfilePlayerCardByUsername([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/player-card/{username}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarProfileSearchDirectory")]
         public Task<RestOperationResult> AvatarProfileSearchDirectory([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -310,6 +315,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> ClanLoadByName([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/Clan/by-name") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("clanMyRoster")]
+        public Task<RestOperationResult> ClanMyRoster([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/Clan/my-roster") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("clanLoad")]
         public Task<RestOperationResult> ClanLoad([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
@@ -1850,6 +1860,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> AvatarProfileSendItemToClanAtomic([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/inventory/send-to-clan-atomic") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfileSyncGameProgression")]
+        public Task<RestOperationResult> AvatarProfileSyncGameProgression([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/progression/sync") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarProfileSearchAvatar")]
         public Task<RestOperationResult> AvatarProfileSearchAvatar([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,

@@ -1098,3 +1098,15 @@ the catalogue; the body carries only `quantity` (0 to 1000) and `stack`.
 | `INVENTORY_CATALOGUE_ITEM_NFT_BACKED` | the catalogue item is NFT-backed |
 
 The hosted-sync `star.inventory-item.v1` command accepts the same optional `catalogueItemId`, with the same rules.
+
+## Shared game profiles and clans
+
+All three operations require a signed-in avatar. Keep results scoped to the current session.
+
+| WEB4 request | JavaScript module method | Use |
+| --- | --- | --- |
+| GET `/api/avatar/player-card/{username}` | `avatar.playerCardByUsername({ username })` | Open another player's card. Supply a username, never an email. Show only fields returned for this viewer. Treat a missing or private card alike. |
+| POST `/api/avatar/progression/sync` | `avatar.syncGameProgression()` | Refresh the signed-in avatar's portable progression. Send no body. Use the returned spells, specialisations and equipment for display. Check ownership separately before using an item. |
+| GET `/api/Clan/my-roster` | `clan.myRoster()` | Read `members` from the player's clans. While `next` is present, call `clan.myRoster({ after: next })` for the next page. |
+
+Check the avatar result's error flag before replacing a cached profile. On a roster service error, keep the last successful list for that session and offer a retry.

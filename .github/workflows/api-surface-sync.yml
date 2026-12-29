@@ -54,7 +54,7 @@ jobs:
             git -C "$dir" fetch -q --depth 1 "https://github.com/NextGenSoftwareUK/$1.git" "$2"
             git -C "$dir" checkout -q --detach FETCH_HEAD
           }
-          fetch_sdk OASIS-API-Javascipt-Package-WEB4 749ea91503d08268e69e879f0192c08992f586e8
+          fetch_sdk OASIS-API-Javascipt-Package-WEB4 346579962f73158fcf9525b1c3663f858590fca1
           fetch_sdk OASIS-API-Javascript-Package-WEB5 c0c0f7ded0de8a7b87cb968e397a98c2b1377704
           for repo in OASIS-API-Javascript-Package-WEB{6,7,8,9,10}; do
             git clone -q --depth 1 "https://github.com/NextGenSoftwareUK/$repo.git" "$RUNNER_TEMP/sdk/$repo"
