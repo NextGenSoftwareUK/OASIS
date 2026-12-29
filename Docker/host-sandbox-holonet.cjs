@@ -14,7 +14,7 @@ function serviceConfiguration(environment, { folder = '/opt/holonet-sandbox', pr
   environment.OASIS_HOLONET_SANDBOX_TOKEN = token;
   // One demo at a time, so at most 6 Holochain agents: each takes about 100 MB of the conductor, which shares this container's memory with WEB4.
   const env = { ASPNETCORE_URLS: ENDPOINT, SANDBOX_GATEWAY_TOKEN: token, SANDBOX_MODE: 'web4', SANDBOX_DEMOS_AT_ONCE: '1',
-    HOLONET_ADMIN_URI: CONDUCTOR, SANDBOX_CONDUCTOR_VERSION: '0.7.1', DOTNET_GCHeapHardLimit: '0x10000000', Logging__LogLevel__Default: 'Warning' };
+    HOLONET_ADMIN_URI: CONDUCTOR, SANDBOX_CONDUCTOR_VERSION: '0.7.3', DOTNET_GCHeapHardLimit: '0x10000000', Logging__LogLevel__Default: 'Warning' };
   for (const key of ['PATH', 'HOME', 'RAILWAY_REPLICA_REGION']) if (environment[key]) env[key] = environment[key];
   return {
     // Lower processor priority than WEB4, and the first to be stopped if the container runs out of memory.

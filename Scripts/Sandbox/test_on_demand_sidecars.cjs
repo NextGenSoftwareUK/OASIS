@@ -164,6 +164,7 @@ test('the HoloNET sandbox sidecar gets its own token, no WEB4 secrets, and is re
   const conductor = require('node:fs').readFileSync(require('node:path').join(__dirname,
     '../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasisDevelopmentConductor.cs'), 'utf8');
   assert.ok(conductor.includes(`AdminEndpoint = "${service.env.HOLONET_ADMIN_URI}"`) && service.env.SANDBOX_MODE === 'web4');
+  assert.ok(conductor.includes(`HolochainVersion = "${service.env.SANDBOX_CONDUCTOR_VERSION}"`), 'the version shown is the one that runs');
   assert.ok(new URL(environment.OASIS_HOLONET_SANDBOX_URL).hostname === '127.0.0.1');
   await service.check(new AbortController().signal);
   assert.strictEqual(calls.length, 3);
