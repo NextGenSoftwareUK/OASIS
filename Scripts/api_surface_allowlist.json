@@ -41,8 +41,7 @@
    "WEB6 OpenAICompat.*": "OpenAI wire compatibility is an HTTP contract",
    "WEB6 A2A.JsonRpc": "A2A JSON-RPC is itself a transport over HTTP",
    "WEB6 *.*Stream*": "server-sent events; streaming is exposed over HTTP",
-   "* Oidc.*": "OpenID Connect redirects and token endpoints are HTTP by specification",
-   "WEB4 Files.UploadFile": "the REST action binds a raw byte body and form values at once; send it over REST"
+   "* Oidc.*": "OpenID Connect redirects and token endpoints are HTTP by specification"
   },
   "graphql": {
    "WEB4 Subscription.GetDelegatedAllowance": "internal: consuming services only, authenticated by service identity",
@@ -53,8 +52,7 @@
    "WEB6 OpenAICompat.*": "OpenAI wire compatibility is an HTTP contract",
    "WEB6 A2A.JsonRpc": "A2A JSON-RPC is itself a transport over HTTP",
    "WEB6 *.*Stream*": "server-sent events; streaming is exposed over HTTP",
-   "* Oidc.*": "OpenID Connect redirects and token endpoints are HTTP by specification",
-   "WEB4 Files.UploadFile": "the REST action binds a raw byte body and form values at once; send it over REST"
+   "* Oidc.*": "OpenID Connect redirects and token endpoints are HTTP by specification"
   }
  },
  "mcpToolMap": {

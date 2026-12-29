@@ -149,6 +149,7 @@ EXAMPLE_BODIES = {
     "/api/places/journal": {"habitat":"{{habitat}}","answer":"{{answer}}"},
     "/api/places/journey": {"action":"read","revision":0,"operationId":"{{$guid}}"},
     "/api/places/light-mission": {"visitId":"{{visitId}}","action":"Read"},
+    "/api/files/upload-file": "T0FTSVM=",
     "/api/places/light-zones": ["{{placeId}}"],
     "/api/places/observe": {"id":"{{$guid}}","placeId":"{{placeId}}","latitude":0,"longitude":0,"observedUtc":"{{$isoTimestamp}}","sourceApp":"Our World"},
     "/api/Search": {"searchOnlyForCurrentAvatar": True,"recursive": False,"searchGroups":[{"kind":"text","searchQuery":"walk","holonType":"All","searchHolons": True,"searchAvatars": False,"holonSearchParams":{"searchAllFields": False,"name": True,"description": True,"metaData": False}}]},
@@ -305,6 +306,9 @@ def build():
             if verb in ("POST", "PUT", "PATCH", "DELETE"):
                 headers.append({"key": "Idempotency-Key", "value": "{{$guid}}"})
             request = {"method": verb, "header": headers, "url": pm_url(path)}
+            if key == ("POST", "/api/files/upload-file"):
+                request["url"] += "?fileName=sample.txt&contentType=text%2Fplain&description=Sample"
+                request["description"] = "The JSON body is a quoted base64 string. This example stores the text OASIS."
             if key == ("GET", "/api/subscription/app-owner/{appid}/settings"):
                 request["description"] = "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
             if key in CHECKOUT_PROVIDER_ROUTES:

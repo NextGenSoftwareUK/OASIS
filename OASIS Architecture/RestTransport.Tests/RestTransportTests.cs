@@ -29,6 +29,57 @@ public sealed class Mutation { public string Noop() => "ok"; }
 [Collection("Process environment")]
 public class RestTransportTests
 {
+#if WEB4
+    [Theory]
+    [InlineData("GraphQL")]
+    [InlineData("gRPC")]
+    [InlineData("gRPC-Web")]
+    public async Task FileUploadForwardsBytesQueryAndIdentity(string protocol)
+    {
+        await using var app = await Host();
+        var fields = new Dictionary<string,string> { ["fileName"] = "leaf & sky.png", ["contentType"] = "image/png", ["description"] = "a+b" };
+        string body = JsonSerializer.Serialize(new byte[] { 0, 1, 128, 255 });
+        async Task<(int status, string payload)> Call(string token)
+        {
+            if (protocol == "GraphQL")
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, "/graphql");
+                request.Headers.Add("Authorization", "Bearer " + token);
+                request.Content = JsonContent.Create(new {
+                    query = "mutation($q:String,$body:String){filesUploadFile(query:$q,body:$body){status body}}",
+                    variables = new { q = JsonSerializer.Serialize(fields), body }
+                });
+                using var response = await app.GetTestClient().SendAsync(request);
+                var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+                var result = json.GetProperty("data").GetProperty("filesUploadFile");
+                return (result.GetProperty("status").GetInt32(), result.GetProperty("body").GetString() ?? "");
+            }
+            bool web = protocol == "gRPC-Web";
+            HttpMessageHandler handler = app.GetTestServer().CreateHandler();
+            if (web) handler = new Grpc.Net.Client.Web.GrpcWebHandler(handler);
+            using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions {
+                HttpHandler = handler, DisposeHttpClient = true,
+                HttpVersion = web ? System.Net.HttpVersion.Version11 : System.Net.HttpVersion.Version20,
+                HttpVersionPolicy = HttpVersionPolicy.RequestVersionExact
+            });
+            var rpc = new RestFilesService.RestFilesServiceClient(channel);
+            var message = new RestRequest { BodyJson = body };
+            message.Query.Add(fields);
+            var reply = await rpc.UploadFileAsync(message, new Metadata { { "authorization", "Bearer " + token } });
+            return (reply.Status, reply.Body);
+        }
+        Assert.Equal(401, (await Call("bad")).status);
+        var accepted = await Call("good");
+        Assert.Equal(200, accepted.status);
+        using var echo = JsonDocument.Parse(accepted.payload);
+        Assert.Equal("POST", echo.RootElement.GetProperty("method").GetString());
+        Assert.Equal("/api/files/upload-file", echo.RootElement.GetProperty("path").GetString());
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(echo.RootElement.GetProperty("query").GetString());
+        foreach (var field in fields) Assert.Equal(field.Value, query[field.Key].ToString());
+        Assert.Equal(body, echo.RootElement.GetProperty("body").GetString());
+    }
+#endif
+
 #if WEB5
     [Theory]
     [InlineData("GraphQL")]

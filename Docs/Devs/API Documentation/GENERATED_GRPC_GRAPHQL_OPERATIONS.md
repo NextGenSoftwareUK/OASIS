@@ -13,8 +13,8 @@ REST operations without a hand-written rpc or GraphQL field get a generated one 
 - An operation runs through the host's own HTTP pipeline (`OASIS Architecture/RestTransport`), so the REST route's
   authorization, validation, rate limits and metering apply. On WEB4 the existing gRPC/GraphQL rule also applies:
   the caller must be a Wizard.
-- Excluded: operations listed with a reason in `Scripts/api_surface_allowlist.json`, and `Files.UploadFile` (its REST action binds a raw body
-  and form values at once).
+- Excluded: operations listed with a reason in `Scripts/api_surface_allowlist.json`.
+- WEB4 `filesUploadFile` and `RestFilesService.UploadFile` use the same JSON byte array encoding as POST /api/files/upload-file. Encode bytes as a base64 string and JSON-serialize that string, including the quotes, for `body` or `body_json`. Pass `fileName`, `contentType` and optional `description` in the query map. This is a unary request. The legacy form metadata parameter cannot accompany a JSON body.
 
 ## Development requirements
 

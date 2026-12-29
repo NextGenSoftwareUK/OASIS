@@ -493,6 +493,7 @@ service RestFilesService {
   rpc DownloadFile (RestRequest) returns (RestResponse);
   rpc GetAllFilesStoredForCurrentLoggedInAvatar (RestRequest) returns (RestResponse);
   rpc GetFileCountForCurrentLoggedInAvatar (RestRequest) returns (RestResponse);
+  rpc UploadFile (RestRequest) returns (RestResponse);
   rpc UpdateFileMetadata (RestRequest) returns (RestResponse);
 }
 

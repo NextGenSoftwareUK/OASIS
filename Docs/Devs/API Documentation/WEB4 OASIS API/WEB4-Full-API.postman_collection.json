@@ -6945,10 +6945,11 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/files/upload-file",
+            "url": "{{web4BaseUrl}}/api/files/upload-file?fileName=sample.txt&contentType=text%2Fplain&description=Sample",
+            "description": "The JSON body is a quoted base64 string. This example stores the text OASIS.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "\"T0FTSVM=\"",
               "options": {
                 "raw": {
                   "language": "json"
