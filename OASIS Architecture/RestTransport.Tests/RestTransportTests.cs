@@ -29,6 +29,56 @@ public sealed class Mutation { public string Noop() => "ok"; }
 [Collection("Process environment")]
 public class RestTransportTests
 {
+#if WEB5
+    [Theory]
+    [InlineData("GraphQL")]
+    [InlineData("gRPC")]
+    [InlineData("gRPC-Web")]
+    public async Task MapBindingForwardsQuestIdPayloadAndIdentity(string protocol)
+    {
+        await using var app = await Host();
+        string id = Guid.NewGuid().ToString();
+        const string body = """{"map":"garden","objective":"gate"}""";
+        async Task<(int status, string payload)> Call(string token, bool includeId)
+        {
+            if (protocol == "GraphQL")
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, "/graphql");
+                request.Headers.Add("Authorization", "Bearer " + token);
+                request.Content = JsonContent.Create(new {
+                    query = "mutation($path:String,$body:String){questsBindMapObjective(path:$path,body:$body){status body}}",
+                    variables = new { path = includeId ? JsonSerializer.Serialize(new { id }) : null, body }
+                });
+                using var response = await app.GetTestClient().SendAsync(request);
+                var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+                var result = json.GetProperty("data").GetProperty("questsBindMapObjective");
+                return (result.GetProperty("status").GetInt32(), result.GetProperty("body").GetString() ?? "");
+            }
+            bool web = protocol == "gRPC-Web";
+            HttpMessageHandler handler = app.GetTestServer().CreateHandler();
+            if (web) handler = new Grpc.Net.Client.Web.GrpcWebHandler(handler);
+            using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions {
+                HttpHandler = handler, DisposeHttpClient = true,
+                HttpVersion = web ? System.Net.HttpVersion.Version11 : System.Net.HttpVersion.Version20,
+                HttpVersionPolicy = HttpVersionPolicy.RequestVersionExact
+            });
+            var rpc = new RestQuestsService.RestQuestsServiceClient(channel);
+            var message = new RestRequest { BodyJson = body };
+            if (includeId) message.Path["id"] = id;
+            var reply = await rpc.BindMapObjectiveAsync(message, new Metadata { { "authorization", "Bearer " + token } });
+            return (reply.Status, reply.Body);
+        }
+        Assert.Equal((400, "The path values match no route. Routes: POST /api/Quests/{id:guid}/bind-objective"), await Call("good", false));
+        Assert.Equal(401, (await Call("bad", true)).status);
+        var accepted = await Call("good", true);
+        Assert.Equal(200, accepted.status);
+        using var echo = JsonDocument.Parse(accepted.payload);
+        Assert.Equal("POST", echo.RootElement.GetProperty("method").GetString());
+        Assert.Equal($"/api/Quests/{id}/bind-objective", echo.RootElement.GetProperty("path").GetString());
+        Assert.Equal(body, echo.RootElement.GetProperty("body").GetString());
+    }
+#endif
+
     // A stand-in REST pipeline: authorizes the caller and echoes what the route received.
     private static async Task<WebApplication> Host(List<string>? metered = null, X509Certificate2? tls = null)
     {
