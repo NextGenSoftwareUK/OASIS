@@ -15,12 +15,17 @@ public class DeferredActionTests
         {
             using (var store = new EdgeSQLiteSyncStateStore(db))
             {
+                await store.CacheDisplayAsync(owner, "pets", "old");
+                await store.CacheDisplayAsync(owner, "pets", "updated");
                 Assert.True(await store.TryDeferAsync(owner, "care", item));
                 Assert.False(await store.TryDeferAsync(owner, "care", item));
                 Assert.False(await store.TryDeferAsync(owner, "care", next));
             }
             using (var store = new EdgeSQLiteSyncStateStore(db))
             {
+                Assert.Null(await store.ReadDisplayAsync(other, "pets"));
+                Assert.Null(await store.ReadDisplayAsync(owner, "another"));
+                Assert.Equal("updated", await store.ReadDisplayAsync(owner, "pets"));
                 Assert.Empty(await store.DeferredAsync(other, "care"));
                 Assert.Empty(await store.DeferredAsync(owner, "another"));
                 Assert.False(await store.ResolveDeferredAsync(other, "care", item.OperationId));
