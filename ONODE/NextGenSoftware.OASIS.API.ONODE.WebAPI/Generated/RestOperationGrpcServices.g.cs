@@ -905,6 +905,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public RestEggsGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
         public override Task<RestResponse> GetCurrentEggQuestLeaderBoard(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/get-current-egg-quest-leader-board") }, request, context);
+        public override Task<RestResponse> GetCurrentEggQuests(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/get-current-egg-quests") }, request, context);
         public override Task<RestResponse> GetMyEggs(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/my-eggs") }, request, context);
         public override Task<RestResponse> Cleanup(RestRequest request, ServerCallContext context)

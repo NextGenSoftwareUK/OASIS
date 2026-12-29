@@ -476,6 +476,7 @@ service RestCqlV1Service {
 
 service RestEggsService {
   rpc GetCurrentEggQuestLeaderBoard (RestRequest) returns (RestResponse);
+  rpc GetCurrentEggQuests (RestRequest) returns (RestResponse);
   rpc GetMyEggs (RestRequest) returns (RestResponse);
   rpc Cleanup (RestRequest) returns (RestResponse);
   rpc DiscoverEgg (RestRequest) returns (RestResponse);
