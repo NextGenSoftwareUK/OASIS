@@ -1,8 +1,19 @@
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Gardens;
+using Xunit;
 
 public sealed class GardenRulesTests
 {
+    [Fact]
+    public void ReconnectingAcrossMidnightRequiresANewObservation()
+    {
+        var reset=new DateTime(2027,1,1,0,0,0,DateTimeKind.Utc);
+        var yesterday=reset.AddTicks(-1);
+        Assert.False(GardenRules.NewRefill(yesterday,0,reset));
+        Assert.True(GardenRules.NewRefill(reset,yesterday.Ticks,reset));
+        Assert.False(GardenRules.NewRefill(reset,reset.Ticks,reset.AddSeconds(1)));
+    }
+
     [Fact]
     public void RefillReplayCannotRestoreSpentWater()
     {
