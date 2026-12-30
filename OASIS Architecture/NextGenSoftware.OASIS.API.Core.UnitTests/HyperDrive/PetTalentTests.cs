@@ -7,6 +7,63 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class PetTalentTests
 {
+    [Theory]
+    [InlineData("Rescue")]
+    [InlineData("Restore")]
+    public void HarmonyWaveRequiresTwoHelpersAndSurvivesPassingTheTurn(string mode)
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode=mode,Begun=true,Until=now.AddMinutes(1),Energy=45};
+        for(int i=0;i<2;i++) m.Players.Add(new HarmonyArenaManager.Side { Owner=Guid.NewGuid(),
+            Elements=new[]{"Fire","Earth"},Pets=new Guid[2] });
+        HarmonyArenaManager.Move(m,0,"Guard",now);
+        HarmonyArenaManager.Move(m,1,"Switch",now);
+        HarmonyArenaManager.Move(m,0,"Guard",now);
+        Assert.Equal(1,HarmonyArenaManager.Teamwork(m,now));
+        Assert.Null(HarmonyArenaManager.TeamCast(m,1,now));
+        HarmonyArenaManager.Move(m,1,"Heal",now);
+        Assert.Equal(2,HarmonyArenaManager.Teamwork(m,now));
+        Assert.Null(HarmonyArenaManager.TeamCast(m,1,now));
+        Assert.NotNull(HarmonyArenaManager.TeamCast(m,0,now));
+        HarmonyArenaManager.Move(m,0,"Guard",now);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Null(HarmonyArenaManager.TeamCast(m,1,m.Until));
+        m.Target=25;
+        var wave=HarmonyArenaManager.TeamCast(m,1,now);
+        Assert.Equal((mode=="Restore"?24:25,20,0),(wave.Hit,wave.Healing,wave.Reply));
+        var prior=m.Energy;
+        HarmonyArenaManager.Move(m,1,"TeamCast",now);
+        Assert.Equal(prior+20,m.Energy);
+        Assert.Equal(25-wave.Hit,m.Target);
+        Assert.Empty(m.LightCasters);
+        Assert.True(m.HarmonyUsed);
+        Assert.Empty(m.Players[1].PetCharges);
+        Assert.Empty(m.Players[1].SpentSpells);
+        Assert.Null(HarmonyArenaManager.TeamCast(m,0,now));
+        Assert.Null(HarmonyArenaManager.Teamwork(m,now));
+    }
+
+    [Fact]
+    public void HarmonyWaveRejectsSoloDuelsAndUnhelpfulHealing()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(1)};
+        m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Air"},Pets=new Guid[1]});
+        Assert.Null(HarmonyArenaManager.Teamwork(m,now));
+        m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water"},Pets=new Guid[1]});
+        HarmonyArenaManager.Move(m,0,"Heal",now);
+        Assert.Equal(0,HarmonyArenaManager.Teamwork(m,now));
+        foreach(var side in m.Players) m.Helpers.Add(side.Owner);
+        m.Mode="Duel";
+        Assert.Null(HarmonyArenaManager.TeamCast(m,1,now));
+        m.Mode="Restore";
+        m.Target=1;
+        Assert.Null(HarmonyArenaManager.TeamCast(m,1,now));
+        m.Energy=98;
+        var wave=HarmonyArenaManager.TeamCast(m,1,now);
+        Assert.Equal((0,2),(wave.Hit,wave.Healing));
+    }
+
     [Fact]
     public void ArenaBuildRequiresBudgetAndParentsAndBothTwinSlots()
     {
