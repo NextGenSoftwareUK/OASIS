@@ -5,6 +5,19 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using static NextGenSoftware.OASIS.API.Core.Managers.CompetitionManager;
 
+if(args.Length==2 && args[1]=="--beam")
+{
+    var file=Directory.GetFiles(args[0],"*.beam").Single();
+    var capsule=new CrossTimeManager.Gate{Keeper=Guid.NewGuid(),Guide=Guid.Parse("22222222-2222-4222-8222-222222222222"),
+        Landmark="park",Stage="Bloom",FernRescued=true,GuideAtRescue=true};
+    var tower=new ParkStarTower{PlaceId="park",Level=1};
+    var state=await RankedRoundWorker.ImportBeam(file,mail=>Task.FromResult(CrossTimeManager.Land(tower,capsule,mail)));
+    if(state!="saved" || tower.Support["Dino"].North!=24 || tower.GuardPower!=1)
+        throw new Exception("Beam did not land");
+    Console.WriteLine("Dino landed at the 30 metre limit");
+    return;
+}
+
 if(args.Length==2 && args[1]=="--crystal")
 {
     var file=Directory.GetFiles(args[0],"*.crystal").Single();

@@ -117,3 +117,11 @@ For an isolated test, compile with `cc test_crystal.c -o test_crystal` and run t
     test_crystal <directory> queue
     RoundInterop <directory> --crystal
     test_crystal <directory> saved
+
+## Park reinforcements
+
+A trusted One World host calls ow_send_beam from beam_host.h after committing the inventory debit, gate, support kind, landing point and unique dispatch UUID together. Use one publisher per dispatch. Keep the same ID across retries. Follow the crystal receipt states above. The private directory must be shared with the receiving worker. Never grant player clients access.
+
+East and North are signed whole metres from the tower centre. Check the approved park boundary on the host. The receiver verifies the guide, recovered gate, park and active tower radius. Supported kinds are Dino, Shield, Armor, Supplies, Guide, Weapon, Ammo and PowerUp. Only one of each can be active per tower. An invalid dispatch needs reconciliation before issuing a new one.
+
+Compile test_beam.c, then run test_beam <empty-directory> queue, RoundInterop <directory> --beam and test_beam <directory> saved. This checks delivery at the level-one edge. The official game server still needs the forge and inventory connection.
