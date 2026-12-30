@@ -63,6 +63,24 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void DuetsRequireAnArenaSpellAndBoostOneCorrectCounterPerMember()
+    {
+        Assert.Null(CrossTimeManager.DuetSpell(new[]{"Imaginary","Resurrection"}));
+        Assert.Equal("Heal",CrossTimeManager.DuetSpell(new[]{null,"Heal","Fireball"}));
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{PlaceId="oak",Threat=7,ProtectedBuilder=a};
+        tower.Defend(b,Guid.NewGuid(),"WardPulse",Park(now),now,true);
+        Assert.Empty(tower.DuetMembers);
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,true);
+        Assert.Equal(3,tower.Threat);
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,true);
+        Assert.Equal(2,tower.Threat);
+        tower.Defend(Guid.NewGuid(),Guid.NewGuid(),tower.Counter,Park(now),now,true);
+        Assert.Equal(0,tower.Threat);
+        Assert.Equal(2,tower.DuetMembers.Count);
+    }
+
+    [Fact]
     public void RifleHitsUseGuardVisitAndBuilderRules()
     {
         var now=DateTime.UtcNow;
