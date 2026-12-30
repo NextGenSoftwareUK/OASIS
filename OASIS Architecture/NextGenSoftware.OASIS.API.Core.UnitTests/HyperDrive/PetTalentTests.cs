@@ -325,4 +325,38 @@ public class PetTalentTests
         m.Mode="Duel";
         Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
     }
+
+    [Theory]
+    [InlineData("Fire","Fireball",30,0,16)]
+    [InlineData("Air","Gust",18,0,8)]
+    [InlineData("Water","Purify",8,16,10)]
+    [InlineData("Earth","Stone Skin",10,0,0)]
+    public void JourneySpellFollowsPetAndSpendsOnce(string element,string name,int hit,int heal,int reply)
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match { Mode="Rescue", Begun=true, Until=now.AddMinutes(2), Energy=50 };
+        var side=new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Ether",element},
+            Pets=new Guid[2], SpellBar=new string[2]};
+        m.Players.Add(side);
+        side.Active=1;
+        Assert.Empty(HarmonyArenaManager.Casts(m,0,now));
+        side.Fireball=side.Gust=side.Purify=side.StoneSkin=true;
+        side.Active=0;
+        Assert.Empty(HarmonyArenaManager.Casts(m,0,now));
+        side.Active=1;
+        Assert.Equal("Cast1",Assert.Single(HarmonyArenaManager.Casts(m,0,now)).Action);
+        side.SpellBar=new[]{"Spark","Shrink"};
+        Assert.DoesNotContain(HarmonyArenaManager.Casts(m,0,now),c=>c.Spell==name);
+        side.SpellBar[1]=null;
+        var cast=HarmonyArenaManager.Casts(m,0,now).Single(c=>c.Action=="Cast2");
+        Assert.Equal((name,hit,heal,reply),(cast.Spell,cast.Hit,cast.Healing,cast.Reply));
+        HarmonyArenaManager.Move(m,0,cast.Action,now);
+        Assert.Equal(100-hit,m.Target);
+        Assert.Equal(50+heal-reply,m.Energy);
+        Assert.Equal(name,side.PetCharges[1]);
+        Assert.Equal("Spark",Assert.Single(HarmonyArenaManager.Casts(m,0,now)).Spell);
+        Assert.Null(side.SpellBar[1]);
+        m.Mode="Duel";
+        Assert.Empty(HarmonyArenaManager.Casts(m,0,now));
+    }
 }
