@@ -7,7 +7,10 @@ int main(int argc,char **argv)
         "22222222-2222-4222-8222-222222222222","Dino",18,24};
     if(argc==4) item.kind=argv[3];
     assert(ow_send_beam(argv[1],&item,item.gate)==OW_CRYSTAL_REVIEW);
-    item.north=120;
+    char edge[256];
+    item.east=0; item.north=220;
+    assert(ow_beam_bytes(edge,&item)>0);
+    item.east=18;
     assert(ow_send_beam(argv[1],&item,item.guide)==OW_CRYSTAL_REVIEW);
     item.north=24;
     assert(ow_send_beam(argv[1],&item,item.guide)==(!strcmp(argv[2],"queue")?OW_CRYSTAL_QUEUED:OW_CRYSTAL_DELIVERED));

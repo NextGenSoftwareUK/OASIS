@@ -11,8 +11,8 @@ static int ow_beam_bytes(char out[256],const ow_beam *item)
 {
     const char *allowed[]={"Dino","Guide","Supplies","Weapon","Ammo","PowerUp","Armor","Shield","SurgeCrystal","AtlanteanCore"};
     if (!item || !item->kind || !ow_crystal_id(item->dispatch) || !ow_crystal_id(item->gate) ||
-        !ow_crystal_id(item->guide) || item->east < -120 || item->east>120 ||
-        item->north < -120 || item->north>120 || item->east*item->east+item->north*item->north>14400)
+        !ow_crystal_id(item->guide) || item->east < -220 || item->east>220 ||
+        item->north < -220 || item->north>220 || item->east*item->east+item->north*item->north>48400)
         return 0;
     for (size_t i=0;i<sizeof allowed/sizeof *allowed;i++) {
         if (strcmp(item->kind,allowed[i])) continue;
