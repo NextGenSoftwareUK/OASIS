@@ -168,9 +168,15 @@ public class PetTalentTests
         int hit=HarmonyArenaManager.HitPreview(m,1,true,now).Value;
         Assert.Equal(combo=="Lifespring"?29:41,hit);
         HarmonyArenaManager.Move(m,1,"Pulse",now);
+        Assert.Equal(combo,m.ResolvedPulseCombo);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Equal(combo,m.ResolvedPulseCombo);
         Assert.Equal(100-19-hit,m.Target);
         Assert.Equal(combo=="Lifespring"?66:48,m.Energy);
         Assert.NotEqual(combo,HarmonyArenaManager.PulsePreview(m,0,now));
+        Assert.Equal(combo,m.ResolvedPulseCombo);
+        HarmonyArenaManager.Move(m,0,"Guard",now);
+        Assert.Null(m.ResolvedPulseCombo);
     }
 
     [Theory]
