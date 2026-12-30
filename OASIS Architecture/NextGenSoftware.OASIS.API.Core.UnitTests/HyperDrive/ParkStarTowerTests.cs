@@ -418,7 +418,14 @@ public class ParkStarTowerTests
         Assert.Equal(Guid.Empty,creditId);
         await Assert.ThrowsAsync<InvalidOperationException>(()=>Take(a,false));
         Assert.Equal(cmd.OperationId,Read(a).PickupToken.Value);
+        ParkTowerView Recover(Guid actor)=>CrossTimeManager.ParkTurn(tower,actor,new CrossTimeCommand{
+            SessionId=cmd.SessionId,OperationId=cmd.OperationId,VisitId=visit.Id,Action="ParkTower"},visit,true,now).ParkTower;
+        Assert.Null(Recover(a).PickupReceipt);
         var first=await Take(a,true);
+        var revision=tower.Revision;
+        Assert.Equal(first.Receipt,Recover(a).PickupReceipt);
+        Assert.Null(Recover(b).PickupReceipt);
+        Assert.Equal(revision,tower.Revision);
         Assert.True(first.Claimed);
         Assert.Equal(creditId,first.Receipt);
         Assert.NotEqual(Guid.Empty,first.Receipt);
