@@ -22,6 +22,7 @@ public class ParkStarTowerTests
         cmd.SessionId=read.SessionId;
         cmd.Action="ChannelLight";
         CrossTimeManager.ParkTurn(tower,c,cmd,visit,true,now);
+        Assert.Equal(0,tower.Threat);
         Assert.Equal(now.AddHours(7),tower.UnlockAt);
         Assert.True(tower.Channel(d,Guid.NewGuid(),visit,now));
         Assert.True(tower.Ready(now));
@@ -66,6 +67,25 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void FinalLightTriggersFirstBossEvenWhenTheClockHasExpired()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId="oak",Light=3,BeganUtc=now.AddDays(-2)};
+        tower.LastChannel[a]=tower.LastChannel[b]=now.AddDays(-1);
+        AlreadyHelped(tower,a,b);
+        var cmd=new CrossTimeCommand{Action="ChannelLight",OperationId=Guid.NewGuid(),
+            SessionId=CrossTimeManager.ParkProjectId("oak"),VisitId=visit.Id};
+        var response=CrossTimeManager.ParkTurn(tower,a,cmd,visit,true,now);
+        Assert.StartsWith("Hold:Thorn:",response.Signal);
+        Assert.Empty(response.Actions);
+        cmd.Action="ParkTower";
+        var guard=CrossTimeManager.ParkTurn(tower,b,cmd,visit,true,now);
+        Assert.StartsWith("Guard:Thorn:",guard.Signal);
+        Assert.Contains(tower.Counter,guard.Actions);
+    }
+
+    [Fact]
     public void BiggerTeamsSpeedConstructionAndEveryTierHasADistinctBoss()
     {
         var names=new System.Collections.Generic.HashSet<string>();
@@ -78,6 +98,9 @@ public class ParkStarTowerTests
             var normal=tower.UnlockAt;
             tower.LastChannel[Guid.NewGuid()]=now;
             Assert.True(tower.UnlockAt<normal);
+            int total=ParkStarTower.Rules(level+1).LightNeeded;
+            Assert.InRange((double)tower.BossAt/total,0.90,1.0);
+            Assert.InRange(Math.Abs(tower.BossAt-total*0.95),0,0.5);
             tower.Light=tower.BossAt;
             tower.Attract(a);
             Assert.True(names.Add(tower.Attack(false)));
