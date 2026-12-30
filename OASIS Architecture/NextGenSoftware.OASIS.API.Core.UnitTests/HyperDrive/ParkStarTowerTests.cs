@@ -3,8 +3,40 @@ using Newtonsoft.Json;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using Xunit;
 
+using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.Common;
+
 public class ParkStarTowerTests
 {
+    [Fact]
+    public async Task FailedTowerRewardsDoNotBlockOtherHeroesOrReplayConfirmedCredits()
+    {
+        var tower=new ParkStarTower();
+        var first=Guid.NewGuid();
+        var second=Guid.NewGuid();
+        var helper=new ParkStarTower.Payment(Guid.NewGuid(),10,1,false,Guid.NewGuid());
+        tower.Pending[first]=helper;
+        tower.Pending[second]=new(Guid.NewGuid(),100,1,true,Guid.NewGuid());
+        Task<OASISResult<KarmaAkashicRecord>> Credit(Guid id,ParkStarTower.Payment p)=>
+            Task.FromResult(new OASISResult<KarmaAkashicRecord>{Result=new(){
+                AvatarId=p.Actor,Karma=p.Amount,KarmaSourceDesc=$"Star Tower [tower:{id:D}]" }});
+        Assert.True(await KarmaManager.SettleTowerAsync(tower,(id,p)=>
+            id==first ? Task.FromException<OASISResult<KarmaAkashicRecord>>(new TimeoutException()) : Credit(id,p)));
+        Assert.Single(tower.Pending);
+        Assert.Equal(helper,tower.Pending[first]);
+        Assert.False(await KarmaManager.SettleTowerAsync(tower,(id,p)=>Credit(second,p)));
+        Assert.False(await KarmaManager.SettleTowerAsync(tower,(id,p)=>Credit(id,p with {Amount=100})));
+        Assert.False(await KarmaManager.SettleTowerAsync(tower,(id,p)=>Credit(id,p with {Actor=Guid.NewGuid()})));
+        Assert.False(await KarmaManager.SettleTowerAsync(tower,async (id,p)=>{
+            var receipt=await Credit(id,p);
+            receipt.IsWarning=true;
+            return receipt;
+        }));
+        Assert.True(await KarmaManager.SettleTowerAsync(tower,Credit));
+        Assert.Empty(tower.Pending);
+    }
+
     [Fact]
     public void OneAttackKeepsItsLeaderAndWarningUntilTheNextWave()
     {
