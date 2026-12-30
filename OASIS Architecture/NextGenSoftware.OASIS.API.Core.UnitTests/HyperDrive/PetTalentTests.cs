@@ -468,7 +468,7 @@ public class PetTalentTests
         side.Active=1;
         Assert.Equal("Cast1",Assert.Single(HarmonyArenaManager.Casts(m,0,now)).Action);
         side.SpellBar=new[]{"Spark","Shrink"};
-        Assert.DoesNotContain(HarmonyArenaManager.Casts(m,0,now),c=>c.Spell==name);
+        Assert.Equal(name,HarmonyArenaManager.Casts(m,0,now).Single(c=>c.Action=="Cast3").Spell);
         side.SpellBar[1]=null;
         var cast=HarmonyArenaManager.Casts(m,0,now).Single(c=>c.Action=="Cast2");
         Assert.Equal((name,hit,heal,reply),(cast.Spell,cast.Hit,cast.Healing,cast.Reply));
@@ -578,5 +578,33 @@ public class PetTalentTests
         Assert.Equal(m.Players[0].Owner,m.LastPulseOwner);
         Assert.Equal(expected,HarmonyArenaManager.PetCast(m,1,now).PetLink);
         Assert.Contains(0,m.Players[0].SpentPetMoves);
+    }
+
+    [Fact]
+    public void SpellbookPreservesSlotIdentityAcrossHealingAndReload()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Practice",Begun=true,Until=now.AddMinutes(2),Energy=100};
+        var side=new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Fire"},Fireball=true,
+            SpellBar=new[]{"Spark","Shrink"},Pets=new Guid[1]};
+        side.ReserveSpells=HarmonyArenaManager.Reserve(new[]{"Spark","Heal","Heal","Telekinesis","Gust","Unknown","Resurrection"},side.SpellBar);
+        Assert.Equal(new[]{"Heal","Resurrection","Telekinesis"},side.ReserveSpells);
+        m.Players.Add(side);
+        var slots=HarmonyArenaManager.Casts(m,0,now).ToDictionary(c=>c.Action,c=>c.Spell);
+        Assert.Equal(4,slots.Count);
+        Assert.Equal("Spark",slots["Cast1"]);
+        Assert.Equal("Shrink",slots["Cast2"]);
+        Assert.Equal("Fireball",slots["Cast3"]);
+        Assert.Equal("Telekinesis",slots["Cast11"]);
+        m.Energy=20;
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Equal("Resurrection",HarmonyArenaManager.Casts(m,0,now).Single(x=>x.Action=="Cast9").Spell);
+        HarmonyArenaManager.Move(m,0,"Cast6",now);
+        Assert.Equal(44,m.Energy);
+        Assert.Equal("Heal",m.Players[0].PetCharges[0]);
+        Assert.DoesNotContain(HarmonyArenaManager.Casts(m,0,now),x=>x.Action=="Cast6" || x.Action=="Cast9");
+        Assert.Equal("Telekinesis",HarmonyArenaManager.Casts(m,0,now).Single(x=>x.Action=="Cast11").Spell);
+        m.Mode="Duel";
+        Assert.Empty(HarmonyArenaManager.Casts(m,0,now));
     }
 }
