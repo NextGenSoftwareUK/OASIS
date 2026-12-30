@@ -518,13 +518,27 @@ public class PetTalentTests
         for(int i=0;i<3;i++)
             match.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Fire"},
                 SpellBar=new string[2],Pets=new Guid[1],Fireball=true});
+        string Hint(int seat)=>HarmonyArenaManager.MeteorHint(match,seat,now);
+        Assert.Contains("Meteor 0/3",Hint(0));
+        Assert.Empty(Hint(-1));
+        Assert.Empty(HarmonyArenaManager.MeteorHint(match,0,match.Until));
         HarmonyArenaManager.Move(match,0,first,now);
+        Assert.Contains("Your spark",Hint(0));
+        Assert.Contains("Use Fire Pulse",Hint(1));
+        Assert.Contains("on your turn",Hint(2));
+        match.Players[2].Elements=new[]{"Air","Fire"};
+        Assert.Contains("Switch",Hint(2));
+        match.Players[2].Active=1;
+        Assert.Contains("on your turn",Hint(2));
+        match.Players[2].Active=0;
+        match.Players[2].Elements=new[]{"Fire"};
         Assert.Single(match.FireCasters);
         Assert.Equal(30,Assert.Single(HarmonyArenaManager.Casts(match,1,now)).Hit);
         HarmonyArenaManager.Move(match,1,"Cast1",now);
         Assert.False(match.MeteorUsed);
         Assert.Equal("Meteor Shower",HarmonyArenaManager.PulsePreview(match,2,now));
         HarmonyArenaManager.Move(match,2,last,now);
+        Assert.Empty(Hint(0));
         Assert.True(match.MeteorUsed);
         Assert.Equal("Meteor Shower",match.ResolvedPulseCombo);
     }
