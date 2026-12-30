@@ -177,6 +177,32 @@ public class PetTalentTests
         Assert.Equal("Spent",HarmonyArenaManager.PowerState(m,0,now));
     }
     [Fact]
+    public void NextPowerFollowsSwitchOrderWithoutConsumingATurn()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Practice",Begun=true,Until=now.AddMinutes(2)};
+        var side=new HarmonyArenaManager.Side {Pets=new Guid[3],Talents=new[]{"3000","0030","1111"}};
+        m.Players.Add(side);
+        side.PetCharges[0]="Pulse";
+        side.SpentPetMoves.Add(1);
+        string Next()=>HarmonyArenaManager.PowerState(m,0,now,next:true);
+        Assert.Equal("Spent",Next());
+        Assert.Equal(0,side.Active);
+        side.Active=1;
+        Assert.Equal("Locked",Next());
+        side.Active=2;
+        Assert.Equal("Charged",Next());
+        Assert.Single(side.PetCharges);
+        Assert.Equal(0,m.Round);
+        side.Pets=new Guid[2];
+        Assert.Null(Next());
+        side.Active=0;
+        side.Pets=new Guid[1];
+        side.Talents=new[]{"3000"};
+        Assert.Null(Next());
+    }
+
+    [Fact]
     public void PowerStateIsPrivateAndIndependentOfTurn()
     {
         var now=DateTime.UtcNow;
