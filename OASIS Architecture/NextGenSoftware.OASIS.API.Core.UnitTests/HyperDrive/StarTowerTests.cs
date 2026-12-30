@@ -71,4 +71,49 @@ public class StarTowerTests
         Assert.Equal(2,Repair().StarTower.Phase);
         Assert.Equal(15,CrossTimeManager.Apply(gate,gate.Keeper,cmd,null,now.AddDays(1)).Revision);
     }
+
+    [Theory]
+    [InlineData(true,true)]
+    [InlineData(true,false)]
+    [InlineData(false,true)]
+    [InlineData(false,false)]
+    public void VillagePersistsBothJobsAndChecksEveryParkTurn(bool garden,bool moon)
+    {
+        var id=Guid.NewGuid();
+        var gate=new CrossTimeManager.Gate {Stage="Bloom",TowerPhase=9,Keeper=Guid.NewGuid(),Guide=Guid.NewGuid(),Landmark="park",Revision=22};
+        var now=DateTime.UtcNow;
+        var visit=new PlaceVisitRecord{Id=Guid.NewGuid(),PlaceId="park",Category="Park",VisitedUtc=now};
+        string[] moves={garden?"TowerSeeds":"TowerTimber",garden?"TowerPlant":"TowerBuild",
+            garden?"TowerTimber":"TowerSeeds",garden?"TowerBuild":"TowerPlant",moon?"TowerMoon":"TowerSun","TowerFocus"};
+        for(int i=0;i<moves.Length;i++)
+        {
+            bool park=i is 0 or 3 or 4;
+            Guid actor=park?gate.Keeper:gate.Guide,other=park?gate.Guide:gate.Keeper;
+            var cmd=new CrossTimeCommand {SessionId=id,OperationId=Guid.NewGuid(),Revision=gate.Revision,Action=moves[i]};
+            CrossTimeView Act(Guid who)=>CrossTimeManager.Apply(gate,who,cmd,park?visit:null,now);
+            Assert.Throws<InvalidOperationException>(()=>Act(other));
+            if(park)
+            {
+                Assert.Throws<InvalidOperationException>(()=>Act(actor));
+                cmd.VisitId=visit.Id;
+                visit.PlaceId="wrong";
+                Assert.Throws<InvalidOperationException>(()=>Act(actor));
+                visit.PlaceId="park";
+            }
+            Assert.Equal(i+1,Act(actor).StarTower.Village.Step);
+            gate=JsonConvert.DeserializeObject<CrossTimeManager.Gate>(JsonConvert.SerializeObject(gate));
+            Assert.Equal(23+i,Act(actor).Revision);
+            cmd.OperationId=Guid.NewGuid();
+            Assert.Throws<InvalidOperationException>(()=>Act(actor));
+        }
+        foreach(var who in new[]{gate.Guide,gate.Keeper})
+        {
+            var view=CrossTimeManager.Apply(gate,who,new(){SessionId=id,Action="Read"},null,now);
+            Assert.Equal(9,view.StarTower.Phase);
+            Assert.Equal(moon,view.StarTower.Village.Moon);
+            Assert.Equal(garden,view.StarTower.Village.GardenFirst);
+            Assert.Empty(view.StarTower.Village.Actions);
+            Assert.DoesNotContain("park",JsonConvert.SerializeObject(view.StarTower));
+        }
+    }
 }
