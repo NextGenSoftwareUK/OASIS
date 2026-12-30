@@ -6,6 +6,65 @@ using Xunit;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void ResearchRequiresConsensusWithoutPayingKarmaOrExpandingLight()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId="oak",Level=1};
+        AlreadyHelped(tower,a,b);
+        CrossTimeView Vote(Guid actor,string branch,Guid op,int rev)=>CrossTimeManager.ParkTurn(tower,actor,
+            new CrossTimeCommand{Action=branch,OperationId=op,SessionId=CrossTimeManager.ParkProjectId("oak"),
+                VisitId=visit.Id,Revision=rev},visit,true,now);
+        var op=Guid.NewGuid();
+        var first=Vote(a,"TowerPower",op,0).ParkTower;
+        Assert.Equal("Chosen",first.PowerVote);
+        Assert.Equal(now.AddDays(1),first.VoteEndsUtc);
+        Assert.Equal(1,Vote(a,"TowerPower",op,0).Revision);
+        Assert.Throws<InvalidOperationException>(()=>Vote(a,"TowerPower",Guid.NewGuid(),1));
+        Assert.Throws<InvalidOperationException>(()=>Vote(b,"TowerPower",Guid.NewGuid(),0));
+        Vote(b,"TowerSpeed",Guid.NewGuid(),1);
+        var changed=Vote(a,"TowerSpeed",Guid.NewGuid(),2).ParkTower;
+        Assert.Equal(2,changed.SpeedVotes);
+        Assert.Equal(0,changed.PowerVotes);
+        Assert.Equal(30,changed.IntervalSeconds);
+        Assert.Equal(0,Vote(a,"TowerPower",op,0).ParkTower.PowerVotes);
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        tower.SettleVote(now.AddDays(1).AddTicks(-1));
+        Assert.Equal(0,tower.SpeedRanks);
+        now=now.AddDays(1);
+        visit=Park(now);
+        Assert.Throws<InvalidOperationException>(()=>Vote(b,"TowerPower",Guid.NewGuid(),3));
+        var result=Vote(a,"ParkTower",Guid.NewGuid(),0).ParkTower;
+        Assert.Equal(29,result.IntervalSeconds);
+        Assert.Equal(30,result.RadiusMetres);
+        Assert.Equal("Locked",result.PowerVote);
+        Assert.Equal(4,tower.Revision);
+        Assert.Empty(tower.Pending);
+        Assert.Empty(tower.Votes);
+        Assert.Null(tower.VoteEndsUtc);
+    }
+
+    [Fact]
+    public void TieAndSoloPreservePointsAndFullTowersStillSpecialise()
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{Level=10,SpeedRanks=9};
+        void Choose(Guid who,string path)=>tower.Research(who,Guid.NewGuid(),path,tower.Revision,now);
+        void Close(){now=now.AddDays(1);tower.SettleVote(now);}
+        Choose(a,"TowerPower");
+        Close();
+        Assert.Equal(0,tower.PowerRanks);
+        Choose(a,"TowerPower");Choose(b,"TowerSpeed");
+        Close();
+        Assert.Equal(9,tower.SpeedRanks);
+        Choose(a,"TowerPower");Choose(b,"TowerPower");
+        Close();
+        Assert.Equal(1,tower.PowerRanks);
+        Assert.Equal(3,tower.Interval);
+        Assert.Throws<InvalidOperationException>(()=>Choose(a,"TowerSpeed"));
+    }
+
+    [Fact]
     public void BeamLandingsUseOnlyActivatedLightAndNeverStackOrInterrupt()
     {
         var gate=new CrossTimeManager.Gate{Stage="Bloom",Keeper=a,Guide=b,GuideAtRescue=true,FernRescued=true,Landmark="oak"};
@@ -33,8 +92,8 @@ public class ParkStarTowerTests
         Assert.Equal(hits,tower.Threat);
         foreach(string kind in new[]{"Weapon","Ammo","PowerUp","Guide","Armor","Supplies"})
             Assert.Equal("saved",Land(mail with {Kind=kind,Dispatch=Guid.NewGuid()}));
-        Assert.Equal(4,tower.GuardPower);
-        Assert.Equal(4,tower.BeamBoost);
+        Assert.Equal(1,tower.GuardPower);
+        Assert.Equal(2,tower.BeamBoost);
         Assert.Equal(0,tower.Revision);
     }
 
