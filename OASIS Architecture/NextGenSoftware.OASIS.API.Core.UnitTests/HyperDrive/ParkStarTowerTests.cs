@@ -98,6 +98,64 @@ public class ParkStarTowerTests
         Assert.Equal("OakAcorn",Turn(b).Signal);
     }
 
+    [Fact]
+    public void AncientCrystalNeedsRecoveredPartnerCapsuleAndCannotBePlacedTwice()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId="oak",Level=7,Light=32,Local=3,BeganUtc=now.AddDays(-17)};
+        AlreadyHelped(tower,a,b);
+        tower.LastChannel[a]=tower.LastChannel[b]=now.AddDays(-1);
+        var gate=new CrossTimeManager.Gate{Stage="Buried",Keeper=a,Guide=b,GuideAtRescue=true,FernRescued=true,Landmark="oak"};
+        var mail=new CrossTimeManager.CrystalDelivery(Guid.NewGuid(),b);
+        Assert.Equal("pending",CrossTimeManager.Deliver(tower,gate,mail));
+        gate.Stage="Bloom";
+        gate.Sanctuary=true;
+        Assert.Equal("invalid",CrossTimeManager.Deliver(tower,gate,mail));
+        gate.Sanctuary=false;
+        Assert.Equal("invalid",CrossTimeManager.Deliver(tower,gate,mail with {Guide=a}));
+        gate.Landmark="elsewhere";
+        Assert.Equal("invalid",CrossTimeManager.Deliver(tower,gate,mail));
+        gate.Landmark="oak";
+        var cmd=new CrossTimeCommand{SessionId=CrossTimeManager.ParkProjectId("oak"),Action="PlaceAncient",
+            OperationId=Guid.NewGuid(),VisitId=visit.Id};
+        CrossTimeView Place(Guid actor)=>CrossTimeManager.ParkTurn(tower,actor,cmd,visit,true,now);
+        Assert.Throws<InvalidOperationException>(()=>Place(a));
+        Assert.Equal("saved",CrossTimeManager.Deliver(tower,gate,mail));
+        cmd.Revision=1;
+        Assert.Equal(8,Place(a).ParkTower.Level);
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        Assert.Equal("duplicate",CrossTimeManager.Deliver(tower,gate,mail));
+        Assert.Equal(2,Place(a).Revision);
+        Assert.Throws<InvalidOperationException>(()=>Place(b));
+        Assert.Single(tower.Placements);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task CrystalHostRetriesUntilBloomAndRejectsExtraFields()
+    {
+        var id=Guid.NewGuid();
+        var file=System.IO.Path.Combine(System.IO.Path.GetTempPath(),id+".crystal");
+        var mail=new CrossTimeManager.CrystalDelivery(id,b);
+        try
+        {
+            System.IO.File.WriteAllText(file,JsonConvert.SerializeObject(mail));
+            Assert.Equal("pending",await RankedRoundWorker.ImportCrystal(file,x=>System.Threading.Tasks.Task.FromResult("pending")));
+            Assert.True(System.IO.File.Exists(file));
+            Assert.Equal("saved",await RankedRoundWorker.ImportCrystal(file,x=>{
+                Assert.Equal(mail,x);
+                return System.Threading.Tasks.Task.FromResult("saved");
+            }));
+            Assert.True(System.IO.File.Exists(file+".saved"));
+            System.IO.File.WriteAllText(file,JsonConvert.SerializeObject(new{mail.GateId,mail.Guide,Quantity=10}));
+            Assert.Equal("invalid",await RankedRoundWorker.ImportCrystal(file,x=>throw new InvalidOperationException()));
+        }
+        finally
+        {
+            foreach(string suffix in new[]{"",".saved",".invalid"}) System.IO.File.Delete(file+suffix);
+        }
+    }
+
     readonly Guid a=Guid.NewGuid(), b=Guid.NewGuid();
     static PlaceVisitRecord Park(DateTime now)=>new(){Id=Guid.NewGuid(),PlaceId="oak",Category="Park",VisitedUtc=now};
     [Fact]
