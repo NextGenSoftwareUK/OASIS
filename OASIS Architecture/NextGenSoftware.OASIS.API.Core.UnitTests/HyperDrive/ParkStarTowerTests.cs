@@ -62,6 +62,42 @@ public class ParkStarTowerTests
         }
     }
 
+    static void AlreadyHelped(ParkStarTower tower,params Guid[] actors)
+    {
+        foreach(var actor in actors)
+        {
+            var key=CrossTimeManager.ParkProjectId(CrossTimeManager.ParkProjectId(tower.PlaceId).ToString("N")+":"+actor.ToString("N"));
+            tower.OakSteps[key]=new(){Guid.NewGuid(),Guid.NewGuid(),Guid.NewGuid()};
+        }
+    }
+
+    [Fact]
+    public void OakRequestsStayWithOneVisitorAndOnePark()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var project=new ParkStarTower{PlaceId=visit.PlaceId};
+        var cmd=new CrossTimeCommand{Action="ParkTower",OperationId=Guid.NewGuid(),VisitId=visit.Id};
+        CrossTimeView Turn(Guid actor)=>CrossTimeManager.ParkTurn(project,actor,cmd,visit,true,now);
+        var view=Turn(a);
+        cmd.SessionId=view.SessionId;
+        cmd.Action="ChannelLight";
+        Assert.Throws<InvalidOperationException>(()=>Turn(a));
+        foreach(string task in new[]{"OakAcorn","OakTidy","OakHug"})
+        {
+            Assert.Equal(task,Assert.Single(view.Actions));
+            cmd.Action=task;
+            cmd.Revision=view.Revision;
+            cmd.OperationId=Guid.NewGuid();
+            view=Turn(a);
+            Assert.Equal(cmd.Revision+1,Turn(a).Revision);
+            project=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(project));
+        }
+        Assert.Equal("ChannelLight",Assert.Single(view.Actions));
+        cmd.Action="ParkTower";
+        Assert.Equal("OakAcorn",Turn(b).Signal);
+    }
+
     readonly Guid a=Guid.NewGuid(), b=Guid.NewGuid();
     static PlaceVisitRecord Park(DateTime now)=>new(){Id=Guid.NewGuid(),PlaceId="oak",Category="Park",VisitedUtc=now};
     [Fact]
@@ -114,6 +150,8 @@ public class ParkStarTowerTests
         var project=new ParkStarTower{PlaceId="oak"};
         var cmd=new CrossTimeCommand{Action="ParkTower",OperationId=Guid.NewGuid(),VisitId=visit.Id};
         CrossTimeView Turn(Guid actor,bool rescued=true)=>CrossTimeManager.ParkTurn(project,actor,cmd,visit,rescued,now);
+        var third=Guid.NewGuid();
+        AlreadyHelped(project,a,b,third);
         Assert.Empty(Turn(a,false).Actions);
         var read=Turn(a);
         Assert.Equal(0,read.Revision);
@@ -132,7 +170,6 @@ public class ParkStarTowerTests
         cmd.Revision=1;
         Assert.Throws<InvalidOperationException>(()=>Turn(b));
         Assert.StartsWith("Hold:",first.Signal);
-        var third=Guid.NewGuid();
         for(int i=0;i<2;i++)
         {
             cmd.Action=project.Counter;
@@ -170,6 +207,7 @@ public class ParkStarTowerTests
             var now=DateTime.UtcNow;
             var tier=ParkStarTower.Rules(level+1);
             var tower=new ParkStarTower{PlaceId="oak",Level=level,Light=tier.LightNeeded,BeganUtc=now.AddDays(-tier.Days)};
+            AlreadyHelped(tower,a,b);
             tower.LastChannel[a]=tower.LastChannel[b]=now.AddDays(-1);
             var park=Park(now);
             var cmd=new CrossTimeCommand{Action="ParkTower",OperationId=Guid.NewGuid(),VisitId=park.Id};
