@@ -1802,6 +1802,8 @@
    "POST /api/avatar/inventory/send-to-clan",
    "POST /api/avatar/set-active-quest",
    "POST /api/campaigns/create",
+   "POST /api/campaigns/{}/publish",
+   "POST /api/campaigns/{}/unpublish",
    "POST /api/celestialbodies",
    "POST /api/celestialbodies/create",
    "POST /api/celestialbodies/{}/activate",
