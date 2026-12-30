@@ -155,7 +155,9 @@ public class PetTalentTests
             SpellBar=new[]{"Spark"},Pets=new Guid[2]};
         m.Players.Add(side);
         Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
+        Assert.Equal("Uncharged",HarmonyArenaManager.PowerState(m,0,now));
         HarmonyArenaManager.Move(m,0,"Cast1",now);
+        Assert.Equal("Charged",HarmonyArenaManager.PowerState(m,0,now));
         var preview=HarmonyArenaManager.PetCast(m,0,now);
         Assert.Equal(expected,preview.Spell);
         Assert.True(CompanionGuide.IsPetUltimate(expected));
@@ -164,6 +166,7 @@ public class PetTalentTests
         Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
         HarmonyArenaManager.Move(m,0,"Switch",now);
         m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Equal("Charged",HarmonyArenaManager.PowerState(m,0,now));
         Assert.Equal(preview,HarmonyArenaManager.PetCast(m,0,now));
         int energy=m.Energy,target=m.Target;
         HarmonyArenaManager.Move(m,0,"PetCast",now);
@@ -171,7 +174,28 @@ public class PetTalentTests
         Assert.Equal(target-preview.Hit,m.Target);
         Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
         Assert.Contains(0,m.Players[0].SpentPetMoves);
+        Assert.Equal("Spent",HarmonyArenaManager.PowerState(m,0,now));
     }
+    [Fact]
+    public void PowerStateIsPrivateAndIndependentOfTurn()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match { Mode="Rescue", Begun=true, Until=now.AddMinutes(2) };
+        m.Players.Add(new HarmonyArenaManager.Side { Talents=new[]{"1111"} });
+        var other=new HarmonyArenaManager.Side { Talents=new[]{"3000","0030"} };
+        m.Players.Add(other);
+        other.PetCharges[0]="Pulse";
+        Assert.Equal("Locked",HarmonyArenaManager.PowerState(m,0,now));
+        Assert.Equal("Charged",HarmonyArenaManager.PowerState(m,1,now));
+        Assert.Null(HarmonyArenaManager.PetCast(m,1,now));
+        other.Active=1;
+        Assert.Equal("Uncharged",HarmonyArenaManager.PowerState(m,1,now));
+        Assert.Null(HarmonyArenaManager.PowerState(m,-1,now));
+        Assert.Null(HarmonyArenaManager.PowerState(m,1,m.Until));
+        m.Mode="Duel";
+        Assert.Null(HarmonyArenaManager.PowerState(m,1,now));
+    }
+
     [Fact]
     public void PulseUnlockRequiresMasteryAndNeverBypassesTitan()
     {
