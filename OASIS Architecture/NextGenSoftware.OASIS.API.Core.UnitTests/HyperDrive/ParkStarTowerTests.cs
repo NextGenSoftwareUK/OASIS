@@ -316,7 +316,7 @@ public class ParkStarTowerTests
         var cmd=new CrossTimeCommand{Action="CollectParcel",SessionId=CrossTimeManager.ParkProjectId("oak"),
             OperationId=Read(a).PickupToken.Value,VisitId=visit.Id};
         Guid creditId=Guid.Empty;
-        System.Threading.Tasks.Task<bool> Take(Guid who,bool ok)=>CrossTimeManager.CollectParcel(tower,who,cmd,(op,item)=>{
+        System.Threading.Tasks.Task<(bool Claimed,Guid Receipt)> Take(Guid who,bool ok)=>CrossTimeManager.CollectParcel(tower,who,cmd,(op,item)=>{
             Assert.Equal(12,item.Quantity);
             Assert.Equal("Pulse Cells",item.Name);
             if(creditId!=Guid.Empty) Assert.Equal(creditId,op);
@@ -327,9 +327,18 @@ public class ParkStarTowerTests
         Assert.Equal(Guid.Empty,creditId);
         await Assert.ThrowsAsync<InvalidOperationException>(()=>Take(a,false));
         Assert.Equal(cmd.OperationId,Read(a).PickupToken.Value);
-        Assert.True(await Take(a,true));
+        var first=await Take(a,true);
+        Assert.True(first.Claimed);
+        Assert.Equal(creditId,first.Receipt);
+        Assert.NotEqual(Guid.Empty,first.Receipt);
+        Assert.NotEqual(cmd.OperationId,first.Receipt);
+        Assert.Null(Read(a).PickupReceipt);
+        Assert.Null(Read(b).PickupReceipt);
+        Assert.Null(CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),tower).ParkTower.PickupReceipt);
         tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
-        Assert.False(await Take(a,false));
+        var replay=await Take(a,false);
+        Assert.False(replay.Claimed);
+        Assert.Equal(first.Receipt,replay.Receipt);
         Assert.Null(Read(a).PickupToken);
         Assert.Equal("duplicate",CrossTimeManager.Land(tower,gate,mail));
         Assert.Equal("saved",CrossTimeManager.Land(tower,gate,mail with {Dispatch=Guid.NewGuid()}));
