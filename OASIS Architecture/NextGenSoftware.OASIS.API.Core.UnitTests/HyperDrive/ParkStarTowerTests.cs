@@ -41,6 +41,27 @@ public class ParkStarTowerTests
         Assert.Equal(0,HarmonyArenaManager.StarBeam(match,now.AddMinutes(6),100));
     }
 
+    [Fact]
+    public void BiggerTeamsSpeedConstructionAndEveryTierHasADistinctBoss()
+    {
+        var names=new System.Collections.Generic.HashSet<string>();
+        int previous=0;
+        for(int level=0;level<10;level++)
+        {
+            var now=DateTime.UtcNow;
+            var tower=new ParkStarTower{Level=level,BeganUtc=now};
+            tower.LastChannel[a]=tower.LastChannel[b]=now;
+            var normal=tower.UnlockAt;
+            tower.LastChannel[Guid.NewGuid()]=now;
+            Assert.True(tower.UnlockAt<normal);
+            tower.Light=tower.BossAt;
+            tower.Attract(a);
+            Assert.True(names.Add(tower.Attack(false)));
+            Assert.True(tower.Threat>previous);
+            previous=tower.Threat;
+        }
+    }
+
     readonly Guid a=Guid.NewGuid(), b=Guid.NewGuid();
     static PlaceVisitRecord Park(DateTime now)=>new(){Id=Guid.NewGuid(),PlaceId="oak",Category="Park",VisitedUtc=now};
     [Fact]
@@ -109,10 +130,28 @@ public class ParkStarTowerTests
         Assert.Equal(1,Turn(a).Revision);
         Assert.Throws<InvalidOperationException>(()=>Turn(b));
         cmd.Revision=1;
+        Assert.Throws<InvalidOperationException>(()=>Turn(b));
+        Assert.StartsWith("Hold:",first.Signal);
+        var third=Guid.NewGuid();
+        for(int i=0;i<2;i++)
+        {
+            cmd.Action=project.Counter;
+            cmd.OperationId=Guid.NewGuid();
+            Assert.Throws<InvalidOperationException>(()=>Turn(a));
+            Assert.Throws<InvalidOperationException>(()=>Turn(b,false));
+            var helper=i==0?b:third;
+            var response=Turn(helper);
+            Assert.Equal(response.Revision,Turn(helper).Revision);
+            Assert.Throws<InvalidOperationException>(()=>Turn(Guid.NewGuid()));
+            cmd.Revision=response.Revision;
+            project=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(project));
+        }
+        cmd.OperationId=Guid.NewGuid();
+        cmd.Action="ChannelLight";
         var second=Turn(b);
         Assert.Equal(2,second.ParkTower.Light);
         Assert.Equal(2,second.ParkTower.Helpers);
-        Assert.Equal(2,second.Revision);
+        Assert.Equal(4,second.Revision);
         Assert.Equal(now.AddDays(2),second.ParkTower.ReadyAfterUtc);
         var json=JsonConvert.SerializeObject(second);
         Assert.DoesNotContain(a.ToString(),json);
@@ -148,9 +187,30 @@ public class ParkStarTowerTests
                 cmd.Action=correct;
                 var actor=i==2?b:a;
                 current=Turn(actor);
-                Assert.Equal(i,Turn(actor).Revision);
+                Assert.Equal(current.Revision,Turn(actor).Revision);
                 Assert.Throws<InvalidOperationException>(()=>Turn(actor==a?b:a));
                 tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+                if(i==2)
+                {
+                    Assert.StartsWith("Hold:",current.Signal);
+                    cmd.Action="ParkTower";
+                    var guard=Turn(a);
+                    Assert.StartsWith("Guard:",guard.Signal);
+                    Assert.DoesNotContain("ODOOM",guard.Signal);
+                    Assert.DoesNotContain("OQUAKE",guard.Signal);
+                    cmd.OperationId=Guid.NewGuid();
+                    cmd.Action="CrystalSun";
+                    cmd.Revision=current.Revision;
+                    Assert.Throws<InvalidOperationException>(()=>Turn(a));
+                    while(tower.Threat>0)
+                    {
+                        cmd.OperationId=Guid.NewGuid();
+                        cmd.Revision=current.Revision;
+                        cmd.Action=tower.Counter;
+                        current=Turn(a);
+                    }
+                    Assert.EndsWith("3",current.Signal);
+                }
             }
             Assert.Single(tower.Crystals);
             Assert.Equal(0,tower.CrystalStep);
