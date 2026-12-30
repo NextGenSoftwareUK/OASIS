@@ -65,6 +65,47 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void CrystalSlotsAreIndependentAndOneSurgeBelongsToOnlyOneEncounter()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId="oak",Level=1};
+        AlreadyHelped(tower,a,b);
+        var gate=new CrossTimeManager.Gate{Stage="Bloom",Keeper=a,Guide=b,GuideAtRescue=true,FernRescued=true,Landmark="oak"};
+        var mail=new CrossTimeManager.BeamDelivery(Guid.NewGuid(),Guid.NewGuid(),b,"SurgeCrystal",18,24);
+        var core=mail with {Dispatch=Guid.NewGuid(),Kind="AtlanteanCore"};
+        Assert.Equal("invalid",CrossTimeManager.Land(tower,gate,mail with {East=19}));
+        Assert.Equal("saved",CrossTimeManager.Land(tower,gate,mail));
+        Assert.Equal("saved",CrossTimeManager.Land(tower,gate,core));
+        Assert.Equal(0,tower.BeamBoost);
+        ParkTowerView Turn(string action,Guid op,int revision)=>CrossTimeManager.ParkTurn(tower,a,
+            new CrossTimeCommand{Action=action,OperationId=op,Revision=revision,VisitId=visit.Id,
+                SessionId=CrossTimeManager.ParkProjectId("oak")},visit,true,now).ParkTower;
+        var op=Guid.NewGuid();
+        Assert.Equal("Active",Turn("InstallCore",op,0).CoreSocket);
+        Assert.Equal("Install",Turn("InstallCore",op,0).SurgeSocket);
+        Assert.Throws<InvalidOperationException>(()=>Turn("InstallSurge",op,1));
+        var result=Turn("InstallSurge",Guid.NewGuid(),1);
+        Assert.Equal(7,result.BeamPower);
+        Assert.Equal(30,result.RadiusMetres);
+        Assert.Equal("Active",result.SurgeSocket);
+        Assert.Empty(tower.Pending);
+        Assert.Equal("invalid",CrossTimeManager.Land(tower,gate,mail with {Dispatch=Guid.NewGuid()}));
+        var encounter=Guid.NewGuid();
+        Assert.True(tower.BindSurge(mail.Dispatch,encounter,out var change));
+        Assert.True(change);
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        Assert.True(tower.BindSurge(mail.Dispatch,encounter,out change));
+        Assert.False(change);
+        Assert.False(tower.BindSurge(mail.Dispatch,Guid.NewGuid(),out _));
+        Assert.Equal("duplicate",CrossTimeManager.Land(tower,gate,mail));
+        Assert.Equal("Empty",Turn("ParkTower",Guid.NewGuid(),0).SurgeSocket);
+        Assert.Equal(2,tower.BeamBoost);
+        Assert.Equal("saved",CrossTimeManager.Land(tower,gate,mail with {Dispatch=Guid.NewGuid()}));
+        Assert.Equal("Install",Turn("ParkTower",Guid.NewGuid(),0).SurgeSocket);
+    }
+
+    [Fact]
     public void TwoAmmoDropsStackAndLostRepliesDoNotRefillTheStack()
     {
         var avatar=new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail();
@@ -269,6 +310,10 @@ public class ParkStarTowerTests
         match.LightCasters.Add(b);
         match.BeamBoost=4;
         Assert.Equal(9,HarmonyArenaManager.StarBeam(match,now.AddSeconds(210),100));
+        match.SurgeActive=true;
+        match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
+        Assert.Equal(13,HarmonyArenaManager.StarBeam(match,now.AddMinutes(4),100));
+        match.NextBeamUtc=now.AddMinutes(4);
         match.BeamLevel=10;
         Assert.Equal(3,HarmonyArenaManager.StarBeam(match,now.AddMinutes(4),3));
         Assert.Equal(now.AddMinutes(4).AddSeconds(12),match.NextBeamUtc);

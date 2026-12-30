@@ -5,16 +5,22 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using static NextGenSoftware.OASIS.API.Core.Managers.CompetitionManager;
 
-if(args.Length==2 && args[1]=="--beam")
+if(args.Length is 2 or 3 && args[1]=="--beam")
 {
     var file=Directory.GetFiles(args[0],"*.beam").Single();
     var capsule=new CrossTimeManager.Gate{Keeper=Guid.NewGuid(),Guide=Guid.Parse("22222222-2222-4222-8222-222222222222"),
         Landmark="park",Stage="Bloom",FernRescued=true,GuideAtRescue=true};
     var tower=new ParkStarTower{PlaceId="park",Level=1};
     var state=await RankedRoundWorker.ImportBeam(file,mail=>Task.FromResult(CrossTimeManager.Land(tower,capsule,mail)));
-    if(state!="saved" || tower.Support["Dino"].North!=24 || tower.GuardPower!=1)
-        throw new Exception("Beam did not land");
-    Console.WriteLine("Dino landed at the 30 metre limit");
+    string kind=args.Length==3?args[2]:"Dino";
+    bool landed=kind switch {
+        "SurgeCrystal" or "AtlanteanCore"=>tower.Stones.Single().Value.Kind==kind && tower.Stones.Single().Value.North==24,
+        "Ammo"=>tower.Cargo.Single().Value.Kind==kind && tower.Cargo.Single().Value.North==24,
+        "Dino"=>tower.Support["Dino"].North==24 && tower.GuardPower==1,
+        _=>false
+    };
+    if(state!="saved" || !landed) throw new Exception("Beam did not land");
+    Console.WriteLine(kind+" landed at the 30 metre limit");
     return;
 }
 
