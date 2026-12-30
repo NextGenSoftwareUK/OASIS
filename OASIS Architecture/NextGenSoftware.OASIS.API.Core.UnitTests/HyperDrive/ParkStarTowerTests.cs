@@ -6,6 +6,39 @@ using Xunit;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void BeamLandingsUseOnlyActivatedLightAndNeverStackOrInterrupt()
+    {
+        var gate=new CrossTimeManager.Gate{Stage="Bloom",Keeper=a,Guide=b,GuideAtRescue=true,FernRescued=true,Landmark="oak"};
+        var mail=new CrossTimeManager.BeamDelivery(Guid.NewGuid(),Guid.NewGuid(),b,"Dino",18,24);
+        var tower=new ParkStarTower{PlaceId="oak"};
+        string Land(CrossTimeManager.BeamDelivery item)=>CrossTimeManager.Land(tower,gate,item);
+        Assert.Equal("invalid",Land(mail));
+        tower.Level=1;
+        tower.Light=8;
+        Assert.Equal("invalid",Land(mail with {East=19}));
+        Assert.Equal("invalid",Land(mail with {East=int.MinValue}));
+        Assert.Equal("invalid",Land(mail with {Guide=a}));
+        Assert.Equal("invalid",Land(mail with {Kind="Anything"}));
+        Assert.Equal("saved",Land(mail));
+        Assert.Equal("duplicate",Land(mail));
+        Assert.Equal("invalid",Land(mail with {Dispatch=Guid.NewGuid()}));
+        Assert.Equal(1,tower.GuardPower);
+        tower.Attract(a);
+        int hits=tower.Threat;
+        var unsupported=new ParkStarTower{Level=1,Light=8};
+        unsupported.Attract(a);
+        Assert.Equal(unsupported.Threat-1,hits);
+        tower.Level=2;
+        Assert.Equal("saved",Land(mail with {Kind="Shield",East=19,Dispatch=Guid.NewGuid()}));
+        Assert.Equal(hits,tower.Threat);
+        foreach(string kind in new[]{"Weapon","Ammo","PowerUp","Guide","Armor","Supplies"})
+            Assert.Equal("saved",Land(mail with {Kind=kind,Dispatch=Guid.NewGuid()}));
+        Assert.Equal(4,tower.GuardPower);
+        Assert.Equal(4,tower.BeamBoost);
+        Assert.Equal(0,tower.Revision);
+    }
+
+    [Fact]
     public void EveryHelperEarnsOncePerActiveMinuteAndSharesCompletion()
     {
         var now=DateTime.UtcNow;
@@ -111,6 +144,8 @@ public class ParkStarTowerTests
         Assert.Equal(2,HarmonyArenaManager.StarBeam(match,now.AddMinutes(3),3));
         Assert.Equal(0,HarmonyArenaManager.StarBeam(match,now.AddMinutes(3),3));
         match.LightCasters.Add(b);
+        match.BeamBoost=4;
+        Assert.Equal(9,HarmonyArenaManager.StarBeam(match,now.AddSeconds(210),100));
         match.BeamLevel=10;
         Assert.Equal(3,HarmonyArenaManager.StarBeam(match,now.AddMinutes(4),3));
         Assert.Equal(now.AddMinutes(4).AddSeconds(12),match.NextBeamUtc);
