@@ -76,6 +76,48 @@ public class PetTalentTests
     }
 
     [Fact]
+    public void RescueSetupUsesActivePairAndHonoursPriorityAndSurvival()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(2),Turn=2,Energy=80};
+        foreach(var element in new[]{"Earth","Air","Water"})
+            m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{element},Pets=new Guid[1]});
+        string Read(int viewer=2)=>HarmonyArenaManager.NextPulseCombo(m,viewer,now);
+        Assert.Equal("Nature",Read());
+        m.Players[0].StoneSkin=true;
+        m.Players[2].Purify=true;
+        Assert.Equal("Lifespring",Read(0));
+        Assert.Null(Read(1));
+        m.SpringUsed=true;
+        Assert.Equal("Nature",Read());
+        m.Players[1].Elements=new[]{"Air","Fire","Ether"};
+        m.Charged.UnionWith(new[]{"Air","Fire","Ether"});
+        Assert.Equal("Cosmic",Read());
+        Assert.Equal(3,m.Charged.Count);
+        m.CosmicUsed=true;
+        m.Players[0].Elements=new[]{"Fire"};
+        m.Players[2].Elements=new[]{"Fire"};
+        foreach(var side in m.Players) side.Fireball=true;
+        m.FireCasters.Add(m.Players[1].Owner);
+        Assert.Equal("Meteor Shower",Read());
+        Assert.Single(m.FireCasters);
+        m.FireCasters.Add(m.Players[0].Owner);
+        Assert.Null(Read());
+        m.FireCasters.Remove(m.Players[0].Owner);
+        m.Energy=16;
+        Assert.Null(Read());
+        m.Energy=80;
+        m.Round=39;
+        Assert.Null(Read());
+        m.Round=0;
+        m.Target=1;
+        Assert.Null(Read());
+        m.Target=100;
+        m.Mode="Restore";
+        Assert.Null(Read());
+    }
+
+    [Fact]
     public void MeteorRequiresDistinctFireballOwnersAndOnlyTriggersOnce()
     {
         var now=DateTime.UtcNow;
@@ -109,6 +151,10 @@ public class PetTalentTests
         foreach(var element in new[]{first,next})
             m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Gust=true,Fireball=true,StoneSkin=true,Purify=true,
                 Talents=new[]{"0021"},Elements=new[]{element},Pets=new Guid[1]});
+        Assert.Equal(combo,HarmonyArenaManager.NextPulseCombo(m,0,now));
+        Assert.Equal(combo,HarmonyArenaManager.NextPulseCombo(m,1,now));
+        Assert.Equal(0,m.Round);
+        Assert.Empty(m.FireCasters);
         HarmonyArenaManager.Move(m,0,"Pulse",now);
         m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
         var source=m.LastPulseOwner;
