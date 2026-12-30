@@ -678,7 +678,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         });
         Assert.False(result.IsError,result.Message);
         Assert.Equal(2,attempts);
-        var saved=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
+        var saved=await CompetitionManager.ForData(settings).LoadActiveTournamentRecordsAsync(CompetitionType.EggCollection);
         Assert.False(saved.IsError,saved.Message);
         Assert.Equal(new[]{friend,actor},saved.Result.Single(t=>t.Id==game.Id).Participants.Select(p=>p.AvatarId).ToArray());
     }
@@ -1494,7 +1494,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Empty(missing.Result);
         async Task<long> StoredEventScore()
         {
-            var live=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
+            var live=await CompetitionManager.ForData(settings).LoadActiveTournamentRecordsAsync(CompetitionType.EggCollection);
             Assert.False(live.IsError,live.Message);
             // Seasonal tournaments can run alongside the one this player joined.
             var participant=Assert.Single(live.Result.Single(t=>t.Id==game.Id).Participants);
