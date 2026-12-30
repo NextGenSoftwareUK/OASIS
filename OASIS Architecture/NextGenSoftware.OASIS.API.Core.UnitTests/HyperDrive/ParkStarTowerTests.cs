@@ -62,6 +62,30 @@ public class ParkStarTowerTests
         Assert.False(AvatarManager.ReserveCell(profile,Guid.NewGuid(),rifle,1));
     }
 
+    [Theory]
+    [InlineData("Fireball","Spark","Meteor Shower")]
+    [InlineData("Heal","Purify","Forest Chorus")]
+    [InlineData("Stone Skin","Shrink","Crystal Castle")]
+    [InlineData("Heal","Fireball","Solar Bloom")]
+    [InlineData("Gust","Telekinesis","Thunder Dome")]
+    [InlineData("Lantern","Regeneration","Living Fortress")]
+    public void PartyCountersSurviveReloadAndRequireTwoDistinctDefenders(string first,string second,string result)
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{PlaceId="oak",Threat=8,ProtectedBuilder=a};
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,first);
+        Assert.Equal(ParkStarTower.MagicFamily(first),tower.WaitingMagic);
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,second);
+        Assert.Null(tower.PartyHit);
+        Assert.Equal(5,tower.Threat);
+        tower.Defend(Guid.NewGuid(),Guid.NewGuid(),tower.Counter,Park(now),now,second);
+        Assert.Equal(result,tower.PartyHit);
+        Assert.Equal(result,ParkStarTower.Combine(ParkStarTower.MagicFamily(second),ParkStarTower.MagicFamily(first)));
+        Assert.Null(tower.WaitingMagic);
+        Assert.Equal(2,tower.Threat);
+    }
+
     [Fact]
     public void DuetsRequireAnArenaSpellAndBoostOneCorrectCounterPerMember()
     {
@@ -69,13 +93,13 @@ public class ParkStarTowerTests
         Assert.Equal("Heal",CrossTimeManager.DuetSpell(new[]{null,"Heal","Fireball"}));
         var now=DateTime.UtcNow;
         var tower=new ParkStarTower{PlaceId="oak",Threat=7,ProtectedBuilder=a};
-        tower.Defend(b,Guid.NewGuid(),"WardPulse",Park(now),now,true);
+        tower.Defend(b,Guid.NewGuid(),"WardPulse",Park(now),now,"Fireball");
         Assert.Empty(tower.DuetMembers);
-        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,true);
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,"Fireball");
         Assert.Equal(3,tower.Threat);
-        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,true);
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now,"Fireball");
         Assert.Equal(2,tower.Threat);
-        tower.Defend(Guid.NewGuid(),Guid.NewGuid(),tower.Counter,Park(now),now,true);
+        tower.Defend(Guid.NewGuid(),Guid.NewGuid(),tower.Counter,Park(now),now,"Fireball");
         Assert.Equal(0,tower.Threat);
         Assert.Equal(2,tower.DuetMembers.Count);
     }
