@@ -6,6 +6,14 @@ using Xunit;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void StarBonusAddsTenToTwoHundredPercent()
+    {
+        int[] capacity={110,131,152,173,194,216,237,258,279,300};
+        for(int level=1;level<=10;level++)
+            Assert.Equal(capacity[level-1],100+ParkStarTower.Rules(level).BonusPercent);
+    }
+
+    [Fact]
     public void LateHelpersShortenFullMeterUntilActivation()
     {
         var now=DateTime.UtcNow;
