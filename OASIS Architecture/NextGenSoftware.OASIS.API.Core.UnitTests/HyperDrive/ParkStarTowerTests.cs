@@ -14,14 +14,22 @@ public class ParkStarTowerTests
         profile.Inventory=new System.Collections.Generic.List<NextGenSoftware.OASIS.API.Core.Interfaces.IInventoryItem>{
             new NextGenSoftware.OASIS.API.Core.Objects.InventoryItem(){Id=rifle,GameSource="One World",Name="Atlantean Pulse Rifle",Quantity=1,ItemType=NextGenSoftware.OASIS.API.Core.Enums.InventoryItemType.Weapon},
             new NextGenSoftware.OASIS.API.Core.Objects.InventoryItem(){Id=Guid.NewGuid(),GameSource="One World",Name="Pulse Cells",Quantity=2,ItemType=NextGenSoftware.OASIS.API.Core.Enums.InventoryItemType.Ammo}};
+        Assert.Equal(-1,AvatarManager.PulseShots(profile,site,Guid.NewGuid(),0));
+        Assert.Equal(2,AvatarManager.PulseShots(profile,site,rifle,0));
+        Assert.Null(AvatarManager.PulseShots(profile,site,rifle,1));
         Assert.False(AvatarManager.ReserveCell(profile,site,Guid.NewGuid(),1));
         Assert.False(AvatarManager.ReserveCell(profile,site,rifle,2));
         Assert.True(AvatarManager.ReserveCell(profile,site,rifle,1));
         Assert.True(AvatarManager.ReserveCell(profile,site,rifle,1));
         Assert.Equal(1,profile.Inventory[1].Quantity);
+        Assert.Equal(2,AvatarManager.PulseShots(profile,site,rifle,0));
+        Assert.Equal(1,AvatarManager.PulseShots(profile,site,rifle,1));
+        Assert.Equal(1,AvatarManager.PulseShots(profile,Guid.NewGuid(),rifle,0));
         Assert.True(AvatarManager.ReserveCell(profile,site,rifle,2));
         Assert.Single(profile.Inventory);
         Assert.True(AvatarManager.ReserveCell(profile,site,rifle,2));
+        Assert.Equal(1,AvatarManager.PulseShots(profile,site,rifle,1));
+        Assert.Equal(0,AvatarManager.PulseShots(profile,site,rifle,2));
         Assert.False(AvatarManager.ReserveCell(profile,site,rifle,3));
         Assert.False(AvatarManager.ReserveCell(profile,Guid.NewGuid(),rifle,1));
     }
