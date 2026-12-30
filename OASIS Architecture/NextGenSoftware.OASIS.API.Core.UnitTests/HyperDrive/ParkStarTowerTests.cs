@@ -6,6 +6,43 @@ using Xunit;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void TowerRifleConsumesOnceAndKeepsInterruptedCharges()
+    {
+        var rifle=Guid.NewGuid();
+        var site=Guid.NewGuid();
+        var profile=new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail();
+        profile.Inventory=new System.Collections.Generic.List<NextGenSoftware.OASIS.API.Core.Interfaces.IInventoryItem>{
+            new NextGenSoftware.OASIS.API.Core.Objects.InventoryItem(){Id=rifle,GameSource="One World",Name="Atlantean Pulse Rifle",Quantity=1,ItemType=NextGenSoftware.OASIS.API.Core.Enums.InventoryItemType.Weapon},
+            new NextGenSoftware.OASIS.API.Core.Objects.InventoryItem(){Id=Guid.NewGuid(),GameSource="One World",Name="Pulse Cells",Quantity=2,ItemType=NextGenSoftware.OASIS.API.Core.Enums.InventoryItemType.Ammo}};
+        Assert.False(AvatarManager.ReserveCell(profile,site,Guid.NewGuid(),1));
+        Assert.False(AvatarManager.ReserveCell(profile,site,rifle,2));
+        Assert.True(AvatarManager.ReserveCell(profile,site,rifle,1));
+        Assert.True(AvatarManager.ReserveCell(profile,site,rifle,1));
+        Assert.Equal(1,profile.Inventory[1].Quantity);
+        Assert.True(AvatarManager.ReserveCell(profile,site,rifle,2));
+        Assert.Single(profile.Inventory);
+        Assert.True(AvatarManager.ReserveCell(profile,site,rifle,2));
+        Assert.False(AvatarManager.ReserveCell(profile,site,rifle,3));
+        Assert.False(AvatarManager.ReserveCell(profile,Guid.NewGuid(),rifle,1));
+    }
+
+    [Fact]
+    public void RifleHitsUseGuardVisitAndBuilderRules()
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{PlaceId="oak",Threat=3,ProtectedBuilder=a};
+        var op=Guid.NewGuid();
+        Assert.Throws<InvalidOperationException>(()=>tower.Defend(a,op,"WardPulse",Park(now),now));
+        tower.Defend(b,op,"WardPulse",Park(now),now);
+        Assert.Equal(1,tower.Threat);
+        Assert.Equal(1,tower.Shots[b]);
+        Assert.Throws<InvalidOperationException>(()=>tower.Defend(b,op,"WardPulse",Park(now),now));
+        tower.Defend(b,Guid.NewGuid(),"WardPulse",Park(now),now);
+        Assert.Equal(0,tower.Threat);
+        Assert.Equal(Guid.Empty,tower.ProtectedBuilder);
+    }
+
+    [Fact]
     public void ResearchRequiresConsensusWithoutPayingKarmaOrExpandingLight()
     {
         var now=DateTime.UtcNow;
