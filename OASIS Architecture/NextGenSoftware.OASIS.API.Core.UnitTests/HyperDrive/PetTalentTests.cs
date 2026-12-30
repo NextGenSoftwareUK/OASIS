@@ -7,6 +7,26 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class PetTalentTests
 {
+    [Fact]
+    public void ContributionFeedbackBelongsToTheViewerAndOnlyWhileCharging()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(1)};
+        for(int n=0;n<3;n++) m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Earth"},Pets=new Guid[1]});
+        Assert.Null(HarmonyArenaManager.YouHelped(m,0,now));
+        HarmonyArenaManager.Move(m,0,"Guard",now);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.True(HarmonyArenaManager.YouHelped(m,0,now));
+        Assert.False(HarmonyArenaManager.YouHelped(m,1,now));
+        Assert.False(HarmonyArenaManager.YouHelped(m,2,now));
+        Assert.Null(HarmonyArenaManager.YouHelped(m,-1,now));
+        Assert.Null(HarmonyArenaManager.YouHelped(m,3,now));
+        Assert.Null(HarmonyArenaManager.YouHelped(m,0,m.Until));
+        HarmonyArenaManager.Move(m,1,"Guard",now);
+        Assert.Null(HarmonyArenaManager.YouHelped(m,0,now));
+        Assert.Null(HarmonyArenaManager.YouHelped(m,2,now));
+    }
+
     [Theory]
     [InlineData("Rescue")]
     [InlineData("Restore")]
