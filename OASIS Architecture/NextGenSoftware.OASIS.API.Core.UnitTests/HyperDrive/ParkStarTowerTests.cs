@@ -6,6 +6,30 @@ using Xunit;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void LateHelpersShortenFullMeterUntilActivation()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId="oak",Light=4,BeganUtc=now.AddHours(-25)};
+        tower.LastChannel[a]=tower.LastChannel[b]=now.AddDays(-1);
+        var c=Guid.NewGuid();
+        var d=Guid.NewGuid();
+        AlreadyHelped(tower,a,b,c,d);
+        var cmd=new CrossTimeCommand{Action="ParkTower",OperationId=Guid.NewGuid(),VisitId=visit.Id};
+        var read=CrossTimeManager.ParkTurn(tower,c,cmd,visit,true,now);
+        Assert.Equal("ChannelLight",Assert.Single(read.Actions));
+        Assert.False(tower.Channel(a,Guid.NewGuid(),visit,now));
+        cmd.SessionId=read.SessionId;
+        cmd.Action="ChannelLight";
+        CrossTimeManager.ParkTurn(tower,c,cmd,visit,true,now);
+        Assert.Equal(now.AddHours(7),tower.UnlockAt);
+        Assert.True(tower.Channel(d,Guid.NewGuid(),visit,now));
+        Assert.True(tower.Ready(now));
+        Assert.Equal(4,tower.Light);
+        Assert.False(tower.Channel(Guid.NewGuid(),Guid.NewGuid(),visit,now));
+    }
+
+    [Fact]
     public void StarBeamSharesOneClockAndCannotFinishWithoutEveryFriend()
     {
         var now=DateTime.UtcNow;
