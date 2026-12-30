@@ -88,6 +88,48 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void CrystalHuntSurvivesPartnerChangesAndNeverSpendsAnAncientCrystal()
+    {
+        foreach(int level in new[]{0,3,7,9})
+        {
+            var now=DateTime.UtcNow;
+            var tier=ParkStarTower.Rules(level+1);
+            var tower=new ParkStarTower{PlaceId="oak",Level=level,Light=tier.LightNeeded,BeganUtc=now.AddDays(-tier.Days)};
+            tower.LastChannel[a]=tower.LastChannel[b]=now.AddDays(-1);
+            var park=Park(now);
+            var cmd=new CrossTimeCommand{Action="ParkTower",OperationId=Guid.NewGuid(),VisitId=park.Id};
+            CrossTimeView Turn(Guid actor)=>CrossTimeManager.ParkTurn(tower,actor,cmd,park,true,now);
+            var current=Turn(a);
+            cmd.SessionId=current.SessionId;
+            for(int i=1;i<=3;i++)
+            {
+                Assert.EndsWith(i.ToString(),current.Signal);
+                string correct="Crystal"+current.Signal[..^1];
+                cmd.Action=Array.Find(current.Actions,x=>x!=correct);
+                cmd.OperationId=Guid.NewGuid();
+                cmd.Revision=current.Revision;
+                Assert.Throws<InvalidOperationException>(()=>Turn(a));
+                cmd.Action=correct;
+                var actor=i==2?b:a;
+                current=Turn(actor);
+                Assert.Equal(i,Turn(actor).Revision);
+                Assert.Throws<InvalidOperationException>(()=>Turn(actor==a?b:a));
+                tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+            }
+            Assert.Single(tower.Crystals);
+            Assert.Equal(0,tower.CrystalStep);
+            Assert.Equal(level==0?1:level,tower.Level);
+            Assert.Equal(tier.AtlanteanCrystals,level==0?0:current.ParkTower.AtlanteanNeeded);
+            if(level>0)
+            {
+                Assert.Empty(current.Actions);
+                cmd.Action="ParkTower";
+                Assert.Equal(3,Turn(b).Actions.Length);
+            }
+        }
+    }
+
+    [Fact]
     public void SoloCannotActivateAndWrongOrOldFixesCannotContribute()
     {
         var tower=new ParkStarTower{PlaceId="oak"};
