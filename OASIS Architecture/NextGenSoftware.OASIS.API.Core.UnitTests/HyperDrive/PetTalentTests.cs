@@ -7,6 +7,51 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public class PetTalentTests
 {
+    [Fact]
+    public void ArenaBuildRequiresBudgetAndParentsAndBothTwinSlots()
+    {
+        string[] book={"Shrink","Telekinesis","Spark","Heal"};
+        int Build(params string[] skills)=>CompanionGuide.ArenaTraining(skills,book,new[]{"Shrink","Telekinesis"});
+        Assert.Equal(0,Build("High Lift"));
+        Assert.Equal(0,Build("Renewal","Quick Cast"));
+        Assert.Equal(0,Build("Quick Cast","Twin Cast","Steady Lift","High Lift","Deep Healing"));
+        Assert.Equal(0,CompanionGuide.ArenaTraining(new[]{"Deep Healing"},Array.Empty<string>(),new[]{"Spark",null}));
+        int both=Build("Quick Cast","Twin Cast","Steady Lift","High Lift");
+        Assert.Equal((24,0,16),CompanionGuide.ArenaSpellStats("Telekinesis",40,both));
+        Assert.Equal((18,0,16),CompanionGuide.ArenaSpellStats("Shrink",40,both));
+        int single=CompanionGuide.ArenaTraining(new[]{"Quick Cast","Twin Cast"},book,new[]{"Shrink",null});
+        Assert.Equal((14,0,16),CompanionGuide.ArenaSpellStats("Shrink",40,single));
+        Assert.Equal((34,0,0),CompanionGuide.ArenaSpellStats("Spark",40,Build("Gate Drive","Beacon")));
+    }
+
+    [Theory]
+    [InlineData("Heal",50,36)]
+    [InlineData("Heal",97,3)]
+    [InlineData("Regeneration",50,28)]
+    [InlineData("Protective Aura",50,18)]
+    [InlineData("Resurrection",25,60)]
+    [InlineData("Resurrection",26,0)]
+    public void FrozenHealingBuildMatchesTurnAndNeverEnablesDuelSpells(string spell,int energy,int expected)
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Practice",Begun=true,Until=now.AddMinutes(2),Energy=energy};
+        var side=new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water"},Pets=new Guid[1],SpellBar=new[]{spell,null}};
+        side.SpellTraining=CompanionGuide.ArenaTraining(new[]{"Deep Healing","Renewal","Light Shield","Second Dawn"},
+            new[]{"Heal",spell},side.SpellBar);
+        m.Players.Add(side);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        m.Mode="Duel";
+        Assert.Empty(HarmonyArenaManager.Casts(m,0,now));
+        m.Mode="Practice";
+        var casts=HarmonyArenaManager.Casts(m,0,now);
+        if(expected==0) { Assert.Empty(casts); return; }
+        var cast=Assert.Single(casts);
+        Assert.Equal(expected,cast.Healing);
+        HarmonyArenaManager.Move(m,0,cast.Action,now);
+        Assert.Equal(energy+expected,m.Energy);
+        Assert.Empty(HarmonyArenaManager.Casts(m,0,now));
+    }
+
     [Theory]
     [InlineData("1000",1,true)]
     [InlineData("1100",4,false)]
