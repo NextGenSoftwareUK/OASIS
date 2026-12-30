@@ -542,4 +542,41 @@ public class PetTalentTests
         Assert.True(match.MeteorUsed);
         Assert.Equal("Meteor Shower",match.ResolvedPulseCombo);
     }
+
+    [Theory]
+    [InlineData("Fire","Water","Steam")]
+    [InlineData("Earth","Water","Nature")]
+    [InlineData("Earth","Fire","Lava")]
+    [InlineData("Air","Lightning","Thunder")]
+    [InlineData("Water","Air","Storm")]
+    [InlineData("Shadow","Light","Eclipse")]
+    [InlineData("Fire","Fire",null)]
+    public void ChargedPetLinksAcrossPlayersAndReload(string opener,string finisher,string expected)
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(2),Energy=100,Target=100};
+        foreach(var element in new[]{finisher,opener})
+            m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{element},
+                Talents=new[]{"3003"},SpellBar=new[]{"Spark"},Pets=new Guid[1]});
+        HarmonyArenaManager.Move(m,0,"Cast1",now);
+        HarmonyArenaManager.Move(m,1,"Pulse",now);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        m.Target=100;
+        var preview=HarmonyArenaManager.PetCast(m,0,now);
+        Assert.Equal(expected,preview.PetLink);
+        Assert.Equal(expected==null?56:70,preview.Hit);
+        m.LastPulseOwner=m.Players[0].Owner;
+        Assert.Null(HarmonyArenaManager.PetCast(m,0,now).PetLink);
+        m.LastPulseOwner=m.Players[1].Owner;
+        m.Target=10;
+        Assert.Equal(10,HarmonyArenaManager.PetCast(m,0,now).Hit);
+        Assert.Equal(0,HarmonyArenaManager.PetCast(m,0,now).Reply);
+        m.Target=100;
+        HarmonyArenaManager.Move(m,0,"PetCast",now);
+        Assert.Equal(100-preview.Hit,m.Target);
+        Assert.Equal(expected,m.ResolvedPulseCombo);
+        Assert.Equal(m.Players[0].Owner,m.LastPulseOwner);
+        Assert.Equal(expected,HarmonyArenaManager.PetCast(m,1,now).PetLink);
+        Assert.Contains(0,m.Players[0].SpentPetMoves);
+    }
 }
