@@ -5,6 +5,42 @@ using Xunit;
 
 public class ParkStarTowerTests
 {
+    [Fact]
+    public void StarBeamSharesOneClockAndCannotFinishWithoutEveryFriend()
+    {
+        var now=DateTime.UtcNow;
+        var one=Park(now);
+        var two=Park(now);
+        var site=HarmonyArenaManager.SharedAnchor(new[]{one,two},now);
+        Assert.NotEqual(Guid.Empty,site);
+        two.PlaceId="other";
+        Assert.Equal(Guid.Empty,HarmonyArenaManager.SharedAnchor(new[]{one,two},now));
+        Assert.Equal(Guid.Empty,HarmonyArenaManager.SharedAnchor(new[]{one,one},now.AddMinutes(2)));
+        var match=new HarmonyArenaManager.Match{Mode="Restore",Begun=true,Until=now.AddMinutes(10),
+            BeamSite=site,BeamLevel=1,NextBeamUtc=now.AddSeconds(30)};
+        match.Players.Add(new(){Owner=a,Elements=new[]{"Fire"}});
+        match.Players.Add(new(){Owner=b,Elements=new[]{"Water"}});
+        match.LightCasters.Add(a);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(match,now.AddSeconds(29),100));
+        Assert.Equal(5,HarmonyArenaManager.StarBeam(match,now.AddSeconds(30),100));
+        match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(match,now.AddSeconds(30),100));
+        Assert.Equal(2,HarmonyArenaManager.StarBeam(match,now.AddMinutes(3),3));
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(match,now.AddMinutes(3),3));
+        match.LightCasters.Add(b);
+        match.BeamLevel=10;
+        Assert.Equal(3,HarmonyArenaManager.StarBeam(match,now.AddMinutes(4),3));
+        Assert.Equal(now.AddMinutes(4).AddSeconds(12),match.NextBeamUtc);
+        match.Target=3;
+        HarmonyArenaManager.Move(match,0,"Heal",now.AddMinutes(5));
+        Assert.True(match.Finished);
+        Assert.Equal(0,match.Target);
+        Assert.Contains("Star Beam cleared 3",match.Message);
+        match.Finished=false;
+        match.Mode="Duel";
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(match,now.AddMinutes(6),100));
+    }
+
     readonly Guid a=Guid.NewGuid(), b=Guid.NewGuid();
     static PlaceVisitRecord Park(DateTime now)=>new(){Id=Guid.NewGuid(),PlaceId="oak",Category="Park",VisitedUtc=now};
     [Fact]
