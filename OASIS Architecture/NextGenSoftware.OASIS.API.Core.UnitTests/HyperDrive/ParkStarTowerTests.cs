@@ -509,6 +509,13 @@ public class ParkStarTowerTests
         var last=CrossTimeManager.HeroPage(CrossTimeManager.ParkProjectId("oak"),tower,a,1);
         Assert.Empty(last.Actions);
         Assert.DoesNotContain("You",last.Signal);
+        Assert.True(last.Joined);
+        Assert.Equal("#1  "+first.Signal.Split('\n')[0],last.Role);
+        Assert.Equal(first.Role,last.Role);
+        var visitor=CrossTimeManager.HeroPage(CrossTimeManager.ParkProjectId("oak"),tower,Guid.NewGuid(),0);
+        Assert.False(visitor.Joined);
+        Assert.Null(visitor.Role);
+        Assert.DoesNotContain("You",visitor.Signal);
         Assert.Equal(2,last.Signal.Split('\n').Length);
         Assert.Equal(500,ParkStarTower.FinishKarma(10));
         var history=Enumerable.Range(0,100).Select(i=>new KarmaTransaction{Id=Guid.NewGuid(),RelatedEntityId=Guid.NewGuid(),
