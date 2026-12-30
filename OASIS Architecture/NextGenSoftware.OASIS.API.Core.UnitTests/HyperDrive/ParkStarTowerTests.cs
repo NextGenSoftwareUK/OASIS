@@ -65,6 +65,70 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void TwoAmmoDropsStackAndLostRepliesDoNotRefillTheStack()
+    {
+        var avatar=new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail();
+        var first=Guid.NewGuid();
+        var second=Guid.NewGuid();
+        int Add(Guid dispatch,bool write)
+        {
+            var grant=AvatarManager.ApplyInventoryAddition(avatar,CrossTimeManager.CargoItem(dispatch,"Ammo"),
+                dispatch,out var changed);
+            Assert.Equal(write,changed);
+            Assert.False(grant.IsError);
+            return grant.Result.Quantity;
+        }
+        Assert.Equal(12,Add(first,true));
+        Assert.Equal(12,Add(first,false));
+        Assert.Equal(24,Add(second,true));
+        Assert.Single(avatar.Inventory);
+        avatar.Inventory[0].Quantity=7;
+        Assert.Equal(7,Add(second,false));
+        Assert.Equal(7,Add(first,false));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GearIsPrivateRepeatableAndRetrySafe()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId="oak",Level=1};
+        var gate=new CrossTimeManager.Gate{Stage="Bloom",Keeper=a,Guide=b,GuideAtRescue=true,FernRescued=true,Landmark="oak"};
+        var mail=new CrossTimeManager.BeamDelivery(Guid.NewGuid(),Guid.NewGuid(),b,"Ammo",18,24);
+        var board=new CrossTimeCommand{Action="ParkTower",OperationId=Guid.NewGuid(),VisitId=visit.Id};
+        ParkTowerView Read(Guid actor)=>CrossTimeManager.ParkTurn(tower,actor,board,visit,true,now).ParkTower;
+        Assert.Equal("invalid",CrossTimeManager.Land(tower,gate,mail with {East=19}));
+        Assert.Equal("saved",CrossTimeManager.Land(tower,gate,mail));
+        Assert.Empty(tower.Support);
+        Assert.Null(Read(b).PickupToken);
+        Assert.Null(CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),tower).ParkTower.PickupToken);
+        Assert.Equal("Ammo",Read(a).PickupKind);
+        var cmd=new CrossTimeCommand{Action="CollectParcel",SessionId=CrossTimeManager.ParkProjectId("oak"),
+            OperationId=Read(a).PickupToken.Value,VisitId=visit.Id};
+        Guid creditId=Guid.Empty;
+        System.Threading.Tasks.Task<bool> Take(Guid who,bool ok)=>CrossTimeManager.CollectParcel(tower,who,cmd,(op,item)=>{
+            Assert.Equal(12,item.Quantity);
+            Assert.Equal("Pulse Cells",item.Name);
+            if(creditId!=Guid.Empty) Assert.Equal(creditId,op);
+            creditId=op;
+            return System.Threading.Tasks.Task.FromResult(ok);
+        });
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>Take(b,true));
+        Assert.Equal(Guid.Empty,creditId);
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>Take(a,false));
+        Assert.Equal(cmd.OperationId,Read(a).PickupToken.Value);
+        Assert.True(await Take(a,true));
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        Assert.False(await Take(a,false));
+        Assert.Null(Read(a).PickupToken);
+        Assert.Equal("duplicate",CrossTimeManager.Land(tower,gate,mail));
+        Assert.Equal("saved",CrossTimeManager.Land(tower,gate,mail with {Dispatch=Guid.NewGuid()}));
+        Assert.NotEqual(cmd.OperationId,Read(a).PickupToken.Value);
+        Assert.Equal(0,tower.BeamBoost);
+        Assert.Equal(0,tower.GuardPower);
+    }
+
+    [Fact]
     public void BeamLandingsUseOnlyActivatedLightAndNeverStackOrInterrupt()
     {
         var gate=new CrossTimeManager.Gate{Stage="Bloom",Keeper=a,Guide=b,GuideAtRescue=true,FernRescued=true,Landmark="oak"};
