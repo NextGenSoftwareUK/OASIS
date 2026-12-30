@@ -91,4 +91,48 @@ public class PetTalentTests
         Assert.Equal(combo=="Lifespring"?66:48,m.Energy);
         Assert.NotEqual(combo,HarmonyArenaManager.PulsePreview(m,0,now));
     }
+
+    [Theory]
+    [InlineData("Telekinesis",15,0,3)]
+    [InlineData("Shrink",11,0,0)]
+    [InlineData("Spark",29,0,16)]
+    [InlineData("Lantern",15,11,11)]
+    [InlineData("Heal",0,25,0)]
+    [InlineData("Regeneration",7,19,0)]
+    [InlineData("Protective Aura",9,11,0)]
+    [InlineData("Resurrection",0,43,0)]
+    [InlineData("Divine Restoration",0,33,0)]
+    public void EquippedSpellUsesPetRanksAndSpendsOneCharge(string spell,int hit,int heal,int reply)
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match { Mode="Rescue", Begun=true, Until=now.AddMinutes(2), Energy=20 };
+        m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water"},Talents=new[]{"1110"},
+            SpellBar=new[]{"Unknown",spell},Pets=new Guid[1]});
+        var cast=Assert.Single(HarmonyArenaManager.Casts(m,0,now));
+        Assert.Equal(("Cast2",spell,hit,heal,reply),(cast.Action,cast.Spell,cast.Hit,cast.Healing,cast.Reply));
+        HarmonyArenaManager.Move(m,0,cast.Action,now);
+        Assert.Equal(100-hit,m.Target);
+        Assert.Equal(20+heal-reply,m.Energy);
+        var copy=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Empty(HarmonyArenaManager.Casts(copy,0,now));
+    }
+
+    [Fact]
+    public void TitanRequiresLightEvenAfterSpellAndBlocksOtherSeats()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Restore",Begun=true,Until=now.AddMinutes(2),Target=9};
+        for(int i=0;i<2;i++) m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water"},
+            SpellBar=new[]{"Spark","Resurrection"},Pets=new Guid[1]});
+        Assert.Empty(HarmonyArenaManager.Casts(m,1,now));
+        Assert.Empty(HarmonyArenaManager.Casts(m,0,m.Until));
+        Assert.Equal(8,Assert.Single(HarmonyArenaManager.Casts(m,0,now)).Hit);
+        HarmonyArenaManager.Move(m,0,"Cast1",now);
+        Assert.Equal(1,m.Target);
+        Assert.Empty(m.LightCasters);
+        Assert.Empty(HarmonyArenaManager.Casts(m,1,now));
+        m.Mode="Duel";
+        m.Target=100;
+        Assert.Empty(HarmonyArenaManager.Casts(m,1,now));
+    }
 }
