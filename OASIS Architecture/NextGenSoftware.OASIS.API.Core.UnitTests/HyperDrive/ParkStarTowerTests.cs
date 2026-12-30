@@ -92,6 +92,30 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void EachRescueGiftHasThreeRanksAndSharesTheTenPointBudget()
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{PlaceId="oak",Level=10};
+        foreach(var key in new[]{"TowerSkills","TowerPowers","TowerSpells"})
+        {
+            for(int rank=1;rank<=3;rank++)
+            {
+                tower.Research(a,Guid.NewGuid(),key,tower.Revision,now);
+                tower.Research(b,Guid.NewGuid(),key,tower.Revision,now);
+                now=now.AddDays(1);
+                tower.SettleVote(now);
+                Assert.Equal(rank,tower.Ranks(key));
+            }
+            Assert.Throws<InvalidOperationException>(()=>tower.Research(a,Guid.NewGuid(),key,tower.Revision,now));
+        }
+        Assert.Equal(9,tower.PointsSpent);
+        var view=CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),tower).ParkTower;
+        Assert.Equal(new TowerAuraView(0,0,0,0,3,3,3),view.Aura);
+        Assert.Empty(view.Branches);
+        Assert.Equal(120,view.RadiusMetres);
+    }
+
+    [Fact]
     public void AuraBonusesAreIndependentAndSharedWithoutVoterDetails()
     {
         var tower=new ParkStarTower{PlaceId="oak",Level=10};
