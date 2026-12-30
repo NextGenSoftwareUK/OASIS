@@ -61,4 +61,34 @@ public class PetTalentTests
         Assert.True(m.MeteorUsed);
         Assert.Null(HarmonyArenaManager.PulsePreview(m,m.Turn,now));
     }
+
+    [Theory]
+    [InlineData("Water","Earth","Lifespring")]
+    [InlineData("Earth","Water","Lifespring")]
+    [InlineData("Air","Fire","Firestorm")]
+    [InlineData("Fire","Air","Firestorm")]
+    public void CrossPlayerLinkSurvivesReloadAndResolvesOnce(string first,string next,string combo)
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match { Mode="Rescue", Begun=true, Until=now.AddMinutes(2), Energy=80 };
+        foreach(var element in new[]{first,next})
+            m.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Gust=true,Fireball=true,StoneSkin=true,Purify=true,
+                Talents=new[]{"0021"},Elements=new[]{element},Pets=new Guid[1]});
+        HarmonyArenaManager.Move(m,0,"Pulse",now);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        var source=m.LastPulseOwner;
+        m.LastPulseOwner=m.Players[1].Owner;
+        Assert.NotEqual(combo,HarmonyArenaManager.PulsePreview(m,1,now));
+        m.LastPulseOwner=source;
+        m.Mode="Practice";
+        Assert.NotEqual(combo,HarmonyArenaManager.PulsePreview(m,1,now));
+        m.Mode="Rescue";
+        Assert.Equal(combo,HarmonyArenaManager.PulsePreview(m,1,now));
+        int hit=HarmonyArenaManager.HitPreview(m,1,true,now).Value;
+        Assert.Equal(combo=="Lifespring"?29:41,hit);
+        HarmonyArenaManager.Move(m,1,"Pulse",now);
+        Assert.Equal(100-19-hit,m.Target);
+        Assert.Equal(combo=="Lifespring"?66:48,m.Energy);
+        Assert.NotEqual(combo,HarmonyArenaManager.PulsePreview(m,0,now));
+    }
 }
