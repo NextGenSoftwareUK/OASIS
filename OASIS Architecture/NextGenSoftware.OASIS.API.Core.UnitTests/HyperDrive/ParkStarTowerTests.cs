@@ -86,6 +86,23 @@ public class ParkStarTowerTests
         Assert.Equal(2,tower.Threat);
     }
 
+    [Theory]
+    [InlineData("Fire","4.1","Fireball","Storm")]
+    [InlineData("Water","5.1","Purify","Life")]
+    [InlineData("Air","17.1","Gust","Storm")]
+    [InlineData("Earth","7.1","Stone Skin","Guard")]
+    public void TowerAndArenaRequireMatchingJourneySkills(string element,string node,string spell,string family)
+    {
+        var side=new HarmonyArenaManager.Side{Elements=new[]{element}};
+        HarmonyArenaManager.BindJourneySpells(side,new[]{node});
+        Assert.Equal(spell,HarmonyArenaManager.ElementSpell(side));
+        Assert.Equal(family,ParkStarTower.MagicFamily(spell));
+        HarmonyArenaManager.BindJourneySpells(side,new[]{node=="4.1"?"5.1":"4.1"});
+        Assert.Null(HarmonyArenaManager.ElementSpell(side));
+        HarmonyArenaManager.BindJourneySpells(side,Array.Empty<string>());
+        Assert.Null(HarmonyArenaManager.ElementSpell(side));
+    }
+
     [Fact]
     public void DuetsRequireAnArenaSpellAndBoostOneCorrectCounterPerMember()
     {
