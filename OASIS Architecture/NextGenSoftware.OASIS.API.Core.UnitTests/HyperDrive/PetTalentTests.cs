@@ -359,4 +359,51 @@ public class PetTalentTests
         m.Mode="Duel";
         Assert.Empty(HarmonyArenaManager.Casts(m,0,now));
     }
+
+    [Theory]
+    [InlineData("Fire","Air","Firestorm",38,0)]
+    [InlineData("Air","Fire","Firestorm",50,0)]
+    [InlineData("Earth","Water","Lifespring",16,32)]
+    [InlineData("Water","Earth","Lifespring",18,16)]
+    [InlineData("Fire","Fire","Meteor Shower",62,0)]
+    public void DirectPartyCastsUsePreviewExactlyOnce(string first,string second,string link,int hit,int heal)
+    {
+        var now=DateTime.UtcNow;
+        var match=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(2),Energy=55};
+        foreach(var element in new[]{first,second})
+            match.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{element},
+                SpellBar=new string[2],Pets=new Guid[1],Fireball=true,Gust=true,Purify=true,StoneSkin=true});
+        HarmonyArenaManager.Move(match,0,"Cast1",now);
+        Assert.Null(match.ResolvedPulseCombo);
+        match=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(match));
+        var cast=Assert.Single(HarmonyArenaManager.Casts(match,1,now));
+        Assert.Equal((hit,heal),(cast.Hit,cast.Healing));
+        int energy=match.Energy,target=match.Target;
+        HarmonyArenaManager.Move(match,1,"Cast1",now);
+        Assert.Equal(link,match.ResolvedPulseCombo);
+        Assert.Equal(energy+heal-cast.Reply,match.Energy);
+        Assert.Equal(target-hit,match.Target);
+        Assert.NotEqual(link,HarmonyArenaManager.PulsePreview(match,0,now));
+    }
+
+    [Theory]
+    [InlineData("Cast1","Pulse")]
+    [InlineData("Pulse","Cast1")]
+    public void MixedMeteorRequiresEverySeat(string first,string last)
+    {
+        var now=DateTime.UtcNow;
+        var match=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(2),Energy=100};
+        for(int i=0;i<3;i++)
+            match.Players.Add(new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Fire"},
+                SpellBar=new string[2],Pets=new Guid[1],Fireball=true});
+        HarmonyArenaManager.Move(match,0,first,now);
+        Assert.Single(match.FireCasters);
+        Assert.Equal(30,Assert.Single(HarmonyArenaManager.Casts(match,1,now)).Hit);
+        HarmonyArenaManager.Move(match,1,"Cast1",now);
+        Assert.False(match.MeteorUsed);
+        Assert.Equal("Meteor Shower",HarmonyArenaManager.PulsePreview(match,2,now));
+        HarmonyArenaManager.Move(match,2,last,now);
+        Assert.True(match.MeteorUsed);
+        Assert.Equal("Meteor Shower",match.ResolvedPulseCombo);
+    }
 }
