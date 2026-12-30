@@ -549,6 +549,7 @@ service RestKarmaService {
   rpc GetNegativeKarmaWeighting (RestRequest) returns (RestResponse);
   rpc GetPositiveKarmaWeighting (RestRequest) returns (RestResponse);
   rpc GetWeightings (RestRequest) returns (RestResponse);
+  rpc CreditOutdoorActivity (RestRequest) returns (RestResponse);
   rpc SetNegativeKarmaWeighting (RestRequest) returns (RestResponse);
   rpc SetPositiveKarmaWeighting (RestRequest) returns (RestResponse);
   rpc VoteForNegativeKarmaWeighting (RestRequest) returns (RestResponse);

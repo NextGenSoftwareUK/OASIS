@@ -28,9 +28,17 @@ To add pets, gardens, location helpers, egg competitions, Harmony Arena or light
 
 Shared omits the corresponding managed helpers. Unsupported native turn kinds return OGENGINE_ERROR_INVALID_PARAM. Check the edition before enabling gameplay menus.
 
+### Native offline storage
+
+Keep the matching SQLite library beside the native Edge client. Use `e_sqlite3.dll` on Windows, `libe_sqlite3.so` on Linux and `libe_sqlite3.dylib` on macOS. Copy both libraries from the same architecture folder. On macOS, include SQLite in the signed app bundle alongside the client.
+
+Linux players need the `secret-tool` utility and an unlocked Secret Service collection in their desktop session for protected sign-in. If offline sign-in fails, check the desktop keyring first. Keep the gameâ€™s saved data intact.
+
 ## Release and extension policy
 
-Global Release calls build-ogengine-profiles.yml. Each selected profile produces five platforms × two editions. Publication checks for all ten ZIPs per selected profile. Tags stay OGEngineClient-RemoteOnly-vX.Y.Z and OGEngineClient-Edge-vX.Y.Z. Test with publish disabled before publishing. Separate Unity bundles and NuGet packages retain their own packaging rules.
+The packaging workflow runs the native offline restart test on each Edge target for both Shared and Full. A missing library, a skipped test or a failed restart stops packaging for that target. The standalone desktop verification workflow checks Full without uploading packages. These checks exercise the client in a test host. Each game still needs its own launch and gameplay checks.
+
+Global Release calls build-ogengine-profiles.yml. Each selected profile produces two editions for each of five platforms. Publication checks for all ten ZIPs per selected profile. Tags stay OGEngineClient-RemoteOnly-vX.Y.Z and OGEngineClient-Edge-vX.Y.Z. Test with publish disabled before publishing. Separate Unity bundles and NuGet packages retain their own packaging rules.
 
 For source builds set OGEngineIncludeEdge and OGEngineIncludeOurWorld independently. Both default to true. Unity source consumers can define OGENGINE_NO_OURWORLD to omit the optional wrapper methods.
 

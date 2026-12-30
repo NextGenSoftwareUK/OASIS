@@ -1,8 +1,32 @@
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Gardens;
+using Xunit;
 
 public sealed class GardenRulesTests
 {
+    [Fact]
+    public void ReconnectingAcrossMidnightRequiresANewObservation()
+    {
+        var reset=new DateTime(2027,1,1,0,0,0,DateTimeKind.Utc);
+        var yesterday=reset.AddTicks(-1);
+        Assert.False(GardenRules.NewRefill(yesterday,0,reset));
+        Assert.True(GardenRules.NewRefill(reset,yesterday.Ticks,reset));
+        Assert.False(GardenRules.NewRefill(reset,reset.Ticks,reset.AddSeconds(1)));
+    }
+
+    [Fact]
+    public void RefillReplayCannotRestoreSpentWater()
+    {
+        var now=new DateTime(2027,1,2,0,1,0,DateTimeKind.Utc);
+        var fix=now.AddSeconds(-5).AddTicks(17);
+        Assert.True(GardenRules.NewRefill(fix,0,now));
+        Assert.False(GardenRules.NewRefill(fix,fix.Ticks,now));
+        Assert.False(GardenRules.NewRefill(fix,now.Ticks,now));
+        Assert.True(GardenRules.NewRefill(now,fix.Ticks,now));
+        Assert.False(GardenRules.NewRefill(now.AddSeconds(-61),0,now));
+        Assert.Throws<ArgumentException>(()=>GardenRules.NewRefill(now.AddMinutes(-3),0,now));
+    }
+
     [Theory]
     [InlineData("Park",true)]
     [InlineData("Forest",true)]

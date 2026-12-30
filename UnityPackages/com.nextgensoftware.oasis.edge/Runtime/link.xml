@@ -2,6 +2,8 @@
   <assembly fullname="NextGenSoftware.OGEngine.Shared" preserve="all" />
   <assembly fullname="NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge" preserve="all" />
   <assembly fullname="NextGenSoftware.OGEngine.Client.Edge" preserve="all" />
+  <assembly fullname="NextGenSoftware.OASIS.Edge.NearbySync" preserve="all" />
+  <assembly fullname="NextGenSoftware.OASIS.Edge.Messaging" preserve="all" />
   <assembly fullname="NextGenSoftware.OASIS.Edge.Runtime" preserve="all" />
   <assembly fullname="NextGenSoftware.OASIS.Edge.ONET.Runtime" preserve="all" />
   <assembly fullname="NextGenSoftware.OASIS.ONET" preserve="all" />

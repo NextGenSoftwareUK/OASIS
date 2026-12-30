@@ -41,7 +41,7 @@ public sealed class AndroidBleGattPort : IBleGattPort, IDisposable
 
     /// <summary>The smallest MTU across connected peers, so one frame size suits them all.</summary>
     public int NegotiatedMtu => _mtu.IsEmpty ? BleGattProfile.DefaultMtu : _mtu.Values.Min();
-    public IReadOnlyCollection<string> ConnectedDeviceIds => _asCentral.Keys.Union(_subscribers.Keys).ToArray();
+    public IReadOnlyCollection<string> ConnectedDeviceIds => _asCentral.Where(pair => pair.Value.Ready).Select(pair => pair.Key).Union(_subscribers.Keys).ToArray();
     public event Action<string, byte[]>? ValueReceived;
 
     public void Start()
@@ -74,7 +74,7 @@ public sealed class AndroidBleGattPort : IBleGattPort, IDisposable
 
     public async Task WriteAsync(string deviceId, byte[] value, CancellationToken cancellationToken)
     {
-        if (_asCentral.TryGetValue(deviceId, out var central))
+        if (_asCentral.TryGetValue(deviceId, out var central) && central.Ready)
         {
             await central.WriteAsync(value, cancellationToken).ConfigureAwait(false);
             return;
@@ -103,6 +103,9 @@ public sealed class AndroidBleGattPort : IBleGattPort, IDisposable
         if (_advertise != null) adapter?.BluetoothLeAdvertiser?.StopAdvertising(_advertise);
         foreach (var link in _asCentral.Values) link.Close();
         _asCentral.Clear();
+        _notifySent?.TrySetCanceled();
+        _subscribers.Clear();
+        _mtu.Clear();
         _server?.Close();
         _server = null;
     }

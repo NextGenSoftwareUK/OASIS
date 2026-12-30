@@ -704,6 +704,14 @@ WHERE operation_id=$operation_id AND resolved_utc IS NULL;"))
                     command.CommandText = @"
 PRAGMA journal_mode=WAL;
 PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS edge_display_cache(
+ avatar_id TEXT NOT NULL, category TEXT NOT NULL, payload TEXT NOT NULL,
+ PRIMARY KEY(avatar_id, category));
+CREATE TABLE IF NOT EXISTS edge_deferred_actions(
+ avatar_id TEXT NOT NULL, category TEXT NOT NULL, target_id TEXT NOT NULL,
+ operation_id TEXT NOT NULL UNIQUE, action TEXT NOT NULL, revision INTEGER NOT NULL,
+ expires_utc INTEGER NOT NULL,
+ PRIMARY KEY(avatar_id, category, target_id));
 CREATE TABLE IF NOT EXISTS edge_entities(
  entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, version_id TEXT NOT NULL,
  payload_json TEXT NULL, is_deleted INTEGER NOT NULL, changed_utc TEXT NOT NULL,

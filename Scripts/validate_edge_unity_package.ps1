@@ -109,6 +109,38 @@ function Assert-EdgeAndroidApkEntries {
         throw 'The Edge validation APK is not ARM64-only.'
     }
 }
+function Assert-MobileImporter([string]$Path, [string]$Target) {
+    $meta = Get-Content -LiteralPath "$Path.meta" -Raw -ErrorAction Stop
+    if ($meta -notmatch '(?m)^PluginImporter:' -or
+        $meta -notmatch 'Any:\s+second:\s+enabled: 0' -or
+        $meta -notmatch ([regex]::Escape($Target) + '\s+second:\s+enabled: 1') -or
+        [regex]::Matches($meta, 'enabled: 1').Count -ne 1) {
+        throw "Expected a $Target plugin importer for $Path"
+    }
+}
+
+if ($isHoloEnabled) {
+    $androidRoot = Join-Path $packageRoot 'Runtime/Plugins/Android/Holochain'
+    Get-ChildItem -LiteralPath $androidRoot -Recurse -File -ErrorAction Stop |
+        Where-Object { $_.Extension -in '.aar', '.jar' } |
+        ForEach-Object { Assert-MobileImporter $_.FullName 'Android: Android' }
+
+    # Android-only packaging jobs may omit the iOS conductor.
+    $iosRoot = Join-Path $packageRoot 'Runtime/Plugins/iOS/Holochain'
+    if (Test-Path -LiteralPath $iosRoot) {
+        $framework = Join-Path $iosRoot 'HolochainConductor.xcframework'
+        Assert-MobileImporter $framework 'iPhone: iOS'
+        if (Get-ChildItem -LiteralPath $framework -Recurse -Filter '*.meta' -ErrorAction Stop) {
+            throw 'The XCFramework must be imported as one plugin.'
+        }
+        foreach ($file in 'HolochainUnityBridge.swift', 'holochain_conductor_runtime_ffi.swift', 'holochain_conductor_runtime_types_ffi.swift') {
+            $swift = Join-Path $iosRoot $file
+            if (-not (Test-Path -LiteralPath $swift -PathType Leaf)) { throw "Missing $swift" }
+            Assert-MobileImporter $swift 'iPhone: iOS'
+        }
+    }
+}
+
 if ($isHoloEnabled) {
     $holoPluginRoot = Join-Path $packageRoot 'Runtime\Plugins\Android\Holochain'
     foreach ($required in @('holochain-service.aar', 'holochain-client.aar', 'holooasis-unity-bridge.aar',
