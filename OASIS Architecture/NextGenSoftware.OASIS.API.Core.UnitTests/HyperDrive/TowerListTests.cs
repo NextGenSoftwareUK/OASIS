@@ -24,7 +24,7 @@ public class TowerListTests
             var gate=new CrossTimeManager.Gate {
                 Keeper=i<4?player:partner,Guide=i<4?partner:player,
                 Stage=i==0?"Leaves":"Bloom",KeyCollected=true,TowerPhase=i switch {1=>9,2=>3,4=>8,5=>9,_=>0},
-                TowerRain=i==5, Sanctuary=i==4
+                TowerRain=i==5, VillageStep=i==1 || i==5?6:0, Sanctuary=i==4
             };
             if(i==3) gate.Guide=Guid.Empty;
             if(i==6) gate.Guide=Guid.NewGuid();
@@ -46,5 +46,29 @@ public class TowerListTests
             _=>throw new InvalidOperationException());
         Assert.Empty(view.RecentRescues);
         Assert.Null(view.Signal);
+    }
+
+    [Fact]
+    public async Task VillageListPrioritisesMyTurnsAndKeepsCompletedSkies()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var ids=Enumerable.Range(0,4).Select(_=>Guid.NewGuid()).ToArray();
+        var gates=new[]{6,1,4,0}.Select(step=>new CrossTimeManager.Gate {
+            Stage="Bloom", TowerPhase=9, Keeper=keeper, Guide=guide, VillageStep=step
+        }).ToArray();
+        async Task<RescueChoice[]> Read(Guid actor,string key,string previous)
+        {
+            var history=new Dictionary<string,object> { [key]=ids[0],[previous]=string.Join(",",ids.Skip(1)) };
+            return (await CrossTimeManager.TowerListAsync(history,actor,
+                id=>Task.FromResult(gates[Array.IndexOf(ids,id)]))).RecentRescues;
+        }
+        var mine=await Read(keeper,"keeper","previousKeepers");
+        var theirs=await Read(guide,"guide","previousGuides");
+        Assert.Equal(new int?[]{4,0,1,6},mine.Select(x=>x.Progress.VillageStep));
+        Assert.Equal(new int?[]{1,4,0,6},theirs.Select(x=>x.Progress.VillageStep));
+        Assert.Equal(new[]{true,true,false,false},mine.Select(x=>x.Progress.YourTurn));
+        Assert.Equal(new[]{true,false,false,false},theirs.Select(x=>x.Progress.YourTurn));
+        Assert.All(mine,row=>Assert.Equal(9,row.Progress.Phase));
     }
 }
