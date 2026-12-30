@@ -105,3 +105,15 @@ Use the private Delta host build and spool on a locked operator station with che
 Open Sprints → Link Game → ODOOM on an eligible phone and enter the station code within two minutes. The station starts a minute on confirmation. Only direct player monster kills count, once per spawn, up to 4,096. Stay on the map until submission. Leaving early cancels the run. The worker records the result separately from the story. This requires supervision and is unsuitable for public client distribution.
 
 Run both station tests with `python check_station.py path/to/NextGenSoftware.OASIS.API.Core.UnitTests.dll --cc zig cc` using the RoundInterop build described above. Each test has a disposable spool. The sprint test checks wrong-game denial, duplicate spawns, invalid species and the one-minute cutoff.
+
+## One World crystal delivery
+
+Use crystal_host.h only from a trusted dedicated server. The game must authorize the craft, debit inventory and record a durable outgoing delivery in one transaction. Use one writer and one unique record per gate. Pass the private OASIS_RANKED_ROUNDS directory, lowercase dashed gate and guide UUIDs, and the server-authenticated guide identity to ow_send_crystal. Never mount the directory on a player device.
+
+Keep RETRY and QUEUED records for another check. Mark DELIVERED complete. Hold REVIEW for reconciliation without automatically refunding or debiting again. The helper handles transport only. Connecting the game inventory is still required.
+
+For an isolated test, compile with `cc test_crystal.c -o test_crystal` and run these against a fresh empty directory with the Core interop harness.
+
+    test_crystal <directory> queue
+    RoundInterop <directory> --crystal
+    test_crystal <directory> saved
