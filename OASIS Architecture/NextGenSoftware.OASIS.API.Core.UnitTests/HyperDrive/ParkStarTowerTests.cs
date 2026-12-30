@@ -50,6 +50,44 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void ParkReadAndChannelBindToVisitAndNeverReturnAPlayerList()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var project=new ParkStarTower{PlaceId="oak"};
+        var cmd=new CrossTimeCommand{Action="ParkTower",OperationId=Guid.NewGuid(),VisitId=visit.Id};
+        CrossTimeView Turn(Guid actor,bool rescued=true)=>CrossTimeManager.ParkTurn(project,actor,cmd,visit,rescued,now);
+        Assert.Empty(Turn(a,false).Actions);
+        var read=Turn(a);
+        Assert.Equal(0,read.Revision);
+        Assert.Null(project.BeganUtc);
+        Assert.Equal("ChannelLight",Assert.Single(read.Actions));
+        cmd.Action="ChannelLight";
+        cmd.SessionId=CrossTimeManager.ParkProjectId("elm");
+        Assert.Throws<InvalidOperationException>(()=>Turn(a));
+        cmd.SessionId=read.SessionId;
+        Assert.Throws<InvalidOperationException>(()=>Turn(a,false));
+        var first=Turn(a);
+        Assert.True(first.ParkTower.HelpedToday);
+        Assert.Empty(first.Actions);
+        Assert.Equal(1,Turn(a).Revision);
+        Assert.Throws<InvalidOperationException>(()=>Turn(b));
+        cmd.Revision=1;
+        var second=Turn(b);
+        Assert.Equal(2,second.ParkTower.Light);
+        Assert.Equal(2,second.ParkTower.Helpers);
+        Assert.Equal(2,second.Revision);
+        Assert.Equal(now.AddDays(2),second.ParkTower.ReadyAfterUtc);
+        var json=JsonConvert.SerializeObject(second);
+        Assert.DoesNotContain(a.ToString(),json);
+        Assert.DoesNotContain(b.ToString(),json);
+        Assert.DoesNotContain("oak",json);
+        Assert.DoesNotContain(visit.Id.ToString(),json);
+        now=now.AddSeconds(91);
+        Assert.Throws<InvalidOperationException>(()=>Turn(a));
+    }
+
+    [Fact]
     public void SoloCannotActivateAndWrongOrOldFixesCannotContribute()
     {
         var tower=new ParkStarTower{PlaceId="oak"};
