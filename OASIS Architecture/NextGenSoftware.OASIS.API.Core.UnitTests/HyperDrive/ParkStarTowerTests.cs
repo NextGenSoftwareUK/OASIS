@@ -6,6 +6,34 @@ using Xunit;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void OneAttackKeepsItsLeaderAndWarningUntilTheNextWave()
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{PlaceId="oak",Level=4,Revision=17,Light=1};
+        tower.Attract(a);
+        tower.Revision++;
+        int start=tower.WaveStart;
+        Assert.Equal(18,start);
+        var family=tower.Attack(false);
+        var rift=tower.Attack(true);
+        tower.Defend(b,Guid.NewGuid(),"WardPulse",Park(now),now);
+        tower.Revision++;
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        Assert.Equal(family,tower.Attack(false));
+        Assert.Equal(rift,tower.Attack(true));
+        tower.Revision++;
+        Assert.Equal(family,tower.Attack(false));
+        Assert.Equal(start,tower.WaveStart);
+        while(tower.Threat>0)
+        {
+            tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now);
+            tower.Revision++;
+        }
+        tower.Attract(a);
+        Assert.True(tower.WaveStart>start);
+    }
+
+    [Fact]
     public void TowerRifleConsumesOnceAndKeepsInterruptedCharges()
     {
         var rifle=Guid.NewGuid();
