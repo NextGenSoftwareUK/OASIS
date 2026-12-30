@@ -65,6 +65,78 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void SharedBranchesRequireRealMajoritiesAndRespectTheSharedBudget()
+    {
+        var tower=new ParkStarTower{PlaceId="oak",Level=7};
+        var now=DateTime.UtcNow;
+        void Choose(Guid actor,string key)=>tower.Research(actor,Guid.NewGuid(),key,tower.Revision,now);
+        void End(){now=now.AddDays(1);tower.SettleVote(now);}
+        Choose(a,"TowerStealth");Choose(b,"TowerStealth");Choose(Guid.NewGuid(),"TowerRadius");Choose(Guid.NewGuid(),"TowerPower");
+        End();
+        Assert.Equal(0,tower.PointsSpent);
+        foreach(var branch in ParkStarTower.Branches[..7])
+        {
+            Choose(a,branch);Choose(b,branch);End();
+            Assert.Equal(1,tower.Ranks(branch));
+        }
+        Assert.Equal(7,tower.PointsSpent);
+        Assert.Throws<InvalidOperationException>(()=>Choose(a,"TowerPower"));
+        var preview=CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),tower).ParkTower;
+        Assert.Equal(100,preview.RadiusMetres);
+        Assert.Equal(ParkStarTower.Rules(7).BonusPercent+5,preview.BonusPercent);
+        Assert.Empty(preview.Branches);
+        var gate=new CrossTimeManager.Gate{Stage="Bloom",Keeper=a,Guide=b,GuideAtRescue=true,FernRescued=true,Landmark="oak"};
+        var mail=new CrossTimeManager.BeamDelivery(Guid.NewGuid(),Guid.NewGuid(),b,"Shield",60,80);
+        Assert.Equal("invalid",CrossTimeManager.Land(tower,gate,mail with {East=61}));
+        Assert.Equal("saved",CrossTimeManager.Land(tower,gate,mail));
+    }
+
+    [Fact]
+    public void AuraBonusesAreIndependentAndSharedWithoutVoterDetails()
+    {
+        var tower=new ParkStarTower{PlaceId="oak",Level=10};
+        var now=DateTime.UtcNow;
+        foreach(var key in new[]{"TowerHealth","TowerHealth","TowerMana","TowerStamina","TowerEnergy","TowerAura"})
+        {
+            tower.Research(a,Guid.NewGuid(),key,tower.Revision,now);
+            tower.Research(b,Guid.NewGuid(),key,tower.Revision,now);
+            now=now.AddDays(1);
+            tower.SettleVote(now);
+        }
+        var preview=CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),tower).ParkTower;
+        Assert.Equal(new TowerAuraView(20,10,10,10),preview.Aura);
+        Assert.Equal(205,preview.BonusPercent);
+        Assert.Equal(120,preview.RadiusMetres);
+        Assert.Empty(preview.Branches);
+    }
+
+    [Fact]
+    public void CloakSkipsOrdinaryWavesShieldsBlockAndBeamsTargetSeparateFlankers()
+    {
+        var tower=new ParkStarTower{Level=8,PlaceId="oak",Light=1,CloakProgress=95};
+        tower.Specialties["TowerStealth"]=1;
+        tower.Specialties["TowerShield"]=1;
+        tower.Specialties["TowerSplit"]=2;
+        tower.Attract(a);
+        Assert.Equal(0,tower.Threat);
+        tower.Attract(a);
+        Assert.Equal(1,tower.ShieldBlocks);
+        Assert.Equal(5,tower.Threat);
+        Assert.Equal(4,tower.Flankers.Count);
+        var now=DateTime.UtcNow;
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now);
+        Assert.Equal(2,tower.LastSplitHits);
+        Assert.Equal(2,tower.Threat);
+        Assert.Single(tower.Flankers);
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now);
+        Assert.Equal(0,tower.Threat);
+        tower.Light=tower.BossAt;
+        tower.CloakProgress=99;
+        tower.Attract(a);
+        Assert.True(tower.Threat>=3);
+    }
+
+    [Fact]
     public void CrystalSlotsAreIndependentAndOneSurgeBelongsToOnlyOneEncounter()
     {
         var now=DateTime.UtcNow;

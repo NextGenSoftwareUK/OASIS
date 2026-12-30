@@ -129,3 +129,5 @@ Compile test_beam.c, then run test_beam <empty-directory> queue, RoundInterop <d
 An AtlanteanCore or SurgeCrystal arrives uninstalled. Read coreSocket and surgeSocket on the verified park board. Use InstallCore or InstallSurge with the latest revision, unique operation and current visit. The permanent core adds two to beam strength in future Titan rescues. A surge adds four for one encounter that reaches its first ready beam. The park records the winning match before applying the bonus. Replaying its dispatch never rearms a spent surge. A new dispatch can replace a spent surge. Each socket holds at most one delivery.
 
 The native integration test accepts an optional third argument of SurgeCrystal, AtlanteanCore, Ammo or Dino for all three commands. Use a separate empty directory per kind.
+
+The host envelope permits offsets within 220 metres to accommodate a level 10 park with ten Radius votes. This is only a transport limit. Check the actual tower radius and park boundary for each landing. A level 1 tower starts at 30 metres. Each activated level and each Radius rank add another 10 metres. Aura and other specialisations do not extend reach.
