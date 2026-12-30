@@ -40,6 +40,41 @@ public class PetTalentTests
         Assert.Equal(100-hit-3,m.Target);
     }
 
+    [Theory]
+    [InlineData("300",10,true)]
+    [InlineData("300",9,false)]
+    [InlineData("320",20,true)]
+    [InlineData("330",100,false)]
+    [InlineData("400",100,false)]
+    [InlineData("0030",100,false)]
+    [InlineData(null,100,false)]
+    public void MagicIsLevelBounded(string ranks,int level,bool valid)
+        =>Assert.Equal(valid,CompanionGuide.ValidMagic(ranks,level));
+
+    [Fact]
+    public void PetMagicUnlocksAndStacksWithoutChangingOldMatches()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Practice",Begun=true,Until=now.AddMinutes(2),Energy=60,Target=100};
+        var side=new HarmonyArenaManager.Side {Talents=new[]{"0000","3000"},Pets=new Guid[2]};
+        m.Players.Add(side);
+        side.PetCharges[0]="Pulse";
+        side.PetCharges[1]="Pulse";
+        Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
+        side.PetMagic=new[]{"023","300"};
+        Assert.Equal("Charged",HarmonyArenaManager.PowerState(m,0,now));
+        var cast=HarmonyArenaManager.PetCast(m,0,now);
+        Assert.Equal("Life Tree",cast.Spell);
+        Assert.Equal(9,cast.Healing);
+        side.PetMagic[0]="003";
+        Assert.Equal(cast.Reply+6,HarmonyArenaManager.PetCast(m,0,now).Reply);
+        side.Active=1;
+        cast=HarmonyArenaManager.PetCast(m,0,now);
+        Assert.Equal("Starburst",cast.Spell);
+        Assert.Equal(39,cast.Hit);
+        Assert.Equal(0,cast.Healing);
+    }
+
     [Fact]
     public void MeteorRequiresDistinctFireballOwnersAndOnlyTriggersOnce()
     {
