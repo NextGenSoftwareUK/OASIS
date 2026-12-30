@@ -135,4 +135,57 @@ public class PetTalentTests
         m.Target=100;
         Assert.Empty(HarmonyArenaManager.Casts(m,1,now));
     }
+
+    [Theory]
+    [InlineData("3000","Starburst")]
+    [InlineData("0300","Moon Guard")]
+    [InlineData("0030","Bloom")]
+    [InlineData("0003","Echo")]
+    [InlineData("3300","Comet Shell")]
+    [InlineData("3030","Sunrise")]
+    [InlineData("3003","Starfall")]
+    [InlineData("0330","Safe Haven")]
+    [InlineData("0303","Mirror Wall")]
+    [InlineData("0033","Spring Tide")]
+    public void EachPetHasItsOwnChargeAcrossSwitchAndReload(string points,string expected)
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match { Mode="Practice", Begun=true, Until=now.AddMinutes(2), Energy=70 };
+        var side=new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water","Fire"},Talents=new[]{points,"3000"},
+            SpellBar=new[]{"Spark"},Pets=new Guid[2]};
+        m.Players.Add(side);
+        Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
+        HarmonyArenaManager.Move(m,0,"Cast1",now);
+        var preview=HarmonyArenaManager.PetCast(m,0,now);
+        Assert.Equal(expected,preview.Spell);
+        Assert.True(CompanionGuide.IsPetUltimate(expected));
+        Assert.Equal(20+side.Rank(0)*6+side.Rank(3)*6,preview.Hit);
+        HarmonyArenaManager.Move(m,0,"Switch",now);
+        Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
+        HarmonyArenaManager.Move(m,0,"Switch",now);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Equal(preview,HarmonyArenaManager.PetCast(m,0,now));
+        int energy=m.Energy,target=m.Target;
+        HarmonyArenaManager.Move(m,0,"PetCast",now);
+        Assert.Equal(energy+preview.Healing-preview.Reply,m.Energy);
+        Assert.Equal(target-preview.Hit,m.Target);
+        Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
+        Assert.Contains(0,m.Players[0].SpentPetMoves);
+    }
+    [Fact]
+    public void PulseUnlockRequiresMasteryAndNeverBypassesTitan()
+    {
+        var now=DateTime.UtcNow;
+        var m=new HarmonyArenaManager.Match {Mode="Restore",Begun=true,Until=now.AddMinutes(2),Target=100};
+        var side=new HarmonyArenaManager.Side {Owner=Guid.NewGuid(),Elements=new[]{"Water"},Talents=new[]{"2222"},Pets=new Guid[1]};
+        m.Players.Add(side);
+        HarmonyArenaManager.Move(m,0,"Love & Light",now);
+        Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
+        side.Talents[0]="3003";
+        Assert.Equal(39,HarmonyArenaManager.PetCast(m,0,now).Hit);
+        m.Target=4;
+        Assert.Equal(3,HarmonyArenaManager.PetCast(m,0,now).Hit);
+        m.Mode="Duel";
+        Assert.Null(HarmonyArenaManager.PetCast(m,0,now));
+    }
 }
