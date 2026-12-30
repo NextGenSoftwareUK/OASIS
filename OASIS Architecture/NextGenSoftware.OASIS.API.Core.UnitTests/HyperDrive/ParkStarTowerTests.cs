@@ -6,6 +6,56 @@ using Xunit;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void EveryHelperEarnsOncePerActiveMinuteAndSharesCompletion()
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{PlaceId="oak",Light=1,Revision=1};
+        tower.RewardTurn(a,1,now);
+        tower.Revision++;
+        tower.RewardTurn(a,1,now.AddSeconds(59));
+        Assert.Equal(10,Assert.Single(tower.Pending).Value.Amount);
+        tower.Revision++;
+        tower.RewardTurn(b,1,now,true);
+        var heroes=CrossTimeManager.HeroPage(CrossTimeManager.ParkProjectId("oak"),tower,b,0);
+        Assert.Contains("You  •  Defender",heroes.Signal);
+        Assert.Contains("Hero 1  •  Builder",heroes.Signal);
+        Assert.DoesNotContain(a.ToString(),heroes.Signal);
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        var preview=CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),tower);
+        Assert.Equal(1,preview.ParkTower.Light);
+        Assert.Empty(preview.Actions);
+        Assert.DoesNotContain(a.ToString(),JsonConvert.SerializeObject(preview));
+        tower.Level=1;
+        tower.Revision++;
+        tower.RewardTurn(a,1,now.AddMinutes(1));
+        Assert.Empty(tower.Contributors);
+        Assert.Equal(5,tower.Pending.Count);
+        Assert.Equal(100,tower.Pending.Values.Single(p=>p.Actor==a && p.Completion).Amount);
+        Assert.Equal(100,tower.Pending.Values.Single(p=>p.Actor==b && p.Completion).Amount);
+        for(int i=0;i<5;i++)
+        {
+            tower.Revision++;
+            tower.RewardTurn(Guid.NewGuid(),2,now);
+        }
+        var first=CrossTimeManager.HeroPage(CrossTimeManager.ParkProjectId("oak"),tower,a,0);
+        Assert.Equal("Next",Assert.Single(first.Actions));
+        Assert.StartsWith("You",first.Signal);
+        var last=CrossTimeManager.HeroPage(CrossTimeManager.ParkProjectId("oak"),tower,a,1);
+        Assert.Empty(last.Actions);
+        Assert.DoesNotContain("You",last.Signal);
+        Assert.Equal(2,last.Signal.Split('\n').Length);
+        Assert.Equal(500,ParkStarTower.FinishKarma(10));
+        var history=Enumerable.Range(0,100).Select(i=>new KarmaTransaction{Id=Guid.NewGuid(),RelatedEntityId=Guid.NewGuid(),
+            Amount=100,SourceType=NextGenSoftware.OASIS.API.Core.Enums.KarmaSourceType.Game,PositiveActivity="BeATeamPlayer",
+            Description="Star Tower 1 completed"}).ToList();
+        int Count(int n)=>KarmaManager.FieldBadges(history.Take(n).Concat(history.Take(1)),null,0)
+            .Count(x=>x.Code.StartsWith("field.tower."));
+        Assert.Equal(3,Count(19));
+        Assert.Equal(4,Count(20));
+        Assert.Equal(6,Count(100));
+    }
+
+    [Fact]
     public void StarBonusAddsTenToTwoHundredPercent()
     {
         int[] capacity={110,131,152,173,194,216,237,258,279,300};
