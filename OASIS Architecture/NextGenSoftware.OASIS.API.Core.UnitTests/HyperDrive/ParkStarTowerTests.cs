@@ -43,6 +43,49 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void StrongerWallsLowerBreachRiskAndReplayedRaidsAndRepairsDoNotDoubleSpend()
+    {
+        var site=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
+        state.Workshop[7]=1;
+        int open=state.BreachChance(false);
+        state.Fortifications[0]=1;
+        int wall=state.BreachChance(false);
+        state.Fortifications[0]=2;
+        Assert.True(open>wall && wall>state.BreachChance(false));
+        Assert.True(state.BreachChance(true)>state.BreachChance(false));
+        state.ResolveRaids(now);
+        Assert.Empty(state.RaidReport);
+        state.ResolveRaids(now.AddDays(9));
+        Assert.NotEmpty(state.RaidReport);
+        var snapshot=JsonConvert.SerializeObject(state);
+        state.ResolveRaids(now.AddDays(9));
+        Assert.Equal(snapshot,JsonConvert.SerializeObject(state));
+        state.VillageDamage[0]=85;
+        state.Workshop[0]=state.Workshop[2]=1;
+        var op=Guid.NewGuid();
+        Assert.True(state.Apply("mend/00",0,op));
+        Assert.True(state.Apply("mend/00",0,op));
+        Assert.Equal(35,state.VillageDamage[0]);
+        Assert.False(state.Apply("mend/00",1,Guid.NewGuid()));
+        var tower=new ParkStarTower{Level=1,PlaceId="oak"};
+        tower.ResolveRaids(site,now);
+        tower.VillageGuard=state.Protection();
+        Assert.True(tower.BreachChance(false)<open);
+        tower.ResolveRaids(site,now.AddDays(9));
+        Assert.InRange(tower.TowerDamage,0,200);
+        var revision=tower.Revision;
+        tower.ResolveRaids(site,now.AddDays(9));
+        Assert.Equal(revision,tower.Revision);
+        tower.TowerDamage=500;
+        tower.MendTower(op,revision);
+        tower.MendTower(op,revision);
+        Assert.Equal(100,tower.Hp);
+        Assert.Equal(500,tower.MaxHp);
+    }
+
+    [Fact]
     public void VillageSupportIsLocalCappedAndCannotSkipAPlayersCast()
     {
         var now=DateTime.UtcNow;
