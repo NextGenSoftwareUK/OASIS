@@ -908,6 +908,12 @@ public class ParkStarTowerTests
         Assert.False(ParkStarTower.OnLeyLine(double.NaN,0));
         Assert.False(ParkStarTower.OnLeyLine(52.25,.72));
         var ley=new ParkStarTower{Level=1,LeyAnchor=true};
+        var wide=new ParkStarTower{Level=10,LeyAnchor=true};
+        wide.Specialties["TowerRadius"]=10;
+        Assert.True(wide.CanBuild(490,5));
+        Assert.False(wide.CoversLanding(490.01,9));
+        Assert.False(wide.CanBuild(441,0));
+        Assert.Equal(60,ley.Reach(5));
         Assert.True(ley.CoversLanding(60));
         Assert.False(ley.CoversLanding(60.01));
         ley.LeyAnchor=null;
