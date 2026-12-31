@@ -220,6 +220,32 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void WardensProtectOnlyOneWaveAndOnlyDuringTheWarning()
+    {
+        var site=Guid.Parse("9be752b1-a34e-4118-9a26-ebe913afc311");
+        var actor=Guid.NewGuid();
+        var op=Guid.NewGuid();
+        var tower=new ParkStarTower{Level=1,RaidWindow=1479000};
+        var wave=tower.RaidWindow+1;
+        var due=new DateTime((wave*720L+NextGenSoftware.OGEngine.Shared.WorldJourney.RaidRoll(site,wave,3)%720)*TimeSpan.TicksPerMinute,DateTimeKind.Utc);
+        var start=due.AddMinutes(-5);
+        Assert.False(tower.CanGuardRaid(site,actor,start.AddTicks(-1)));
+        Assert.False(tower.CanGuardRaid(site,actor,due));
+        tower.GuardRaid(site,actor,op,0,start);
+        tower.GuardRaid(site,actor,op,0,start);
+        Assert.Equal(1,tower.Revision);
+        Assert.Throws<InvalidOperationException>(()=>tower.GuardRaid(site,actor,Guid.NewGuid(),1,start));
+        Assert.Throws<InvalidOperationException>(()=>tower.GuardRaid(site,Guid.NewGuid(),Guid.NewGuid(),0,start));
+        tower.GuardRaid(site,Guid.NewGuid(),Guid.NewGuid(),1,start);
+        Assert.Equal(65,tower.BreachChance(false));
+        Assert.Equal(85,tower.BreachChance(true));
+        tower.ResolveRaids(site,due);
+        Assert.Empty(tower.RaidWardens);
+        Assert.Equal(75,tower.BreachChance(false));
+        Assert.Equal(95,tower.BreachChance(true));
+    }
+
+    [Fact]
     public void RaidGuardHistorySeparatesDamageFromLaterRepairs()
     {
         var site=Guid.Parse("9be752b1-a34e-4118-9a26-ebe913afc311");
