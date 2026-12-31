@@ -43,13 +43,36 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void StockingTheVillageConsumesOneKitOnceAndRequiresTheSavedPlot()
+    {
+        var site=Guid.NewGuid();
+        var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
+        string Stock(Guid id,int east=0)=>NextGenSoftware.OGEngine.Shared.WorldJourney.PlotAction(5,id,east,0).Replace("craft/","stock/");
+        var op=Guid.NewGuid();
+        state.Workshop[7]=1;
+        Assert.False(state.Apply(Stock(site),0,op));
+        state.Workshop[11]=2;
+        Assert.False(state.Apply(Stock(Guid.NewGuid()),0,op));
+        Assert.False(state.Apply(Stock(site,1),0,op));
+        Assert.True(state.Apply(Stock(site),0,op));
+        Assert.True(state.Apply(Stock(site),0,op));
+        Assert.Equal(1,state.Workshop[11]);
+        Assert.Equal(1,state.DonatedKits);
+        Assert.True(state.Valid());
+        Assert.False(state.Apply(Stock(site),0,Guid.NewGuid()));
+        Assert.True(state.Apply(Stock(site),1,Guid.NewGuid()));
+        Assert.Equal(2,state.DonatedKits);
+        Assert.False(state.Apply(Stock(site),2,Guid.NewGuid()));
+    }
+
+    [Fact]
     public void VillageServicesCombineOnlyVerifiedWorkshopStations()
     {
         var site=Guid.NewGuid();
         NextGenSoftware.OASIS.API.Core.Interfaces.IHolon Row(int slot)
         {
             var actor=Guid.NewGuid();
-            var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
+            var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site,Revision=3,DonatedKits=slot==7?3:0};
             state.Workshop[slot]=1;
             return new NextGenSoftware.OASIS.API.Core.Holons.STARNETHolon(NextGenSoftware.OASIS.API.Core.Enums.HolonType.Custom){
                 Id=AvatarProgressionManager.SourceId(actor,true),ParentHolonId=actor,CreatedByAvatarId=actor,
@@ -58,6 +81,8 @@ public class ParkStarTowerTests
         }
         var rows=new[]{Row(7),Row(8),Row(9),Row(7),Row(6)};
         Assert.Equal(7,JourneyManager.Services(site,rows));
+        Assert.Equal(6,JourneyManager.VillageStock(site,new[]{rows[0],rows[0],rows[3]}).Kits);
+        Assert.Equal(0,JourneyManager.VillageStock(Guid.NewGuid(),rows).Kits);
         Assert.Equal(0,JourneyManager.Services(Guid.NewGuid(),rows));
         rows[1].IsPublic=true;
         rows[2].Id=Guid.NewGuid();
