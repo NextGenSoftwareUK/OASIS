@@ -24,6 +24,28 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed partial class HyperDriveProviderExecutionTests
 {
+    [Fact]
+    public void TitanBeamRequiresLiveTowerAndRechargesAfterRepair()
+    {
+        var now=DateTime.UtcNow;
+        var battle=new HarmonyArenaManager.Match { Mode="Restore", Begun=true, Until=now.AddMinutes(5),
+            BeamSite=Guid.NewGuid(), BeamLevel=1, NextBeamUtc=now, SurgeStone=Guid.NewGuid() };
+        battle.Players.Add(new HarmonyArenaManager.Side());
+        battle.Players.Add(new HarmonyArenaManager.Side());
+        HarmonyArenaManager.CheckBeamHealth(battle,false,now);
+        Assert.Null(battle.NextBeamUtc);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(battle,now.AddMinutes(1),100));
+        Assert.NotEqual(Guid.Empty,battle.SurgeStone);
+        var repair=now.AddMinutes(2);
+        HarmonyArenaManager.CheckBeamHealth(battle,true,repair);
+        var due=repair.AddSeconds(HarmonyArenaManager.VillageDelay(battle));
+        Assert.Equal(due,battle.NextBeamUtc);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(battle,due.AddTicks(-1),100));
+        HarmonyArenaManager.CheckBeamHealth(battle,true,due);
+        Assert.True(HarmonyArenaManager.StarBeam(battle,due,100)>0);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(battle,due,100));
+    }
+
     [Theory]
     [InlineData(0, true, false, "Tiny", EggRarity.Common, 1)]
     [InlineData(100, false, false, "Small", EggRarity.Uncommon, 1)]
