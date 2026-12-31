@@ -137,6 +137,27 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void SharedTowerReportsBothWavesInOrderWithoutRepeatingOldHits()
+    {
+        var site=Guid.Parse("cdd3bdcb-2373-4718-aeef-c8771264a132");
+        var now=new DateTime(2026,12,20,12,0,0,DateTimeKind.Utc);
+        var tower=new ParkStarTower{Level=1,PlaceId="oak"};
+        tower.ResolveRaids(site,now);
+        int first=tower.RaidWindow+1;
+        tower.ResolveRaids(site,now.AddDays(9));
+        var report=tower.RaidReport;
+        var waves=report.Split('\n');
+        Assert.Equal(2,waves.Length);
+        for(int i=0;i<2;i++)
+            Assert.StartsWith(NextGenSoftware.OGEngine.Shared.WorldJourney.IsBoss(site,first+i)?"Boss":"Monsters",waves[i]);
+        tower.ResolveRaids(site,now.AddDays(9));
+        Assert.Equal(report,tower.RaidReport);
+        tower.RaidWindow=NextGenSoftware.OGEngine.Shared.WorldJourney.RaidWindow(site,now.AddDays(10))-1;
+        tower.ResolveRaids(site,now.AddDays(10));
+        Assert.DoesNotContain("\n",tower.RaidReport);
+    }
+
+    [Fact]
     public void VillageSupportIsLocalCappedAndCannotSkipAPlayersCast()
     {
         var now=DateTime.UtcNow;
