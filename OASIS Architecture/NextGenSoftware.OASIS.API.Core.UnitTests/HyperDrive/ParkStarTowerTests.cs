@@ -10,6 +10,44 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void GridCountsOnlyDirectDistinctNeighboursAcrossDateLine()
+    {
+        var id=Guid.NewGuid();
+        var points=new System.Collections.Generic.Dictionary<Guid,ParkStarTower.GridPoint>{
+            [id]=new(0,179.999,1),[Guid.NewGuid()]=new(0,-179.999,4),
+            [Guid.NewGuid()]=new(0,179.999,1),[Guid.NewGuid()]=new(0,179.99,2)};
+        Assert.Equal(1,HolonManager.LinkedTowers(points,id));
+        Assert.Equal(0,HolonManager.LinkedTowers(points,Guid.NewGuid()));
+        for(int i=1;i<=8;i++) points.Add(Guid.NewGuid(),new(i*.0001,179.999,2));
+        Assert.Equal(5,HolonManager.LinkedTowers(points,id));
+    }
+
+    [Fact]
+    public void GridPublishesOnlyAnActiveFixedParkCentre()
+    {
+        var tower=new ParkStarTower{PlaceId="park-a"};
+        var visit=new PlaceVisitRecord{PlaceId="park-b",Category="Park",Latitude=50.1164,Longitude=-5.4778};
+        tower.Anchor(visit);
+        Assert.Null(tower.ParkLatitude);
+        visit.PlaceId=tower.PlaceId;
+        visit.Latitude=double.NaN;
+        tower.Anchor(visit);
+        Assert.Null(tower.ParkLatitude);
+        visit.Latitude=50.1164;
+        tower.Anchor(visit);
+        Assert.Null(tower.ActivePoint());
+        tower.Level=10;
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        visit.Latitude=40;
+        tower.Anchor(visit);
+        Assert.Equal(new ParkStarTower.GridPoint(50.1164,-5.4778,10),tower.ActivePoint());
+        Assert.True(tower.LeyAnchor);
+        Assert.Equal(3,Newtonsoft.Json.Linq.JObject.FromObject(tower.ActivePoint()).Count);
+        tower.Level=11;
+        Assert.Null(tower.ActivePoint());
+    }
+
+    [Fact]
     public async Task FailedTowerRewardsDoNotBlockOtherHeroesOrReplayConfirmedCredits()
     {
         var tower=new ParkStarTower();
@@ -599,6 +637,11 @@ public class ParkStarTowerTests
         match.LeyBeam=true;
         match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
         Assert.Equal(26,HarmonyArenaManager.StarBeam(match,now.AddMinutes(5),100));
+        match.BeamLinks=5;
+        Assert.Equal(32,HarmonyArenaManager.StarBeam(match,now.AddMinutes(6),100));
+        match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
+        Assert.Equal(33,HarmonyArenaManager.StarBeam(match,now.AddMinutes(7),100));
+        match.BeamLinks=0;
         match.LeyBeam=false;
         match.NextBeamUtc=now.AddMinutes(4);
         match.BeamLevel=10;
