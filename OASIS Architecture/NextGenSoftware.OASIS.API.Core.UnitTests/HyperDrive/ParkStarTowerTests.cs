@@ -10,6 +10,44 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void LightPrizesSurviveOfflineSyncAndExcludeLateHelpers()
+    {
+        var start=new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc);
+        var a=Guid.NewGuid();var b=Guid.NewGuid();var late=Guid.NewGuid();
+        var tower=new ParkStarTower{PlaceId="park",Level=9,ParkLatitude=1,ParkLongitude=1};
+        tower.RewardTurn(a,10,start);
+        tower.RewardTurn(b,10,start,true);
+        tower.Level=10;
+        tower.NoteLight(start.AddHours(1));
+        tower.InstalledSurge=Guid.NewGuid();
+        tower.NoteLight(start.AddHours(2));
+        tower.InstalledSurge=Guid.Empty;
+        tower.NoteLight(start.AddHours(3));
+        Assert.Equal(0,tower.LightHistory[1].Earned);
+        Assert.Equal(-50,tower.LightHistory[2].Delta);
+        tower.RewardTurn(late,10,start.AddDays(1));
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        var parks=new[]{new HolonManager.LightLedger("park",tower.LightHistory.ToArray(),tower.HelpMonths),
+            new HolonManager.LightLedger("rest",new ParkStarTower.LightChange[]{
+                new(start,9000,9000),new(start.AddMonths(1),90000,90000)},new())};
+        KarmaManager.Badge[] Awards(Guid id)=>System.Linq.Enumerable.ToArray(HolonManager.LightAwards(id,parks));
+        Assert.Equal(3,Awards(a).Length);
+        Assert.Equal(Awards(a),Awards(b));
+        Assert.Equal("light.month.202601",Awards(a)[1].Code);
+        Assert.Equal("light.earth.100000",Assert.Single(Awards(late)).Code);
+        Assert.Empty(Awards(Guid.NewGuid()));
+        tower.LightHistory.Clear();
+        tower.PermanentLight=0;
+        tower.NoteLight(DateTime.UnixEpoch,true);
+        Assert.Equal(0,Assert.Single(tower.LightHistory).Earned);
+        tower.Specialties["TowerRadius"]=1;
+        tower.NoteLight(start);
+        tower.NoteLight(start.AddHours(1));
+        Assert.Equal(2,tower.LightHistory.Count);
+        Assert.Equal(25,tower.LightHistory[1].Earned);
+    }
+
+    [Fact]
     public void GlobeBoundsItsResponseWithoutDroppingRegionalCounts()
     {
         var rows=new System.Collections.Generic.List<ParkStarTower.GridPoint>();
