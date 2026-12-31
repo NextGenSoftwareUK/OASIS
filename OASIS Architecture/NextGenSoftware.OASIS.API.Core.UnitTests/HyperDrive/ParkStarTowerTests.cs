@@ -220,6 +220,44 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void RaidGuardHistorySeparatesDamageFromLaterRepairs()
+    {
+        var site=Guid.Parse("9be752b1-a34e-4118-9a26-ebe913afc311");
+        var now=new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc);
+        var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
+        state.Workshop[7]=1;
+        state.Fortifications[0]=1;
+        state.ResolveRaids(now);
+        int first=state.LastRaid+1;
+        while(NextGenSoftware.OGEngine.Shared.WorldJourney.RaidRoll(site,first,5)%100<95) first++;
+        state.LastRaid=first-1;
+        state.VillageDamage[0]=49;
+        var later=now.AddHours(12*(first-NextGenSoftware.OGEngine.Shared.WorldJourney.RaidWindow(site,now)+3));
+        var history=JourneyManager.GuardHistory(null,state,later);
+        Assert.Equal(4,history[first]);
+        Assert.Equal(2,history[first+1]);
+        JourneyManager.RecordGuard(history,state.LastRaid+1,4);
+        Assert.Equal(2,history[first+1]);
+        var tower=new ParkStarTower{Level=1,RaidWindow=first-1};
+        var waves=tower.PendingGuards(site,later);
+        Assert.Equal(2,waves.Count);
+        var actor=Guid.NewGuid();
+        state.VillageDamage[0]=0;
+        var row=new NextGenSoftware.OASIS.API.Core.Holons.STARNETHolon(NextGenSoftware.OASIS.API.Core.Enums.HolonType.Custom){
+            Id=AvatarProgressionManager.SourceId(actor,true),ParentHolonId=actor,CreatedByAvatarId=actor,
+            IsPublic=false,CustomHolonType=JourneyManager.Kind,
+            MetaData=new System.Collections.Generic.Dictionary<string,object>{
+                {"payload",JsonConvert.SerializeObject(state)},{JourneyManager.GuardKey,JsonConvert.SerializeObject(history)}}};
+        var stock=JourneyManager.VillageStock(site,new[]{row,row},waves,later);
+        Assert.Equal(4,stock.Protection);
+        Assert.Equal(4,waves[first]);
+        Assert.Equal(2,waves[first+1]);
+        tower.ResolveRaids(site,later,waves);
+        Assert.Equal(2,tower.VillageGuard);
+        Assert.Empty(tower.PendingGuards(site,later));
+    }
+
+    [Fact]
     public void VillageServicesCombineOnlyVerifiedWorkshopStations()
     {
         var site=Guid.NewGuid();
