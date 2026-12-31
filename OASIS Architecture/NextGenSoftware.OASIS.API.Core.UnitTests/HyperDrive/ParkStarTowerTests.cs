@@ -1099,6 +1099,35 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void RaidGuardsEarnOnceAcrossReconnectWithoutPayingForAnOldUpgrade()
+    {
+        var site=CrossTimeManager.ParkProjectId("oak");
+        const int wave=1479001;
+        long minute=wave*720L+NextGenSoftware.OGEngine.Shared.WorldJourney.RaidRoll(site,wave,3)%720;
+        var now=new DateTime(minute*TimeSpan.TicksPerMinute,DateTimeKind.Utc).AddSeconds(-30);
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId="oak",Level=10,RaidWindow=wave-1};
+        var command=new CrossTimeCommand{Action="GuardRaid",VisitId=visit.Id,OperationId=Guid.NewGuid(),SessionId=site};
+        CrossTimeManager.ParkTurn(tower,a,command,visit,true,now);
+        tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+        CrossTimeManager.ParkTurn(tower,a,command,visit,true,now.AddSeconds(1));
+        var reward=Assert.Single(tower.Pending).Value;
+        Assert.Equal(10,reward.Amount);
+        Assert.Equal(10,reward.Tier);
+        Assert.False(reward.Completion);
+        Assert.Equal(a,reward.Actor);
+        Assert.Empty(tower.Contributors);
+        Assert.Contains("You  •  Defender  •  1 min",CrossTimeManager.HeroPage(site,tower,a,0).Signal);
+        Assert.Contains(ParkStarTower.Month(now),tower.HelpMonths[tower.Alias(a)].Keys);
+        tower.Revision++;
+        tower.RewardTurn(a,10,now.AddSeconds(20),true,true);
+        Assert.Single(tower.Pending);
+        tower.Revision++;
+        tower.RewardTurn(a,10,now.AddMinutes(1),true,true);
+        Assert.Equal(2,tower.Pending.Count);
+    }
+
+    [Fact]
     public void EveryHelperEarnsOncePerActiveMinuteAndSharesCompletion()
     {
         var now=DateTime.UtcNow;
