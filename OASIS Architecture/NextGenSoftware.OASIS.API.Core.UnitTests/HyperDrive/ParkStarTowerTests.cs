@@ -10,6 +10,28 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void VillageServicesCombineOnlyVerifiedWorkshopStations()
+    {
+        var site=Guid.NewGuid();
+        NextGenSoftware.OASIS.API.Core.Interfaces.IHolon Row(int slot)
+        {
+            var actor=Guid.NewGuid();
+            var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
+            state.Workshop[slot]=1;
+            return new NextGenSoftware.OASIS.API.Core.Holons.STARNETHolon(NextGenSoftware.OASIS.API.Core.Enums.HolonType.Custom){
+                Id=AvatarProgressionManager.SourceId(actor,true),ParentHolonId=actor,CreatedByAvatarId=actor,
+                IsPublic=false,CustomHolonType=JourneyManager.Kind,
+                MetaData=new System.Collections.Generic.Dictionary<string,object>{{"payload",JsonConvert.SerializeObject(state)}}};
+        }
+        var rows=new[]{Row(7),Row(8),Row(9),Row(7),Row(6)};
+        Assert.Equal(7,JourneyManager.Services(site,rows));
+        Assert.Equal(0,JourneyManager.Services(Guid.NewGuid(),rows));
+        rows[1].IsPublic=true;
+        rows[2].Id=Guid.NewGuid();
+        Assert.Equal(1,JourneyManager.Services(site,rows));
+    }
+
+    [Fact]
     public void WorkshopNeedsRecentNatureVisitAtAnActiveVillage()
     {
         var now=DateTime.UtcNow;
