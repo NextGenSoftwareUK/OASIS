@@ -57,6 +57,26 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void SpeedBoostsOnlyTheTrainedRateAndEveryRankStillHelps()
+    {
+        for(int level=1;level<=10;level++)
+        {
+            int baseline=ParkStarTower.Rules(level).IntervalSeconds;
+            Assert.Equal((double)baseline,ParkStarTower.BeamDelay(level,0,true,5));
+            for(int rank=1;rank<=level;rank++)
+            {
+                double ordinary=ParkStarTower.BeamDelay(level,rank,false,0);
+                double ley=ParkStarTower.BeamDelay(level,rank,true,0);
+                double linked=ParkStarTower.BeamDelay(level,rank,true,5);
+                Assert.Equal((double)baseline-rank,ordinary);
+                Assert.True(linked>0 && linked<ley && ley<ordinary);
+                Assert.True(linked<ParkStarTower.BeamDelay(level,rank-1,true,5));
+                Assert.Equal(2.5*(1/ordinary-1d/baseline),1/linked-1d/baseline,10);
+            }
+        }
+    }
+
+    [Fact]
     public void GridPublishesOnlyAnActiveFixedParkCentre()
     {
         var tower=new ParkStarTower{PlaceId="park-a"};
@@ -672,9 +692,13 @@ public class ParkStarTowerTests
         match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
         Assert.Equal(26,HarmonyArenaManager.StarBeam(match,now.AddMinutes(5),100));
         match.BeamLinks=5;
+        match.BeamSpeed=1;
         Assert.Equal(32,HarmonyArenaManager.StarBeam(match,now.AddMinutes(6),100));
+        Assert.Equal(now.AddMinutes(6).AddSeconds(ParkStarTower.BeamDelay(1,1,true,5)),match.NextBeamUtc);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(match,now.AddMinutes(6).AddSeconds(27),100));
         match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
         Assert.Equal(33,HarmonyArenaManager.StarBeam(match,now.AddMinutes(7),100));
+        match.BeamSpeed=0;
         match.BeamLinks=0;
         match.LeyBeam=false;
         match.NextBeamUtc=now.AddMinutes(4);
