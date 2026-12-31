@@ -223,16 +223,31 @@ public class ParkStarTowerTests
     public void VillageServicesCombineOnlyVerifiedWorkshopStations()
     {
         var site=Guid.NewGuid();
-        NextGenSoftware.OASIS.API.Core.Interfaces.IHolon Row(int slot)
+        NextGenSoftware.OASIS.API.Core.Interfaces.IHolon Row(int slot,int damage=0)
         {
             var actor=Guid.NewGuid();
             var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site,Revision=3,DonatedKits=slot==7?3:0};
             state.Workshop[slot]=1;
+            if(slot>=7) state.VillageDamage[slot+17]=damage;
             return new NextGenSoftware.OASIS.API.Core.Holons.STARNETHolon(NextGenSoftware.OASIS.API.Core.Enums.HolonType.Custom){
                 Id=AvatarProgressionManager.SourceId(actor,true),ParentHolonId=actor,CreatedByAvatarId=actor,
                 IsPublic=false,CustomHolonType=JourneyManager.Kind,
                 MetaData=new System.Collections.Generic.Dictionary<string,object>{{"payload",JsonConvert.SerializeObject(state)}}};
         }
+        var damaged=JourneyManager.VillageStock(site,new[]{Row(7,150),Row(8,149),Row(9,150)});
+        Assert.Equal(2,damaged.Services);
+        Assert.Equal(3,damaged.Kits);
+        Assert.Equal(5,JourneyManager.Services(site,new[]{Row(7,150),Row(7),Row(9,149)}));
+        var build=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
+        build.Workshop[7]=1;
+        build.VillageDamage[24]=150;
+        Assert.Equal("Repair Workshop",build.FortNeed(0,0));
+        build.VillageDamage[24]=0;
+        build.Fortifications[0]=build.Fortifications[3]=1;
+        build.VillageDamage[3]=100;
+        Assert.Equal("Repair adjoining walls",build.FortNeed(4,0));
+        build.VillageDamage[3]=99;
+        Assert.Equal("Gather wood and fibre",build.FortNeed(4,0));
         var rows=new[]{Row(7),Row(8),Row(9),Row(7),Row(6)};
         Assert.Equal(7,JourneyManager.Services(site,rows));
         Assert.Equal(6,JourneyManager.VillageStock(site,new[]{rows[0],rows[0],rows[3]}).Kits);
