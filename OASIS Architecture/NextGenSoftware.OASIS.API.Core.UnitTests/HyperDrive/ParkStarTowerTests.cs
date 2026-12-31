@@ -596,6 +596,10 @@ public class ParkStarTowerTests
         match.SurgeActive=true;
         match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
         Assert.Equal(13,HarmonyArenaManager.StarBeam(match,now.AddMinutes(4),100));
+        match.LeyBeam=true;
+        match=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(match));
+        Assert.Equal(26,HarmonyArenaManager.StarBeam(match,now.AddMinutes(5),100));
+        match.LeyBeam=false;
         match.NextBeamUtc=now.AddMinutes(4);
         match.BeamLevel=10;
         Assert.Equal(3,HarmonyArenaManager.StarBeam(match,now.AddMinutes(4),3));
@@ -755,6 +759,14 @@ public class ParkStarTowerTests
         var tower=new ParkStarTower{PlaceId="oak"};
         var now=new DateTime(2027,1,1,12,0,0,DateTimeKind.Utc);
         Assert.False(tower.CanBuild(0));
+        Assert.True(ParkStarTower.OnLeyLine(50.1164,-5.4778));
+        Assert.False(ParkStarTower.OnLeyLine(double.NaN,0));
+        Assert.False(ParkStarTower.OnLeyLine(52.25,.72));
+        var ley=new ParkStarTower{Level=1,LeyAnchor=true};
+        Assert.True(ley.CoversLanding(60));
+        Assert.False(ley.CoversLanding(60.01));
+        ley.LeyAnchor=null;
+        Assert.False(ley.CoversLanding(31));
         for(int level=1;level<=10;level++)
         {
             var tier=ParkStarTower.Rules(level);
