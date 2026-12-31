@@ -85,6 +85,49 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.All(history,v=>{Assert.Equal("Our World",v.OApp);Assert.Equal(place.PlaceId,v.PlaceId);Assert.Equal(DateTimeKind.Utc,v.VisitedUtc.Kind);});
         var karma=(await restarted.GetKarmaHistoryAsync(avatar)).Result;Assert.Equal(timed?0:2,karma.Count);Assert.All(karma,t=>Assert.Contains(place.Name,t.Description));
 
+        // A restarted reader sees both arrivals exactly once, even after replays and departures.
+        var boards=new CompetitionManager(provider.Object,dna,providers);
+        foreach(var season in new[]{SeasonType.Daily,SeasonType.Weekly,SeasonType.Monthly,SeasonType.Quarterly,SeasonType.Yearly})
+        {
+            var rank=await boards.GetAvatarRankAsync(avatar,CompetitionType.Karma,season);
+            if(timed) Assert.Equal(OASISResultErrorCodes.RecordNotFound,rank.ErrorCode);
+            else
+            {
+                Assert.False(rank.IsError,rank.Message);
+                Assert.Equal(150L,rank.Result.Score);
+            }
+        }
+
+        if(timed)
+        {
+            // Simulate the persisted end of the attendance window, then exercise the
+            // real venue confirmation twice against the same isolated provider.
+            var store=new HolonManager(provider.Object,dna,providers);
+            var settings=(await store.ReadAllSettingsAsync(avatar,"karma")).Result;
+            var qualified=history.Single(v=>v.Id==firstId);
+            qualified.VisitedUtc=DateTime.UtcNow.AddMinutes(-65);
+            qualified.ActivityQualifiedUtc=DateTime.UtcNow.AddMinutes(-5);
+            settings["placeVisits.v1"]=Newtonsoft.Json.JsonConvert.SerializeObject(history);
+            Assert.True((await store.SaveSettingsAsync(avatar,"karma",settings)).Result);
+            Assert.True((await restarted.ConfirmVenueAsync(avatar,firstId,place.PlaceId)).Result);
+            Assert.True((await manager.ConfirmVenueAsync(avatar,firstId,place.PlaceId)).Result);
+            Assert.Equal(100L,profile.Karma);
+            var weekly=await boards.GetAvatarRankAsync(avatar,CompetitionType.Karma,SeasonType.Weekly);
+            Assert.False(weekly.IsError,weekly.Message);
+            Assert.Equal(100L,weekly.Result.Score);
+        }
+
+        var today=DateTime.UtcNow.Date;
+        var lastWeek=today.AddDays(-(int)today.DayOfWeek).AddTicks(-1);
+        var previous=await boards.UpdateScoreAtAsync(avatar,CompetitionType.Karma,SeasonType.Weekly,25,null,lastWeek);
+        Assert.True(previous.Result,previous.Message);
+        var current=await boards.GetAvatarRankAsync(avatar,CompetitionType.Karma,SeasonType.Weekly);
+        Assert.Equal(timed?100L:150L,current.Result.Score);
+        var priorSettings=await new HolonManager(provider.Object,dna,providers).ReadAllSettingsAsync(
+            Guid.Empty,$"leaderboard:Karma:Weekly:{lastWeek.Date.AddDays(-6):yyyyMMdd}");
+        var priorRows=Newtonsoft.Json.Linq.JArray.Parse(priorSettings.Result["entries"].ToString());
+        Assert.Equal(25L,(long)Assert.Single(priorRows)["Score"]);
+
         var card=new KarmaManager.JournalCard("Park","Hedgehog");
         Assert.True((await restarted.JournalAsync(avatar,card)).IsError);
         var park=new PlaceVisitRecord{PlaceId="osm:node:124",Name="Test Park",Category="Park",Latitude=21,Longitude=-86};
