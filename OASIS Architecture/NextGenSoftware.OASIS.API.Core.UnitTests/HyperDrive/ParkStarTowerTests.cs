@@ -10,6 +10,44 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void UpgradesRespectDamageResourcesBranchAndReplay()
+    {
+        for(int i=0;i<3;i++)
+        {
+            var j=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=Guid.NewGuid()};
+            string action="upgrade/"+i+"/1";
+            var op=Guid.NewGuid();
+            j.Workshop[0]=j.Workshop[2]=j.Workshop[3]=6;
+            Assert.False(j.Apply(action,0,op));
+            j.Workshop[7+i]=1;
+            j.VillageDamage[24+i]=150;
+            Assert.False(j.Apply(action,0,op));
+            j.VillageDamage[24+i]=0;
+            Assert.True(j.Apply(action,0,op));
+            Assert.True(j.Apply(action,0,op));
+            Assert.Equal(225,j.Hp(24+i));
+            Assert.Equal(4,j.Workshop[0]);
+            Assert.False(j.Apply("upgrade/"+i+"/2",1,Guid.NewGuid()));
+            Assert.True(j.Apply(action,1,Guid.NewGuid()));
+            Assert.Equal(300,j.MaxHp(24+i));
+            Assert.Equal(0,j.Workshop[3]);
+            Assert.False(j.Apply(action,2,Guid.NewGuid()));
+            Assert.True(j.Valid());
+        }
+        var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=Guid.NewGuid()};
+        state.Workshop[0]=state.Workshop[2]=state.Workshop[3]=6;
+        state.Workshop[8]=1;
+        Assert.True(state.Apply("upgrade/1/2",0,Guid.NewGuid()));
+        Assert.True(state.Apply("gather/mine",1,Guid.NewGuid()));
+        Assert.Equal(6,state.Workshop[3]);
+        state.VillageDamage[25]=150;
+        Assert.True(state.Apply("gather/mine",2,Guid.NewGuid()));
+        Assert.Equal(7,state.Workshop[3]);
+        state.StationPaths[1]=5;
+        Assert.False(state.Valid());
+    }
+
+    [Fact]
     public void LinkedStationsBelongToOneJourneyAndCannotDuplicateSupplies()
     {
         var owner=Guid.NewGuid();
