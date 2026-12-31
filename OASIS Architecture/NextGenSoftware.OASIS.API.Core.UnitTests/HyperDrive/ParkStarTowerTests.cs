@@ -103,7 +103,13 @@ public class ParkStarTowerTests
         state.ResolveRaids(now);
         Assert.Empty(state.RaidReport);
         state.ResolveRaids(now.AddDays(9));
-        Assert.NotEmpty(state.RaidReport);
+        var waves=state.RaidReport.Split('\n');
+        Assert.Equal(2,waves.Length);
+        Assert.All(waves, wave=>Assert.Matches("^(Boss|Monsters) (held back|broke through)",wave));
+        var next=JsonConvert.DeserializeObject<NextGenSoftware.OGEngine.Shared.WorldJourney>(JsonConvert.SerializeObject(state));
+        next.LastRaid=NextGenSoftware.OGEngine.Shared.WorldJourney.RaidWindow(site,now.AddDays(10))-1;
+        next.ResolveRaids(now.AddDays(10));
+        Assert.DoesNotContain("\n",next.RaidReport);
         var snapshot=JsonConvert.SerializeObject(state);
         state.ResolveRaids(now.AddDays(9));
         Assert.Equal(snapshot,JsonConvert.SerializeObject(state));
