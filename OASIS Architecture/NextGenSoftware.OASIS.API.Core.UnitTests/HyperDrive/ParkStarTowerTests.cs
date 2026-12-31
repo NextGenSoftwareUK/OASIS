@@ -1212,6 +1212,16 @@ public class ParkStarTowerTests
         tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
         var preview=CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),tower);
         Assert.Equal(1,preview.ParkTower.Light);
+        Assert.Equal(0,preview.ParkTower.TowerMaxHp);
+        var damaged=new ParkStarTower {PlaceId="oak",Level=1,TowerDamage=125};
+        var marker=CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),damaged);
+        Assert.Equal(375,marker.ParkTower.TowerHp);
+        Assert.Equal(500,marker.ParkTower.TowerMaxHp);
+        Assert.Empty(marker.Actions);
+        Assert.False(marker.ParkTower.CanMend);
+        Assert.False(marker.ParkTower.CanGuardRaid);
+        damaged.TowerDamage=500;
+        Assert.Equal(0,CrossTimeManager.Beacon(CrossTimeManager.ParkProjectId("oak"),damaged).ParkTower.TowerHp);
         Assert.Empty(preview.Actions);
         Assert.DoesNotContain(a.ToString(),JsonConvert.SerializeObject(preview));
         tower.Level=1;
