@@ -10,6 +10,47 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void RiverWorkshopSpendsOnceAndRequiresToolsForDust()
+    {
+        var state=new NextGenSoftware.OGEngine.Shared.WorldJourney();
+        bool Turn(string action)=>state.Apply(action,state.Revision,Guid.NewGuid());
+        Assert.False(Turn("craft/0"));
+        Assert.False(Turn("gather/ruins"));
+        Assert.True(Turn("gather/grove"));
+        Assert.True(Turn("gather/mine"));
+        var op=Guid.NewGuid();
+        Assert.True(state.Apply("craft/0",2,op));
+        Assert.True(state.Apply("craft/0",2,op));
+        Assert.False(state.Apply("craft/1",2,op));
+        Assert.False(Turn("craft/0"));
+        Assert.True(Turn("gather/grove"));
+        Assert.Equal(2,state.Workshop[0]);
+        Assert.True(Turn("gather/grove"));
+        Assert.False(Turn("craft/1"));
+        Assert.True(Turn("2.0"));
+        Assert.True(Turn("craft/1"));
+        Assert.True(Turn("8.0"));
+        Assert.True(Turn("gather/ruins"));
+        Assert.Equal(0,state.Workshop[5]);
+        state.Chapter=3;
+        foreach(var skill in new[]{"2.1","2.2","0.0","8.1","8.2"}) Assert.True(Turn(skill));
+        for(int i=0;i<8;i++){Assert.True(Turn("gather/grove"));Assert.True(Turn("gather/mine"));}
+        Assert.False(Turn("craft/3"));
+        Assert.True(Turn("craft/2"));
+        Assert.True(Turn("craft/3"));
+        Assert.True(Turn("gather/ruins"));
+        Assert.True(Turn("craft/4"));
+        for(int i=0;i<3;i++) Assert.True(Turn("gather/ruins"));
+        Assert.True(Turn("craft/5"));
+        Assert.False(Turn("craft/5"));
+        state=JsonConvert.DeserializeObject<NextGenSoftware.OGEngine.Shared.WorldJourney>(JsonConvert.SerializeObject(state));
+        Assert.True(state.Valid());
+        Assert.Equal(1,state.Workshop[11]);
+        Assert.Equal(0,state.Workshop[5]);
+        Assert.False(Turn("craft/6"));
+    }
+
+    [Fact]
     public void GridCannotAwardOnAnIncompleteTowerHistory()
     {
         var tower=new ParkStarTower{PlaceId="park",Level=1,ParkLatitude=1,ParkLongitude=1};
