@@ -10,6 +10,20 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void GridCannotAwardOnAnIncompleteTowerHistory()
+    {
+        var tower=new ParkStarTower{PlaceId="park",Level=1,ParkLatitude=1,ParkLongitude=1};
+        Assert.True(HolonManager.CompleteLightHistory(tower,tower.ActivePoint()));
+        Assert.Equal(0,Assert.Single(tower.LightHistory).Earned);
+        tower.Level=2;
+        Assert.False(HolonManager.CompleteLightHistory(tower,tower.ActivePoint()));
+        tower.NoteLight(DateTime.UtcNow);
+        Assert.True(HolonManager.CompleteLightHistory(tower,tower.ActivePoint()));
+        tower.LightHistory.Add(null);
+        Assert.False(HolonManager.CompleteLightHistory(tower,tower.ActivePoint()));
+    }
+
+    [Fact]
     public void LightPrizesSurviveOfflineSyncAndExcludeLateHelpers()
     {
         var start=new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc);
