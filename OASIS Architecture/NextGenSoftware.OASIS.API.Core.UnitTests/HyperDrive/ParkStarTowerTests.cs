@@ -10,6 +10,39 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void LinkedStationsBelongToOneJourneyAndCannotDuplicateSupplies()
+    {
+        var owner=Guid.NewGuid();
+        var site=Guid.NewGuid();
+        var journey=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site,PlotEast=3};
+        string Link(int station,Guid village,int east=3)=>NextGenSoftware.OGEngine.Shared.WorldJourney
+            .PlotAction(station,village,east,0).Replace("craft/","align/");
+        Assert.False(journey.Apply(Link(1,site),0,Guid.NewGuid()));
+        journey.Workshop[7]=journey.Workshop[8]=journey.Workshop[9]=1;
+        var before=(int[])journey.Workshop.Clone();
+        Assert.False(journey.Apply(Link(4,site),0,Guid.NewGuid()));
+        Assert.False(journey.Apply(Link(1,site,4),0,Guid.NewGuid()));
+        Assert.False(journey.Apply(Link(1,Guid.NewGuid()),0,Guid.NewGuid()));
+        var op=Guid.NewGuid();
+        Assert.True(journey.Apply(Link(1,site),0,op));
+        Assert.True(journey.Apply(Link(1,site),0,op));
+        Assert.False(journey.Apply(Link(1,site),1,Guid.NewGuid()));
+        Assert.False(journey.Apply(Link(2,site),0,Guid.NewGuid()));
+        Assert.True(journey.Apply(Link(2,site),1,Guid.NewGuid()));
+        Assert.True(journey.Apply(Link(3,site),2,Guid.NewGuid()));
+        Assert.Equal(7,journey.LinkedStations);
+        Assert.Equal(before,journey.Workshop);
+        var restored=JsonConvert.DeserializeObject<NextGenSoftware.OGEngine.Shared.WorldJourney>(JsonConvert.SerializeObject(journey));
+        var id=journey.LinkedBuildingId(owner,1);
+        Assert.NotEqual(Guid.Empty,id);
+        Assert.Equal(id,restored.LinkedBuildingId(owner,1));
+        Assert.NotEqual(id,restored.LinkedBuildingId(owner,2));
+        Assert.NotEqual(id,restored.LinkedBuildingId(Guid.NewGuid(),1));
+        restored.Workshop[7]=0;
+        Assert.False(restored.Valid());
+    }
+
+    [Fact]
     public void VillageServicesCombineOnlyVerifiedWorkshopStations()
     {
         var site=Guid.NewGuid();
