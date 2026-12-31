@@ -43,6 +43,41 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void VillageSupportIsLocalCappedAndCannotSkipAPlayersCast()
+    {
+        var now=DateTime.UtcNow;
+        var site=Guid.NewGuid();
+        var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
+        state.Workshop[7]=1;
+        state.Fortifications=new[]{2,3,4,1,2,3,4,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+        var m=new HarmonyArenaManager.Match{Mode="Restore",Begun=true,Until=now.AddMinutes(10),
+            BeamSite=site,BeamLevel=1,NextBeamUtc=now,Energy=70};
+        for(int i=0;i<3;i++)
+        {
+            var side=new HarmonyArenaManager.Side{Owner=Guid.NewGuid(),Elements=new[]{"Fire"}};
+            HarmonyArenaManager.BindVillage(side,state);
+            m.Players.Add(side);
+        }
+        for(int i=0;i<6;i++) Assert.Equal(2,HarmonyArenaManager.VillageRank(m,i));
+        m.Players[0].VillageSite=Guid.NewGuid();
+        m.Players[1].VillageSite=Guid.NewGuid();
+        Assert.Equal(1,HarmonyArenaManager.VillageRank(m,0));
+        Assert.Equal(28d,HarmonyArenaManager.VillageDelay(m));
+        var turn=JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(JsonConvert.SerializeObject(m));
+        HarmonyArenaManager.Move(turn,0,"Love & Light",now);
+        Assert.Equal(64,turn.Energy);
+        Assert.Contains("Roots healed 3",turn.Message);
+        Assert.Contains("Mirror cleared 1",turn.Message);
+        Assert.Equal(7,HarmonyArenaManager.StarBeam(m,now,90));
+        Assert.Equal(8,HarmonyArenaManager.StarBeam(m,now.AddSeconds(28),35));
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(m,now.AddSeconds(56),1));
+        m.Mode="Duel";
+        Assert.Equal(0,HarmonyArenaManager.VillageRank(m,0));
+        m.Mode="Restore"; m.BeamSite=Guid.Empty;
+        Assert.Equal(0,HarmonyArenaManager.VillageRank(m,0));
+    }
+
+    [Fact]
     public void WallsRequireContinuousLightAndEachCornerNeedsItsOwnTwoWalls()
     {
         bool Lit(double radius)=>NextGenSoftware.OGEngine.Shared.WorldJourney.LitSegment(0,0,60,0,0.5,
