@@ -499,6 +499,14 @@ public class PetTalentTests
         Assert.Null(match.ResolvedPulseCombo);
         match=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(match));
         var cast=Assert.Single(HarmonyArenaManager.Casts(match,1,now));
+        Assert.Equal(link,cast.SpellCombo);
+        var finish=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(match));
+        finish.Target=1;
+        var capped=Assert.Single(HarmonyArenaManager.Casts(finish,1,now));
+        Assert.Equal(1,capped.Hit);
+        Assert.Equal(link,capped.SpellCombo);
+        HarmonyArenaManager.Move(finish,1,capped.Action,now);
+        Assert.Equal(capped.SpellCombo,finish.ResolvedPulseCombo);
         Assert.Equal((hit,heal),(cast.Hit,cast.Healing));
         int energy=match.Energy,target=match.Target;
         HarmonyArenaManager.Move(match,1,"Cast1",now);
