@@ -10,10 +10,60 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void WorkshopNeedsRecentNatureVisitAtAnActiveVillage()
+    {
+        var now=DateTime.UtcNow;
+        var visit=new PlaceVisitRecord{Id=Guid.NewGuid(),PlaceId="oak",Category="Park",VisitedUtc=now,Latitude=12,Longitude=15};
+        var tower=new ParkStarTower{PlaceId="oak",ParkLatitude=12,ParkLongitude=15};
+        var site=CrossTimeManager.ParkProjectId("oak");
+        bool Allowed()=>JourneyManager.VillageFits(site,visit,tower,now,18,24,0);
+        Assert.False(Allowed());
+        tower.Level=1;
+        foreach(var category in new[]{"Park","Forest","Woodland","Beach","Lake","River","Stream"})
+        {
+            visit.Category=category;
+            Assert.True(Allowed());
+            Assert.False(JourneyManager.VillageFits(site,visit,tower,now,19,24,0));
+        }
+        visit.Category="Cafe";
+        Assert.False(Allowed());
+        visit.Category="Park";
+        visit.VisitedUtc=now.AddMinutes(-2);
+        Assert.False(Allowed());
+        visit.VisitedUtc=now;
+        tower.ParkLongitude=16;
+        Assert.False(Allowed());
+    }
+
+    [Fact]
+    public async Task GearDeliveryUsesStableReceiptsAcrossLostAcknowledgements()
+    {
+        var actor=Guid.NewGuid();
+        var receipts=new System.Collections.Generic.Dictionary<Guid,Guid>();
+        string[] types={"Weapon","Shield","Armour"};
+        for(int i=0;i<3;i++)
+        {
+            for(int attempt=0;attempt<2;attempt++)
+                Assert.Equal(attempt>0,await JourneyManager.DeliverGear(actor,i,(owner,receipt,item)=>{
+                    Assert.Equal(actor,owner);
+                    Assert.Equal(types[i],item.ItemType.ToString());
+                    Assert.Equal(1,item.Quantity);
+                    if(receipts.TryGetValue(receipt,out var previous)) Assert.Equal(previous,item.Id);
+                    receipts[receipt]=item.Id;
+                    return Task.FromResult(attempt>0);
+                }));
+        }
+        Assert.Equal(3,receipts.Count);
+        Assert.False(await JourneyManager.DeliverGear(actor,3,null));
+    }
+
+    [Fact]
     public void RiverWorkshopSpendsOnceAndRequiresToolsForDust()
     {
         var state=new NextGenSoftware.OGEngine.Shared.WorldJourney();
-        bool Turn(string action)=>state.Apply(action,state.Revision,Guid.NewGuid());
+        var site=Guid.NewGuid();
+        bool Turn(string action)=>state.Apply(action.StartsWith("craft/") && action!="craft/0"?
+            action+"@"+site.ToString("N")+"518524":action,state.Revision,Guid.NewGuid());
         Assert.False(Turn("craft/0"));
         Assert.False(Turn("gather/ruins"));
         Assert.True(Turn("gather/grove"));
@@ -28,7 +78,9 @@ public class ParkStarTowerTests
         Assert.True(Turn("gather/grove"));
         Assert.False(Turn("craft/1"));
         Assert.True(Turn("2.0"));
+        Assert.False(state.Apply("craft/1",state.Revision,Guid.NewGuid()));
         Assert.True(Turn("craft/1"));
+        Assert.Equal(site,state.WorkshopSite);
         Assert.True(Turn("8.0"));
         Assert.True(Turn("gather/ruins"));
         Assert.Equal(0,state.Workshop[5]);
@@ -36,6 +88,8 @@ public class ParkStarTowerTests
         foreach(var skill in new[]{"2.1","2.2","0.0","8.1","8.2"}) Assert.True(Turn(skill));
         for(int i=0;i<8;i++){Assert.True(Turn("gather/grove"));Assert.True(Turn("gather/mine"));}
         Assert.False(Turn("craft/3"));
+        Assert.False(state.Apply("craft/2@"+Guid.NewGuid().ToString("N")+"518524",state.Revision,Guid.NewGuid()));
+        Assert.False(state.Apply("craft/2@"+site.ToString("N")+"500500",state.Revision,Guid.NewGuid()));
         Assert.True(Turn("craft/2"));
         Assert.True(Turn("craft/3"));
         Assert.True(Turn("gather/ruins"));
@@ -47,7 +101,20 @@ public class ParkStarTowerTests
         Assert.True(state.Valid());
         Assert.Equal(1,state.Workshop[11]);
         Assert.Equal(0,state.Workshop[5]);
-        Assert.False(Turn("craft/6"));
+        Assert.False(Turn("craft/9"));
+        for(int i=0;i<10;i++) {Assert.True(Turn("gather/grove"));Assert.True(Turn("gather/mine"));}
+        for(int i=0;i<3;i++)
+        {
+            Assert.False(Turn("collectGear/"+i));
+            Assert.True(Turn("craft/"+(i+6)));
+            Assert.True(state.WaitingGear(i));
+            Assert.False(Turn("craft/"+(i+6)));
+            Assert.True(Turn("collectGear/"+i));
+            Assert.False(Turn("collectGear/"+i));
+            Assert.False(state.WaitingGear(i));
+        }
+        Assert.Equal(7,state.CollectedGear);
+        Assert.True(state.Valid());
     }
 
     [Fact]
