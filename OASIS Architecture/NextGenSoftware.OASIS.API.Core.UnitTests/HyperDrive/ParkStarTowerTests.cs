@@ -14,9 +14,11 @@ public class ParkStarTowerTests
     {
         var rows=new System.Collections.Generic.List<ParkStarTower.GridPoint>();
         Assert.Empty(HolonManager.GlobeMarkers(rows));
+        Assert.Equal(0L,HolonManager.TowerLight(rows));
         rows.Add(new(-10,-90,7));
         for(int i=0;i<256;i++) rows.Add(new(51+i*.000001,1,i==4?10:1));
         var markers=HolonManager.GlobeMarkers(rows);
+        Assert.Equal(27200L,HolonManager.TowerLight(rows));
         Assert.Equal(2,markers.Length);
         Assert.Equal(new StarlightMarker(rows[5].Latitude,1,10,256),markers[0]);
         Assert.Equal(new StarlightMarker(-10,-90,7,1),markers[1]);
@@ -114,6 +116,15 @@ public class ParkStarTowerTests
         tower.Anchor(visit);
         Assert.Equal(new ParkStarTower.GridPoint(50.1164,-5.4778,10),tower.ActivePoint());
         Assert.True(tower.LeyAnchor);
+        long Score()=>HolonManager.TowerLight(new[]{tower.ActivePoint()});
+        Assert.Equal(1000L,Score());
+        tower.Specialties["TowerAura"]=2;
+        tower.Specialties["TowerRadius"]=1;
+        tower.InstalledCore=Guid.NewGuid();
+        tower.InstalledSurge=Guid.NewGuid();
+        Assert.Equal(1225L,Score());
+        tower.InstalledSurge=Guid.Empty;
+        Assert.Equal(1175L,Score());
         Assert.Equal(3,Newtonsoft.Json.Linq.JObject.FromObject(tower.ActivePoint()).Count);
         tower.Level=11;
         Assert.Null(tower.ActivePoint());
