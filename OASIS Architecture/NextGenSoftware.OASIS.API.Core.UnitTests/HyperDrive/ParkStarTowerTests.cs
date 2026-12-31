@@ -417,6 +417,32 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void LinkedDefencesCarryFractionalCreditAcrossWavesAndReloads()
+    {
+        var tower=new ParkStarTower{Level=8,PlaceId="oak",Light=1};
+        tower.Specialties["TowerShield"]=tower.Specialties["TowerSplit"]=tower.Specialties["TowerStealth"]=1;
+        var a=Guid.NewGuid();
+        var b=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        for(int wave=1;wave<=4;wave++)
+        {
+            tower.Attract(a,8);
+            Assert.Equal(5,tower.WaveLinks);
+            Assert.Equal(wave==4?2:1,tower.ShieldBlocks);
+            tower=JsonConvert.DeserializeObject<ParkStarTower>(JsonConvert.SerializeObject(tower));
+            tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now);
+            Assert.Equal(wave==4?2:1,tower.LastSplitHits);
+            tower.Threat=0;
+        }
+        Assert.Equal(25,tower.CloakProgress);
+        Assert.Equal(0,tower.ShieldFraction+tower.SplitFraction+tower.CloakFraction);
+        tower.Light=tower.BossAt;
+        tower.Attract(a,5);
+        Assert.Equal(25,tower.CloakProgress);
+        Assert.True(tower.Threat>=3);
+    }
+
+    [Fact]
     public void CrystalSlotsAreIndependentAndOneSurgeBelongsToOnlyOneEncounter()
     {
         var now=DateTime.UtcNow;
