@@ -130,4 +130,4 @@ An AtlanteanCore or SurgeCrystal arrives uninstalled. Read coreSocket and surgeS
 
 The native integration test accepts an optional third argument of SurgeCrystal, AtlanteanCore, Ammo or Dino for all three commands. Use a separate empty directory per kind.
 
-The host envelope permits offsets within 220 metres to accommodate a level 10 park with ten Radius votes. This is only a transport limit. Check the actual tower radius and park boundary for each landing. A level 1 tower starts at 30 metres. Each activated level and each Radius rank add another 10 metres. Aura and other specialisations do not extend reach.
+The host envelope permits offsets within 440 metres to accommodate a level 10 ley-line tower with ten Radius votes. The ordinary maximum remains 220 metres. This is only a transport limit. Check the actual tower radius and park boundary for each landing. A level 1 tower starts at 30 metres. Each activated level and each Radius rank add another 10 metres. Aura and other specialisations do not extend reach.
