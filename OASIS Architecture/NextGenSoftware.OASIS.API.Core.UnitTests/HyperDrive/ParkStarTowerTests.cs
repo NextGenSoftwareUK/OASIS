@@ -43,6 +43,36 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void WallsRequireContinuousLightAndEachCornerNeedsItsOwnTwoWalls()
+    {
+        bool Lit(double radius)=>NextGenSoftware.OGEngine.Shared.WorldJourney.LitSegment(0,0,60,0,0.5,
+            new[]{(60d,0d,radius),(0d,0d,radius)});
+        Assert.False(Lit(30));
+        Assert.False(Lit(30.49));
+        Assert.True(Lit(30.5));
+        Assert.True(Lit(35));
+        Assert.False(Lit(double.NaN));
+        var state=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=Guid.NewGuid()};
+        state.Workshop[7]=1;
+        state.Workshop[0]=state.Workshop[2]=state.Workshop[3]=state.Workshop[4]=10;
+        bool Turn(string command)=>state.Apply(command,state.Revision,Guid.NewGuid());
+        Assert.False(Turn("fort/24/0"));
+        Assert.False(Turn("fort/04/0"));
+        Assert.False(Turn("fort/00/1"));
+        Assert.True(Turn("fort/00/0"));
+        Assert.False(Turn("fort/04/0"));
+        Assert.True(Turn("fort/03/0"));
+        Assert.True(Turn("fort/04/0"));
+        Assert.True(Turn("fort/04/2"));
+        Assert.False(Turn("fort/04/1"));
+        Assert.Equal(3,state.Fortifications[4]);
+        Assert.Equal(1,state.Fortifications[0]);
+        Assert.Equal(4,state.Workshop[0]);
+        Assert.Equal(8,state.Workshop[3]);
+        Assert.True(state.Valid());
+    }
+
+    [Fact]
     public void CoreCareNeedsTwoHelpersAndUsesOneSharedKitOnThirdRecharge()
     {
         var a=Guid.NewGuid();var b=Guid.NewGuid();var core=Guid.NewGuid();
