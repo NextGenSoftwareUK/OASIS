@@ -10,6 +10,22 @@ using NextGenSoftware.OASIS.Common;
 public class ParkStarTowerTests
 {
     [Fact]
+    public void GlobeBoundsItsResponseWithoutDroppingRegionalCounts()
+    {
+        var rows=new System.Collections.Generic.List<ParkStarTower.GridPoint>();
+        Assert.Empty(HolonManager.GlobeMarkers(rows));
+        rows.Add(new(-10,-90,7));
+        for(int i=0;i<256;i++) rows.Add(new(51+i*.000001,1,i==4?10:1));
+        var markers=HolonManager.GlobeMarkers(rows);
+        Assert.Equal(2,markers.Length);
+        Assert.Equal(new StarlightMarker(rows[5].Latitude,1,10,256),markers[0]);
+        Assert.Equal(new StarlightMarker(-10,-90,7,1),markers[1]);
+        rows.Reverse();
+        Assert.Equal(markers,HolonManager.GlobeMarkers(rows));
+        Assert.Equal(4,Newtonsoft.Json.Linq.JObject.FromObject(markers[0]).Count);
+    }
+
+    [Fact]
     public void GridCountsOnlyDirectDistinctNeighboursAcrossDateLine()
     {
         var id=Guid.NewGuid();
