@@ -9,10 +9,11 @@ typedef struct {
 
 static int ow_beam_bytes(char out[256],const ow_beam *item)
 {
+    enum { max_radius = 440 };
     const char *allowed[]={"Dino","Guide","Supplies","Weapon","Ammo","PowerUp","Armor","Shield","SurgeCrystal","AtlanteanCore"};
     if (!item || !item->kind || !ow_crystal_id(item->dispatch) || !ow_crystal_id(item->gate) ||
-        !ow_crystal_id(item->guide) || item->east < -220 || item->east>220 ||
-        item->north < -220 || item->north>220 || item->east*item->east+item->north*item->north>48400)
+        !ow_crystal_id(item->guide) || item->east < -max_radius || item->east>max_radius ||
+        item->north < -max_radius || item->north>max_radius || item->east*item->east+item->north*item->north>max_radius*max_radius)
         return 0;
     for (size_t i=0;i<sizeof allowed/sizeof *allowed;i++) {
         if (strcmp(item->kind,allowed[i])) continue;
