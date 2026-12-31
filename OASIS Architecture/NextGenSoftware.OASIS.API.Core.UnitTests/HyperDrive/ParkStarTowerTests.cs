@@ -19,6 +19,13 @@ public class ParkStarTowerTests
             .PlotAction(station,village,east,0).Replace("craft/","align/");
         Assert.False(journey.Apply(Link(1,site),0,Guid.NewGuid()));
         journey.Workshop[7]=journey.Workshop[8]=journey.Workshop[9]=1;
+        for(int station=1;station<=3;station++)
+        {
+            journey.VillageDamage[23+station]=150;
+            Assert.False(journey.Apply(Link(station,site),0,Guid.NewGuid()));
+            Assert.Equal(0,journey.LinkedStations);
+            journey.VillageDamage[23+station]=0;
+        }
         var before=(int[])journey.Workshop.Clone();
         Assert.False(journey.Apply(Link(4,site),0,Guid.NewGuid()));
         Assert.False(journey.Apply(Link(1,site,4),0,Guid.NewGuid()));
@@ -395,6 +402,11 @@ public class ParkStarTowerTests
         Assert.True(Turn("craft/1"));
         Assert.Equal(site,state.WorkshopSite);
         Assert.True(Turn("8.0"));
+        state.VillageDamage[24]=150;
+        Assert.False(Turn("gather/ruins"));
+        Assert.True(Turn("gather/grove"));
+        Assert.True(Turn("mend/24"));
+        Assert.Equal(50,state.Hp(24));
         Assert.True(Turn("gather/ruins"));
         Assert.Equal(0,state.Workshop[5]);
         state.Chapter=3;
