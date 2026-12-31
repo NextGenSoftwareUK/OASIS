@@ -38,6 +38,24 @@ public class ParkStarTowerTests
         Assert.Equal(5,HolonManager.LinkedTowers(points,id));
     }
 
+    [Theory]
+    [InlineData("TowerSkills")]
+    [InlineData("TowerPowers")]
+    [InlineData("TowerSpells")]
+    public void FullLeyGiftsCannotSpendAnotherCommunityPoint(string branch)
+    {
+        var tower=new ParkStarTower{Level=5,LeyAnchor=true};
+        tower.Specialties[branch]=1;
+        Assert.True(tower.CanRank(branch));
+        tower.Specialties[branch]=2;
+        Assert.False(tower.CanRank(branch));
+        Assert.Equal(2,tower.PointsSpent);
+        tower.LeyAnchor=false;
+        Assert.True(tower.CanRank(branch));
+        tower.Specialties[branch]=3;
+        Assert.False(tower.CanRank(branch));
+    }
+
     [Fact]
     public void GridPublishesOnlyAnActiveFixedParkCentre()
     {
