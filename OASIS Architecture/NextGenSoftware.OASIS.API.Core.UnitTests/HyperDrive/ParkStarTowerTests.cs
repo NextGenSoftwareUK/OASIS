@@ -43,6 +43,52 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void CoreCareNeedsTwoHelpersAndUsesOneSharedKitOnThirdRecharge()
+    {
+        var a=Guid.NewGuid();var b=Guid.NewGuid();var core=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var t=new ParkStarTower{PlaceId="oak",Level=1,InstalledCore=core,ParkLatitude=5,ParkLongitude=12};
+        t.Stones[core]=new("AtlanteanCore",0,0);
+        t.ResolveCore(now);
+        t.NoteLight(now);
+        Assert.Equal(now.AddDays(30),t.CoreUntil);
+        Assert.Throws<InvalidOperationException>(()=>t.Care(a,Guid.NewGuid(),t.Revision,now,1));
+        for(int cycle=1;cycle<=3;cycle++)
+        {
+            now=t.CoreUntil;
+            t.ResolveCore(now);
+            Assert.True(t.CoreDark);
+            Assert.Equal(0,t.ActivePoint().ExtraLight);
+            Assert.Equal(0,t.BeamBoost);
+            var op=Guid.NewGuid();
+            int revision=t.Revision;
+            t.Care(a,op,revision,now,1);
+            t.Care(a,op,revision,now,1);
+            Assert.Single(t.CoreHelpers);
+            Assert.Throws<InvalidOperationException>(()=>t.Care(b,Guid.NewGuid(),revision,now,1));
+            t.Care(a,Guid.NewGuid(),t.Revision,now,1);
+            Assert.Throws<InvalidOperationException>(()=>t.Care(a,Guid.NewGuid(),t.Revision,now,1));
+            if(cycle==3) Assert.Throws<InvalidOperationException>(()=>t.Care(b,Guid.NewGuid(),t.Revision,now,0));
+            t.Care(b,Guid.NewGuid(),t.Revision,now,1);
+            t.NoteLight(now);
+            Assert.Equal(100,t.ActivePoint().ExtraLight);
+            Assert.Equal(2,t.BeamBoost);
+            Assert.Equal(0,t.LightHistory[t.LightHistory.Count-1].Earned);
+            Assert.Equal(cycle/3,t.KitsUsed);
+        }
+        t.ResolveCore(t.CoreUntil.AddDays(7));
+        Assert.Equal(Guid.Empty,t.InstalledCore);
+        Assert.Equal("Empty",t.SocketState("AtlanteanCore",true));
+        Assert.Equal(1,t.KitsUsed);
+        Assert.Equal(1,t.Level);
+        var replacement=Guid.NewGuid();
+        t.Stones[replacement]=new("AtlanteanCore",0,0);
+        t.Install(Guid.NewGuid(),"InstallCore",t.Revision,now.AddDays(38));
+        Assert.Equal(replacement,t.InstalledCore);
+        Assert.Equal(0,t.CoreCycles);
+    }
+
+    [Fact]
     public void StockingTheVillageConsumesOneKitOnceAndRequiresTheSavedPlot()
     {
         var site=Guid.NewGuid();
