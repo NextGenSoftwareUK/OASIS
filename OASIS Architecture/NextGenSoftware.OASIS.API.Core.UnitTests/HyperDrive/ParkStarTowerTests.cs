@@ -77,6 +77,24 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void MapAndParkReadExposeTheSameCappedLinkCountWithoutChangingBaseStats()
+    {
+        var now=DateTime.UtcNow;
+        var visit=Park(now);
+        var tower=new ParkStarTower{PlaceId=visit.PlaceId,Level=3,Light=1};
+        var site=CrossTimeManager.ParkProjectId(visit.PlaceId);
+        var command=new CrossTimeCommand{Action="ParkTower",VisitId=visit.Id,OperationId=Guid.NewGuid(),SessionId=site};
+        var board=CrossTimeManager.ParkTurn(tower,Guid.NewGuid(),command,visit,true,now,links:7).ParkTower;
+        var map=CrossTimeManager.Beacon(site,tower,7).ParkTower;
+        Assert.Equal(5,map.GridLinks);
+        Assert.Equal(map.GridLinks,board.GridLinks);
+        Assert.Equal(tower.ActiveTier().BonusPercent,map.BonusPercent);
+        Assert.Equal(0,CrossTimeManager.Beacon(site,tower,-1).ParkTower.GridLinks);
+        tower.Level=0;
+        Assert.Equal(0,CrossTimeManager.Beacon(site,tower,4).ParkTower.GridLinks);
+    }
+
+    [Fact]
     public void GridPublishesOnlyAnActiveFixedParkCentre()
     {
         var tower=new ParkStarTower{PlaceId="park-a"};
