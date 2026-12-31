@@ -137,6 +137,32 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void TowerPreviewUsesVillageWallsAndPreservesGuardAndRevision()
+    {
+        var site=Guid.Parse("cdd3bdcb-2373-4718-aeef-c8771264a132");
+        var start=new DateTime(2026,12,20,12,0,0,DateTimeKind.Utc);
+        var tower=new ParkStarTower{Level=1,PlaceId="oak",Revision=7};
+        tower.ResolveRaids(site,start);
+        tower.RaidWardens.Add(Guid.NewGuid());
+        int original=tower.RaidWindow;
+        var now=start.AddDays(2);
+        var guards=tower.PendingGuards(site,now);
+        Assert.Equal(2,guards.Count);
+        guards[original+1]=85;
+        int preview=tower.PreviewRaidHp(site,now,guards);
+        Assert.Equal(500,tower.Hp);
+        Assert.Equal(7,tower.Revision);
+        Assert.Equal(0,tower.VillageGuard);
+        Assert.Equal(original,tower.RaidWindow);
+        Assert.Single(tower.RaidWardens);
+        Assert.Empty(tower.RaidReport);
+        Assert.Equal(preview,tower.PreviewRaidHp(site,now,guards));
+        tower.ResolveRaids(site,now,guards);
+        Assert.Equal(tower.Hp,preview);
+        Assert.True(preview<500);
+    }
+
+    [Fact]
     public void SharedTowerReportsBothWavesInOrderWithoutRepeatingOldHits()
     {
         var site=Guid.Parse("cdd3bdcb-2373-4718-aeef-c8771264a132");
