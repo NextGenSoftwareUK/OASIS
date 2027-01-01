@@ -7,6 +7,24 @@ using Arena=NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager;
 public class ArenaResistanceTests
 {
     [Fact]
+    public void EveryPetFamilyCanFinishAPulseInEitherOrder()
+    {
+        var names=new HashSet<string>();
+        var elements=new HashSet<string>();
+        foreach(var pair in NextGenSoftware.OGEngine.Shared.CompanionGuide.PulsePairs)
+        {
+            Assert.True(names.Add(pair.name));
+            elements.Add(pair.a);
+            elements.Add(pair.b);
+            Assert.Equal(pair.name,NextGenSoftware.OGEngine.Shared.CompanionGuide.PulsePair(pair.a,pair.b));
+            Assert.Equal(pair.name,NextGenSoftware.OGEngine.Shared.CompanionGuide.PulsePair(pair.b,pair.a));
+            Assert.Null(NextGenSoftware.OGEngine.Shared.CompanionGuide.PulsePair(pair.a,pair.a));
+        }
+        Assert.True(elements.SetEquals(new[]{"Fire","Water","Air","Earth","Ether","Nature","Light","Shadow","Lightning","Ice","Crystal","Rainbow"}));
+        Assert.Null(NextGenSoftware.OGEngine.Shared.CompanionGuide.PulsePair(null,"Fire"));
+    }
+
+    [Fact]
     public async System.Threading.Tasks.Task OnlyOwnedEquippedCatalogueItemsBoostRescueHits()
     {
         var actor=Guid.NewGuid();
