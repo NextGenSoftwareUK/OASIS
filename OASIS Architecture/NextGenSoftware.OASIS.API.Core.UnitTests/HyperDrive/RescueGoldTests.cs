@@ -146,6 +146,51 @@ public class RescueGoldTests
         Assert.False(state.Valid());
     }
 
+    [Theory]
+    [InlineData("Pollution Titan","Poison")]
+    [InlineData("Moss Giant","Poison")]
+    [InlineData("Rogue Robot","Lightning")]
+    [InlineData("Star Invader","Lightning")]
+    [InlineData("Lost Dragon","Fire")]
+    [InlineData("Shadow Wisp","Shadow")]
+    [InlineData("Shadow Titan","Shadow")]
+    [InlineData("Sleepy Zombie","Cold")]
+    public void WardProtectsMatchingTeamOnly(string rival,string element)
+    {
+        var party=new[]{"",element,element};
+        Assert.Equal(4,WorldJourney.Resistance("Rescue",rival,party));
+        Assert.Equal(0,WorldJourney.Resistance("Duel",rival,party));
+        Assert.Equal(0,WorldJourney.Resistance("Practice",rival,party));
+        Assert.Equal(0,WorldJourney.Resistance("Rescue","Unknown",party));
+        Assert.Equal(element=="Shadow"?4:0,WorldJourney.Resistance("Restore","Shadow Titan",party));
+    }
+
+    [Fact]
+    public void WardOnlyConsumesOneBottleWithNoActiveBuff()
+    {
+        var state=Village();
+        state.RescueBalance=20;
+        Assert.False(state.Apply("ward1/Fire",0,Guid.NewGuid()));
+        Assert.False(state.Apply("shopWard1/Unknown",0,Guid.NewGuid()));
+        Assert.True(state.Apply("shopWard1/Fire",0,Guid.NewGuid()));
+        Assert.True(state.Apply("shopWard1/Cold",1,Guid.NewGuid()));
+        Assert.Equal(0,state.RescueBalance);
+        Assert.False(state.Apply("shopWard1/Shadow",2,Guid.NewGuid()));
+        var id=Guid.NewGuid();
+        Assert.True(state.Apply("ward1/Fire",2,id));
+        var until=state.WardUntilUtc;
+        Assert.True(state.Apply("ward1/Fire",2,id));
+        Assert.Equal(until,state.WardUntilUtc);
+        Assert.Equal("Fire",state.CurrentWard(until.AddSeconds(-1)));
+        Assert.Equal("",state.CurrentWard(until));
+        Assert.False(state.Apply("ward1/Cold",3,Guid.NewGuid()));
+        Assert.Equal(1,state.Resistances[1]);
+        state.WardUntilUtc=DateTime.UtcNow.AddSeconds(-1);
+        Assert.True(state.Apply("ward1/Cold",3,Guid.NewGuid()));
+        Assert.Equal(0,state.Resistances[1]);
+        Assert.Equal("Cold",state.CurrentWard(DateTime.UtcNow));
+    }
+
     readonly Guid hero=Guid.NewGuid(),friend=Guid.NewGuid(),session=Guid.NewGuid();
 
     [Theory]
