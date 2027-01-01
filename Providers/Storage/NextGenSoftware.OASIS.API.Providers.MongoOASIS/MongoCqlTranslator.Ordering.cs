@@ -99,7 +99,12 @@ internal sealed partial class MongoCqlTranslator
         // Reduce candidate roots before the expensive inherited walk, but retain the
         // full original predicate after it. Foreign ancestors remain unfiltered.
         if (ancestorFields.Count != 0 && localPredicates.Count != 0)
-            pipeline.Add(new("$match", new BsonDocument("$expr", new BsonDocument("$and", localPredicates))));
+        {
+            var narrowing = new BsonDocument("$expr", new BsonDocument("$and", localPredicates));
+            // The identity equality is root-local, so the same indexable seek narrows the roots here too.
+            if (rootFilter.TryGetValue("HolonId", out var seek)) narrowing.Add("HolonId", seek);
+            pipeline.Add(new("$match", narrowing));
+        }
         if(AddAncestorStages(pipeline))
         {
             pipeline.Add(new("$match",rootFilter));

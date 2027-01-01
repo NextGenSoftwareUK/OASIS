@@ -164,7 +164,7 @@ internal sealed class MongoConcreteTypeStorage
         {
             response=await database.RunCommandAsync<BsonDocument>(session,new BsonDocument{
                 {"find",name},{"collectionUUID",new BsonBinaryData(uuid,GuidRepresentation.Standard)},
-                {"filter",new BsonDocument("$expr",false)},{"singleBatch",true},{"limit",1}},ReadPreference.Primary,token).ConfigureAwait(false);
+                {"filter",HolonRepository.NoDocuments},{"singleBatch",true},{"limit",1}},ReadPreference.Primary,token).ConfigureAwait(false);
         }
         catch(MongoCommandException)
         {

@@ -77,6 +77,9 @@ public partial class HolonRepository
         return new CosmicStorageIdentity(ProviderType.MongoDBOASIS, endpoint, identity);
     }
 
+    /// <summary>A filter that matches nothing and is answered from the _id index without examining a document.</summary>
+    internal static BsonDocument NoDocuments => new("_id", new BsonDocument("$in", new BsonArray()));
+
     internal static async Task ValidateReplicaStorageBindingAsync(IMongoDatabase database, IClientSessionHandle session,
         CosmicStorageIdentity expected, CancellationToken token,string codePrefix="COSMIC_REPLICA_STORAGE_BINDING")
     {
@@ -89,11 +92,13 @@ public partial class HolonRepository
         {
             // Mongo's native UUID assertion and namespace acquisition share the
             // transaction. A separate listCollections preflight would race DDL.
-            // No documents or persistent cursor are requested by this admission.
+            // No documents or persistent cursor are requested by this admission. The filter must be answered
+            // without reading the collection: { $expr: false } is evaluated per document and scanned every record
+            // on every write, while an empty $in on the always-indexed _id matches nothing from the index alone.
             var command = new BsonDocument {
                 { "find", MongoDbContext.HolonCollectionName },
                 { "collectionUUID", new BsonBinaryData(uuid, GuidRepresentation.Standard) },
-                { "filter", new BsonDocument("$expr", false) },
+                { "filter", NoDocuments },
                 { "singleBatch", true }, { "limit", 1 }
             };
             var response = await database.RunCommandAsync<BsonDocument>(session, command,
