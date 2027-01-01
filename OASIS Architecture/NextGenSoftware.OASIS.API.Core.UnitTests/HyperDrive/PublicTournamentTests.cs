@@ -6,6 +6,36 @@ using Xunit;
 
 public class PublicTournamentTests
 {
+    [Fact]
+    public void PrivateKarmaEntriesContainOnlyCurrentEventIdsForOneAvatar()
+    {
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var me = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        Tournament Event(Guid player, TournamentStatus status = TournamentStatus.Registration)
+        {
+            var game = new Tournament { CompetitionType = CompetitionType.Karma, Status = status,
+                StartDate = now.AddHours(-1), EndDate = now.AddHours(1) };
+            game.Participants.Add(new TournamentParticipant { AvatarId = player });
+            return game;
+        }
+        var mine = Event(me, TournamentStatus.Active);
+        var theirs = Event(other);
+        var expired = Event(me);
+        expired.EndDate = now;
+        var eggs = Event(me);
+        eggs.CompetitionType = CompetitionType.EggCollection;
+        var missing = Event(me);
+        missing.Participants = null;
+        var games = new[] { mine, theirs, mine, expired, eggs, missing, Event(me, TournamentStatus.Cancelled) };
+        Assert.Equal(new[] { mine.Id }, CompetitionManager.KarmaEntries(games, me, now));
+        Assert.Equal(new[] { theirs.Id }, CompetitionManager.KarmaEntries(games, other, now));
+        Assert.Empty(CompetitionManager.KarmaEntries(games, Guid.Empty, now));
+        Assert.Empty(CompetitionManager.KarmaEntries(games, Guid.NewGuid(), now));
+        Assert.Empty(CompetitionManager.KarmaEntries(games, me, mine.EndDate));
+        Assert.Single(mine.Participants);
+    }
+
     [Theory]
     [InlineData(CompetitionType.Karma)]
     [InlineData(CompetitionType.EggCollection)]
