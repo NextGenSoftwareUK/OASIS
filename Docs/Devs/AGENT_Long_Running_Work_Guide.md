@@ -2,19 +2,18 @@
 
 How to run AI coding agents (Claude, GPT and others) on multi-hour or multi-day OASIS work without wasting time, tokens or disk.
 
-## 1. One worktree per concurrent agent
+## 1. One worktree only, never create another (David, 1 January 2027)
 
-When two or more agents work at the same time, each gets its own git worktree and branch.
+Each session uses the one worktree it already has and switches branches inside it. There are no exceptions.
 
-- One agent may stay in the main checkout (`C:\Source\OASIS`); every other agent gets one long-lived worktree, e.g. `C:\Source\OASIS-cosmic` on `work/cosmic-cql`.
-- Create it once: `git worktree add <path> -b <branch> <base>`, then `git submodule update --init --recursive`, and put any submodule you change on a matching branch.
-- Agents do not message each other about builds, leases or file ownership — their folders and build outputs are separate. They coordinate only when both must change the same Core/Shared public API.
-- Each agent merges verified work into `Development` once or twice a day and merges `Development` back at least daily, so branches do not drift.
-- Add each new worktree to `AdditionalBuildRepositories` in `Scripts/tools/cleanup-emergency-space.targets.psd1` so its build and test output is cleaned too. Remove it when the worktree is removed.
+- Never run `git worktree add`, and never make an extra clone or copied folder of a repo for a branch, a test, a pin, a release or a review.
+- Subagents work in their parent session's worktree. Don't start them with worktree isolation.
+- To read another branch use `git show`, `git diff` or `git archive` of the few files needed. To test another commit, switch branch in your one worktree or run it in CI.
+- Finish or commit the first job before switching to the next.
+- Merge verified work into `Development` once or twice a day and merge `Development` back at least daily. Delete a branch once its work has landed.
+- Remove your worktree the same day its work has landed, after checking nothing in it or its submodules is uncommitted or unpushed.
 
-**Why:** in a shared checkout, agents spend a large share of their tokens and time negotiating ("are you building? can I touch Core?"). Every message is paid for twice (written by one agent, read by the other), stays in both contexts for the rest of the session, and blocks progress while one waits for the other.
-
-**Cost:** each worktree plus build output is roughly 10–30 GB. Use the fewest worktrees that remove the contention — usually one per extra agent.
+**Why:** extra worktrees and branches filled David's disk (10 to 30 GB each with build output) and became impossible to keep track of.
 
 ## 2. Model and reasoning effort
 
