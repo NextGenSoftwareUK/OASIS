@@ -102,6 +102,50 @@ public class RescueGoldTests
         Assert.False(state.Valid());
     }
 
+    [Theory]
+    [InlineData("health",0)]
+    [InlineData("mana",1)]
+    [InlineData("stamina",2)]
+    public void PotionIsPaidOnceAndCanBeUsedAwayFromHome(string key,int slot)
+    {
+        var state=Village();
+        var id=Guid.NewGuid();
+        string buy="shopPotion1/"+key,drink="drink1/"+key;
+        Assert.False(state.Apply(drink,0,id));
+        Assert.True(state.Apply(buy,0,id));
+        Assert.True(state.Apply(buy,0,id));
+        Assert.Equal(5,state.RescueBalance);
+        Assert.Equal(1,state.Potions[slot]);
+        state.WorkshopSite=Guid.Empty;
+        state.Workshop[7]=0;
+        Assert.False(state.Apply(buy,1,Guid.NewGuid()));
+        var use=Guid.NewGuid();
+        Assert.True(state.Apply(drink,1,use));
+        Assert.True(state.Apply(drink,1,use));
+        Assert.False(state.Apply(drink,2,Guid.NewGuid()));
+        Assert.Equal(0,state.LastPicnicDay);
+        Assert.Equal(0,state.LastPulseDay);
+        Assert.Equal(new int[3],state.Potions);
+        Assert.True(state.Valid());
+    }
+
+    [Fact]
+    public void PotionLimitAndPriceAreEnforced()
+    {
+        var state=Village();
+        state.Potions[0]=9;
+        Assert.False(state.Apply("shopPotion1/health",0,Guid.NewGuid()));
+        Assert.False(state.Apply("shopPotion1/karma",0,Guid.NewGuid()));
+        Assert.False(state.Apply("drink1/health/500",0,Guid.NewGuid()));
+        Assert.Equal(10,state.RescueBalance);
+        state.RescueBalance=4;
+        Assert.False(state.Apply("shopPotion1/mana",0,Guid.NewGuid()));
+        state.Potions[0]=10;
+        Assert.False(state.Valid());
+        state.Potions=new int[1];
+        Assert.False(state.Valid());
+    }
+
     readonly Guid hero=Guid.NewGuid(),friend=Guid.NewGuid(),session=Guid.NewGuid();
 
     [Theory]
