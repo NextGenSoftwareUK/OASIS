@@ -27,12 +27,16 @@ public sealed partial class HyperDriveProviderExecutionTests
             MetaData = new() { ["totalKarma"] = 1000L, ["history"] = new List<Dictionary<string,object>>() }
         }) };
         var ledgerWrites = 0; var detailWrites = 0;
-        var provider = CreateActiveProvider(ProviderType.OracleDBOASIS,"acknowledged-total-control");
+        var provider = CreateQueryableProvider(ProviderType.OracleDBOASIS,"acknowledged-total-control");
         DeclareLeafChildReadContract(provider);
+        var boards = new Dictionary<Guid,IHolon>();
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,boards);
         OASISResult<IHolon> Read(Guid id)
         {
-            return new(LeafSettingsObservation(id, stored.TryGetValue(id,out var json)
-                ? StoredRecordJson.Deserialize<Holon>(json) : new Holon { Id = id }));
+            if (boards.TryGetValue(id,out var board)) return new(board);
+            if (!stored.TryGetValue(id,out var json))
+                return new() { IsError=true, ErrorCode=OASISResultErrorCodes.RecordNotFound };
+            return new(LeafSettingsObservation(id,StoredRecordJson.Deserialize<Holon>(json)));
         }
         OASISResult<IHolon> Save(IHolon row)
         {
@@ -82,6 +86,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Equal(1021,detail.Karma);
         Assert.Equal(2,detailWrites);
         Assert.Equal(2,ledgerWrites);
+        Assert.Equal(5,boards.Count);
+        foreach(var board in boards.Values)
+        {
+            var entries=Newtonsoft.Json.JsonConvert.DeserializeObject<List<LeaderboardEntry>>(board.MetaData["entries"].ToString());
+            Assert.Equal(21,Assert.Single(entries).Score);
+        }
         Assert.Equal(2,detail.KarmaAkashicRecords.Count);
         Assert.Equal(1010,detail.KarmaAkashicRecords.Single(r=>r.Karma==10).TotalKarma);
         Assert.True((await manager.CreditOutdoorActivityAsync(actor,Guid.Empty,KarmaTypePositive.Walking100Steps)).IsError);
