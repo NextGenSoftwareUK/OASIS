@@ -7,6 +7,32 @@ using Xunit;
 public class VillageWatchTests
 {
     [Fact]
+    public void GuardSpecialitiesNeedGearAndStopWhenResting()
+    {
+        var tower=new ParkStarTower {Level=1,VillageGuard=4,RangerXp=35,HealerXp=35,
+            Specialties=new() {["RangerJoin"]=1,["HealerJoin"]=1,["RangerGear"]=1,
+                ["HealerGear"]=1,["RangerSkill"]=3,["HealerSkill"]=3}};
+        Assert.Equal(16,tower.RangerCover);
+        Assert.Equal(16,tower.HealerCover);
+        foreach(var role in new[]{"Ranger","Healer"})
+        {
+            tower.Specialties[role+"Gear"]=2;
+            Assert.Equal(0,tower.TrainingLeft(role));
+        }
+        Assert.Equal(20,tower.RangerCover);
+        Assert.Equal(22,tower.HealerCover);
+        foreach(var role in new[]{"Ranger","Healer"})
+        {
+            tower.Specialties[role+"Skill"]=1;
+            tower.Specialties[role+"Spell"]=2;
+        }
+        Assert.Equal(15,tower.PatrolBlock(true)-tower.PatrolBlock(false));
+        tower.RangerHp=tower.HealerHp=0;
+        Assert.Equal(0,tower.PatrolBlock(true)-tower.PatrolBlock(false));
+        Assert.Equal(0,tower.HealerCover);
+    }
+
+    [Fact]
     public void RecruitsUseSeparateBudgetsAndRequireTeamApproval()
     {
         var tower=new ParkStarTower {Level=1,VillageGuard=4,PowerRanks=1};
@@ -60,6 +86,12 @@ public class VillageWatchTests
             HealerXp=5,Specialties=new() {["RangerJoin"]=1,["HealerJoin"]=1,["HealerSkill"]=1,
                 ["HealerSpell"]=1,["RangerGear"]=1}};
         var guards=new Dictionary<int,int>{{wave,4}};
+        var spring=new ParkStarTower {Level=1,RaidWindow=wave-1,WatchExperience=10,
+            HealerXp=35,Specialties=new() {["RangerJoin"]=1,["HealerJoin"]=1,["HealerSkill"]=1,
+                ["HealerSpell"]=2,["HealerGear"]=2}};
+        spring.ResolveRaids(site,now,guards);
+        Assert.Equal(75,spring.RangerHp);
+        Assert.Equal(85,spring.HealerHp);
         var preview=tower.PreviewRaidHp(site,now,guards);
         Assert.Equal(10,tower.RangerHp);
         Assert.Equal(100,tower.HealerHp);
