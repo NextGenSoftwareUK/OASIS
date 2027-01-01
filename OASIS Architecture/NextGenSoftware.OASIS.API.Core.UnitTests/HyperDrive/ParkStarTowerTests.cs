@@ -855,6 +855,45 @@ public class ParkStarTowerTests
         Assert.Equal(2,tower.DuetMembers.Count);
     }
 
+    [Theory]
+    [InlineData(false,10)]
+    [InlineData(true,25)]
+    public async Task WaveLootRewardsEveryDefenderOnceAndRetriesFailedCredits(bool boss,int gold)
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{PlaceId="oak",Threat=5,ProtectedBuilder=a};
+        if(boss) tower.Light=tower.BossAt;
+        var friend=Guid.NewGuid();
+        foreach(var player in new[]{b,b,friend})
+        {
+            var op=Guid.NewGuid();
+            tower.Defend(player,op,"WardPulse",Park(now),now);
+            tower.CreditDefender(player,op);
+            if(tower.Threat>0) Assert.Empty(tower.WaveDrops);
+        }
+        Assert.Empty(tower.WaveDefenders);
+        Assert.Equal(2,tower.WaveDrops.Count);
+        string committed=JsonConvert.SerializeObject(tower);
+        var ledger=new System.Collections.Generic.Dictionary<Guid,Guid>();
+        Task<bool> Pay(Guid actor,Guid key,int amount)
+        {
+            if(amount!=gold || actor==a) return Task.FromResult(false);
+            ledger.TryAdd(key,actor);
+            return Task.FromResult(ledger[key]==actor);
+        }
+        Assert.True(await RescueGold.SettleWaveAsync(tower,(actor,key,n)=>
+            actor==friend?throw new TimeoutException():Pay(actor,key,n)));
+        Assert.Single(tower.WaveDrops);
+        Assert.Equal(friend,System.Linq.Enumerable.Single(tower.WaveDrops.Values).Actor);
+        var retry=JsonConvert.DeserializeObject<ParkStarTower>(committed);
+        Assert.True(await RescueGold.SettleWaveAsync(retry,Pay));
+        Assert.Empty(retry.WaveDrops);
+        Assert.Equal(2,ledger.Count);
+        Assert.Contains(b,ledger.Values);
+        Assert.Contains(friend,ledger.Values);
+        Assert.False(await RescueGold.SettleWaveAsync(retry,Pay));
+    }
+
     [Fact]
     public void RifleHitsUseGuardVisitAndBuilderRules()
     {
