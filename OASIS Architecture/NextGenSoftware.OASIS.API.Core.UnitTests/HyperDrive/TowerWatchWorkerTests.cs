@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OGEngine.Shared;
+using Xunit;
+
+public class TowerWatchWorkerTests
+{
+    [Fact]
+    public async Task DueTowerUsesConfirmedGuardsOnceAndKeepsTheCurrentRepair()
+    {
+        var utc=new DateTime(2026,2,3,0,0,0,DateTimeKind.Utc);
+        var site=CrossTimeManager.ParkProjectId("wood");
+        int wave=WorldJourney.RaidWindow(site,utc);
+        var tower=new ParkStarTower {PlaceId="wood",Level=2,ParkLatitude=10,ParkLongitude=11,
+            RaidWindow=wave-1,TowerDamage=200};
+        var row=new STARNETHolon(HolonType.Portal){Id=site,CreatedByAvatarId=Guid.NewGuid(),
+            IsPublic=false,MetaData=new Dictionary<string,object>()};
+        row.MetaData[ParkStarTower.Key]=JsonConvert.SerializeObject(tower);
+        Assert.NotNull(TowerWatchWorker.Due(row,utc));
+        row.IsPublic=true;
+        Assert.Null(TowerWatchWorker.Due(row,utc));
+        row.IsPublic=false;
+        row.Id=Guid.NewGuid();
+        Assert.Null(TowerWatchWorker.Due(row,utc));
+        row.Id=site;
+        tower.TowerDamage=100;
+        row.MetaData[ParkStarTower.Key]=JsonConvert.SerializeObject(tower);
+        int writes=0;
+        Task<bool> Save(string json)
+        {
+            writes++;
+            row.MetaData[ParkStarTower.Key]=json;
+            return Task.FromResult(true);
+        }
+        var fresh=TowerWatchWorker.Due(row,utc);
+        Assert.False(await TowerWatchWorker.Advance(fresh,site,utc,_=>Task.FromResult(-1),Save));
+        Assert.Equal(wave-1,fresh.RaidWindow);
+        Assert.True(await TowerWatchWorker.Advance(fresh,site,utc,guards=>{
+            Assert.Single(guards);
+            guards[wave]=32;
+            return Task.FromResult(28);
+        },Save));
+        var saved=JsonConvert.DeserializeObject<ParkStarTower>((string)row.MetaData[ParkStarTower.Key]);
+        tower.ResolveRaids(site,utc,new Dictionary<int,int>{{wave,32}});
+        Assert.Equal(tower.TowerDamage,saved.TowerDamage);
+        Assert.Equal(tower.RaidReport,saved.RaidReport);
+        Assert.Equal(28,saved.VillageGuard);
+        Assert.Null(TowerWatchWorker.Due(row,utc));
+        Assert.False(await TowerWatchWorker.Advance(saved,site,utc,_=>throw new Exception(),Save));
+        Assert.Equal(1,writes);
+    }
+}

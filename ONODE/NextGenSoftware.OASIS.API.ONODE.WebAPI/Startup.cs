@@ -487,6 +487,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.HyperDrive.HyperDriveHostedProviderAccessor>();
             services.AddHostedService<Services.HyperDrive.OASISInitializationHostedService>();
             services.AddHostedService<NextGenSoftware.OASIS.API.Core.Managers.RankedRoundWorker>();
+            Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<NextGenSoftware.OASIS.API.Core.Managers.TowerWatchWorker>(services, Configuration);
             // Registered on every WEB4, but it does nothing unless that node's DNA has OASIS.Sandbox.Enabled (see SandboxCleanupHostedService).
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Sandbox.SandboxCleanupHostedService>(services, Configuration);
 
