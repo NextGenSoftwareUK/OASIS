@@ -15,9 +15,10 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task OutdoorReceiptSurvivesRestartAndRepairsMissingAudit(bool failFirstProjection)
+    [InlineData(false,0)]
+    [InlineData(false,3)]
+    [InlineData(true,0)]
+    public async Task OutdoorReceiptSurvivesRestartAndRepairsMissingAudit(bool failFirstProjection,int rejectWrite)
     {
         var actor = Guid.NewGuid();
         var ledgerId = new Guid(MD5.HashData(Encoding.UTF8.GetBytes($"settings:{actor}:karma")));
@@ -30,7 +31,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider = CreateQueryableProvider(ProviderType.OracleDBOASIS,"acknowledged-total-control");
         DeclareLeafChildReadContract(provider);
         var boards = new Dictionary<Guid,IHolon>();
-        MessagingQueryProviderDouble.AttachConditionalStore(provider,boards);
+        int attempts=0;
+        MessagingQueryProviderDouble.AttachConditionalStore(provider,boards,
+            _=>++attempts==rejectWrite ? "Temporary board outage" : null);
         OASISResult<IHolon> Read(Guid id)
         {
             if (boards.TryGetValue(id,out var board)) return new(board);
@@ -72,10 +75,21 @@ public sealed partial class HyperDriveProviderExecutionTests
         KarmaManager Restart() => new KarmaManager(provider.Object,dna,providers);
         Guid walk=Guid.NewGuid();
         var first=await Restart().CreditOutdoorActivityAsync(actor,walk,KarmaTypePositive.Walking100Steps);
-        Assert.True(first.IsError==failFirstProjection,first.Message);
+        Assert.True(first.IsError==(failFirstProjection || rejectWrite>0),first.Message);
         Assert.Equal(1,ledgerWrites);
         offline=false;
         var manager=Restart();
+        if (rejectWrite>0)
+        {
+            Assert.Equal(4,boards.Count);
+            var recovered=await manager.CreditOutdoorActivityAsync(actor,walk,KarmaTypePositive.Walking100Steps);
+            Assert.False(recovered.IsError,recovered.Message);
+            Assert.Equal(5,boards.Count);
+            Assert.Equal(6,attempts);
+            Assert.Equal(1,ledgerWrites);
+            Assert.Equal(1,detailWrites);
+            Assert.Equal(1010,recovered.Result.TotalKarma);
+        }
         var nature=await manager.CreditOutdoorActivityAsync(actor,Guid.NewGuid(),KarmaTypePositive.SpendingTimeInNature);
         Assert.False(nature.IsError,nature.Message);
         var conflict=await manager.CreditOutdoorActivityAsync(actor,walk,KarmaTypePositive.SpendingTimeInNature);
