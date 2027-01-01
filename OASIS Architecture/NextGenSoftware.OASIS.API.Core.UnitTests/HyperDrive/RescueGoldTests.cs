@@ -59,6 +59,49 @@ public class RescueGoldTests
         Assert.Equal(0,state.RescueBalance);
     }
 
+    [Fact]
+    public void SmithRequiresPaymentBeforeDeliveryAndKeepsPaidOrders()
+    {
+        var state=Village();
+        state.Chapter=2;
+        state.RescueBalance=115;
+        int revision=0;
+        foreach(var item in WorldJourney.Smith)
+        {
+            string buy="shopGear1/"+item.key,claim="claimGear1/"+item.key;
+            Assert.False(state.Apply(claim,revision,Guid.NewGuid()));
+            var id=Guid.NewGuid();
+            Assert.True(state.Apply(buy,revision,id));
+            Assert.True(state.Apply(buy,revision++,id));
+            Assert.False(state.Apply(buy,revision,Guid.NewGuid()));
+            state.VillageDamage[24]=state.MaxHp(24);
+            id=Guid.NewGuid();
+            Assert.True(state.Apply(claim,revision,id));
+            Assert.True(state.Apply(claim,revision++,id));
+            Assert.False(state.Apply(claim,revision,Guid.NewGuid()));
+            state.VillageDamage[24]=0;
+        }
+        Assert.Equal(0,state.RescueBalance);
+        Assert.Equal(63,state.PaidGear);
+        Assert.Equal(63,state.ClaimedGear);
+        Assert.True(state.Valid());
+    }
+
+    [Fact]
+    public void SmithRejectsUnpaidOrLockedGear()
+    {
+        var state=Village();
+        Assert.False(state.Apply("shopGear1/blade",0,Guid.NewGuid()));
+        state.RescueBalance=100;
+        Assert.False(state.Apply("shopGear1/amulet",0,Guid.NewGuid()));
+        Assert.False(state.Apply("shopGear1/blade/0",0,Guid.NewGuid()));
+        state.WorkshopSite=Guid.Empty;
+        Assert.False(state.Apply("shopGear1/shield",0,Guid.NewGuid()));
+        Assert.Equal(100,state.RescueBalance);
+        state.ClaimedGear=1;
+        Assert.False(state.Valid());
+    }
+
     readonly Guid hero=Guid.NewGuid(),friend=Guid.NewGuid(),session=Guid.NewGuid();
 
     [Theory]
