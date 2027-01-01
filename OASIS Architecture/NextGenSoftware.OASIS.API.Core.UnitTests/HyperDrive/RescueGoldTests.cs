@@ -1,9 +1,64 @@
 using System;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using Xunit;
+using NextGenSoftware.OGEngine.Shared;
 
 public class RescueGoldTests
 {
+    static WorldJourney Village()
+    {
+        var state=new WorldJourney {WorkshopSite=Guid.NewGuid(),RescueBalance=10};
+        state.Workshop[7]=1;
+        return state;
+    }
+
+    [Theory]
+    [InlineData("shop1/wood",0,4,5)]
+    [InlineData("shop1/fibre",2,4,5)]
+    [InlineData("shop1/ore",3,2,0)]
+    public void MarketSavesGoldAndGoodsOnce(string action,int slot,int count,int left)
+    {
+        var state=Village();
+        var id=Guid.NewGuid();
+        Assert.True(state.Apply(action,0,id));
+        Assert.True(state.Apply(action,0,id));
+        Assert.False(state.Apply(action,0,Guid.NewGuid()));
+        Assert.False(state.Apply("shop1/other",0,id));
+        Assert.Equal(count,state.Workshop[slot]);
+        Assert.Equal(left,state.RescueBalance);
+        Assert.True(state.Valid());
+    }
+
+    [Fact]
+    public void MarketFailsClosed()
+    {
+        var state=Village();
+        bool Try(string action="shop1/wood")=>state.Apply(action,0,Guid.NewGuid());
+        Assert.False(Try("victory"));
+        Assert.False(Try("shop1/wood/0"));
+        Assert.False(Try("shop2/wood"));
+        state.Workshop[0]=96;
+        Assert.False(Try());
+        state.Workshop[0]=95;
+        state.VillageDamage[24]=state.MaxHp(24);
+        Assert.False(Try());
+        state.VillageDamage[24]=0;
+        state.ShopAvailable=false;
+        Assert.False(Try());
+        state.ShopAvailable=true;
+        state.WorkshopSite=Guid.Empty;
+        Assert.False(Try());
+        state.WorkshopSite=Guid.NewGuid();
+        Assert.Equal(10,state.RescueBalance);
+        state.RescueBalance=4;
+        Assert.False(Try());
+        Assert.Equal(4,state.RescueBalance);
+        state.RescueBalance=5;
+        Assert.True(Try());
+        Assert.Equal(99,state.Workshop[0]);
+        Assert.Equal(0,state.RescueBalance);
+    }
+
     readonly Guid hero=Guid.NewGuid(),friend=Guid.NewGuid(),session=Guid.NewGuid();
 
     [Theory]
