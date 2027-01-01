@@ -7,6 +7,80 @@ using Xunit;
 public class VillageWatchTests
 {
     [Fact]
+    public void RecruitsUseSeparateBudgetsAndRequireTeamApproval()
+    {
+        var tower=new ParkStarTower {Level=1,VillageGuard=4,PowerRanks=1};
+        var now=DateTime.UtcNow;
+        var a=Guid.NewGuid();
+        var b=Guid.NewGuid();
+        void Ballot(string first,string second)
+        {
+            tower.Research(a,Guid.NewGuid(),first,tower.Revision,now);
+            tower.Research(b,Guid.NewGuid(),second,tower.Revision,now);
+            now=now.AddDays(1);
+            tower.SettleVote(now);
+        }
+        Ballot("RangerJoin","HealerJoin");
+        Assert.Equal(0,tower.GuardLevel("Ranger"));
+        Assert.False(tower.CanVote("RangerGear"));
+        Ballot("RangerJoin","RangerJoin");
+        Assert.Equal(1,tower.GuardLevel("Ranger"));
+        Assert.False(tower.CanVote("HealerJoin"));
+        Assert.False(tower.CanVote("RangerJoin"));
+        Assert.False(tower.CanVote("RangerSpell"));
+        Ballot("RangerSkill","RangerSkill");
+        Assert.Equal(5,tower.RangerCover);
+        Assert.False(tower.CanVote("RangerGear"));
+        tower.WatchExperience=10;
+        tower.RangerXp=5;
+        Ballot("HealerJoin","HealerJoin");
+        Ballot("RangerSpell","RangerSpell");
+        Assert.Equal(1,tower.PointsSpent);
+        Assert.Equal(0,tower.TrainingLeft("Ranger"));
+        Assert.Equal(1,tower.TrainingLeft("Healer"));
+        Assert.Equal(13,tower.PatrolBlock(true));
+        Assert.Equal(10,tower.PatrolBlock(false));
+        tower.VillageGuard=0;
+        Assert.Equal(0,tower.PatrolBlock(true));
+        Assert.Equal(0,tower.RangerCover);
+    }
+
+    [Fact]
+    public void OfflineRecruitsRestAndHealWithoutPreviewOrReplaySideEffects()
+    {
+        var now=new DateTime(2027,1,1,12,0,0,DateTimeKind.Utc);
+        var site=Guid.Parse("0356b739-e23b-4bd7-b5e0-69eb62686009");
+        int wave=0;
+        for(int i=0;i<365;i++,now=now.AddDays(1))
+        {
+            wave=WorldJourney.RaidWindow(site,now);
+            if(WorldJourney.IsBoss(site,wave) && WorldJourney.RaidRoll(site,wave,5)%100<60) break;
+        }
+        var tower=new ParkStarTower {Level=1,RaidWindow=wave-1,WatchExperience=10,RangerHp=10,
+            HealerXp=5,Specialties=new() {["RangerJoin"]=1,["HealerJoin"]=1,["HealerSkill"]=1,
+                ["HealerSpell"]=1,["RangerGear"]=1}};
+        var guards=new Dictionary<int,int>{{wave,4}};
+        var preview=tower.PreviewRaidHp(site,now,guards);
+        Assert.Equal(10,tower.RangerHp);
+        Assert.Equal(100,tower.HealerHp);
+        Assert.Equal(5,tower.HealerXp);
+        tower.ResolveRaids(site,now,guards);
+        Assert.Equal(preview,tower.Hp);
+        Assert.Equal(0,tower.RangerHp);
+        Assert.Equal(65,tower.HealerHp);
+        Assert.Equal(2,tower.RangerXp);
+        Assert.Equal(7,tower.HealerXp);
+        Assert.Equal(0,tower.RangerCover);
+        tower.ResolveRaids(site,now,guards);
+        Assert.Equal(0,tower.RangerHp);
+        tower.RaidWindow=wave-1;
+        tower.ResolveRaids(site,now,guards);
+        Assert.Equal(100,tower.RangerHp);
+        Assert.Equal(2,tower.RangerXp);
+        Assert.Contains("Pip rested",tower.RaidReport);
+    }
+
+    [Fact]
     public void RowanSharesTheVillageBallotAndOnlyProtectsStaffedDefences()
     {
         var tower=new ParkStarTower {Level=10,VillageGuard=4};
