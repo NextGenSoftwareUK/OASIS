@@ -1076,6 +1076,52 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void EquippedWatchReinforcesConstructionWithoutReplacingPlayers()
+    {
+        ParkStarTower Watch()=>new ParkStarTower{Level=8,PlaceId="oak",Light=1,VillageGuard=4,
+            WatchExperience=20,RangerXp=45,HealerXp=45,
+            Specialties=new(){["RangerJoin"]=1,["HealerJoin"]=1,["RangerWeapon"]=1,["HealerWeapon"]=1,
+                ["RangerGear"]=2,["RangerSkill"]=3,["HealerGear"]=2,["HealerSkill"]=1,["HealerSpell"]=2}};
+        var live=Watch();
+        live.Specialties["TowerSplit"]=1;
+        live.Attract(a);
+        Assert.Equal(2,live.ShieldBlocks);
+        Assert.Equal(4,live.Threat);
+        Assert.Equal(3,live.Flankers.Count);
+        live.VillageGuard=0;
+        Assert.Equal(4,live.Threat);
+        var paused=Watch();
+        paused.VillageGuard=0;
+        paused.Attract(a);
+        Assert.Equal(0,paused.ShieldBlocks);
+        var resting=Watch();
+        resting.RangerHp=0;
+        resting.Attract(a);
+        Assert.Equal(1,resting.ShieldBlocks);
+        var bare=Watch();
+        bare.Specialties.Remove("HealerWeapon");
+        bare.Specialties.Remove("RangerWeapon");
+        bare.Attract(a);
+        Assert.Equal(0,bare.ShieldBlocks);
+        var boss=Watch();
+        boss.Light=boss.BossAt;
+        boss.Attract(a);
+        Assert.Equal(4,boss.ShieldBlocks);
+        var capped=Watch();
+        capped.Light=capped.BossAt;
+        capped.Specialties["TowerShield"]=10;
+        capped.LeyAnchor=true;
+        capped.Attract(a);
+        Assert.Equal(3,capped.Threat);
+        Assert.Equal(a,capped.ProtectedBuilder);
+        var small=Watch();
+        small.Level=1;
+        small.Attract(a);
+        Assert.Equal(1,small.ShieldBlocks);
+        Assert.Equal(1,small.Threat);
+    }
+
+    [Fact]
     public void CloakSkipsOrdinaryWavesShieldsBlockAndBeamsTargetSeparateFlankers()
     {
         var tower=new ParkStarTower{Level=8,PlaceId="oak",Light=1,CloakProgress=95};
