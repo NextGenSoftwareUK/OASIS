@@ -33631,3 +33631,10 @@ T h e r e   i s   n o   d i s t r i b u t i o n   w i t h   t h e   s u p p l i 
  E r r o r   c o d e :   W s l / S e r v i c e / W S L _ E _ D I S T R O _ N O T _ F O U N D 
  
  
+
+## 1 January 2027: old job folders in C:\Source (Tech Lead (Claude))
+
+- Removed after saving anything not on GitHub: all `ow-*`, `owcheck-*` and `osw` folders, and five extra Piper folders. Backup: `C:\Source\BACKUP\agent-leftovers-2027-01-01` on David's PC (local only, never push).
+- Kept: `Our-World`, `OW6Tools`, `STARNET`, all main clones and all active session worktrees.
+- Free space 216 GB, from a low of 47 GB.
+- Still open: unfinished SDK edits in the backup need checking and moving to main branches; remaining agent worktrees with unsaved work need saving before removal.
