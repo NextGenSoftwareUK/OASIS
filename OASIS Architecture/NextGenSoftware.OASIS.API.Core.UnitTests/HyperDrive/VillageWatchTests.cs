@@ -6,6 +6,27 @@ using Xunit;
 
 public class VillageWatchTests
 {
+    [Fact]
+    public void RowanSharesTheVillageBallotAndOnlyProtectsStaffedDefences()
+    {
+        var tower=new ParkStarTower {Level=10,VillageGuard=4};
+        var now=DateTime.UtcNow;
+        var first=Guid.NewGuid();
+        foreach(var path in new[]{"RowanShield","RowanScout","RowanWard","RowanWard","RowanWard"})
+        {
+            tower.Research(first,Guid.NewGuid(),path,tower.Revision,now);
+            tower.Research(Guid.NewGuid(),Guid.NewGuid(),path,tower.Revision,now);
+            now=now.AddDays(1);
+            tower.SettleVote(now);
+        }
+        Assert.False(tower.CanRank("RowanWard"));
+        Assert.Equal(5,tower.PointsSpent);
+        Assert.Equal(11,tower.PatrolBlock(false));
+        Assert.Equal(25,tower.PatrolBlock(true));
+        tower.VillageGuard=0;
+        Assert.Equal(0,tower.PatrolBlock(true));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
