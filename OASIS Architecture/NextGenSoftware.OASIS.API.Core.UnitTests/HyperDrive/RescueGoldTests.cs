@@ -64,7 +64,7 @@ public class RescueGoldTests
     {
         var state=Village();
         state.Chapter=2;
-        state.RescueBalance=115;
+        state.RescueBalance=165;
         int revision=0;
         foreach(var item in WorldJourney.Smith)
         {
@@ -82,8 +82,12 @@ public class RescueGoldTests
             state.VillageDamage[24]=0;
         }
         Assert.Equal(0,state.RescueBalance);
-        Assert.Equal(63,state.PaidGear);
-        Assert.Equal(63,state.ClaimedGear);
+        Assert.Equal(1023,state.PaidGear);
+        Assert.Equal(1023,state.ClaimedGear);
+        var pieces=new System.Collections.Generic.HashSet<int>();
+        foreach(var item in WorldJourney.Smith)
+            Assert.True(pieces.Add(WorldJourney.SmithPiece(item.key)));
+        Assert.Equal(WorldJourney.LootNames.Length,pieces.Count);
         Assert.True(state.Valid());
     }
 
