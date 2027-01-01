@@ -1073,6 +1073,40 @@ public class WorldJourneyTests
     }
 
     [Fact]
+    public void OutdoorBoardRepairsPartialWritesWithoutReplayingLegacyOrOtherSeasons()
+    {
+        var actor=Guid.NewGuid();
+        var manager=new CompetitionManager(null,null,new ProviderManager(null,null));
+        var now=new DateTime(2026,12,26,12,0,0,DateTimeKind.Utc);
+        KarmaTransaction Credit(DateTime at,bool tracked=true)=>new() {Id=Guid.NewGuid(),AvatarId=actor,
+            Timestamp=at,Amount=10,SourceType=KarmaSourceType.Game,OutdoorBoardCredit=tracked};
+        var history=new List<KarmaTransaction>{Credit(now,false),Credit(now.AddMonths(-1)),Credit(now)};
+        var saved=KarmaManager.BuildDurableKarmaSettings(new(),30,history,history.Last());
+        history=KarmaManager.ParseDurableKarmaState(actor,new(){Result=saved}).Result.Transactions;
+        var entries=new List<LeaderboardEntry>();
+        bool Apply()=>manager.ApplyOutdoorScore(entries,actor,SeasonType.Monthly,now,history);
+        Assert.True(Apply());
+        Assert.Equal(10,entries.Single().Score);
+        entries=Newtonsoft.Json.JsonConvert.DeserializeObject<List<LeaderboardEntry>>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(entries));
+        Assert.False(Apply());
+        history.Add(Credit(now.AddMinutes(2)));
+        Assert.True(Apply());
+        Assert.Equal(20,entries.Single().Score);
+        Assert.False(Apply());
+        entries.Clear();
+        history.Add(Credit(now.AddDays(1)));
+        Assert.True(Apply());
+        Assert.Equal(30,entries.Single().Score);
+        Assert.Equal(10,entries.Single().GainToday);
+        Assert.Equal(now.AddDays(1).Date,entries.Single().GainDay);
+        entries.Clear(); // Another board missed both writes.
+        Assert.True(manager.ApplyOutdoorScore(entries,actor,SeasonType.Daily,now,history));
+        Assert.Equal(20,entries.Single().Score);
+        Assert.False(manager.ApplyOutdoorScore(entries,actor,SeasonType.Daily,now,history.Take(3).ToList()));
+    }
+
+    [Fact]
     public void ArenaRetriesRespectLegacyMarkersAndSeasonBoundaries()
     {
         var now=new DateTime(2026,12,1,0,0,0,DateTimeKind.Utc);
