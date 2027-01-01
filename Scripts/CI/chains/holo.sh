@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runs a local Holochain 0.7.1 conductor (the official release binaries, the version the shipped OASIS hApp is built for) with an
+# Runs a local Holochain 0.7.3 conductor (the official release binaries, the version the hosted conductor runs) with an
 # in-process keystore and its admin interface on 127.0.0.1:18888, and writes the Holo harness settings to $1.
 set -euo pipefail
 settings="$1"
 dir="$RUNNER_TEMP/holochain"
 mkdir -p "$dir/bin"
-base=https://github.com/holochain/holochain/releases/download/holochain-0.7.1
+base=https://github.com/holochain/holochain/releases/download/holochain-0.7.3
 for tool in holochain hc; do
   curl -fsSL --retry 3 "$base/$tool-x86_64-unknown-linux-gnu" -o "$dir/bin/$tool"
   chmod +x "$dir/bin/$tool"

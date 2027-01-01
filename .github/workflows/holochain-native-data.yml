@@ -77,13 +77,13 @@ jobs:
           chmod 700 "$fixture/state"
           openssl rand -hex 32 > "$fixture/state/passphrase"
           chmod 600 "$fixture/state/passphrase"
-          release=https://github.com/holochain/holochain/releases/download/holochain-0.7.1
+          release=https://github.com/holochain/holochain/releases/download/holochain-0.7.3
           curl -fsSL --max-time 120 "$release/hc-x86_64-unknown-linux-gnu" -o "$fixture/runtime/hc"
           curl -fsSL --max-time 120 "$release/holochain-x86_64-unknown-linux-gnu" -o "$fixture/runtime/holochain"
           (
             cd "$fixture/runtime"
-            printf '%s\n' '56eb7de100a77a1883fd606a30b33bc2c17bd5b3bd32935304d4f6e34cbff718  hc' \
-              '0c14700874349c8417c4bfebfe845e7ab036757442e4388e50dd622bb3c89974  holochain' | sha256sum -c
+            printf '%s\n' 'cc093421f8f24046ed12a0181d739adb95fa62d4d9d674a9cb567561683b57b6  hc' \
+              '1221b0c240ae305f64fa34cc75abbbeb07d2a91e54b031ceb29ec0c3ee63f30a  holochain' | sha256sum -c
             chmod +x hc holochain
           )
 

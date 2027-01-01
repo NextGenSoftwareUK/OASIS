@@ -93,6 +93,15 @@ internal sealed class HoloOasisDevelopmentConductor
 
     internal int? RelayProcessId => _relay?.ProcessId;
 
+    /// <summary>
+    /// The Holochain release that runs the hosted conductor. 0.7.3 adds the indexes that 0.7.1 lacks for opening kept state.
+    /// A newer release upgrades the stored databases and an older one is not expected to open them again, so never lower this over kept state.
+    /// </summary>
+    internal const string HolochainVersion = "0.7.3";
+
+    /// <summary>Only a test sets this, to prove that state written by an earlier release still opens.</summary>
+    internal string ConductorVersion { get; set; } = HolochainVersion;
+
     private TeachingAdmin _admin;
     private FileStream _stateLease;
     private readonly bool _useBootLoader;
@@ -263,7 +272,7 @@ internal sealed class HoloOasisDevelopmentConductor
                 HolochainConductorMode = HolochainConductorModeEnum.UseSystemGlobal,
                 HolochainConductorAdminURI = AdminEndpoint,
                 HolochainConductorConfigPath = configPath,
-                HolochainConductorVersion = "0.7.1",
+                HolochainConductorVersion = ConductorVersion,
                 AutoStartHolochainConductor = true,
                 AutoShutdownHolochainConductor = true,
                 AutoDownloadConductor = true,
