@@ -7,6 +7,31 @@ using Xunit;
 public class RescueLootTests
 {
     [Fact]
+    public async Task RewardsMatchCharacterSheetIdsAndAttributes()
+    {
+        var actor=Guid.Parse(new string('a',32));
+        Assert.True(await JourneyManager.DeliverLoot(actor,Guid.Parse(new string('b',32)),408,(a,op,item)=>{
+            Assert.Equal(Guid.Parse("9934f435-4958-016c-28bb-61f28705ebd3"),item.Id);
+            Assert.Equal("Ring",item.Properties["equipmentSlot"]);
+            Assert.Equal(10,item.Properties["Attack"]);
+            Assert.Equal(5,item.Properties["Magic"]);
+            return Task.FromResult(true);
+        }));
+        Assert.True(await JourneyManager.DeliverPurchase(actor,5,(a,op,item)=>{
+            Assert.Equal(Guid.Parse("53fe204f-1320-70c4-6e9b-5e27c4aa166c"),item.Id);
+            Assert.Equal("Amulet",item.Properties["equipmentSlot"]);
+            Assert.Equal(1,item.Properties["Mana"]);
+            return Task.FromResult(true);
+        }));
+        Assert.True(await JourneyManager.DeliverGear(actor,2,(a,op,item)=>{
+            Assert.Equal(Guid.Parse("f0c78d56-0556-47e1-ec70-032bd47b9664"),item.Id);
+            Assert.Equal("Helm",item.Properties["equipmentSlot"]);
+            Assert.Equal(4,item.Properties["Defence"]);
+            return Task.FromResult(true);
+        }));
+    }
+
+    [Fact]
     public void EveryRollHasAValidTierAndBossOddsAreBetter()
     {
         var normal=new int[5];
