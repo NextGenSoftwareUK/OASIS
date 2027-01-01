@@ -236,7 +236,21 @@ public class RescueGoldTests
         Assert.NotEqual(first,Key(hero,Guid.NewGuid(),hero,friend));
         Assert.Equal(Guid.Empty,Key(hero,session,friend,Guid.NewGuid()));
         Assert.Equal(Guid.Empty,Key(hero,session,hero,hero));
-        Assert.Equal(Guid.Empty,Key(hero,session,hero));
+        Assert.Equal(Guid.Empty,Key(hero,session));
+    }
+
+    [Fact]
+    public void AGuardianCanBeRescuedAloneButTitansStillRequireATeam()
+    {
+        (Guid receipt,int coins) Solo(string mode,bool restored=false)=>
+            RescueGold.ForVictory(hero,session,mode,true,false,1,0,new[]{hero},restored);
+        var drop=Solo("Rescue");
+        Assert.Equal(10,drop.coins);
+        Assert.NotEqual(Guid.Empty,drop.receipt);
+        Assert.Equal(drop,Solo("Rescue"));
+        Assert.Equal((Guid.Empty,0),Solo("Practice"));
+        Assert.Equal((Guid.Empty,0),Solo("Duel"));
+        Assert.Equal((Guid.Empty,0),Solo("Restore",true));
     }
 
     [Theory]

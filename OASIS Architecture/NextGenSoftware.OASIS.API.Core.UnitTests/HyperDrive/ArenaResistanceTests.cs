@@ -6,6 +6,31 @@ using Arena=NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager;
 
 public class ArenaResistanceTests
 {
+    [Fact]
+    public void SoloGuardianHostCanWinAndClaimAfterReload()
+    {
+        var now=DateTime.UtcNow;
+        var owner=Guid.NewGuid();
+        var m=new Arena.Match {Mode="Rescue",Until=now.AddMinutes(5)};
+        m.Players.Add(new Arena.Side {Owner=owner,Pets=new[]{Guid.NewGuid()},Elements=new[]{"Water"},Levels=new[]{1}});
+        Assert.Contains("Begin",Arena.Choices(m,0,now));
+        Assert.DoesNotContain("Light Boss",Arena.Choices(m,0,now));
+        Arena.Move(m,0,"Begin",now);
+        for(int turn=0;turn<20 && !m.Finished;turn++)
+        {
+            Assert.Contains("Pulse",Arena.Choices(m,0,now));
+            Arena.Move(m,0,"Pulse",now);
+        }
+        Assert.True(m.Finished);
+        m.CompletedUtc=now;
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<Arena.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.Contains("Celebrate",Arena.Choices(m,0,now));
+        var drop=RescueGold.ForVictory(owner,Guid.NewGuid(),m.Mode,m.Finished,m.Abandoned,m.Energy,m.Target,new[]{owner},false);
+        Assert.Equal(10,drop.coins);
+        m.Celebrated.Add(owner);
+        Assert.DoesNotContain("Celebrate",Arena.Choices(m,0,now));
+    }
+
     [Theory]
     [InlineData("Ether","Ice","Aurora")]
     [InlineData("Nature","Crystal","Grove")]
