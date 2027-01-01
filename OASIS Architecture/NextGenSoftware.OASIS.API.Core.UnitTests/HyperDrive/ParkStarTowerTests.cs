@@ -317,6 +317,42 @@ public class ParkStarTowerTests
         Assert.False(state.Apply(Stock(site),2,Guid.NewGuid()));
     }
 
+    [Theory]
+    [InlineData(false,false)]
+    [InlineData(true,false)]
+    [InlineData(false,true)]
+    [InlineData(true,true)]
+    public void ScheduledRaidRewardsOnlySignedUpPlayersOnceWhenTowerTakesNoDamage(bool boss,bool breach)
+    {
+        var site=Guid.Parse("9be752b1-a34e-4118-9a26-ebe913afc311");
+        var first=Guid.NewGuid();
+        var second=Guid.NewGuid();
+        int wave=1479001;
+        while(NextGenSoftware.OGEngine.Shared.WorldJourney.IsBoss(site,wave)!=boss ||
+            (NextGenSoftware.OGEngine.Shared.WorldJourney.RaidRoll(site,wave,5)%100<(boss?85:65))!=breach) wave++;
+        var due=new DateTime((wave*720L+NextGenSoftware.OGEngine.Shared.WorldJourney.RaidRoll(site,wave,3)%720)*TimeSpan.TicksPerMinute,DateTimeKind.Utc);
+        var tower=new ParkStarTower{Level=1,RaidWindow=wave-1};
+        tower.GuardRaid(site,first,Guid.NewGuid(),0,due.AddMinutes(-1));
+        tower.GuardRaid(site,second,Guid.NewGuid(),1,due.AddMinutes(-1));
+        int forecast=tower.PreviewRaidHp(site,due,null);
+        Assert.Empty(tower.WaveDrops);
+        var replay=Newtonsoft.Json.JsonConvert.DeserializeObject<ParkStarTower>(Newtonsoft.Json.JsonConvert.SerializeObject(tower));
+        tower.ResolveRaids(site,due);
+        Assert.Equal(forecast,tower.Hp);
+        Assert.Empty(tower.RaidWardens);
+        if(breach) { Assert.Empty(tower.WaveDrops); return; }
+        Assert.Equal(2,tower.WaveDrops.Count);
+        Assert.Contains(tower.WaveDrops.Values,d=>d.Actor==first);
+        Assert.Contains(tower.WaveDrops.Values,d=>d.Actor==second);
+        Assert.All(tower.WaveDrops.Values,d=>Assert.Equal(boss?25:10,d.Coins));
+        replay.ResolveRaids(site,due.AddDays(2));
+        Assert.Equal(2,replay.WaveDrops.Count);
+        foreach(var pair in tower.WaveDrops) Assert.Equal(pair.Value.Actor,replay.WaveDrops[pair.Key].Actor);
+        tower.WaveDrops.Clear();
+        tower.ResolveRaids(site,due.AddDays(2));
+        Assert.Empty(tower.WaveDrops);
+    }
+
     [Fact]
     public void WardensProtectOnlyOneWaveAndOnlyDuringTheWarning()
     {
