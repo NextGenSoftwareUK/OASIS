@@ -223,9 +223,14 @@ public class VillageWatchTests
     {
         var tower=new ParkStarTower {Level=1,WatchExperience=int.MaxValue};
         Assert.Equal(0,tower.WatchBlock);
+        Assert.Equal("NeedsDefences",tower.PatrolState);
         tower.VillageGuard=1;
+        Assert.Equal("Active",tower.PatrolState);
         Assert.Equal(23,tower.WatchBlock);
         tower.TowerDamage=500;
+        Assert.Equal("TowerDown",tower.PatrolState);
         Assert.Equal(0,tower.WatchBlock);
+        tower.Level=0;
+        Assert.Equal("Building",tower.PatrolState);
     }
 }
