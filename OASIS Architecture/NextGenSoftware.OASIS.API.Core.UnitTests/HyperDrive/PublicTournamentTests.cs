@@ -6,6 +6,26 @@ using Xunit;
 
 public class PublicTournamentTests
 {
+    [Theory]
+    [InlineData(0, 0, 1, true)]
+    [InlineData(0, 5, 5, true)]
+    [InlineData(0, 5, 6, false)]
+    [InlineData(5, 0, 4, false)]
+    [InlineData(5, 0, 99, true)]
+    [InlineData(5, 5, 5, true)]
+    [InlineData(5, 8, 5, true)]
+    [InlineData(5, 8, 8, true)]
+    [InlineData(5, 8, 9, false)]
+    [InlineData(5, 4, 5, false)]
+    [InlineData(-1, 4, 1, false)]
+    [InlineData(0, -1, 1, false)]
+    [InlineData(0, 5, 0, false)]
+    public void KarmaLevelBoundsAreInclusive(int min, int max, int level, bool allowed)
+    {
+        var game = new Tournament { MinLevel = min, MaxLevel = max };
+        Assert.Equal(allowed, CompetitionManager.MeetsKarmaLevel(game, level));
+    }
+
     [Fact]
     public void PrivateKarmaEntriesContainOnlyCurrentEventIdsForOneAvatar()
     {
