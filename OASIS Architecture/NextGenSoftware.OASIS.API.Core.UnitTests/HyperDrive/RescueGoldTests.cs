@@ -5,6 +5,20 @@ using NextGenSoftware.OGEngine.Shared;
 
 public class RescueGoldTests
 {
+    [Fact]
+    public void RescueGoldIsPersonalButOtherGamesCanTradeGold()
+    {
+        var record=new NextGenSoftware.OASIS.API.Core.Objects.InventoryItem {
+            Id=Guid.NewGuid(), Name="Rescue Gold", GameSource="Our World", Quantity=10,
+            ItemType=NextGenSoftware.OASIS.API.Core.Enums.InventoryItemType.Gold };
+        var bag=new NextGenSoftware.OASIS.API.Core.Interfaces.IInventoryItem[]{record};
+        Assert.False(AvatarManager.PlanAvatarTransfer(bag,record.Name,record.Id,1,out _,out _));
+        Assert.False(AvatarManager.PlanAvatarTransfer(bag,record.Name,null,10,out _,out _));
+        Assert.Equal(10,record.Quantity);
+        record.GameSource="Another game";
+        Assert.True(AvatarManager.PlanAvatarTransfer(bag,record.Name,record.Id,10,out _,out _));
+    }
+
     static WorldJourney Village()
     {
         var state=new WorldJourney {WorkshopSite=Guid.NewGuid(),RescueBalance=10};
