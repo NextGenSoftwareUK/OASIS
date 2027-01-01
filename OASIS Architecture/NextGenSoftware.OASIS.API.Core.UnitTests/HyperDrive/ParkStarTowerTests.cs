@@ -1076,6 +1076,55 @@ public class ParkStarTowerTests
     }
 
     [Fact]
+    public void OnlyStartingGuardsTrainOnceOnACompletedConstructionWave()
+    {
+        var now=DateTime.UtcNow;
+        var tower=new ParkStarTower{Level=4,PlaceId="oak",Light=1,VillageGuard=4,WatchExperience=20,
+            RangerXp=4,HealerXp=8,HealerHp=0,Specialties=new(){["RangerJoin"]=1,["HealerJoin"]=1}};
+        tower.Attract(a);
+        Assert.True(tower.RangerTraining);
+        Assert.False(tower.HealerTraining);
+        tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now);
+        Assert.True(tower.Threat>0);
+        Assert.Equal(4,tower.RangerXp);
+        tower=Newtonsoft.Json.JsonConvert.DeserializeObject<ParkStarTower>(Newtonsoft.Json.JsonConvert.SerializeObject(tower));
+        tower.HealerHp=100;
+        tower.RangerHp=0;
+        void Finish()
+        {
+            while(tower.Threat>0) tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now);
+            Assert.False(tower.RangerTraining);
+            Assert.False(tower.HealerTraining);
+        }
+        Finish();
+        Assert.Equal(5,tower.RangerXp);
+        Assert.Equal(2,tower.GuardLevel("Ranger"));
+        Assert.Equal(8,tower.HealerXp);
+        Assert.Throws<InvalidOperationException>(()=>tower.Defend(b,Guid.NewGuid(),tower.Counter,Park(now),now));
+        Assert.Equal(5,tower.RangerXp);
+        tower.Light=tower.BossAt;
+        tower.RangerHp=100;
+        tower.RangerXp=44;
+        tower.Attract(a);
+        Finish();
+        Assert.Equal(45,tower.RangerXp);
+        Assert.Equal(10,tower.HealerXp);
+        Assert.True(tower.CanVote("HealerWeapon"));
+        tower.VillageGuard=0;
+        tower.Attract(a);
+        Finish();
+        Assert.Equal(10,tower.HealerXp);
+        tower.VillageGuard=4;
+        tower.Light=1;
+        tower.Specialties["TowerStealth"]=1;
+        tower.CloakProgress=95;
+        tower.Attract(a);
+        Assert.Equal(0,tower.Threat);
+        Assert.False(tower.HealerTraining);
+        Assert.Equal(10,tower.HealerXp);
+    }
+
+    [Fact]
     public void EquippedWatchReinforcesConstructionWithoutReplacingPlayers()
     {
         ParkStarTower Watch()=>new ParkStarTower{Level=8,PlaceId="oak",Light=1,VillageGuard=4,
