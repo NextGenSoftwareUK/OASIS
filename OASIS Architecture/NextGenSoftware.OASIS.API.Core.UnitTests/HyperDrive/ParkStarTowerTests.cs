@@ -398,6 +398,11 @@ public class ParkStarTowerTests
         }
         var damaged=JourneyManager.VillageStock(site,new[]{Row(7,150),Row(8,149),Row(9,150)});
         Assert.Equal(2,damaged.Services);
+        Assert.Equal(5,damaged.Repairs);
+        Assert.Equal(0,JourneyManager.VillageStock(site,new[]{Row(7,150),Row(7)}).Repairs);
+        Assert.Equal(0,JourneyManager.VillageStock(site,new[]{Row(7),Row(7,150)}).Repairs);
+        Assert.Equal(2,JourneyManager.VillageStock(site,new[]{Row(8,150)}).Repairs);
+        Assert.Equal(0,JourneyManager.VillageStock(Guid.NewGuid(),new[]{Row(8,150)}).Repairs);
         Assert.Equal(3,damaged.Kits);
         Assert.Equal(5,JourneyManager.Services(site,new[]{Row(7,150),Row(7),Row(9,149)}));
         var build=new NextGenSoftware.OGEngine.Shared.WorldJourney{WorkshopSite=site};
