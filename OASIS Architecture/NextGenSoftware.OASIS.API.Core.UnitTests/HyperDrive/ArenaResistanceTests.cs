@@ -6,6 +6,53 @@ using Arena=NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager;
 
 public class ArenaResistanceTests
 {
+    [Theory]
+    [InlineData("Ether","Ice","Aurora")]
+    [InlineData("Nature","Crystal","Grove")]
+    [InlineData("Rainbow","Light","Prism")]
+    public void RescuePairSurvivesReloadWithAStableReceiptForEachPlayer(string a,string b,string combo)
+    {
+        var now=DateTime.UtcNow;
+        var id=Guid.NewGuid();
+        var owners=new[]{Guid.NewGuid(),Guid.NewGuid()};
+        Arena.Match Reload(Arena.Match match)=>Newtonsoft.Json.JsonConvert.DeserializeObject<Arena.Match>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(match));
+        var m=new Arena.Match {Mode="Rescue",Begun=true,Until=now.AddMinutes(5),Target=46};
+        for(int i=0;i<2;i++) m.Players.Add(new Arena.Side {
+            Owner=owners[i],Pets=new[]{Guid.NewGuid()},Elements=new[]{i==0?a:b},Levels=new[]{1}});
+        Assert.Equal(combo,Arena.NextPulseCombo(m,0,now));
+        Assert.Equal(combo,Arena.NextPulseCombo(m,1,now));
+        Arena.Move(m,0,"Pulse",now);
+        m=Reload(m);
+        Assert.Equal(1,m.Turn);
+        Assert.Equal(27,m.Target);
+        Assert.Null(Arena.PulsePreview(m,0,now));
+        Assert.Equal(combo,Arena.PulsePreview(m,1,now));
+        Assert.Equal(27,Arena.HitPreview(m,1,true,now));
+        int energy=m.Energy;
+        Assert.True(Arena.CanResumeTeam(m,1,now));
+        Arena.Move(m,1,"Pulse",now.AddSeconds(1));
+        m.CompletedUtc=now.AddSeconds(1);
+        m=Reload(m);
+        Assert.True(m.Finished);
+        Assert.Equal(combo,m.ResolvedPulseCombo);
+        Assert.Equal(0,m.Target);
+        Assert.Equal(energy,m.Energy);
+        var receipts=new HashSet<Guid>();
+        foreach(var owner in owners)
+        {
+            int seat=Array.IndexOf(owners,owner);
+            Assert.True(Arena.CanResumeTeam(m,seat,m.CompletedUtc.Value));
+            Assert.Contains("Celebrate",Arena.Choices(m,seat,m.CompletedUtc.Value));
+            var drop=RescueGold.ForVictory(owner,id,m.Mode,m.Finished,m.Abandoned,m.Energy,m.Target,owners,false);
+            Assert.Equal(10,drop.coins);
+            Assert.NotEqual(Guid.Empty,drop.receipt);
+            Assert.True(receipts.Add(drop.receipt));
+            Assert.Equal(drop.receipt,RescueGold.ForVictory(owner,id,m.Mode,m.Finished,m.Abandoned,
+                m.Energy,m.Target,owners,false).receipt);
+        }
+    }
+
     [Fact]
     public void EveryPetFamilyCanFinishAPulseInEitherOrder()
     {

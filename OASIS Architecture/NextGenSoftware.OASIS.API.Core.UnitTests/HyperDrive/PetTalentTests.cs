@@ -558,6 +558,9 @@ public class PetTalentTests
     [InlineData("Air","Lightning","Thunder")]
     [InlineData("Water","Air","Storm")]
     [InlineData("Shadow","Light","Eclipse")]
+    [InlineData("Ice","Ether","Aurora")]
+    [InlineData("Crystal","Nature","Grove")]
+    [InlineData("Light","Rainbow","Prism")]
     [InlineData("Fire","Fire",null)]
     public void ChargedPetLinksAcrossPlayersAndReload(string opener,string finisher,string expected)
     {
