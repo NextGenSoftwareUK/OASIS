@@ -7,6 +7,36 @@ using Xunit;
 public class RescueLootTests
 {
     [Fact]
+    public async Task CompassRetryRetainsBothReceiptIdsAndTheOriginalPiece()
+    {
+        var actor=Guid.NewGuid();
+        var names=new[]{"Sun Needle","Moon Dial","Grove Lens"};
+        for(int roll=0;roll<8;roll++)
+        {
+            var bytes=Guid.NewGuid().ToByteArray();
+            bytes[0]=(byte)roll;
+            var chest=new Guid(bytes);
+            var receipts=new System.Collections.Generic.Dictionary<Guid,Guid>();
+            for(int attempt=0;attempt<2;attempt++)
+            {
+                int calls=0;
+                bool ok=await JourneyManager.DeliverChest(actor,chest,200,(owner,receipt,item)=>{
+                    Assert.Equal(actor,owner);
+                    Assert.NotEqual(Guid.Empty,receipt);
+                    if(attempt==0) receipts.Add(receipt,item.Id);
+                    else Assert.Equal(receipts[receipt],item.Id);
+                    if(++calls==1) return Task.FromResult(true);
+                    Assert.Equal(names[roll],item.Name);
+                    Assert.Equal("QuestItem",item.ItemType.ToString());
+                    return Task.FromResult(attempt==1);
+                });
+                Assert.Equal(roll>=3 || attempt==1,ok);
+                Assert.Equal(roll<3?2:1,calls);
+            }
+        }
+    }
+
+    [Fact]
     public async Task RewardsMatchCharacterSheetIdsAndAttributes()
     {
         var actor=Guid.Parse(new string('a',32));
