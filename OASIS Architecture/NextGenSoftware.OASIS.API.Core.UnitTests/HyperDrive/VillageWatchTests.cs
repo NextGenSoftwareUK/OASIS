@@ -7,6 +7,27 @@ using Xunit;
 public class VillageWatchTests
 {
     [Theory]
+    [InlineData(0,100,0,40,100)]
+    [InlineData(4,100,0,25,85)]
+    [InlineData(4,0,0,35,95)]
+    [InlineData(4,100,490,10,10)]
+    [InlineData(4,100,500,0,0)]
+    public void ParkForecastUsesActiveGuardsAndRemainingHp(int protection,int health,int damage,int normal,int boss)
+    {
+        var now=DateTime.UtcNow;
+        var visit=new PlaceVisitRecord{Id=Guid.NewGuid(),Category="Park",PlaceId="watch-test",VisitedUtc=now};
+        var tower=new ParkStarTower{PlaceId=visit.PlaceId,Level=1,TowerDamage=damage,VillageGuard=protection,
+            HealerHp=health,HealerXp=10,Specialties=new(){["HealerJoin"]=1,["HealerWeapon"]=1}};
+        var request=new CrossTimeCommand{Action="ParkTower",VisitId=visit.Id,OperationId=Guid.NewGuid()};
+        var board=CrossTimeManager.ParkTurn(tower,Guid.NewGuid(),request,visit,true,now).ParkTower;
+        Assert.Equal(normal,board.MonsterBreachDamage);
+        Assert.Equal(boss,board.BossBreachDamage);
+        Assert.Equal(damage,tower.TowerDamage);
+        Assert.Equal(health,tower.HealerHp);
+        Assert.Equal(10,tower.HealerXp);
+    }
+
+    [Theory]
     [InlineData("Ranger",3)]
     [InlineData("Healer",5)]
     public void VillageGearRequiresPatrolsAndVotesWithoutSpendingTraining(string role,int bonus)
