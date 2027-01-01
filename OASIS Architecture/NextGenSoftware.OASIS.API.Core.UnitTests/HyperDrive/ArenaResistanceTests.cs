@@ -1,9 +1,42 @@
 using System;
 using Xunit;
+using System.Collections.Generic;
+using NextGenSoftware.OASIS.API.Core.Managers;
 using Arena=NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager;
 
 public class ArenaResistanceTests
 {
+    [Fact]
+    public void NestedVisitsKeepOnlyAnActiveSharedTower()
+    {
+        var now=DateTime.UtcNow;
+        PlaceVisitRecord Visit(string id,int seconds)=>new() {Id=Guid.NewGuid(),PlaceId=id,
+            Category="Park",VisitedUtc=now.AddSeconds(-seconds)};
+        var first=Guid.NewGuid();
+        var second=Guid.NewGuid();
+        var oak=Visit("oak",40);
+        var visits=new Dictionary<Guid,List<PlaceVisitRecord>> {
+            [first]=new(){Visit("glade",5),oak},
+            [second]=new(){Visit("oak",30),Visit("grove",1)}
+        };
+        var original=Arena.SelectHabitats(visits,Guid.Empty,now);
+        var site=Arena.SharedAnchor(original.Values,now);
+        Assert.NotEqual(Guid.Empty,site);
+        Assert.Same(oak,original[first]);
+        visits[second].Add(Visit("glade",3));
+        Assert.Equal("glade",Arena.SelectHabitats(visits,Guid.Empty,now)[first].PlaceId);
+        Assert.Same(oak,Arena.SelectHabitats(visits,site,now)[first]);
+        oak.VisitedUtc=now.AddSeconds(-91);
+        Assert.Equal("glade",Arena.SelectHabitats(visits,site,now)[first].PlaceId);
+        visits[first].Clear();
+        visits[first].Add(Visit("other",0));
+        var apart=Arena.SelectHabitats(visits,site,now);
+        Assert.Equal(Guid.Empty,Arena.SharedAnchor(apart.Values,now));
+        Assert.NotNull(apart[first]);
+        visits[first].Clear();
+        Assert.Null(Arena.SelectHabitats(visits,site,now)[first]);
+    }
+
     [Fact]
     public void RescueBeamCanFinishWithoutTitanCastsAndNeverHelpsDuels()
     {
