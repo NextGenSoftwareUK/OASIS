@@ -6,6 +6,34 @@ using Xunit;
 
 public class VillageWatchTests
 {
+    [Theory]
+    [InlineData("Ranger",3)]
+    [InlineData("Healer",5)]
+    public void VillageGearRequiresPatrolsAndVotesWithoutSpendingTraining(string role,int bonus)
+    {
+        var tower=new ParkStarTower {Level=1,VillageGuard=4,PowerRanks=1,RangerXp=10,HealerXp=10};
+        var now=DateTime.UtcNow;
+        string weapon=role+"Weapon",charm=role+"Charm";
+        Assert.False(tower.CanVote(weapon));
+        tower.Specialties[role+"Join"]=1;
+        int Cover()=>role=="Ranger"?tower.RangerCover:tower.HealerCover;
+        int before=Cover(),training=tower.TrainingLeft(role);
+        Assert.True(tower.CanVote(weapon));
+        Assert.False(tower.CanVote(charm));
+        foreach(var voter in new[]{Guid.NewGuid(),Guid.NewGuid()})
+            tower.Research(voter,Guid.NewGuid(),weapon,tower.Revision,now);
+        Assert.Equal(before,Cover());
+        tower.SettleVote(now.AddDays(1));
+        Assert.Equal(before+bonus,Cover());
+        Assert.False(tower.CanVote(weapon));
+        Assert.Equal(training,tower.TrainingLeft(role));
+        Assert.Equal(1,tower.PointsSpent);
+        tower.RangerXp=tower.HealerXp=30;
+        Assert.True(tower.CanVote(charm));
+        tower.RangerHp=tower.HealerHp=0;
+        Assert.Equal(0,Cover());
+    }
+
     [Fact]
     public void GuardSpecialitiesNeedGearAndStopWhenResting()
     {
