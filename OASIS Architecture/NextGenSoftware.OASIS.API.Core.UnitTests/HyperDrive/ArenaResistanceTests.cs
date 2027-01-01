@@ -7,6 +7,63 @@ using Arena=NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager;
 public class ArenaResistanceTests
 {
     [Fact]
+    public async System.Threading.Tasks.Task OnlyOwnedEquippedCatalogueItemsBoostRescueHits()
+    {
+        var actor=Guid.NewGuid();
+        var bag=new List<NextGenSoftware.OASIS.API.Core.Interfaces.IInventoryItem>();
+        var worn=new Dictionary<string,string>();
+        foreach(int code in new[]{400,408,106})
+            Assert.True(await JourneyManager.DeliverLoot(actor,Guid.NewGuid(),code,(a,op,item)=>{
+                bag.Add(item);
+                return System.Threading.Tasks.Task.FromResult(true);
+            }));
+        Assert.Equal((0,0),JourneyManager.RescueEquipment(worn,bag));
+        worn["Shield"]=bag[0].Id.ToString();
+        worn["Chest"]=Guid.NewGuid().ToString();
+        Assert.Equal((0,0),JourneyManager.RescueEquipment(worn,bag));
+        worn["Ring 1"]=worn["Ring 2"]=bag[1].Id.ToString();
+        bag[1].Properties["Attack"]=999;
+        Assert.Equal((5,0),JourneyManager.RescueEquipment(worn,bag));
+        worn["Weapon"]=bag[0].Id.ToString();
+        worn["Chest"]=bag[2].Id.ToString();
+        Assert.Equal((6,2),JourneyManager.RescueEquipment(worn,bag));
+        bag[2].Quantity=0;
+        Assert.Equal((6,0),JourneyManager.RescueEquipment(worn,bag));
+        bag.Clear();
+        Assert.True(await JourneyManager.DeliverPurchase(actor,0,(a,op,item)=>{
+            bag.Add(item);
+            worn["Weapon"]=item.Id.ToString();
+            return System.Threading.Tasks.Task.FromResult(true);
+        }));
+        Assert.True(await JourneyManager.DeliverGear(actor,1,(a,op,item)=>{
+            bag.Add(item);
+            worn["Shield"]=item.Id.ToString();
+            return System.Threading.Tasks.Task.FromResult(true);
+        }));
+        Assert.Equal((1,2),JourneyManager.RescueEquipment(worn,bag));
+    }
+
+    [Theory]
+    [InlineData("Rescue","Pulse",3)]
+    [InlineData("Rescue","Guard",2)]
+    [InlineData("Restore","Love & Light",3)]
+    [InlineData("Duel","Guard",0)]
+    public void GearPreviewMatchesTurn(string mode,string action,int bonus)
+    {
+        var now=DateTime.UtcNow;
+        var m=new Arena.Match {Mode=mode,Begun=true,Until=now.AddMinutes(5)};
+        for(int i=0;i<2;i++) m.Players.Add(new Arena.Side { Owner=Guid.NewGuid(),
+            Pets=new[]{Guid.NewGuid()},Elements=new[]{"Fire"},Levels=new[]{1} });
+        int Hit()=>Arena.HitPreview(m,0,action!="Guard",now).Value;
+        int baseline=Hit();
+        m.Players[0].EquipmentPulse=3;
+        m.Players[0].EquipmentGuard=2;
+        Assert.Equal(baseline+bonus,Hit());
+        Arena.Move(m,0,action,now);
+        Assert.Equal(100-baseline-bonus,m.Target);
+    }
+
+    [Fact]
     public void NestedVisitsKeepOnlyAnActiveSharedTower()
     {
         var now=DateTime.UtcNow;
