@@ -15,7 +15,7 @@
 #   merged     - its tip is an ancestor of origin/Development
 #   identical  - every commit has an identical patch already in origin/Development (git cherry)
 #   preserved  - (local branches only) its tip is contained in a remote branch or tag, e.g. master or archive/*
-# Always protected: Development, master, main, HEAD, promotion/*, submodule-sync/*, archive/*, branches checked out in
+# Always protected: Development, master, main, HEAD, release/*, promotion/*, submodule-sync/*, archive/*, branches checked out in
 # any worktree of the parent or any submodule (protected in every repo), and anything matching KEEP_BRANCHES. See Docs/Devs/BRANCH_CLEANUP_RUNBOOK.md.
 
 set -uo pipefail
@@ -32,7 +32,7 @@ for arg in "$@"; do
 done
 
 ROOT=$(git rev-parse --show-toplevel) || exit 1
-PROTECTED='^(Development|master|main|HEAD|promotion/.*|submodule-sync/.*|archive/.*)$'
+PROTECTED='^(Development|master|main|HEAD|release/.*|promotion/.*|submodule-sync/.*|archive/.*)$'
 KEEP=${KEEP_BRANCHES:-}
 TARGET=origin/Development
 REVIEW_FILE=$(mktemp)
@@ -74,7 +74,8 @@ process_repo() { # $1 repo dir, $2 label
     done < <(git -C "$dir" branch -r --format='%(refname:short)')
     total_safe=$((total_safe + ${#delete[@]}))
     if (( APPLY )) && (( ${#delete[@]} )); then
-      if git -C "$dir" push -q origin --delete "${delete[@]}" 2>/dev/null; then
+      # The pre-push hook deletes only the branches named here.
+      if OASIS_ALLOW_BRANCH_DELETE="${delete[*]}" git -C "$dir" push -q origin --delete "${delete[@]}"; then
         total_deleted=$((total_deleted + ${#delete[@]})); echo "[$label] deleted ${#delete[@]} remote branches"
       else echo "[$label] remote delete failed; nothing assumed deleted" >&2; fi
       git -C "$dir" fetch -q --prune origin
