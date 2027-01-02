@@ -85,7 +85,54 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 (await sqlite.DeleteHolonAsync(holon.Id)).IsError.Should().BeFalse();
             }
         }
-        foreach(var mutation in new[] {"rename","softDelete","addField"})
+        {
+            // Import is the multi-record path that re-runs its transaction. A record that was never stored is still
+            // created when the first attempt conflicts.
+            var created=new Holon {Id=Guid.NewGuid(),IsActive=true,Name="new record after one conflict"};
+            try
+            {
+                var armed=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
+                    {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
+                    {"data",new BsonDocument {{"failCommands",new BsonArray {"insert"}},{"appName",app},{"errorCode",112},
+                        {"errorLabels",new BsonArray {"TransientTransactionError"}}}}});
+                var saved=synchronous ? fault.Import(new IHolon[] {created}):await fault.ImportAsync(new IHolon[] {created});
+                saved.IsError.Should().BeFalse(saved.Message);
+                var fired=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"configureFailPoint","failCommand"},{"mode","off"}});
+                fired["count"].ToInt64().Should().Be(armed["count"].ToInt64()+1,"the insert must have conflicted once");
+                (await records.CountDocumentsAsync(row=>row.HolonId==created.Id)).Should().Be(1);
+            }
+            finally
+            {
+                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"configureFailPoint","failCommand"},{"mode","off"}});
+                await records.DeleteManyAsync(row=>row.HolonId==created.Id);
+            }
+        }
+        {
+            // A record removed while an import is being applied is not created again by the next attempt.
+            var removed=new Holon {Id=Guid.NewGuid(),IsActive=true,Name="removed during import"};
+            (await healthy.SaveHolonAsync(removed,saveChildren:false)).IsError.Should().BeFalse();
+            Task<Common.OASISResult<bool>>? importing=null;
+            try
+            {
+                var configured=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
+                    {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
+                    {"data",new BsonDocument {{"failCommands",new BsonArray {"update"}},{"appName",app},{"blockConnection",true},{"blockTimeMS",500}}}});
+                removed.Name="replacement of a removed record";
+                importing=synchronous ? Task.Run(()=>fault.Import(new IHolon[] {removed})):fault.ImportAsync(new IHolon[] {removed});
+                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"waitForFailPoint","failCommand"},{"timesEntered",configured["count"].ToInt64()+1},{"maxTimeMS",5000}});
+                await records.DeleteManyAsync(row=>row.HolonId==removed.Id);
+                var result=await importing;
+                result.IsError.Should().BeTrue();result.ErrorCode.Should().Be(Core.Helpers.StorageLifecycleConflictException.ErrorCode);
+                (await records.CountDocumentsAsync(row=>row.HolonId==removed.Id)).Should().Be(0);
+            }
+            finally
+            {
+                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"configureFailPoint","failCommand"},{"mode","off"}});
+                if(importing!=null) await importing;
+                await records.DeleteManyAsync(row=>row.HolonId==removed.Id);
+            }
+        }
+        foreach(var mutation in new[] {"rename","softDelete","addField","hardDelete"})
         {
             var holon=new Holon {Id=Guid.NewGuid(),IsActive=true,Name="before concurrent change"};
             (await healthy.SaveHolonAsync(holon,saveChildren:false)).IsError.Should().BeFalse();
@@ -93,35 +140,47 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             Task<Common.OASISResult<IHolon>>? pending=null;
             try
             {
+                // The provider retries an overlapping save, so the record has to change during every one of its five
+                // attempts for the save to report a conflict. A save over a deleted record is refused at once.
+                var attempts=mutation is "softDelete" or "hardDelete" ? 1:5;
                 var configured=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
-                    {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
-                    {"data",new BsonDocument {{"failCommands",new BsonArray {"update"}},{"appName",app},{"blockConnection",true},{"blockTimeMS",1500}}}});
+                    {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",attempts)},
+                    {"data",new BsonDocument {{"failCommands",new BsonArray {"update"}},{"appName",app},{"blockConnection",true},{"blockTimeMS",500}}}});
                 holon.Name="stale replacement must not overwrite concurrent change";
                 var request=new StorageOperationRequest {Operation="SaveHolon",Payload=holon,SaveChildren=false,PreferredProvider=ProviderType.MongoDBOASIS};
                 var before=manager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0;
                 pending=synchronous ? Task.Run(()=>router.RouteRequest<IHolon>(request)):router.RouteRequestAsync<IHolon>(request);
-                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"waitForFailPoint","failCommand"},{"timesEntered",configured["count"].ToInt64()+1},{"maxTimeMS",5000}});
-                if(mutation=="addField")
+                for(var attempt=1;attempt<=attempts;attempt++)
                 {
-                    var key=(await records.Find(row=>row.HolonId==holon.Id).SingleAsync()).Id;
-                    await records.Database.GetCollection<BsonDocument>("Holon").UpdateOneAsync(new BsonDocument("_id",ObjectId.Parse(key)),Builders<BsonDocument>.Update.Set("concurrent_extra",true));
-                }
-                else
-                {
-                    var change=Builders<NativeHolon>.Update.Set(row=>row.Name,"concurrent change must survive");
-                    if(mutation=="softDelete") change=change.Set(row=>row.DeletedDate,DateTime.UtcNow).Set(row=>row.IsActive,false);
-                    await records.UpdateOneAsync(row=>row.HolonId==holon.Id,change);
+                    await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"waitForFailPoint","failCommand"},{"timesEntered",configured["count"].ToInt64()+attempt},{"maxTimeMS",5000}});
+                    if(mutation=="addField")
+                    {
+                        var key=(await records.Find(row=>row.HolonId==holon.Id).SingleAsync()).Id;
+                        await records.Database.GetCollection<BsonDocument>("Holon").UpdateOneAsync(new BsonDocument("_id",ObjectId.Parse(key)),Builders<BsonDocument>.Update.Set("concurrent_extra",attempt%2==1));
+                    }
+                    else if(mutation=="hardDelete") await records.DeleteManyAsync(row=>row.HolonId==holon.Id);
+                    else
+                    {
+                        var change=Builders<NativeHolon>.Update.Set(row=>row.Name,attempt==attempts ? "concurrent change must survive":"concurrent change "+attempt);
+                        if(mutation=="softDelete") change=change.Set(row=>row.DeletedDate,DateTime.UtcNow).Set(row=>row.IsActive,false);
+                        await records.UpdateOneAsync(row=>row.HolonId==holon.Id,change);
+                    }
                 }
                 var result=await pending;
-                result.IsError.Should().BeTrue();result.IsSaved.Should().BeFalse();result.Result.Should().BeNull();
+                result.IsError.Should().BeTrue(mutation+": "+result.Message);result.IsSaved.Should().BeFalse();result.Result.Should().BeNull();
                 result.ErrorCode.Should().Be(Core.Helpers.StorageLifecycleConflictException.ErrorCode);
                 Core.Helpers.NativeMutationReconciliation.IsRequired(result.Exception).Should().BeFalse("CAS returned known no-match, not uncertain completion");
                 (manager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0).Should().Be(before);
+                if(mutation=="hardDelete")
+                    (await records.CountDocumentsAsync(row=>row.HolonId==holon.Id)).Should().Be(0,"a retried save must not create a removed record again");
+                else
+                {
                 var retained=await records.Find(row=>row.HolonId==holon.Id).SingleAsync();
                 retained.Name.Should().Be(mutation=="addField" ? "before concurrent change":"concurrent change must survive");
                 (retained.DeletedDate!=DateTime.MinValue).Should().Be(mutation=="softDelete");
                 if(mutation=="addField")
                     (await records.Database.GetCollection<BsonDocument>("Holon").Find(new BsonDocument("_id",ObjectId.Parse(retained.Id))).SingleAsync())["concurrent_extra"].AsBoolean.Should().BeTrue();
+                }
                 (await sqlite.LoadHolonAsync(holon.Id,loadChildren:false)).Result.Name.Should().Be("before concurrent change");
             }
             finally

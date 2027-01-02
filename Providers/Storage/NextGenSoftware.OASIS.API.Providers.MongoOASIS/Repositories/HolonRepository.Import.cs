@@ -30,12 +30,14 @@ public partial class HolonRepository
         // before any commit attempt committed nothing, so the whole transaction is re-run from a fresh snapshot.
         // Only a transaction this method owns is retried; an ambient one belongs to its caller.
         var list=holons as IList<Holon> ?? holons?.ToList();
-        return MongoTransactionRetry.RunAsync(ambient==null,state=>ImportAtomicOnceAsync(list,preserveAudit,prepareResponse,prepareBodies,
+        // The records an ordinary save found stored, kept across attempts.
+        var stored=new HashSet<Guid>();
+        return MongoTransactionRetry.RunAsync(ambient==null,state=>ImportAtomicOnceAsync(stored,list,preserveAudit,prepareResponse,prepareBodies,
             conditional,prepareMembership,finalizeResponse,ambient,concreteObservation,replicaConcreteOwner,replicaConcreteCapture,
             markReplicaReceiptReplay,state),conditional?.CancellationToken ?? CancellationToken.None);
     }
 
-    private async Task<OASISResult<bool>> ImportAtomicOnceAsync(IEnumerable<Holon> holons,Action<Holon,Holon> preserveAudit,Action<IReadOnlyList<Holon>> prepareResponse,
+    private async Task<OASISResult<bool>> ImportAtomicOnceAsync(ISet<Guid> stored,IEnumerable<Holon> holons,Action<Holon,Holon> preserveAudit,Action<IReadOnlyList<Holon>> prepareResponse,
         Action<IReadOnlyDictionary<Guid,BsonDocument>,IReadOnlyDictionary<Guid,BsonDocument>> prepareBodies,
         MongoAtomicHolonWrite conditional,Action<Holon,Holon> prepareMembership,
         Action<IReadOnlyDictionary<Guid,BsonDocument>> finalizeResponse,IClientSessionHandle ambient,
@@ -124,6 +126,17 @@ public partial class HolonRepository
                     // Positive receipt replay commits neither graph nor admission touches. For an absent receipt, a
                     // committed fence write makes a stale snapshot conflict before mutation.
                     await TouchOperationFenceAsync(database,session, conditional.Plan.OperationId, cancellation).ConfigureAwait(false);
+                }
+                // Read before the fences, where a concurrent change first conflicts. A record stored when this save
+                // began and gone on a later attempt was removed meanwhile, and the save must not create it again.
+                if(ambient==null && replica==null && (edit==null || edit.Operation==ConditionalHolonOperation.Save))
+                {
+                    var ids=entries.Select(row=>row.HolonId).ToList();
+                    var present=await typed.Find(session,Builders<Holon>.Filter.In(row=>row.HolonId,ids))
+                        .Project(row=>row.HolonId).ToListAsync(cancellation).ConfigureAwait(false);
+                    if(stored.Except(present).Any())
+                        throw new StorageLifecycleConflictException("A record was removed while it was being saved.");
+                    stored.UnionWith(present);
                 }
                 // Snapshot absence is not a predicate lock. Every graph mutation
                 // touches the same persistent per-holon fence, including hard deletes.

@@ -1,5 +1,7 @@
+using System.Data.Common;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -14,13 +16,26 @@ using Xunit;
 namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests;
 public sealed partial class RealProviderRoutingTests
 {
+    // The loss must happen after SQLite has committed. A save that owns a transaction commits after SaveChanges,
+    // so the fault is raised by the commit itself; a save without one has committed when SaveChanges returns.
     private sealed class CommittedReplyLossContext:DataContext
     {
         public readonly IOException Cause=new("Owned V2 post-real-SQLite-commit acknowledgement loss.");
         public int Commits;
         public CommittedReplyLossContext(string connection):base(connection) {}
-        public override int SaveChanges() {base.SaveChanges();Commits++;throw Cause;}
-        public override async Task<int> SaveChangesAsync(CancellationToken token=default) {await base.SaveChangesAsync(token);Commits++;throw Cause;}
+        protected override void OnConfiguring(DbContextOptionsBuilder options)
+        {base.OnConfiguring(options);options.AddInterceptors(new LoseReplyAfterCommit(this));}
+        public override int SaveChanges()
+        {var count=base.SaveChanges();if(Database.CurrentTransaction==null)Lose();return count;}
+        public override async Task<int> SaveChangesAsync(CancellationToken token=default)
+        {var count=await base.SaveChangesAsync(token);if(Database.CurrentTransaction==null)Lose();return count;}
+        private void Lose() {Commits++;throw Cause;}
+        private sealed class LoseReplyAfterCommit(CommittedReplyLossContext owner):DbTransactionInterceptor
+        {
+            public override void TransactionCommitted(DbTransaction transaction,TransactionEndEventData eventData)=>owner.Lose();
+            public override Task TransactionCommittedAsync(DbTransaction transaction,TransactionEndEventData eventData,CancellationToken token=default)
+            {owner.Lose();return Task.CompletedTask;}
+        }
     }
     private sealed class NativeReplyLossProvider:SQLLiteDBOASIS
     {
