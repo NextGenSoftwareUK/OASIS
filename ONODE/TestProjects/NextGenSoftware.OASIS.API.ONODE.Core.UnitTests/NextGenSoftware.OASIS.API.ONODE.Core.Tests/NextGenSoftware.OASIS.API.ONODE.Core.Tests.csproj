@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\LoopbackOnly.cs" Link="LoopbackOnly.cs" />
   </ItemGroup>
 
   <ItemGroup>

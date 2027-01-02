@@ -144,8 +144,8 @@ public class NearbySyncEndToEndTests
     [Fact]
     public async Task OverTcp_TwoDevicesSyncOnARealSocket()
     {
-        using var serverLink = new TcpNearbyLink(NearbyLinkKind.Lan, 1400);
-        using var clientLink = new TcpNearbyLink(NearbyLinkKind.WifiDirect, 1400);
+        using var serverLink = new TcpNearbyLink(NearbyLinkKind.Lan, 1400, listenAddress: System.Net.IPAddress.Loopback);
+        using var clientLink = new TcpNearbyLink(NearbyLinkKind.WifiDirect, 1400, listenAddress: System.Net.IPAddress.Loopback);
         serverLink.Start(); clientLink.Start();
         await clientLink.ConnectAsync("127.0.0.1", serverLink.Port, CancellationToken.None);
         using var idClient = new NearbyIdentity(); using var idServer = new NearbyIdentity();
