@@ -87,8 +87,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 ? (AvatarType)Enum.Parse(typeof(AvatarType), model.AvatarType)
                 : AvatarType.User;
 
-            // Boot/DNA/provider diagnostics. These leak internal paths, the failover provider list and
-            // whether the Mongo connection string is set, so they are ALWAYS written to the server log and
+            // Boot/DNA/provider diagnostics. These leak internal paths and the failover provider list,
+            // so they are ALWAYS written to the server log and
             // only added to the (public, unauthenticated) response when explicitly opted in by an operator.
             var diagMessages = BuildRegistrationDiagnostics();
             foreach (var diag in diagMessages)
@@ -154,8 +154,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 {
                     var sp = OASISBootLoader.OASISBootLoader.OASISDNA.OASIS?.StorageProviders;
                     diagMessages.Add($"[DIAG] AutoFailOverEnabled={sp?.AutoFailOverEnabled} AutoFailOverProviders={sp?.AutoFailOverProviders}");
-                    var mongoConn = sp?.MongoDBOASIS?.ConnectionString;
-                    diagMessages.Add($"[DIAG] MongoDB ConnectionString set: {!string.IsNullOrEmpty(mongoConn)}");
                 }
 
                 var failOverList = NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.GetProviderAutoFailOverList();
