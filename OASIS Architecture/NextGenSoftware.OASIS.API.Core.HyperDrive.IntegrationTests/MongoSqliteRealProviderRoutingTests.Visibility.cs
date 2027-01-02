@@ -53,9 +53,12 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                     incoming.VersionId=version;incoming.PreviousVersionId=previous;incoming.CustomHolonType="owned-schema-type";
                     incoming.CreatedProviderType=null;incoming.CreatedOASISType=null;
                 }
-                (synchronous ? sqlite.SaveAvatar(avatar):await sqlite.SaveAvatarAsync(avatar)).IsError.Should().BeFalse();
-                (synchronous ? sqlite.SaveAvatarDetail(detail):await sqlite.SaveAvatarDetailAsync(detail)).IsError.Should().BeFalse();
-                (synchronous ? sqlite.SaveHolon(holon,saveChildren:false):await sqlite.SaveHolonAsync(holon,saveChildren:false)).IsError.Should().BeFalse();
+                var savedAvatar=synchronous ? sqlite.SaveAvatar(avatar):await sqlite.SaveAvatarAsync(avatar);
+                savedAvatar.IsError.Should().BeFalse(savedAvatar.Message);
+                var savedDetail=synchronous ? sqlite.SaveAvatarDetail(detail):await sqlite.SaveAvatarDetailAsync(detail);
+                savedDetail.IsError.Should().BeFalse(savedDetail.Message);
+                var savedHolon=synchronous ? sqlite.SaveHolon(holon,saveChildren:false):await sqlite.SaveHolonAsync(holon,saveChildren:false);
+                savedHolon.IsError.Should().BeFalse(savedHolon.Message);
                 var loaded=synchronous ? sqlite.LoadAvatar(id):await sqlite.LoadAvatarAsync(id);
                 loaded.Result.IsPublic.Should().Be(visible);loaded.Result.FirstName.Should().Be("retained");
                 var loadedDetail=synchronous ? sqlite.LoadAvatarDetail(id):await sqlite.LoadAvatarDetailAsync(id);

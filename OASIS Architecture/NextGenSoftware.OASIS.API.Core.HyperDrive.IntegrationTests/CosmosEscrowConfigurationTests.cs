@@ -25,8 +25,15 @@ public sealed class CosmosEscrowConfigurationTests
         Assert.False(provider.IsProviderActivated);
     }
 
+    // The DNA templates ship an empty escrow section, which means no escrow is configured.
+    [Fact]
+    public void EmptyPlaceholderSectionMeansNoIdBoundEscrow()
+        => Assert.Null(CosmosEscrowConfiguration.Create(new() { ContractAddress = "fixture-contract",
+            IdBoundTokenEscrow = new() { ContractAddress = "", CodeSha256 = "" } }));
+
     [Theory]
-    [InlineData("", "")]
+    [InlineData("", "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")]
+    [InlineData("fixture-contract", "")]
     [InlineData("wrong", "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")]
     [InlineData("fixture-contract", "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC")]
     [InlineData("fixture-contract", "c")]

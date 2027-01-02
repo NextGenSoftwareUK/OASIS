@@ -90,9 +90,12 @@ public sealed class HederaWalletFailureTests
             var wallets = (WalletManager)constructor.Invoke(new object?[] { local, dna, providers, null });
             await File.WriteAllTextAsync(path, corruptFixture);
             var walletProvider = tron?ProviderType.TRONOASIS:cosmos ? ProviderType.CosmosBlockChainOASIS : sui ? ProviderType.SuiOASIS : ProviderType.HashgraphOASIS;
-            var expected = selector.EndsWith("username",StringComparison.Ordinal)
+            // Hedera mints to the address the NFT manager already checked, so the only wallet it reads for a
+            // recipient request is the minter's, by id.
+            var minterWalletOnly = !sui && !cosmos && !tron && selector.StartsWith("nft-recipient-",StringComparison.Ordinal);
+            var expected = !minterWalletOnly && selector.EndsWith("username",StringComparison.Ordinal)
                 ? await wallets.GetAvatarDefaultWalletByUsernameAsync("hedera-failure-sender", showPrivateKeys: true, providerType: walletProvider)
-                : selector.EndsWith("email",StringComparison.Ordinal)
+                : !minterWalletOnly && selector.EndsWith("email",StringComparison.Ordinal)
                 ? await wallets.GetAvatarDefaultWalletByEmailAsync("hedera-failure-sender@example.invalid", walletProvider, showPrivateKeys: true)
                 : await wallets.GetAvatarDefaultWalletByIdAsync(sender, walletProvider, showPrivateKeys: true);
             Assert.True(expected.IsError); Assert.NotNull(expected.Exception);
