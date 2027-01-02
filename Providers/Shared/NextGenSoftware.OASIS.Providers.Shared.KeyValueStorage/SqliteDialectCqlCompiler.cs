@@ -11,6 +11,13 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 /// <summary>A typed positional argument of a compiled SQLite-dialect statement ("text" or "integer").</summary>
 public sealed record SqliteCqlArgument(string Type, string Value);
 
+/// <summary>Where holons live. The default is the relational <c>oasis_holons(id, data_json, is_deleted)</c> table; a
+/// key-value store such as D1 names its table, key column, document column and key format instead.</summary>
+public sealed record SqliteCqlTable(string Table, string KeyColumn, string Document, Func<Guid, string> KeyOf, string? DeletedExpression)
+{
+    public static SqliteCqlTable Holons { get; } = new("oasis_holons", "id", "data_json", id => id.ToString("D"), "is_deleted");
+}
+
 /// <summary>A parameterized SELECT of (id, data_json, is_deleted) plus its positional arguments.</summary>
 public sealed record SqliteCqlStatement(string Sql, IReadOnlyList<SqliteCqlArgument> Arguments);
 
@@ -45,8 +52,9 @@ public static class SqliteDialectCqlCompiler
 
     /// <summary>Compile native predicates over an explicit authorized catalogue.</summary>
     /// <param name="fieldName">Maps a canonical field or the MetaData container to the stored JSON name (for example camelCase).</param>
-    public static OASISResult<SqliteCqlStatement> Compile<T>(CosmicQuery<T> query, ProviderType authority, Func<string, string> fieldName) where T : IHolon
+    public static OASISResult<SqliteCqlStatement> Compile<T>(CosmicQuery<T> query, ProviderType authority, Func<string, string> fieldName, SqliteCqlTable? table = null) where T : IHolon
     {
+        table ??= SqliteCqlTable.Holons;
         OASISResult<SqliteCqlStatement> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
         if (query == null) return Error("CQL_CAPABILITY_UNSUPPORTED", "A captured query is required.");
         var admitted = Capabilities.Admit(query);
@@ -63,7 +71,9 @@ public static class SqliteDialectCqlCompiler
             string Arg(string type, string value)
             {
                 if (args.Count >= 900) throw new ArgumentException("The native parameter budget is exceeded.");
-                args.Add(new(type, value)); return "?" + args.Count;
+                args.Add(new(type, value));
+                // D1 binds every parameter as text; an integer must be cast so it compares as a number.
+                return type == "integer" ? "CAST(?" + args.Count + " AS INTEGER)" : "?" + args.Count;
             }
             string Label(string segment)
             {
@@ -78,14 +88,14 @@ public static class SqliteDialectCqlCompiler
                 return "$" + string.Concat(segments.Take(length).Select(segment => "." + Label(segment)));
             }
             int Length(CosmicQueryPath path) => path.IsMetadata ? 1 + path.Segments.Count : 1;
-            string TypeOf(CosmicQueryPath path) => "json_type(data_json," + Arg("text", PathText(path, Length(path))) + ")";
-            string Extract(CosmicQueryPath path) => "json_extract(data_json," + Arg("text", PathText(path, Length(path))) + ")";
+            string TypeOf(CosmicQueryPath path) => "json_type(" + table.Document + "," + Arg("text", PathText(path, Length(path))) + ")";
+            string Extract(CosmicQueryPath path) => "json_extract(" + table.Document + "," + Arg("text", PathText(path, Length(path))) + ")";
             // Every parent of the leaf must be an object, matching COSMIC metadata path semantics.
             string Parents(CosmicQueryPath path)
             {
-                var checks = new List<string> { "json_valid(data_json)" };
+                var checks = new List<string> { "json_valid(" + table.Document + ")" };
                 for (var length = 1; length < Length(path); length++)
-                    checks.Add("json_type(data_json," + Arg("text", PathText(path, length)) + ")='object'");
+                    checks.Add("json_type(" + table.Document + "," + Arg("text", PathText(path, length)) + ")='object'");
                 return string.Join(" AND ", checks);
             }
             string Symbol(CosmicQueryComparisonOperator operation) => operation switch {
@@ -131,13 +141,13 @@ public static class SqliteDialectCqlCompiler
                 CosmicQueryComparison comparison when comparison.Literal.Kind == CosmicQueryScalarKind.Null
                     => throw new ArgumentException("SQLite-dialect CQL null literals are not admitted."),
                 CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(Guid) && !comparison.Path.IsMetadata && comparison.Path.Segments.Single() == "Id"
-                    => "id" + (comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "<>" : "=") + Arg("text", ((Guid)comparison.Literal.Value).ToString("D")),
+                    => table.KeyColumn + (comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "<>" : "=") + Arg("text", table.KeyOf((Guid)comparison.Literal.Value)),
                 CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(string) => StringComparison(comparison),
                 CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(long) => Int64Comparison(comparison),
                 CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(bool) => BooleanComparison(comparison),
                 CosmicQueryStringMatch match => StringMatch(match),
                 CosmicQueryMembership membership when !membership.Path.IsMetadata && membership.Path.Segments.Single() == "Id"
-                    => "id IN (" + string.Join(",", membership.Values.Select(value => Arg("text", ((Guid)value.Value).ToString("D")))) + ")",
+                    => table.KeyColumn + " IN (" + string.Join(",", membership.Values.Select(value => Arg("text", table.KeyOf((Guid)value.Value)))) + ")",
                 _ => throw new ArgumentException("Only admitted SQLite-dialect native content predicates are supported.")
             };
             string Order(CosmicQueryOrdering ordering)
@@ -145,18 +155,21 @@ public static class SqliteDialectCqlCompiler
                 if (ordering.Path.IsMetadata) throw new ArgumentException("SQLite-dialect CQL orders by declared fields only.");
                 var field = ordering.Path.Segments.Single();
                 // SQLite sorts NULL smallest: first ascending, last descending (CLR order). Ordinal text; id breaks ties.
-                var key = field == "Id" ? "id" : "(CASE WHEN " + IsString(ordering.Path) + " THEN " + Extract(ordering.Path) + " END)";
+                var key = field == "Id" ? table.KeyColumn : "(CASE WHEN " + IsString(ordering.Path) + " THEN " + Extract(ordering.Path) + " END)";
                 return key + (ordering.Descending ? " DESC" : " ASC");
             }
             // Numbered parameters (?N) bind by index, so the SQL text order is independent of generation order.
             var conditions = query.BusinessPredicates.Select(Predicate).ToArray();
             var orders = query.Orderings.Select(Order).ToArray();
-            var idList = string.Join(",", keys.Result.Select(id => Arg("text", id.ToString("D"))));
+            var idList = string.Join(",", keys.Result.Select(id => Arg("text", table.KeyOf(id))));
             var take = Arg("integer", (query.Limit ?? keys.Result.Count).ToString(System.Globalization.CultureInfo.InvariantCulture));
             var skip = Arg("integer", query.Offset.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            var sql = "SELECT id,data_json,is_deleted FROM oasis_holons WHERE id IN (" + idList + ") AND is_deleted=0" +
+            // A key-value store keeps the deletion flag inside the document.
+            var deleted = table.DeletedExpression ?? "COALESCE(json_extract(" + table.Document + "," + Arg("text", "$." + Label(fieldName("IsDeleted"))) + "),0)";
+            var sql = "SELECT " + table.KeyColumn + " AS id," + table.Document + " AS data_json," + deleted + " AS is_deleted FROM " + table.Table +
+                " WHERE " + table.KeyColumn + " IN (" + idList + ") AND " + deleted + "=0" +
                 (conditions.Length == 0 ? "" : " AND (" + string.Join(" AND ", conditions) + ")") +
-                " ORDER BY " + string.Concat(orders.Select(order => order + ",")) + "id ASC LIMIT " + take + " OFFSET " + skip;
+                " ORDER BY " + string.Concat(orders.Select(order => order + ",")) + table.KeyColumn + " ASC LIMIT " + take + " OFFSET " + skip;
             return new(new SqliteCqlStatement(sql, args.ToArray()));
         }
         catch (ArgumentException error) { return Error("CQL_CAPABILITY_UNSUPPORTED", error.Message); }
