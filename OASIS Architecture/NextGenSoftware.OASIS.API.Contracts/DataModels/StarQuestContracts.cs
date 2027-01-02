@@ -145,6 +145,8 @@ namespace NextGenSoftware.OASIS.API.Contracts
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public DateTime? StartedOn { get; set; }
+        public DateTime? CompletedOn { get; set; }
         public int Order { get; set; }
         public string GameSource { get; set; } = string.Empty;
         public List<string> Requirements { get; set; } = new List<string>();
