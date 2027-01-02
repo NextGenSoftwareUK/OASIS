@@ -104,9 +104,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             if (title != null) avatar.Title = title;
             if (firstName != null) avatar.FirstName = firstName;
             if (lastName != null) avatar.LastName = lastName;
+            string oldEmail = avatar.Email;
             if (email != null) avatar.Email = email;
             if (username != null) avatar.Username = username;
             var saveResult = await AvatarManager.SaveAvatarAsync(avatar);
+            if (!saveResult.IsError && email != null)
+                await AvatarManager.NotifyEmailChangedAsync(oldEmail, email);
             return saveResult.IsError ? null : saveResult.Result;
         }
 

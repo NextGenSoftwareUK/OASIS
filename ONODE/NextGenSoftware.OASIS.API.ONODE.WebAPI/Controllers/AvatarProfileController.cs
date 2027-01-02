@@ -761,6 +761,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await RemoveKarmaFromAvatar(avatarId, addKarmaToAvatarRequest);
         }
 
+        // The caller keeps the session they are using; a password set on someone else's account ends all of theirs.
+        private async Task<OASISHttpResponseMessage<IAvatar>> SaveProfileUpdateAsync(IAvatar account, string oldEmail, string oldPassword)
+        {
+            string keepSessionId = null;
+            if (account.Id == Avatar.Id && AvatarSessionIdentity.TryReadBinding(HttpContext?.User, out var sessionId, out _))
+                keepSessionId = sessionId;
+            Program.AvatarManager.EndOtherSessionsIfPasswordChanged(account, oldPassword, keepSessionId);
+
+            string newEmail = account.Email;
+            var saved = await Program.AvatarManager.SaveAvatarAsync(account);
+            if (!saved.IsError)
+                await Program.AvatarManager.NotifyEmailChangedAsync(oldEmail, newEmail);
+
+            return HttpResponseHelper.FormatResponse(saved);
+        }
+
         [Authorize]
         [HttpPost("update-by-id/{id}")]
         public async Task<OASISHttpResponseMessage<IAvatar>> Update(UpdateRequest avatar, Guid id)
@@ -792,6 +808,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
             if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
             if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
+            string oldEmail = existingAvatar.Email, oldPassword = existingAvatar.Password;
             if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
             if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
             if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
@@ -811,7 +828,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 foreach (var kvp in avatar.MetaData)
                     existingAvatar.MetaData[kvp.Key] = kvp.Value;
             }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            return await SaveProfileUpdateAsync(existingAvatar, oldEmail, oldPassword);
         }
 
         [Authorize]
@@ -853,6 +870,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
             if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
             if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
+            string oldEmail = existingAvatar.Email, oldPassword = existingAvatar.Password;
             if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
             if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
             if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
@@ -872,7 +890,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 foreach (var kvp in avatar.MetaData)
                     existingAvatar.MetaData[kvp.Key] = kvp.Value;
             }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            return await SaveProfileUpdateAsync(existingAvatar, oldEmail, oldPassword);
         }
 
         [Authorize]
@@ -914,6 +932,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
             if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
             if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
+            string oldEmail = existingAvatar.Email, oldPassword = existingAvatar.Password;
             if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
             if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
             if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
@@ -933,7 +952,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 foreach (var kvp in avatar.MetaData)
                     existingAvatar.MetaData[kvp.Key] = kvp.Value;
             }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            return await SaveProfileUpdateAsync(existingAvatar, oldEmail, oldPassword);
         }
 
         [Authorize]

@@ -68,9 +68,13 @@ public sealed class SelfAvatarProfileController : OASISControllerBase
         if (HttpContext.RequestServices.GetService<IPreparedStorageAdmissionFactory>() != null &&
             PreparedStorageExecution.Current == null)
             return Failure(503, "AVATAR_PROFILE_ADMISSION_REQUIRED");
+        bool emailSent = mutation.Fields.ContainsKey(AvatarProfileProperty.Email);
+        string oldEmail = emailSent ? (await Manager.LoadAvatarAsync(AvatarId, false, true, provider)).Result?.Email : null;
         var saved = await Manager.ApplyAvatarProfileAsync(AvatarId, mutation, provider, HttpContext.RequestAborted);
         if (saved.IsError || saved.Result == null)
             return Failure(Status(saved.ErrorCode), saved.ErrorCode ?? AvatarProfileErrors.StorageUnavailable);
+        if (emailSent)
+            await Manager.NotifyEmailChangedAsync(oldEmail, saved.Result.Email);
         var serving = ServingProvider(saved.MetaData);
         if (!serving.HasValue)
             return Failure(503, AvatarProfileErrors.CommitUnknown);
