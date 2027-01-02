@@ -69,3 +69,5 @@ WEB4 and WEB6 stay on HyperDrive V2; do not switch any service to Legacy, includ
 - HyperDrive release candidate `d94e4a2cc3` is in its full test run.
 - Daily download snapshots had been skipped since 30 December because of the pause; they are running again.
 - Open: HyperDrive release, maintenance releases for WEB4 to WEB6, leftover test failures on Development, billing speed (written, not tested), deep audit.
+- Download dashboard, counts and the public downloads page refreshed: 876,903 in total. The page had to be deployed by hand; the push to main did not start a production deployment.
+- Owners of tracks 9, 10 and 12 corrected in AGENTS.md and the roadmap; master now has the current test coverage inventory. Track 4 still names Mira (GPT); its owner is unconfirmed.
