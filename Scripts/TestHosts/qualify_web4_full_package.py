@@ -5,9 +5,11 @@ from pathlib import Path
 from owned_docker_resources import missing_resource
 
 
-def image_tag(source, profile, teaching_image=False):
-    # Package scope and image flavor are independent: cql-api may inspect either build.
-    suffix = '-teaching' if teaching_image or profile != 'cql-api' else ''
+def image_tag(source, profile, teaching_image=False, *, standard_image=False):
+    # Legacy native profiles default to the teaching flavor. Callers can select
+    # the standard build explicitly while keeping their package inspection scope.
+    assert not (teaching_image and standard_image)
+    suffix = '-teaching' if not standard_image and (teaching_image or profile != 'cql-api') else ''
     return 'ghcr.io/nextgensoftwareuk/oasis-web4:' + source + suffix
 
 
@@ -15,7 +17,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source', required=True)
     p.add_argument('--digest', required=True)
-    p.add_argument('--teaching-image', action='store_true')
+    flavor = p.add_mutually_exclusive_group()
+    flavor.add_argument('--teaching-image', action='store_true')
+    flavor.add_argument('--standard-image', action='store_true')
     p.add_argument('--require-tron-reader', action='store_true')
     p.add_argument('--require-urbit-reader', action='store_true')
     p.add_argument('--require-infura-reader', action='store_true')
@@ -31,7 +35,7 @@ def main():
     assert run.isdecimal() and attempt.isdecimal()
     name = 'oasis-web4-package-' + run + '-' + attempt
     image = 'ghcr.io/nextgensoftwareuk/oasis-web4@' + o.digest
-    tag = image_tag(o.source, o.profile, o.teaching_image)
+    tag = image_tag(o.source, o.profile, o.teaching_image, standard_image=o.standard_image)
     out = root / 'TestResults/Web4FullPackage'
     out.mkdir(parents=True, exist_ok=False)
 
@@ -60,15 +64,10 @@ def main():
             if attempt or time.monotonic() + 2 >= deadline or not any(
                 message in result.stderr.lower() for message in transfer_errors
             ):
-                raise RuntimeError('Package image pull failed: ' + result.stderr[-2000:])
+                raise RuntimeError(f'Package image pull failed for {reference}: ' + result.stderr[-2000:])
             print('Registry transfer interrupted. Retrying the same image reference once.', flush=True)
             time.sleep(2)
 
-    pull(image)
-    pull(tag)
-    metadata = json.loads(docker('image', 'inspect', image).stdout)[0]
-    tagged = json.loads(docker('image', 'inspect', tag).stdout)[0]
-    assert image in metadata['RepoDigests'] and tagged['Id'] == metadata['Id']
     mapping = {'Docker/host-sandbox-ipfs.cjs': '/app/host-sandbox-ipfs.cjs'}
     if o.profile == 'maplibre':
         mapping['Docker/host-sandbox-waku.cjs'] = '/app/host-sandbox-waku.cjs'
@@ -151,6 +150,11 @@ versions=pins.versions;
 console.log(JSON.stringify({packagedSourceHashes:true,assemblies:names.length+(requireTron?1:0)+(requireUrbit?1:0)+(requireInfura?1:0),tronReaderPackaged:requireTron,urbitReaderPackaged:requireUrbit,infuraReaderPackaged:requireInfura,modelVersions:versions,modelHashes:profile==='full',cqlRuntimeGraphVerified:profile==='cql-api',apiQualified:false}));
 '''
     try:
+        pull(image)
+        pull(tag)
+        metadata = json.loads(docker('image', 'inspect', image).stdout)[0]
+        tagged = json.loads(docker('image', 'inspect', tag).stdout)[0]
+        assert image in metadata['RepoDigests'] and tagged['Id'] == metadata['Id']
         docker('create', '--name', name, '--label', 'oasis.package.owner=' + name,
                '--network', 'none', '--read-only', '--cpus', '1', '--memory', '256m',
                '--entrypoint', 'node', image, '-e', probe, json.dumps(expected), json.dumps(require_tron), o.profile, json.dumps(o.require_urbit_reader), json.dumps(o.require_infura_reader))

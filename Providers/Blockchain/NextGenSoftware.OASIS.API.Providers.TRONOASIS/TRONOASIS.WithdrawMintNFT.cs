@@ -218,6 +218,25 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
             return MintNFTAsync(transation).Result;
         }
 
+        // The TRC721 extension mints to the resolved recipient in the same
+        // solidified transaction. NFTManager must not transfer the token again.
+        private static Web3NFTTransactionResponse DirectMintReceipt(Web3NFT nft, string hash,
+            Guid minter, string recipient, Guid recipientAvatar)
+        {
+            if (string.IsNullOrWhiteSpace(recipient) || hash == null || hash.Length != 64 || !hash.All(Uri.IsHexDigit))
+                throw new InvalidOperationException("TRC721 mint receipt was incomplete. Reconcile before retrying.");
+            nft.MintedByAvatarId = minter;
+            nft.SendToAvatarAfterMintingId = recipientAvatar;
+            nft.SendToAddressAfterMinting = recipient;
+            nft.MintTransactionHash = hash;
+            nft.SendNFTTransactionHash = hash;
+            return new Web3NFTTransactionResponse
+            {
+                TransactionResult = hash, SendNFTTransactionResult = hash, Web3NFT = nft,
+                Web3NFTs = new List<IWeb3NFT> { nft }
+            };
+        }
+
         public async Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest transaction)
         {
             var response = new OASISResult<IWeb3NFTTransactionResponse>();
@@ -264,9 +283,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
                 var hash = await ExecuteNativeRuntimeAsync(client => client.MintNftAsync(wallet.Result.WalletAddress,
                     recipient, contract, tokenId, metadataUri, wallet.Result.PrivateKey, memo));
                 var nft = NativeNftDescriptor(contract + "/" + tokenId.ToString(System.Globalization.CultureInfo.InvariantCulture),metadataUri);
-                nft.MintedByAvatarId=mintedByAvatarId;nft.SendToAddressAfterMinting=recipient;
-                response.Result = new Web3NFTTransactionResponse { TransactionResult = hash, Web3NFT = nft,
-                    Web3NFTs = new List<IWeb3NFT> { nft } };
+                response.Result = DirectMintReceipt(nft, hash, mintedByAvatarId, recipient, transaction.SendToAvatarAfterMintingId);
                 response.Message = "TRC721 mint extension confirmed by solidified contract receipt.";
             }
             catch (Exception ex)

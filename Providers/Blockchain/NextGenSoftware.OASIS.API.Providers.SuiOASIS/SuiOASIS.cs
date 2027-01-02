@@ -43,7 +43,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiOASIS
         private WalletManager _walletManager;
         public WalletManager WalletManager
         {
-            get => _walletManager ??= new WalletManager(this, OASISDNA);
+            // Sui selects the wallet type, not the storage provider for the avatar.
+            // Leave avatar reads on the configured route, as in WEB4's wallet lookup.
+            get => _walletManager ??= new WalletManager(null, OASISDNA);
             set => _walletManager = value;
         }
 

@@ -1,0 +1,8 @@
+{
+  "name": "starnet-owned-tron-runtime",
+  "private": true,
+  "dependencies": {
+    "solc": "0.8.26",
+    "tronweb": "6.5.2"
+  }
+}

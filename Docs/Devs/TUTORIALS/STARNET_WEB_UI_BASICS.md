@@ -113,32 +113,18 @@ const dashboardLayout = {
 ## 📱 **OAPPs Management**
 
 ### **4.1 OAPPs Page Overview**
-The OAPPs page is where you manage your applications:
+Open **OAPPs** to browse registered applications. Select **Mine** after signing in to see your own creations.
 
-```typescript
-// OAPPs Page Structure
-const oappsPage = {
-  header: {
-    title: "My OAPPs",
-    actions: ["Create OAPP", "Import", "Settings"]
-  },
-  filters: {
-    status: ["All", "Draft", "Published", "Archived"],
-    category: ["All", "Gaming", "Education", "Business"],
-    date: ["All Time", "This Month", "This Year"]
-  },
-  list: {
-    view: "grid", // grid, list, detailed
-    sorting: "name", // name, date, size, popularity
-    pagination: "server-side"
-  }
-};
-```
+- Use **New OAPP** to open the creation form or **OAPP Builder** to design a composition.
+- Search by title or description, and sort by Newest, Most downloaded or Name A–Z.
+- In Mine, filter All, Published, Drafts or Deactivated. Deactivated creations remain available to their creator.
+- Navigate the catalogue pages and select a card to open its details.
 
 ### **4.2 OAPP Operations**
 - **Create OAPP**: Start building a new application
 - **Edit OAPP**: Modify existing applications
 - **Publish OAPP**: Make applications available to others
+- **Deactivate and activate OAPP**: Change the active state from the More menu, then reopen the inactive creation in Mine to activate it again.
 - **Delete OAPP**: Remove applications
 - **Clone OAPP**: Copy existing applications
 

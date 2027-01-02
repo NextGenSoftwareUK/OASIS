@@ -663,6 +663,8 @@ GET /api/oapps/load-all-for-avatar
 #### **OAPPs Publishing**
 ```http
 POST /api/oapps/{id}/publish
+POST /api/oapps/{id}/runtime/{versionSequence}
+GET  /api/oapps/{id}/runtime/{versionSequence}
 POST /api/oapps/{id}/download
 GET /api/oapps/{id}/versions
 GET /api/oapps/{id}/versions/{version}

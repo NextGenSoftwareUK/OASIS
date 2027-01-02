@@ -1,5 +1,6 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
-import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
+import argparse
+import base64, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
 from contextlib import ExitStack, closing
 from concurrent.futures import ThreadPoolExecutor
@@ -8,11 +9,65 @@ from base64 import b64encode
 from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
 import socket
-from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
+from owned_web5_startup import OwnedApiBridge, OwnedProcessDeadline, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
 
-def configuration(root, mongo, marker, profile='full'):
+def starnet_stripe_sandbox():
+    key = os.environ.get('OASIS_STARNET_STRIPE_TEST_SECRET', '')
+    price_json = os.environ.get('OASIS_STARNET_STRIPE_PRICE_IDS', '')
+    if not key and not price_json:
+        return None
+    if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'(?:sk|rk)_test_[A-Za-z0-9]+', key):
+        raise RuntimeError('STARNET Stripe access requires a protected Sandbox key in the owned CI job.')
+    def unique_prices(pairs):
+        prices = dict(pairs)
+        if len(prices) != len(pairs):
+            raise RuntimeError('Stripe Sandbox plan keys must be unique.')
+        return prices
+
+    try:
+        prices = json.loads(price_json, object_pairs_hook=unique_prices)
+    except (ValueError, TypeError):
+        raise RuntimeError('STARNET Stripe Sandbox requires the protected recurring price IDs.') from None
+    if not isinstance(prices, dict):
+        raise RuntimeError('STARNET Stripe Sandbox requires a plan map.')
+    # The development DNA names these fields PriceBronze, PriceSilver, etc.
+    normalized = {re.sub(r'^(?:stripe_price_|price)', '', plan.strip().lower()): price.strip() if isinstance(price, str) else price
+                  for plan, price in prices.items()}
+    paid = {'bronze', 'silver', 'gold'}
+    if len(normalized) != len(prices) or set(normalized) not in (paid, paid | {'enterprise'}):
+        raise RuntimeError('Stripe Sandbox needs unique Bronze, Silver and Gold keys plus optional Enterprise.')
+    for plan, price in normalized.items():
+        if not isinstance(price, str) or not re.fullmatch(r'price_[A-Za-z0-9]+', price):
+            raise RuntimeError(f'Stripe Sandbox {plan} requires a price ID starting with price_.')
+    if len(set(normalized.values())) != len(normalized):
+        raise RuntimeError('Stripe Sandbox plans require distinct price IDs.')
+    # Enterprise is contact sales only. Never expose its price to checkout.
+    return key, {plan: normalized[plan] for plan in paid}
+
+
+def prepare_starnet_billing():
+    """Keep unrelated browser diagnostics available when the Sandbox cannot start."""
+    plans_only = os.environ.get('OASIS_STARTUP_STARNET_PLANS') == 'true'
+    if not plans_only and os.environ.get('OASIS_STARTUP_STARNET_MAIN_NATIVE') != 'true':
+        return {}
+    try:
+        if not starnet_stripe_sandbox():
+            raise RuntimeError('Missing protected Stripe Sandbox configuration.')
+    except RuntimeError:
+        if plans_only:
+            raise
+        # Do not pass an invalid key or map to any child. The full run must
+        # still fail after the independent smoke and browser reports are saved.
+        os.environ.pop('OASIS_STARNET_STRIPE_TEST_SECRET', None)
+        os.environ.pop('OASIS_STARNET_STRIPE_PRICE_IDS', None)
+        print('STARNET fixture failed: Stripe Sandbox configuration rejected.')
+        return {'Stripe': 'sandbox-configuration-rejected'}
+    return {}
+
+
+def configuration(root, mongo, marker, profile='full', *, starnet=False):
     if profile not in ('full', 'tron-api', 'maplibre', 'cql-api'):
         raise ValueError('Explicit known startup profile required.')
     dna = json.loads((root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json').read_text(encoding='utf-8-sig'))
@@ -22,7 +77,23 @@ def configuration(root, mongo, marker, profile='full'):
         if key.startswith('Auto') and isinstance(storage[key], bool): storage[key] = False
         if key.startswith('Auto') and isinstance(storage[key], str): storage[key] = 'MongoDBOASIS'
     storage['OASISProviderBootType'] = 'Warm'
-    storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': marker + '_avatars'}
+    if starnet:
+        # NFTManager appends /data/load-file/{id}. Resolve that URL on this
+        # job's private network, never against the public WEB4 host.
+        oasis['OASISAPIURL'] = 'http://starnet-web4:8080/api'
+        # The same dev DNA database name on a disposable, labelled Mongo engine.
+        storage['MongoDBOASIS']['ConnectionString'] = mongo
+        # Independent browser sessions, API verification and receipt reads share
+        # one runner IP. Keep a finite limit scoped to this disposable host.
+        oasis['Security']['RateLimiting']['RequestsPerWindow'] = 300
+        oasis['UseTestDataWhenLiveDataNotAvailable'] = False
+        # The standard UI pass has no Stripe credentials. Paid tests require
+        # their own sandbox-only runner configuration.
+        stripe = (oasis.get('SubscriptionConfig') or {}).get('Stripe')
+        if stripe is not None:
+            stripe.update(SecretKey='', WebhookSecret='')
+    else:
+        storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': marker + '_avatars'}
     hd = oasis['OASISHyperDriveConfig']
     for key in ['OfflineSyncEnabled','EnableHostedSync','EnableSyncHistoryCompaction','AutoFailoverEnabled','AutoReplicationEnabled','AutoLoadBalancingEnabled']: hd[key] = False
     for key in ['EnabledProviders','AutoFailoverProviders','AutoReplicationProviders','LoadBalancingProviders']: hd[key] = ['MongoDBOASIS']
@@ -40,19 +111,37 @@ def configuration(root, mongo, marker, profile='full'):
     policy = {'requiresProviderMeasurement':True,'meterCategory':'cql.package-startup','reservedUnits':1,'fixedCostUsd':0,
               'estimatedCostUsd':0,'maximumNativeFeeCostUsd':0,'maximumProviderAttempts':1,
               'pricingCatalogueVersion':'package-startup-v1'}
-    query_only = ['IntelOpenVINOOASIS'] if profile == 'full' else []
+    uses_model_server = profile == 'full' and not starnet
+    query_only = ['IntelOpenVINOOASIS'] if uses_model_server else []
     admission = {'nativeProviders':[], 'ordinaryProviders':['MongoDBOASIS'],
         'queryOnlyProviders':query_only, 'storageTariffs':[],
         'queryTariffs':[{'provider':p,'costUsd':0,'catalogueVersion':'package-startup-v1'} for p in ['MongoDBOASIS'] + query_only],
         'routes':[{'method':'POST','path':'/api/data/query-cql','policy':policy}]}
     env = {'OASIS_DNA_JSON':json.dumps(dna,separators=(',',':')),
-        'PREPARED_STORAGE_ADMISSION_JSON':json.dumps(admission,separators=(',',':')),
-        'SUBSCRIPTION_USAGE_ENABLED':'true','SUBSCRIPTION_MONGODB_CONNECTION_STRING':mongo,
-        'SUBSCRIPTION_MONGODB_DATABASE':marker+'_accounting',
-        'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING':mongo,'SUBSCRIPTION_OUTBOX_DATABASE':marker+'_outbox',
-        'SUBSCRIPTION_LEDGER_INITIAL_STATE':'empty-new-installation',
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
-    if profile == 'full':
+    if starnet:
+        env.update(SUBSCRIPTION_USAGE_ENABLED='false', OASIS_ENVIRONMENT='development',
+                   OASIS_ALLOW_PROGRAMMATIC_VERIFICATION='true', STRIPE_SECRET_KEY='', STRIPE_WEBHOOK_SECRET='')
+        # Accounting and outbox operations must use the same existing DNA database.
+        database_name = storage['MongoDBOASIS']['DBName']
+        if not isinstance(database_name, str) or not database_name.strip():
+            raise RuntimeError('The owned STARNET dev DNA must supply its database name.')
+        env.update(SUBSCRIPTION_MONGODB_DATABASE=database_name,
+                   SUBSCRIPTION_OUTBOX_DATABASE=database_name,
+                   SUBSCRIPTION_LEDGER_INITIAL_STATE='empty-new-installation')
+        stripe_sandbox = starnet_stripe_sandbox()
+        if stripe_sandbox:
+            stripe_key, stripe_prices = stripe_sandbox
+            env['STRIPE_SECRET_KEY'] = stripe_key
+            env.update({'STRIPE_PRICE_' + plan.upper(): price for plan, price in stripe_prices.items()})
+    else:
+        env.update(
+            PREPARED_STORAGE_ADMISSION_JSON=json.dumps(admission,separators=(',',':')),
+            SUBSCRIPTION_USAGE_ENABLED='true', SUBSCRIPTION_MONGODB_CONNECTION_STRING=mongo,
+            SUBSCRIPTION_MONGODB_DATABASE=marker+'_accounting',
+            SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING=mongo, SUBSCRIPTION_OUTBOX_DATABASE=marker+'_outbox',
+            SUBSCRIPTION_LEDGER_INITIAL_STATE='empty-new-installation')
+    if uses_model_server:
         env.update(OASIS_SANDBOX_OPENVINO='true', CQL_OPENVINO_MODEL_QUERY_SOURCE_OWNER='a5808c3e-7031-47e7-92de-48a659568f1b')
     else:
         env['OASIS_SANDBOX_OPENVINO'] = 'false'
@@ -7332,6 +7421,56 @@ def image_health_ready(state):
     return True
 
 
+def startup_failure_summary(state, output):
+    # Keep only runtime type and method identifiers. Exception messages,
+    # environment values, and source paths can contain protected fixture data.
+    exception_types = re.findall(
+        r'(?m)^\s*(?:Unhandled exception\.\s+|--->\s+)((?:System|Microsoft|MongoDB|NextGenSoftware)\.[\w.]*Exception):',
+        output,
+    )
+    frames = re.findall(r'(?m)^\s+at (NextGenSoftware\.[\w.+<>]+)\(', output)
+    return {
+        'exitCode': state['ExitCode'],
+        'outOfMemory': state['OOMKilled'],
+        'exceptionTypes': list(dict.fromkeys(exception_types))[:8],
+        'applicationFrames': list(dict.fromkeys(frames))[:12],
+    }
+
+
+def starnet_web5_dna(fixture_environment):
+    """Budget the aggregate request stream from one isolated runner address."""
+    dna = json.loads(fixture_environment['OASIS_DNA_JSON'])
+    # All browser projects, anonymous requests and SDK readbacks share one IP.
+    # Keep the limiter active without imposing a single visitor's quota on the suite.
+    dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'] = 1200
+    return dna
+
+
+def run_starnet_checks(command, environment, runner=run_owned_browser):
+    results = {}
+    dedicated = any(environment.get(name) == 'true' for name in ('OASIS_STARTUP_STARNET_PUSH', 'OASIS_STARTUP_STARNET_EMAIL', 'OASIS_STARTUP_STARNET_HEDERA', 'OASIS_STARTUP_STARNET_PINATA'))
+    if environment.get('OASIS_STARTUP_STARNET_PLANS') == 'true':
+        if dedicated or environment.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true':
+            raise RuntimeError('The dedicated Plans job cannot be combined with other provider jobs.')
+        phases = (('browser', 1200),)
+    else:
+        # Full runs also perform per-screen axe audits and image comparisons.
+        # Keep action, smoke and dedicated provider deadlines independent.
+        browser_budget = 5400 if environment.get('STARNET_FUNCTIONAL_ONLY') == '0' else 4800
+        phases = (('browser', 600),) if dedicated else (('smoke', 900), ('browser', browser_budget))
+    for phase, timeout in phases:
+        print(f'STARNET {phase}: starting against owned shipping services.', flush=True)
+        started = time.monotonic()
+        try:
+            result = runner(command + [phase], environment, timeout=timeout)
+            status = 'passed' if result.returncode == 0 else 'failed'
+        except OwnedProcessDeadline:
+            status = 'timed-out'
+        results[phase] = {'status': status, 'elapsedMs': round((time.monotonic() - started) * 1000)}
+        print(f'STARNET {phase}: {status}.', flush=True)
+    return results
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--digest',required=True);p.add_argument('--profile',choices=['full','tron-api','maplibre','cql-api'],default='full');o=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and re.fullmatch('sha256:[a-f0-9]{64}',o.digest)
@@ -7345,10 +7484,30 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
-    processes=ExitStack();web5_process=None;catalogue_proxy=None
+    processes=ExitStack();web5_process=None;catalogue_proxy=None;starnet_push_proxy=None;starnet_email_proxy=None;starnet_stripe_proxy=None;starnet_stripe_webhook=None;stripe_webhook_setup="not configured"
     fixture_workspace = None
+    starnet_package_store = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
+    starnet_root = os.environ.get('OASIS_STARTUP_STARNET_ROOT', '')
+    hedera_qualification = os.environ.get('OASIS_STARTUP_STARNET_HEDERA') == 'true'
+    pinata_qualification = os.environ.get('OASIS_STARTUP_STARNET_PINATA') == 'true'
+    starnet_pinata_session = None
+    starnet_pinata_proxy = None
+    if pinata_qualification and (not starnet_root or hedera_qualification or os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true' or os.environ.get('OASIS_STARTUP_STARNET_EMAIL') == 'true'):
+        raise RuntimeError('Native Pinata requires its own protected STARNET qualification profile.')
+    starnet_hedera = None
+    if hedera_qualification and (not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true' or os.environ.get('OASIS_STARTUP_STARNET_EMAIL') == 'true'):
+        raise RuntimeError('Native Hedera requires its own STARNET qualification profile.')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
+    if starnet_root:
+        candidate = Path(starnet_root)
+        expected = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True) / 'starnet-source'
+        if candidate.is_symlink() or candidate.resolve(strict=True) != expected:
+            raise ValueError('The exact owned STARNET checkout is required.')
+        if (o.profile not in ('full', 'cql-api') or not web5_app or sandbox_site or
+                os.environ.get('OASIS_STARTUP_PORTAL_ROOT') or
+                os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'):
+            raise ValueError('Use only the owned WEB4 and WEB5 services for STARNET.')
     core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
     selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
@@ -7426,6 +7585,9 @@ def main():
         return False
     for kind,name in [('network',network),('container',mongo),('container',api)]: assert absent(kind,name)
     try:
+        if hedera_qualification:
+            from owned_starnet_hedera import OwnedStarnetHedera
+            starnet_hedera = processes.enter_context(OwnedStarnetHedera(docker, marker, root))
         docker('network','create','--internal','--label','oasis.startup.owner='+marker,network);created.append(('network',network))
         if sandbox_site:
             neo = marker + '_neo'
@@ -7691,7 +7853,8 @@ def main():
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
-            fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            starnet_fixture_failures = prepare_starnet_billing() if starnet_root else {}
+            fixture_env=configuration(root,mongo_uri,marker,o.profile,starnet=bool(starnet_root))
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
@@ -7857,7 +8020,215 @@ def main():
                 encryption['Rijndael256Key']=secrets.token_hex(16)
                 fixture_env['OASIS_DNA_JSON']=json.dumps(wallet_dna,separators=(',',':'))
                 del generated,wallet_dna
-            envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
+            web4_fixture_env = dict(fixture_env)
+            starnet_mint_env = {}
+            starnet_arweave_sdk = None
+            starnet_sui_sdk = None
+            starnet_hedera_sdk = None
+            starnet_tron_host = None
+            if starnet_root and starnet_stripe_sandbox():
+                if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
+                    raise RuntimeError('Stripe Sandbox and Chromium push use separate owned qualifications.')
+                from owned_overpass_proxy import OwnedOverpassProxy
+                stripe_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not stripe_network['Internal'] or stripe_network['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The Stripe Sandbox relay requires an owned private network.')
+                starnet_stripe_proxy = processes.enter_context(OwnedOverpassProxy(
+                    stripe_network['IPAM']['Config'][0]['Gateway'], stripe_sandbox=True))
+                web4_fixture_env.update(HTTPS_PROXY=starnet_stripe_proxy.url, https_proxy=starnet_stripe_proxy.url)
+                from owned_starnet_stripe import OwnedStripeWebhook
+                try:
+                    starnet_stripe_webhook = processes.enter_context(
+                        OwnedStripeWebhook(tmp, web4_fixture_env['STRIPE_SECRET_KEY'], marker))
+                    web4_fixture_env['STRIPE_WEBHOOK_SECRET'] = starnet_stripe_webhook.signing_secret
+                    stripe_webhook_setup = 'prepared'
+                except (RuntimeError, OSError):
+                    stripe_webhook_setup = 'setup failed'
+            if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
+                if not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PROJECT') != 'chromium-desktop':
+                    raise RuntimeError('Real Chromium push requires the owned STARNET desktop job.')
+                from owned_overpass_proxy import OwnedOverpassProxy
+                network_config = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not network_config['Internal'] or network_config['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The push relay requires an owned private network.')
+                starnet_push_proxy = processes.enter_context(OwnedOverpassProxy(
+                    network_config['IPAM']['Config'][0]['Gateway'], chromium_push=True))
+                keys = json.loads(subprocess.check_output(['node', '-e', """
+const { generateKeyPairSync } = require('node:crypto');
+const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const { x, y, d } = privateKey.export({ format: 'jwk' });
+console.log(JSON.stringify({
+  VapidPublicKey: Buffer.concat([Buffer.from([4]), Buffer.from(x, 'base64url'), Buffer.from(y, 'base64url')]).toString('base64url'),
+  VapidPrivateKey: d,
+}));
+"""], text=True, timeout=10))
+                if (not re.fullmatch(r'[A-Za-z0-9_-]{87}', keys.get('VapidPublicKey', ''))
+                        or not re.fullmatch(r'[A-Za-z0-9_-]{43}', keys.get('VapidPrivateKey', ''))):
+                    raise RuntimeError('The browser push fixture returned invalid VAPID keys.')
+                push_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                push_dna['OASIS']['MessagingPush'] = dict(keys, Enabled=True,
+                    VapidSubject='mailto:starnet-ci@example.invalid', AllowedEndpointHostSuffixes=['fcm.googleapis.com'])
+                web4_fixture_env['OASIS_DNA_JSON'] = json.dumps(push_dna, separators=(',', ':'))
+                web4_fixture_env.update(HTTPS_PROXY=starnet_push_proxy.url, https_proxy=starnet_push_proxy.url)
+            if os.environ.get('OASIS_STARTUP_STARNET_EMAIL') == 'true':
+                if (not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PROJECT') != 'chromium-desktop'
+                        or starnet_push_proxy or starnet_stripe_proxy):
+                    raise RuntimeError('Resend test delivery requires only the owned STARNET desktop signup job.')
+                key = os.environ.get('OASIS_STARNET_RESEND_TEST_KEY', '')
+                if not re.fullmatch(r're_[A-Za-z0-9_-]+', key):
+                    raise RuntimeError('The protected Resend test account credential is required.')
+                from owned_overpass_proxy import OwnedOverpassProxy
+                email_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not email_network['Internal'] or email_network['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The Resend relay requires an owned private network.')
+                starnet_email_proxy = processes.enter_context(OwnedOverpassProxy(
+                    email_network['IPAM']['Config'][0]['Gateway'], resend_test=True))
+                email_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                email_dna['OASIS']['Email'].update(DisableAllEmails=False, SendVerificationEmail=True,
+                    EmailFrom='OASIS Test <onboarding@resend.dev>', ResendKey='')
+                web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(email_dna, separators=(',', ':')),
+                    OASIS_RESEND_KEY=key, HTTPS_PROXY=starnet_email_proxy.url, https_proxy=starnet_email_proxy.url)
+            if os.environ.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true' and not hedera_qualification:
+                if not starnet_root:
+                    raise RuntimeError('The isolated mint chain requires the STARNET qualification profile.')
+                # Each independent provider fixture fails its own tests without preventing unrelated screens from exercising WEB4.
+                # A provider is enabled only after its private native listener and identity are verified.
+                from owned_starnet_mint import native_failure_code, start_owned_starnet_mint
+                try:
+                    starnet_mint_env = start_owned_starnet_mint(
+                        docker, network, marker, created, tmp, root, processes, web4_fixture_env, image, enable_ipfs=not pinata_qualification)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                    stage = re.search(r'not become ready at: (validate-owned-container|start-private-chain|compile-owned-contracts|deploy-erc721|deploy-erc1155|verify-contract-abi-and-publish-receipt|unconfirmed startup)$', str(error))
+                    print('STARNET fixture failed: EVM mint chain (' + (stage.group(1) if stage else 'unconfirmed stage') + '); associated browser tests will fail.')
+                if not pinata_qualification:
+                    from owned_starnet_arweave import provision_arweave, arweave_provider_config
+                    try:
+                        arweave = provision_arweave(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['Arweave'] = native_failure_code(error, provision_arweave)
+                        print('STARNET fixture failed: Arweave', starnet_fixture_failures['Arweave'])
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('ArweaveOASIS')
+                        mint_oasis['StorageProviders']['ArweaveOASIS'].update(arweave_provider_config(arweave))
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_ARWEAVE_MINE_AFTER_POST='true', OASIS_ARWEAVE_SDK_BRIDGE='/app/StarnetArweaveSdkBridge/bridge.mjs')
+                        starnet_arweave_sdk = arweave['sdk_bridge_path']
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_ARWEAVE_RPC=arweave['bridge'],
+                            OASIS_STARTUP_STARNET_ARWEAVE_ORIGIN=arweave['endpoint'], OASIS_STARTUP_STARNET_ARWEAVE_OWNER=arweave['owner'])
+                    from owned_starnet_solana import provision_solana
+                    try:
+                        solana = provision_solana(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['Solana'] = native_failure_code(error, provision_solana)
+                        print('STARNET fixture failed: Solana', starnet_fixture_failures['Solana'])
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('SolanaOASIS')
+                        mint_oasis['StorageProviders']['SolanaOASIS'].update(ConnectionMode='Local',
+                            LocalAddress=solana['endpoint'], ConnectionString=solana['endpoint'], WalletMnemonicWords='',
+                            PrivateKey=solana['private_key'], PublicKey=solana['owner'], NativeImportPrograms='')
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_SOLANA_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_SOLANA_RPC=solana['bridge'],
+                            OASIS_STARTUP_STARNET_SOLANA_GENESIS=solana['genesis'], OASIS_STARTUP_STARNET_SOLANA_OWNER=solana['owner'],
+                            OASIS_STARTUP_STARNET_SOLANA_RECIPIENT=solana['recipient'])
+                    from owned_starnet_sui import provision_sui
+                    try:
+                        sui = provision_sui(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['Sui'] = native_failure_code(error, provision_sui)
+                        print('STARNET fixture failed: Sui', starnet_fixture_failures['Sui'])
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('SuiOASIS')
+                        mint_oasis['StorageProviders']['SuiOASIS'].update(ConnectionMode='Local',
+                            LocalAddress=sui['endpoint'], RpcEndpoint=sui['endpoint'], ConnectionString=sui['endpoint'],
+                            Network='localnet', ChainId=sui['chain_id'], ContractAddress=sui['package'], PrivateKey=sui['private_key'],
+                            StorageObjectId=sui['storage'], CurrencyObjectId=sui['currency'], IdBoundTokenEscrow=None,
+                            StorageEncryptionKeyEnvironmentVariable='OASIS_SUI_STORAGE_ENCRYPTION_KEY', MaximumGasBudgetMist=None)
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_SUI_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'),
+                            OASIS_SUI_SDK_BRIDGE='/app/StarnetSuiSdkBridge/bridge.mjs')
+                        starnet_sui_sdk = sui['sdk_bridge_path']
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_SUI_RPC=sui['bridge'], OASIS_STARTUP_STARNET_SUI_FAUCET=sui['faucet'],
+                            OASIS_STARTUP_STARNET_SUI_CHAIN=sui['chain_id'], OASIS_STARTUP_STARNET_SUI_PACKAGE=sui['package'],
+                            OASIS_STARTUP_STARNET_SUI_RECIPIENT=sui['recipient'], OASIS_STARTUP_STARNET_SUI_SDK_BRIDGE=str(starnet_sui_sdk / 'bridge.mjs'))
+                    from owned_starnet_tron import configure_web4_tron_transport, provision_tron, start_web4_tron_relays, verify_web4_tron
+                    try:
+                        tron = provision_tron(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['TRON'] = native_failure_code(error, provision_tron)
+                        print('STARNET fixture failed: TRON', starnet_fixture_failures['TRON'])
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('TRONOASIS')
+                        configure_web4_tron_transport(web4_fixture_env, tron)
+                        starnet_tron_host = tron['relay_host']
+                        mint_oasis['StorageProviders']['TRONOASIS'].update(ConnectionMode='Local',
+                            LocalAddress=tron['endpoint'], RpcEndpoint=tron['endpoint'], ConnectionString=tron['endpoint'],
+                            Network='local', ChainId=tron['chain_id'], GenesisBlockId=tron['genesis'],
+                            FullNodeGrpcEndpoint=tron['full_grpc'], SolidityNodeGrpcEndpoint=tron['solidity_grpc'],
+                            ContractAddress=tron['contract'], StorageContractAddress=tron['storage'], StorageOwnerAddress=tron['owner'],
+                            StorageSigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
+                            StorageEncryptionKeyEnvironmentVariable='OASIS_TRON_STORAGE_ENCRYPTION_KEY', SigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
+                            ApiKeyEnvironmentVariable='OASIS_STARNET_TRON_API_KEY', EscrowContractAddress='', BridgePoolWalletAddress='', IdBoundTokenEscrow=None)
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_STARNET_TRON_MINT_KEY=tron['private_key'], OASIS_STARNET_TRON_MINT_OWNER=tron['owner'],
+                            OASIS_STARNET_TRON_MINT_PUBLIC_KEY=tron['public_key'],
+                            OASIS_TRON_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_TRON_RPC=tron['bridge'], OASIS_STARTUP_STARNET_TRON_GENESIS=tron['genesis'],
+                            OASIS_STARTUP_STARNET_TRON_OWNER=tron['owner'], OASIS_STARTUP_STARNET_TRON_RECIPIENT=tron['recipient'],
+                            OASIS_STARTUP_STARNET_TRON_CONTRACT=tron['contract'], OASIS_STARTUP_STARNET_TRON_RUNTIME=str(tron['runtime']))
+            if hedera_qualification:
+                from owned_starnet_hedera import LOCAL_GENESIS_KEY, configure_mint_provider
+                hedera = starnet_hedera.attach(network)
+                mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                mint_oasis = mint_dna['OASIS']
+                for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                    mint_oasis['OASISHyperDriveConfig'][key].append('HashgraphOASIS')
+                configure_mint_provider(mint_oasis['StorageProviders']['HashgraphOASIS'], hedera)
+                starnet_hedera_sdk = hedera['sdk']
+                web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                    OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY=LOCAL_GENESIS_KEY,
+                    OASIS_STARNET_HEDERA_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'),
+                    OASIS_HEDERA_SDK_BRIDGE='/app/StarnetHederaSdkBridge/bridge.mjs', OASIS_STARNET_HEDERA_MINT_KEY=hedera['ownerPrivateKey'],
+                    OASIS_STARNET_HEDERA_MINT_PUBLIC_KEY=hedera['ownerPublicKey'], OASIS_STARNET_HEDERA_MINT_OWNER=hedera['owner'])
+                starnet_mint_env.update(OASIS_STARTUP_STARNET_HEDERA_MIRROR=hedera['browserMirror'],
+                    OASIS_STARTUP_STARNET_HEDERA_OWNER=hedera['owner'], OASIS_STARTUP_STARNET_HEDERA_RECIPIENT=hedera['recipient'],
+                    OASIS_STARTUP_STARNET_HEDERA_COLLECTION=hedera['collection'])
+            if pinata_qualification:
+                from owned_starnet_pinata import OwnedStarnetPinata
+                from owned_overpass_proxy import OwnedOverpassProxy
+                pinata_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not pinata_network['Internal'] or pinata_network['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The Pinata relay requires an owned private network.')
+                pinata_fixture = OwnedStarnetPinata(marker)
+                try:
+                    starnet_pinata_session = processes.enter_context(pinata_fixture)
+                finally:
+                    (out/'starnet-pinata-preflight.json').write_text(json.dumps(pinata_fixture.preflight))
+                starnet_pinata_proxy = processes.enter_context(OwnedOverpassProxy(pinata_network['IPAM']['Config'][0]['Gateway'], pinata_test=True,
+                    pinata_gateway=starnet_pinata_session.gateway))
+                mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                mint_oasis = mint_dna['OASIS']
+                for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                    mint_oasis['OASISHyperDriveConfig'][key].append('PinataOASIS')
+                mint_oasis['StorageProviders']['PinataOASIS'].update(ConnectionMode='External', LocalAddress='', ConnectionString=starnet_pinata_session.connection)
+                web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                    HTTPS_PROXY=starnet_pinata_proxy.url, https_proxy=starnet_pinata_proxy.url)
+                # Older browser suites generate their own title IDs. Withhold
+                # their legacy marker so they stop before creating any pin.
+                starnet_mint_env.update(starnet_pinata_session.browser_environment())
+            envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in web4_fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             if not data_mount and (ipfs_seed is not None or solid_seed is not None or duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None
                                    or 'PouchDBOASIS' in public_providers or 'LocalFileOASIS' in public_providers):
@@ -7892,17 +8263,28 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
+                *(['--network-alias', 'starnet-web4'] if starnet_root else []),
                 '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*nostr_mount,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
             if temporal_seed is not None:
                 docker('cp', str(temporal_seed['probe']), api + ':/app/TemporalSandboxProbe.dll')
+            if starnet_arweave_sdk is not None:
+                docker('cp', str(starnet_arweave_sdk), api + ':/app/StarnetArweaveSdkBridge', timeout=120)
+            if starnet_sui_sdk is not None:
+                docker('cp', str(starnet_sui_sdk), api + ':/app/StarnetSuiSdkBridge', timeout=120)
+            if starnet_hedera_sdk is not None:
+                docker('cp', str(starnet_hedera_sdk), api + ':/app/StarnetHederaSdkBridge', timeout=120)
             docker('start', api)
-            if catalogue_proxy:
+            if starnet_hedera_sdk is not None:
+                starnet_hedera.start_web4_relays(api)
+            if starnet_tron_host is not None:
+                start_web4_tron_relays(docker, api, starnet_tron_host)
+            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy, starnet_email_proxy, starnet_pinata_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
-                catalogue_proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
+                proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
         probe = r"""
 (async()=>{
 let r;try{r=await fetch('http://127.0.0.1:8080/api/health',{signal:AbortSignal.timeout(3000)});}
@@ -7917,7 +8299,12 @@ console.log(JSON.stringify(b));
             deadline=time.monotonic()+180
             while True:
                 state=json.loads(docker('inspect',api).stdout)[0]
-                if not state['State']['Running']: raise RuntimeError('Combined API process exited before readiness.')
+                if not state['State']['Running']:
+                    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+                    logs = docker('logs', '--tail', '240', api, check=False, timeout=15)
+                    failure = startup_failure_summary(state['State'], logs.stdout + '\n' + logs.stderr)
+                    (out / 'web4-startup-failure.json').write_text(json.dumps(failure, indent=2))
+                    raise RuntimeError('Combined API process exited before readiness: ' + json.dumps(failure))
                 r=docker('exec',api,'node','-e',probe,check=False,timeout=8)
                 if r.returncode==0: break
                 if r.returncode!=2:
@@ -7932,6 +8319,18 @@ console.log(JSON.stringify(b));
                     time.sleep(2)
 
         wait_for_api()
+        if starnet_hedera_sdk is not None:
+            starnet_hedera.verify_web4(api, hedera)
+        if starnet_tron_host is not None:
+            # Keep running the real browser suite. A transport failure is still
+            # fatal to this qualification, just like a failed native startup.
+            try:
+                transport_failure = verify_web4_tron(docker, api)
+            except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                transport_failure = 'transport-process'
+            if transport_failure:
+                starnet_fixture_failures['TRON'] = transport_failure
+                print('STARNET fixture failed: TRON', transport_failure)
         if sandbox_site and temporal_seed is not None:
             runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
             probe = docker('exec', api, 'dotnet', 'exec', '--runtimeconfig', runtime + '.runtimeconfig.json',
@@ -8212,7 +8611,81 @@ const limits = () => ({
                 raise RuntimeError('Owned WEB4 sandbox public provider checks failed: ' + browser.stderr[-3000:])
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
-        if portal_root:
+        if starnet_root:
+            api_state = json.loads(docker('inspect', api).stdout)[0]
+            assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
+            from owned_migration_bootstrap import prepare
+            if not starnet_email_proxy:
+                prepare(root, api, marker, 'starnet-avatar-verification.cs')
+            private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
+            bridge = processes.enter_context(OwnedApiBridge(private_ip))
+            web5_dna = starnet_web5_dna(fixture_env)
+            web5_env = {key: value for key, value in fixture_env.items() if key != 'OASIS_DNA_JSON'}
+            web5_env['WEB4_API_BASE_URL'] = bridge.url
+            starnet_package_store = Path(processes.enter_context(tempfile.TemporaryDirectory(
+                prefix='starnet-packages-', dir=os.environ['RUNNER_TEMP'])))
+            web5_env['STARNET_PACKAGE_STORE'] = str(starnet_package_store)
+            web5_env['STARNET_RUNTIME_RELEASE_UPLOAD_TO_CLOUD'] = 'false'
+            web5_process = processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_env))
+            browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
+                               OASIS_STARTUP_WEB5_URL=web5_process.url,
+                               OASIS_STARNET_OWNED_MONGO_HOST=selected_ip,
+                               OASIS_STARTUP_STARNET_LOCAL_PACKAGES='true')
+            portal_source = None
+            if starnet_email_proxy:
+                portal_source = subprocess.check_output([
+                    'git', '-C', os.environ['OASIS_STARNET_PORTAL_ROOT'], 'rev-parse', 'HEAD'
+                ], text=True).strip()
+                if portal_source != os.environ.get('STARNET_PORTAL_SOURCE'):
+                    raise RuntimeError('The signup verification page does not match the selected OPORTAL revision.')
+            browser_env.update(starnet_mint_env)
+            browser_env.pop('OASIS_STARNET_PINATA_TEST_JWT', None)
+            if starnet_stripe_webhook:
+                try:
+                    starnet_stripe_webhook.start(bridge.url, web4_fixture_env['SUBSCRIPTION_MONGODB_DATABASE'])
+                    browser_env['OASIS_STARNET_STRIPE_WEBHOOK_READY'] = 'true'
+                    browser_env['OASIS_STARNET_STRIPE_OWNER_IDS'] = str(starnet_stripe_webhook.owners_path)
+                    stripe_webhook_setup = 'ready'
+                except (RuntimeError, OSError):
+                    stripe_webhook_setup = 'listener failed'
+            checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
+            results = run_starnet_checks(checks, browser_env)
+            browser_passed = results['browser']['status'] == 'passed'
+            push_proof = starnet_push_proxy.proof() if starnet_push_proxy else None
+            email_proof = starnet_email_proxy.proof() if starnet_email_proxy else None
+            if email_proof is not None and browser_passed:
+                browser_passed = email_proof['connections'] > 0 and email_proof['ciphertextBytes'] > 0
+            if push_proof is not None and browser_passed:
+                browser_passed = push_proof['connections'] > 0 and push_proof['ciphertextBytes'] > 0
+            stripe_webhook_proof = starnet_stripe_webhook.proof() if starnet_stripe_webhook else None
+            if starnet_stripe_proxy and browser_passed:
+                browser_passed = bool(stripe_webhook_proof and
+                    stripe_webhook_proof['rejectedEvents'] == 0 and
+                    stripe_webhook_proof['acceptedEvents'].get('checkout.session.completed', 0) > 0)
+            smoke_passed = results['smoke']['status'] == 'passed' if 'smoke' in results else None
+            starnet_source = subprocess.check_output(
+                ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
+            (out / 'starnet-browser.json').write_text(json.dumps({
+                'starnet': starnet_source, 'web4Image': image,
+                'web5Source': subprocess.check_output(
+                    ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
+                'starSource': subprocess.check_output(
+                    ['git', '-C', str(root / 'STAR ODK'), 'rev-parse', 'HEAD'], text=True).strip(),
+                'apiCoreSource': subprocess.check_output(
+                    ['git', '-C', str(root / 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
+                'onodeCoreSource': subprocess.check_output(
+                    ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
+                'isolated': True, 'billingEnabled': bool(starnet_stripe_proxy), 'mintSandbox': bool(starnet_mint_env),
+                'nativeFixtureFailures': starnet_fixture_failures,
+                'hederaMint': bool(hedera_qualification and browser_passed), 'pinataMint': bool(pinata_qualification and browser_passed), 'testProject': browser_env.get('OASIS_STARTUP_STARNET_PROJECT'),
+                'chromiumPush': push_proof, 'resendTest': email_proof, 'portalSource': portal_source,
+                'stripeWebhookSetup': stripe_webhook_setup, 'stripeWebhook': stripe_webhook_proof,
+                'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
+                'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
+            }, indent=2))
+            if not browser_passed or smoke_passed is False or starnet_fixture_failures:
+                raise RuntimeError('STARNET qualification failed. See the dated smoke and browser reports.')
+        elif portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'
             api_state = json.loads(docker('inspect', api).stdout)[0]
             assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
@@ -8464,14 +8937,28 @@ print(JSON.stringify(facts));
             proof=catalogue_proxy.proof()
             assert 1<=proof['connections']<=proof['maximumConnections'] and 0<proof['ciphertextBytes']<=proof['maximumCiphertextBytes']
             assert proof['failures']==0 and proof['deniedConnections']==0 and proof['proxyStopped'] and proof['activeTunnels']==0
+        if starnet_push_proxy:
+            proof = starnet_push_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0
+        if starnet_email_proxy:
+            proof = starnet_email_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0
+        if starnet_stripe_proxy:
+            proof = starnet_stripe_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0
+            assert 0 < proof['connections'] <= proof['maximumConnections'] and 0 < proof['ciphertextBytes'] <= proof['maximumCiphertextBytes']
+        if starnet_pinata_proxy:
+            proof = starnet_pinata_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0 and proof['connections'] > 0
+            assert starnet_pinata_session.proof()['bothMetadataTypes'] and starnet_pinata_session.remaining == 0 and starnet_pinata_session.unverified == 0
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')
         native="const x=require('/app/host-sandbox-openvino.cjs');x.verifyNative(require('/app/openvino-model-server-pins.json'),AbortSignal.timeout(10000)).then(()=>console.log('native-metadata-verified')).catch(e=>{console.error(e);process.exit(1)})"
-        if o.profile == 'full':
+        if o.profile == 'full' and not starnet_root:
             docker('exec',api,'node','-e',native,timeout=20)
         docker('stop','--time','20',api,timeout=30)
         state=json.loads(docker('inspect',api).stdout)[0];assert state['State']['ExitCode']==0 and not state['State']['OOMKilled']
-        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full','gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':('map-places-mcp' if places_mcp else popup_group),'web6ImageDigest':web6_digest if places_mcp else None,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
+        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full' and not starnet_root,'gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':portal_checked and bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':('map-places-mcp' if places_mcp else None if starnet_root else popup_group),'web6ImageDigest':web6_digest if places_mcp else None,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
     finally:
         shutdown_error=None
         try:
@@ -8480,6 +8967,27 @@ print(JSON.stringify(facts));
             shutdown_error=type(cause).__name__
         if catalogue_proxy:
             (out/'catalogue-proxy.json').write_text(json.dumps(catalogue_proxy.proof(),indent=2))
+        if starnet_push_proxy:
+            (out/'starnet-push-relay.json').write_text(json.dumps(starnet_push_proxy.proof(), indent=2))
+        if starnet_email_proxy:
+            (out/'starnet-resend-relay.json').write_text(json.dumps(starnet_email_proxy.proof(), indent=2))
+        if starnet_stripe_proxy:
+            (out/'starnet-stripe-relay.json').write_text(json.dumps(starnet_stripe_proxy.proof(), indent=2))
+        if starnet_stripe_webhook:
+            stripe_final = starnet_stripe_webhook.proof()
+            (out/'starnet-stripe-webhook.json').write_text(json.dumps(stripe_final, indent=2))
+            if not stripe_final['stopped'] or stripe_final['rejectedEvents']:
+                shutdown_error = shutdown_error or 'Stripe Sandbox listener did not close cleanly or WEB4 rejected an owned event'
+        if starnet_pinata_session:
+            pinata_proof = starnet_pinata_session.proof()
+            (out/'starnet-pinata-cleanup.json').write_text(json.dumps(pinata_proof, indent=2))
+            browser_receipt = out/'starnet-browser.json'
+            if browser_receipt.exists():
+                evidence = json.loads(browser_receipt.read_text())
+                evidence['pinataCleanup'] = pinata_proof
+                browser_receipt.write_text(json.dumps(evidence, indent=2))
+        if starnet_pinata_proxy:
+            (out/'starnet-pinata-relay.json').write_text(json.dumps(starnet_pinata_proxy.proof(), indent=2))
         if ('container',api) in created:
             observed=json.loads(docker('inspect',api).stdout)[0]
             assert observed['Config']['Labels']['oasis.startup.owner']==marker
@@ -8503,7 +9011,30 @@ print(JSON.stringify(facts));
             assert absent(kind,name)
         if fixture_workspace is not None:
             fixture_workspace.cleanup()
-        (out/'cleanup.json').write_text(json.dumps({'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}))
+        cleanup = {'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}
+        if starnet_package_store is not None:
+            cleanup['starnetPackageStoreAbsent'] = not starnet_package_store.exists()
+        if hedera_qualification:
+            cleanup['hederaLocalNodeAbsent'] = bool(starnet_hedera and starnet_hedera.cleaned)
+        (out/'cleanup.json').write_text(json.dumps(cleanup))
+        if hedera_qualification or pinata_qualification or starnet_push_proxy or starnet_email_proxy:
+            browser_receipt = out/'starnet-browser.json'
+            if browser_receipt.exists():
+                evidence = json.loads(browser_receipt.read_text())
+                if hedera_qualification:
+                    evidence['hederaCleanup'] = cleanup.get('hederaLocalNodeAbsent', False)
+                    browser_receipt.write_text(json.dumps(evidence, indent=2))
+                public_fields = ('starnet', 'web4Image', 'web5Source', 'starSource', 'onodeCoreSource', 'apiCoreSource', 'isolated',
+                                 'browserPassed', 'testProject', 'portalSource', 'hederaMint', 'hederaCleanup', 'pinataMint', 'pinataCleanup')
+                public = {key: evidence[key] for key in public_fields if key in evidence}
+                for key, relay in (('chromiumPush', starnet_push_proxy), ('resendTest', starnet_email_proxy)):
+                    if relay:
+                        from owned_starnet_mint import public_relay_receipt
+                        public[key] = public_relay_receipt(relay.proof())
+                if not shutdown_error:
+                    print('STARNET_NATIVE_QUALIFICATION ' + json.dumps(public), flush=True)
+        if starnet_package_store is not None and not cleanup['starnetPackageStoreAbsent']:
+            raise RuntimeError('The isolated STARNET package store was not removed.')
         if shutdown_error:
             raise RuntimeError('Owned process cleanup failed ('+shutdown_error+').')
 

@@ -115,12 +115,19 @@ internal static class HederaSdkClient
             {
                 string transactionId = originalId;
                 string approvalId = null, mutationId = null, stage = null, status = null;
+                string mintPhase = "unspecified";
                 bool queryPaymentCapExceeded = false;
                 bool nativeIdReported = false;
                 Exception evidenceParseError = null;
                 try
                 {
                     using var parsed = JsonDocument.Parse(failure);
+                    if (parsed.RootElement.TryGetProperty("mintPhase", out var phaseLabel)
+                        && phaseLabel.ValueKind == JsonValueKind.String
+                        && phaseLabel.GetString() is string label
+                        && label is "setup" or "payload" or "signer" or "identity" or "connection" or "token-info"
+                            or "freeze" or "sign" or "persist" or "submit" or "receipt" or "completion")
+                        mintPhase = label;
                     queryPaymentCapExceeded = parsed.RootElement.TryGetProperty("failureCode", out var failureCode)
                         && failureCode.ValueKind == JsonValueKind.String && failureCode.GetString() == "QUERY_PAYMENT_CAP_EXCEEDED";
                     if (parsed.RootElement.TryGetProperty("transactionId", out var id))
@@ -144,6 +151,7 @@ internal static class HederaSdkClient
                 }
                 catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException || ex is InvalidDataException)
                 {
+                    mintPhase = "unreadable";
                     evidenceParseError = ex;
                     transactionId = originalId;
                     approvalId = null; mutationId = null; stage = null; status = null;
@@ -154,6 +162,7 @@ internal static class HederaSdkClient
                     + (stage == null ? "" : $" Failure stage: {stage}.")
                     + (status == null ? "" : $" Native status: {status}.")
                     + (queryPaymentCapExceeded ? " Query payment quote exceeds the configured cap; prior attempts still require reconciliation." : "");
+                if (action == "nftMint") reconciliation += $" Hedera mint phase: {mintPhase}.";
                 var message = (transactionId == null ? "Hedera SDK operation failed."
                     : $"Hedera verified success was not established for {transactionId}. Track the original transaction before retrying.") + reconciliation;
                 if (isMutation && (approvalId != null || stage is "submission" or "receipt" or "approval" or "mutation" or "readback"
