@@ -25,6 +25,13 @@ internal static partial class MongoNativeRecordWriter
         {
             var race=new MongoTransactionRetry.State();
             var result=await SaveOnceAsync(records,holon,updating,synchronous,preserveChildren,retainAccountHistory,childRoleWrite,race).ConfigureAwait(false);
+            // Gone on a later attempt means removed while it was being saved: a conflict, not a plain "not found",
+            // which a caller could read as a save that had nothing to do.
+            if(attempt>1 && result.ErrorCode==OASISResultErrorCodes.RecordNotFound)
+            {
+                var removed=new StorageLifecycleConflictException("Mongo record was removed while it was being saved.");
+                return new OASISResult<T> {IsError=true,ErrorCode=StorageLifecycleConflictException.ErrorCode,Exception=removed,Message=removed.Message};
+            }
             if(!race.TransientConflict || typeof(T)!=typeof(Holon) || attempt>=MongoTransactionRetry.MaxAttempts) return result;
             await MongoTransactionRetry.Delay(attempt,System.Threading.CancellationToken.None).ConfigureAwait(false);
         }

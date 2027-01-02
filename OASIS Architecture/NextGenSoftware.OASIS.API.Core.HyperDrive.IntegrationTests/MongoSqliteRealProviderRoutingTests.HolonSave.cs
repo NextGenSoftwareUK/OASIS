@@ -167,7 +167,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                     }
                 }
                 var result=await pending;
-                result.IsError.Should().BeTrue();result.IsSaved.Should().BeFalse();result.Result.Should().BeNull();
+                result.IsError.Should().BeTrue(mutation+": "+result.Message);result.IsSaved.Should().BeFalse();result.Result.Should().BeNull();
                 result.ErrorCode.Should().Be(Core.Helpers.StorageLifecycleConflictException.ErrorCode);
                 Core.Helpers.NativeMutationReconciliation.IsRequired(result.Exception).Should().BeFalse("CAS returned known no-match, not uncertain completion");
                 (manager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0).Should().Be(before);
