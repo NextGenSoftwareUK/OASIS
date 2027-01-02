@@ -11,7 +11,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.PinotOASIS;
 
-public partial class PinotOASIS
+public partial class PinotOASIS : ICosmicQueryStorageProvider
 {
     public static PinotOASIS ForOwnedSandboxQueries(string catalogue)
     {
@@ -22,8 +22,7 @@ public partial class PinotOASIS
         return new OwnedSandboxReadSource(ids);
     }
 
-    private sealed class OwnedSandboxReadSource : PinotOASIS, ICosmicQueryStorageProvider,
-        ICosmicReadOnlyQueryActivation, IDisposable
+    private sealed class OwnedSandboxReadSource : PinotOASIS, ICosmicReadOnlyQueryActivation, IDisposable
     {
         private readonly BoundedPublicKeyValueQuery _query;
         private readonly Guid _probe;
@@ -36,8 +35,8 @@ public partial class PinotOASIS
                 maximumConcurrentReads: 2, admittedRecordIds: ids.ToHashSet());
         }
 
-        public ProviderType QueryProviderType => Core.Enums.ProviderType.PinotOASIS;
-        public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+        public override ProviderType QueryProviderType => Core.Enums.ProviderType.PinotOASIS;
+        public override CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
 
         public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken = default)
         {
@@ -49,9 +48,9 @@ public partial class PinotOASIS
 
         public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync();
 
-        public Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(
+        public override Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(
             CosmicQueryPlan<T> plan, int maximumResults = 100,
-            CancellationToken cancellationToken = default) where T : IHolon
+            CancellationToken cancellationToken = default)
             => _query.ExecuteAsync(plan, maximumResults, IsProviderActivated, IsVersionControlEnabled, cancellationToken);
 
         public void Dispose() => ((PinotKeyValueBackend)Backend).Dispose();
