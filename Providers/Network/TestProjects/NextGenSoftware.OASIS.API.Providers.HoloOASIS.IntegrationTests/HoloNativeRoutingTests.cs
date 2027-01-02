@@ -275,6 +275,67 @@ public sealed class HoloNativeRoutingTests
         }
     }
 
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task ClosesAndConnectsAgainWithTheSameData(bool sync)
+    {
+        Assert.Equal("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        await InstallIsolatedApp.Value;
+        var admin = new Uri(Required("OASIS_HOLOCHAIN_ADMIN_URI"));
+        Assert.True(admin.IsLoopback);
+        var holo = OpenProvider(admin);
+        var holon = new Holon { Id = Guid.NewGuid(), Name = $"reconnect fixture {Guid.NewGuid():N}", CreatedByAvatarId = Guid.NewGuid() };
+        var saved = false;
+        try
+        {
+            await Connect();
+            var save = await holo.SaveHolonAsync(holon, saveChildren: false);
+            Assert.True(!save.IsError && save.IsSaved, save.Message);
+            saved = true;
+            var firstApp = holo.HoloNETClientAppAgent;
+
+            // Twice, so a handler or client left over from the first close would show.
+            for (var round = 0; round < 2; round++)
+            {
+                await Close();
+                await Connect();
+                Assert.NotSame(firstApp, holo.HoloNETClientAppAgent);
+                var loaded = sync ? holo.LoadHolon(holon.Id, loadChildren: false)
+                    : await holo.LoadHolonAsync(holon.Id, loadChildren: false);
+                Assert.True(!loaded.IsError && loaded.IsLoaded, loaded.Message);
+                Assert.Equal(holon.Name, loaded.Result.Name);
+            }
+        }
+        finally
+        {
+            if (saved)
+            {
+                if (!holo.IsProviderActivated) await Connect();
+                var removed = await holo.DeleteHolonAsync(holon.Id);
+                Assert.True(!removed.IsError && removed.IsDeleted, removed.Message);
+            }
+            if (holo.IsProviderActivated) await Close();
+        }
+
+        async Task Connect()
+        {
+            var opened = sync ? holo.ActivateProvider() : await holo.ActivateProviderAsync();
+            Assert.True(!opened.IsError && opened.Result, opened.Message);
+            Assert.True(holo.IsProviderActivated);
+            Assert.Equal(System.Net.WebSockets.WebSocketState.Open, holo.HoloNETClientAdmin.State);
+            Assert.Equal(System.Net.WebSockets.WebSocketState.Open, holo.HoloNETClientAppAgent.State);
+        }
+
+        async Task Close()
+        {
+            var app = holo.HoloNETClientAppAgent;
+            var closed = sync ? holo.DeActivateProvider() : await holo.DeActivateProviderAsync();
+            Assert.True(!closed.IsError && closed.Result, closed.Message);
+            Assert.False(holo.IsProviderActivated);
+            Assert.NotEqual(System.Net.WebSockets.WebSocketState.Open, holo.HoloNETClientAdmin.State);
+            Assert.NotEqual(System.Net.WebSockets.WebSocketState.Open, app.State);
+        }
+    }
+
     private static async Task InstallIsolatedAppAsync()
     {
         var endpoint = new Uri(Required("OASIS_HOLOCHAIN_ADMIN_URI"));
