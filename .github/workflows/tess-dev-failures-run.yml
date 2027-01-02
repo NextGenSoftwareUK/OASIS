@@ -1,0 +1,119 @@
+name: tess dev failures run
+
+on:
+  push:
+    branches: [ tess/dev-failures-run ]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          persist-credentials: false
+      - name: Submodules
+        env:
+          PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          set -euo pipefail
+          AUTH=$(printf 'x-access-token:%s' "$PAT" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
+          git -C OASIS submodule update --init --recursive --quiet > /dev/null 2>&1
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned commit
+        id: pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and test
+        working-directory: OASIS
+        run: |
+          set -uo pipefail
+          logs="$RUNNER_TEMP/logs"; mkdir -p "$logs"
+          flags="--configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -nologo"
+          docker run -d --name db -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all --setParameter enableTestCommands=1 > "$logs/db.log" 2>&1
+          for i in $(seq 90); do docker exec db mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >> "$logs/db.log" 2>&1 && break; sleep 1; done
+          docker exec db mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})' >> "$logs/db.log" 2>&1
+          for i in $(seq 90); do docker exec db mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >> "$logs/db.log" 2>&1 && break; sleep 1; done
+          export SUBSCRIPTION_TEST_MONGODB_URI='mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000'
+          export OASIS_OWNED_RECOVERY_REPLICA_URI='mongodb://127.0.0.1:27029/?directConnection=true&serverSelectionTimeoutMS=2000'
+          export OASIS_TEST_MONGODB_URI='mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs'
+          export MONGODBOASIS_CONNECTIONSTRING='mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs'
+          hd="OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests"
+          core="OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests"
+          mongo="Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests"
+          i=0
+          run() {
+            i=$((i+1)); rc=0
+            dotnet test "$1" $flags --filter "$2" --blame-hang-timeout 5m --logger trx --results-directory "$logs/r$i" < /dev/null > "$logs/test$i.log" 2>&1 || rc=$?
+            python3 - "$logs/r$i" "$2" "$rc" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          folder, name, rc = sys.argv[1:]
+          passed = failed = total = 0
+          for path in glob.glob(folder + '/**/*.trx', recursive=True):
+              for c in ET.parse(path).getroot().iter('{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}Counters'):
+                  total += int(c.get('total')); passed += int(c.get('passed')); failed += int(c.get('failed'))
+          print(f'{name}: exit {rc}, passed {passed}, failed {failed}, total {total}')
+          PY
+          }
+          for c in CosmosEscrowConfigurationTests HederaWalletFailureTests RealProviderRoutingTests MongoSqliteRealProviderRoutingTests SqlitePlaceVisitAttributionTests; do
+            run "$hd" "FullyQualifiedName~.$c."
+          done
+          run "$core" "FullyQualifiedName~ActivityBadgeTests"
+          run "$mongo" "FullyQualifiedName~MongoDBOASIS"
+      - name: Seal logs
+        if: always()
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/to.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIID7jCCAlagAwIBAgIUK7/wsmvZT5ffp93xkjHb73PMA+gwDQYJKoZIhvcNAQEL
+          BQAwFzEVMBMGA1UEAwwMdGVzcy1jaS1sb2dzMB4XDTI3MDEwMjAyMzMwN1oXDTI3
+          MDIwMTAyMzMwN1owFzEVMBMGA1UEAwwMdGVzcy1jaS1sb2dzMIIBojANBgkqhkiG
+          9w0BAQEFAAOCAY8AMIIBigKCAYEA6IVi2AvjnJ+REp2OdnOCUttGYGIkwN1uBhU1
+          Aib/PlakUHLPPq2XbDmVK9IbSOUvUQM3bKjigyMPpLwKmsk1yGKEN2D0EGnYZ5Xh
+          YTDPyDFPDoLOmTa8MJbnieI9VOYEmlVLklnLH2wlMQ5K/kls/K5StjAraS1WARM9
+          uNfdrU3OK9ExASmgwtSTCaaVSwwvf+RceMi/eDMeS3qiXmNJMQOpa8d9VtRvSDlU
+          qgseTWvRdO/0OPS5Z/ASiO7+5NLpRYzEV3WeYfnI2mkPjiOE2KwaI7iGlQc9MYTi
+          8aenT3FAMtgAaP8hGltUZmW56OzdquZpVPGuYeEchAJM7B0r6VOVnZ29NHdVu7MJ
+          nyk023lwHS0XAOVaBRZTLnDTb3GaVYS3jMLdfyzQthdHyz199nTC4ne8ecZ6OEpc
+          frJYu7+7y/GYs0RRRJVg488AT4EADjYPqVR657D1UvR60aZ5t8eVWxxC6Z6f6EwA
+          3WHGXx1LG9MewVK4LnGyixq+At0VAgMBAAGjMjAwMB0GA1UdDgQWBBQVT/1s0KHR
+          O5j3IsP79Iw1ekr8DjAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IB
+          gQAIbEUMW1sJI99TxhXfnLrkDZGWrvidYfLavKcmsrnCrfp9pZughAHGKTcsK/33
+          1DZEawo/kwXmlMADVdgtW5qk7sfAHZwaH0GkTKM8xKGwjs/Q/w/oPTNVWVIUXTwJ
+          cusWSC37uqYzUn06I6+RRoSY3qPLvWO1CahnVk6g5CyDLSD6Oev15hG8qZamt1CR
+          7y0pxqZ/XyixVLdau/9xy+gZjufK059MXC3TQ30DfVhUujjeEGZ/eUtILoM6kGSp
+          ZOneknQcVnYEcQ6f0ECR+m0TT+sqA+Sjf/bRiqlp5auj6NCFWDZJTH2zLv02W5ei
+          zardTv2v7cUWZgr8HYRx4p00Kq3sR6ZdzR6ILmw070C6cggT4kn3AMFUpyEa2p6K
+          sE7wbkmkIQklZg1fRJRpdp8iZPGqggHU+lzYFeZeexYm8+DcI265v+U8VWO20Wn5
+          c0rL1hXI5qmbsLWQu4B7vWgFpg0NI7OQPkM73vyQH4BJhSPle5iyRqV89eW2OLqb
+          dPo=
+          -----END CERTIFICATE-----
+          PEM
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/logs.tgz" logs
+          openssl cms -encrypt -binary -aes256 -in "$RUNNER_TEMP/logs.tgz" -outform DER -out "$RUNNER_TEMP/logs.enc" "$RUNNER_TEMP/to.pem"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sealed-tess
+          path: ${{ runner.temp }}/logs.enc
+          retention-days: 3
