@@ -33,8 +33,10 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
         Assert.NotNull(workspace);
         var directory = Path.GetFullPath(Path.Combine(workspace!.FullName, "TestResults/HyperDriveMongoSqliteCurrent")); Directory.CreateDirectory(directory);
         using var lease = File.Open(Path.Combine(directory, "environment.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        var path = Path.GetFullPath(Path.Combine(directory, "replica-cross-provider-current.db"));
-        const string databaseName = "cosmic_cross_provider_fixture";
+        // One database and file per case: a failed case keeps its data for inspection without failing the others.
+        var fixture = (synchronous ? "sync" : "async") + (mongoSource ? "_from_mongo" : "_from_sqlite");
+        var path = Path.GetFullPath(Path.Combine(directory, "replica-cross-provider-" + fixture + ".db"));
+        var databaseName = "cosmic_cross_provider_" + fixture;
         var client = new MongoClient(uri); using var cursor = await client.ListDatabaseNamesAsync();
         Assert.DoesNotContain(databaseName, await cursor.ToListAsync()); Assert.False(File.Exists(path));
         var database = client.GetDatabase(databaseName); await database.CreateCollectionAsync("CosmicOwnedFixture");
