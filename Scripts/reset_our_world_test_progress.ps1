@@ -10,7 +10,7 @@ param(
     [switch]$Apply,
     [string]$Web4BaseUrl = 'https://dev.api.web4.oasisomniverse.one',
     [string]$Web5BaseUrl = 'https://dev.api.starnet.oasisomniverse.one',
-    [ValidateNotNullOrEmpty()][string]$Provider = 'MongoDBOASIS',
+    [ValidateNotNullOrEmpty()][string]$Provider = 'Default',
     [string]$CredentialPath = (Join-Path $env:LOCALAPPDATA 'OASIS/our-world-geonft-seed.credential.clixml'),
     [string]$GeoHotSpotManifestPath = (Join-Path $env:LOCALAPPDATA 'OASIS/our-world-geohotspot-quest-matrix.json'),
     [string]$BackupDirectory = (Join-Path $env:LOCALAPPDATA 'OASIS/OurWorldTestResetBackups')

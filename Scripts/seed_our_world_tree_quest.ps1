@@ -103,7 +103,7 @@ function Invoke-QuestSeedApi($base, $path, $method='Get', $body=$null) {
 }
 try {
     # The manifest is the authority for quest identity, not a title-based count of arbitrary pickups.
-    $geo = @(Invoke-QuestSeedApi $Web4BaseUrl 'nft/load-all-geo-nfts/MongoDBOASIS/false')
+    $geo = @(Invoke-QuestSeedApi $Web4BaseUrl 'nft/load-all-geo-nfts/Default/false')
     for ($i=0; $i -lt $ids.Count; $i++) {
         $id = $ids[$i]
         $placement = @($geo | Where-Object id -eq $id)

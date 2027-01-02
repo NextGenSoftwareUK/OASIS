@@ -41,7 +41,7 @@ function Invoke-OasisApi($base, $path, $method='Get', $body=$null) {
 }
 
 try {
-    $geoNFTs = @(Invoke-OasisApi $Web4BaseUrl 'nft/load-all-geo-nfts/MongoDBOASIS/false')
+    $geoNFTs = @(Invoke-OasisApi $Web4BaseUrl 'nft/load-all-geo-nfts/Default/false')
     $inventory = @(Invoke-OasisApi $Web4BaseUrl 'avatar/inventory')
     foreach ($id in $ids) {
         if (@($geoNFTs | Where-Object { [string]$_.id -eq $id }).Count -ne 1) {

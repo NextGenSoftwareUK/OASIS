@@ -26,7 +26,7 @@ param(
     [string]$CredentialPath,
     [ValidateRange(-85, 85)][double]$Latitude = 31.54998,
     [ValidateRange(-180, 180)][double]$Longitude = 74.27728,
-    [string]$Provider = 'MongoDBOASIS',
+    [string]$Provider = 'Default',
     [string]$OnChainProvider = 'SolanaOASIS',
     [string]$NFTStandardType = 'SPL',
     [string]$Title = 'Our World Desktop GeoNFT Demo',

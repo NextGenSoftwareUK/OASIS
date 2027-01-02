@@ -9,7 +9,7 @@ Requires the GeoNFT collection-rules deployment. Does not verify Unity visuals.
 param([switch]$Apply,
     [string]$Web4BaseUrl='https://dev.api.web4.oasisomniverse.one',
     [string]$Web5BaseUrl='https://dev.api.starnet.oasisomniverse.one',
-    [ValidateNotNullOrEmpty()][string]$Provider='MongoDBOASIS',
+    [ValidateNotNullOrEmpty()][string]$Provider='Default',
     [string]$CredentialPath=(Join-Path $env:LOCALAPPDATA 'OASIS/our-world-geonft-seed.credential.clixml'))
 $ErrorActionPreference='Stop'
 if (!$Apply) { throw 'This collects demo trees and resets their data afterward. Use -Apply to execute.' }

@@ -119,7 +119,7 @@ try {
                 Write-Host "Minting $($fixture.name)..."
                 $nft = Invoke-OasisApi $Web4BaseUrl 'nft/mint-nft' 'Post' @{
                 title=$fixture.name; description=$fixture.description; symbol=$fixture.symbol; imageUrl=$fixture.image
-                numberToMint=1; price=0; discount=0; offChainProvider='MongoDBOASIS'; onChainProvider='SolanaOASIS'
+                numberToMint=1; price=0; discount=0; offChainProvider='Default'; onChainProvider='SolanaOASIS'
                 nftOffChainMetaType='OASIS'; nftStandardType='SPL'; sendToAvatarAfterMintingId=$avatar.id
                 storeNFTMetaDataOnChain=$false; waitTillNFTMinted=$true; waitForNFTToMintInSeconds=180; attemptToMintEveryXSeconds=1
                 waitTillNFTVerified=$true; waitForNFTToVerifyInSeconds=180; attemptToVerifyEveryXSeconds=1
@@ -131,7 +131,7 @@ try {
             $saved=[pscustomobject]@{ key=$fixture.key; sourceNFTId=[string]$nft.id; geoNFTId=$null; name=$fixture.name; rarity=$fixture.rarity; quest=$fixture.quest }
             $manifest.fixtures += $saved; Save-Manifest
         }
-        $source = Invoke-OasisApi $Web4BaseUrl "nft/load-nft-by-id/$($saved.sourceNFTId)/MongoDBOASIS/false"
+        $source = Invoke-OasisApi $Web4BaseUrl "nft/load-nft-by-id/$($saved.sourceNFTId)/Default/false"
         $source = Invoke-OasisApi $Web4BaseUrl 'nft/update-web4-nft' 'Post' @{
             id=$saved.sourceNFTId; title=$fixture.name; description=$fixture.description; imageUrl=$fixture.image
             currentOwnerAvatarId=$avatar.id; mintedByAvatarId=$avatar.id
@@ -150,7 +150,7 @@ try {
                 throw "Source NFT $($saved.sourceNFTId) is not owned by the authenticated fixture avatar."
             }
             $geo = Invoke-OasisApi $Web4BaseUrl 'nft/place-geo-nft' 'Post' @{
-                originalOASISNFTId=[string]$saved.sourceNFTId; originalOASISNFTOffChainProvider='MongoDBOASIS'; geoNFTMetaDataProvider='MongoDBOASIS'
+                originalOASISNFTId=[string]$saved.sourceNFTId; originalOASISNFTOffChainProvider='Default'; geoNFTMetaDataProvider='Default'
                 lat=$point.lat; long=$point.long; permSpawn=$fixture.perm; allowOtherPlayersToAlsoCollect=$fixture.share
                 globalSpawnQuantity=$fixture.global; playerSpawnQuantity=$fixture.player; respawnDurationInSeconds=$fixture.cooldown
             }
