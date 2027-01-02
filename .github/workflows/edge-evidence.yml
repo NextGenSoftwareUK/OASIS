@@ -38,7 +38,7 @@ jobs:
         run: |
           import glob,json
           p=[f for f in glob.glob('holochain-client-csharp/NextGenSoftware.Holochain.HoloNET.Client/**/HoloNETClientAdmin - Requests.cs',recursive=True)]
-          assert len(p)==1; s=open(p[0],encoding='utf-8-sig').read(); k='Task<T> returnValue = _taskCompletionCallBack[id].Task;'
+          assert len(p)==1; s=open(p[0],encoding='utf-8-sig').read(); k='\n            Task<T> returnValue = _taskCompletionCallBack[id].Task;'; assert s.count(k)==1
           i=s.rindex(k)+len(k)
           s=s[:i]+' { var t0 = System.DateTime.UtcNow; var fn = holochainConductorFunctionName; _ = returnValue.ContinueWith(_ => { lock (typeof(HoloNETClientAdmin)) System.IO.File.AppendAllText(System.Environment.GetEnvironmentVariable("ADMIN_TIMES"), $"{t0:HH:mm:ss.fff} {(System.DateTime.UtcNow - t0).TotalSeconds:F2} {fn}\\n"); }); }'+s[i:]
           open(p[0],'w',encoding='utf-8-sig').write(s)
