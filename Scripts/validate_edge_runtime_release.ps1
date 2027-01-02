@@ -19,6 +19,7 @@ $holoHAppRoot = Join-Path (Split-Path $repoRoot -Parent) 'OASIS-Holochain-hApp'
 $artifactsPath = Join-Path $repoRoot $ArtifactsDirectory
 $sourcePathsFile = Join-Path $PSScriptRoot 'holo_happ_provenance_paths.txt'
 . (Join-Path $PSScriptRoot 'holo_happ_provenance.ps1')
+. (Join-Path $PSScriptRoot 'edge_release_test_steps.ps1')
 $releaseSourceCommit = (& git -C $repoRoot rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($releaseSourceCommit)) {
     throw 'Unable to resolve the release source commit before validation.'
@@ -60,6 +61,8 @@ if ($RequirePhysicalDeviceEvidence -and [string]::IsNullOrWhiteSpace($PhysicalDe
 if ($LASTEXITCODE -ne 0) {
     throw "Physical-device evidence validator tests failed with exit code $LASTEXITCODE."
 }
+
+& (Join-Path $PSScriptRoot 'test_edge_release_test_steps.ps1')
 
 & (Join-Path $repoRoot 'Scripts\validate_dependency_security.ps1')
 if ($LASTEXITCODE -ne 0) {
@@ -198,63 +201,63 @@ if ($Profile -eq 'HoloEnabled') {
 }
 
 # Run serially because the shared multi-target Core project writes one XML documentation file.
-Invoke-DotNet @('test', $projects.DnaTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.DnaTests, '--configuration', $Configuration,
     '--logger', 'trx;LogFileName=dna.trx', '--results-directory', $artifactsPath, '--nologo')
 # Core's admitted-controller tests load the real compiled WEB4 controllers, so build that artifact first.
 Invoke-DotNet @('build', $projects.OnodeWebApi, '--configuration', $Configuration, '--nologo')
-Invoke-DotNet @('test', $projects.CoreTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.CoreTests, '--configuration', $Configuration,
     # The Blockscout and Urbit native tests need an explicit owned native fixture and skip themselves without one;
 # the release report allows no skipped tests, so they are qualified in their own native runs, not here.
     '--filter', 'FullyQualifiedName!~BlockscoutPublicNativeQualificationTests&FullyQualifiedName!~IdleSleepNativeQualificationTests&FullyQualifiedName!~UrbitNativeWeb4',
     '--logger', 'trx;LogFileName=core-hyperdrive.trx',
     '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.EdgeStoreTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.EdgeStoreTests, '--configuration', $Configuration,
     '--logger', 'trx;LogFileName=edge-store.trx', '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.EdgeRuntimeTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.EdgeRuntimeTests, '--configuration', $Configuration,
     '--logger', 'trx;LogFileName=edge-runtime.trx', '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnetTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnetTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~ONETRequestResponseTests|FullyQualifiedName~ONETProviderCapabilitySourceTests|FullyQualifiedName~ONETDiscoveryTests', '--logger', 'trx;LogFileName=onet-sync.trx',
     '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnetTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnetTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~OASISPersistenceTests', '--logger', 'trx;LogFileName=hyperdrive-persistence.trx',
     '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnetTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnetTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~AIOptimizationEngineTests', '--logger', 'trx;LogFileName=hyperdrive-ai.trx',
     '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnetTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnetTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~PredictiveFailoverEngineTests', '--logger', 'trx;LogFileName=hyperdrive-predictive-failover.trx',
     '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnetTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnetTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~QuestProgressIdempotencyTests', '--logger', 'trx;LogFileName=quest-idempotency.trx',
     '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OGEngineTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OGEngineTests, '--configuration', $Configuration,
     # OGEngine's Edge graph converges on the multi-target Native Edge endpoint through
     # Edge.Runtime and Edge.ONET.Runtime. Serialize this build so MSBuild cannot schedule
     # two netstandard inner builds that write the same deps.json concurrently.
     '--maxcpucount:1',
     '--filter', 'FullyQualifiedName~EdgeClientLifecycleTests|FullyQualifiedName~NativeGameplayLifecycleTests', '--logger', 'trx;LogFileName=ogengine-edge-client.trx',
     '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~HyperDrivePeerBindingControllerTests',
     '--logger', 'trx;LogFileName=onet-peer-binding.trx', '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~HyperDriveSyncControllerTests',
     '--logger', 'trx;LogFileName=hosted-sync-api.trx', '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~KarmaWeightingControllerTests',
     '--logger', 'trx;LogFileName=karma-weighting-policy.trx', '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnodeCommandTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnodeCommandTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~HyperDriveCommandExecutorTests',
     '--logger', 'trx;LogFileName=hosted-command-executor.trx', '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.StarWebApiTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.StarWebApiTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~GeoHotSpotsControllerTests',
     '--logger', 'trx;LogFileName=web5-geohotspot-authority.trx', '--results-directory', $artifactsPath, '--nologo')
-Invoke-DotNet @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.OnodeWebApiTests, '--configuration', $Configuration,
     '--filter', 'FullyQualifiedName~HyperDriveOfflineSessionGrantIssuerTests|FullyQualifiedName~JwtMiddlewareTests',
     '--logger', 'trx;LogFileName=offline-session-grants.trx',
     '--results-directory', $artifactsPath, '--nologo')
 Invoke-DotNet @('build', $projects.Mongo, '--configuration', $Configuration, '--nologo')
-Invoke-DotNet @('test', $projects.HyperDriveMigrationTests, '--configuration', $Configuration,
+Invoke-DotNetTest @('test', $projects.HyperDriveMigrationTests, '--configuration', $Configuration,
     '--logger', 'trx;LogFileName=hyperdrive-migration.trx', '--results-directory', $artifactsPath, '--nologo')
 Invoke-DotNet @('build', $projects.OnodeWebApi, '--configuration', $Configuration, '--nologo')
 
@@ -314,8 +317,10 @@ Remove-Item -LiteralPath $nativeArtifactsFullPath -Recurse -Force
 
 if ($Profile -eq 'HoloEnabled') {
     Invoke-DotNet @('build', $projects.HoloClient, '--configuration', $Configuration, '--nologo')
-    & (Join-Path $PSScriptRoot 'test_holonet_live_release.ps1') -Project $projects.HoloClientTests `
-        -Happ (Join-Path $artifactsPath 'oasis.happ') -ResultsDirectory $artifactsPath -Configuration $Configuration
+    Invoke-IndependentTestStep 'HoloNET live release tests' {
+        & (Join-Path $PSScriptRoot 'test_holonet_live_release.ps1') -Project $projects.HoloClientTests `
+            -Happ (Join-Path $artifactsPath 'oasis.happ') -ResultsDirectory $artifactsPath -Configuration $Configuration
+    }
     Invoke-DotNet @('build', $projects.HoloOrm, '--configuration', $Configuration, '--nologo')
     Invoke-DotNet @('build', $projects.HoloUnity, '--configuration', $Configuration,
         '--framework', 'netstandard2.1', '--nologo')
@@ -329,11 +334,14 @@ if ($Profile -eq 'HoloEnabled') {
         'OpenTelemetry.Extensions.Hosting',
         'OpenTelemetry.Exporter.OpenTelemetryProtocol'
     )
-    Invoke-DotNet @('test', $projects.HoloUnityTests, '--configuration', $Configuration,
+    Invoke-DotNetTest @('test', $projects.HoloUnityTests, '--configuration', $Configuration,
         '--logger', 'trx;LogFileName=holooasis-unity.trx', '--results-directory', $artifactsPath, '--nologo')
-    Invoke-DotNet @('test', $projects.HoloEdgeTests, '--configuration', $Configuration,
+    Invoke-DotNetTest @('test', $projects.HoloEdgeTests, '--configuration', $Configuration,
         '--logger', 'trx;LogFileName=holooasis-edge.trx', '--results-directory', $artifactsPath, '--nologo')
 }
+
+# Nothing is packaged when any test step failed.
+Assert-NoFailedTestSteps
 
 foreach ($project in $edgeProjects) {
     Invoke-DotNet @('pack', $project, '--configuration', $Configuration, '--output', $artifactsPath, '--nologo')
