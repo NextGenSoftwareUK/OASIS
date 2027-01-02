@@ -10,11 +10,12 @@ namespace NextGenSoftware.OASIS.API.Providers.GOMapOASIS.UnitTests;
 [TestClass]
 public sealed class OSRMNativeRouteTests
 {
-    [TestMethod]
+    // Needs cloud qualification (COSMIC_GOMAP_NATIVE_ROUTE); excluded from the offline run.
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task ThreeFixedPublicBerlinRoutesUseActualClient()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_GOMAP_NATIVE_ROUTE") != "fixed-public-berlin")
-            Assert.Inconclusive("Native routing requires explicit cloud qualification (COSMIC_GOMAP_NATIVE_ROUTE=fixed-public-berlin); never run as part of the controlled suite.");
+            Assert.Fail("Native routing requires explicit cloud qualification (COSMIC_GOMAP_NATIVE_ROUTE=fixed-public-berlin); never run as part of the controlled suite.");
         Assert.AreEqual("true",Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var points=new[]{new Geolocation(52.517037,13.388860),new Geolocation(52.529407,13.397634),new Geolocation(52.523219,13.428555)};
         var directory=Path.GetFullPath(Environment.GetEnvironmentVariable("COSMIC_GOMAP_NATIVE_EVIDENCE_DIRECTORY")!);
