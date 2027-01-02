@@ -676,6 +676,14 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             avatar.RefreshTokens = new List<RefreshToken> { new RefreshToken { Id = 7, Token = rotatedRefreshToken,
                 CreatedByIp = "127.0.0.2", Expires = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc) } };
             var rotatedSave = synchronous ? router.RouteRequest<IAvatar>(avatarRequest) : await router.RouteRequestAsync<IAvatar>(avatarRequest);
+            // SQLite now enforces unique identities. Remove the indexes from this owned database only, to stand for
+            // data written before they existed: routing must still reject such duplicates as ambiguous.
+            using (var control = new DataContext($"Data Source={dbPath};Pooling=False"))
+            {
+                var uniqueIndexes = control.Database.SqlQueryRaw<string>(
+                    "SELECT name AS Value FROM sqlite_master WHERE type='index' AND tbl_name IN ('Avatar','AvatarDetail') AND sql LIKE 'CREATE UNIQUE%'").ToList();
+                foreach (var index in uniqueIndexes) control.Database.ExecuteSqlRaw($"DROP INDEX \"{index}\"");
+            }
             foreach (var ambiguousPrimary in new[] { ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS })
             {
                 var primaryStore = ambiguousPrimary == ProviderType.MongoDBOASIS ? (IOASISStorageProvider)mongo : sqlite;
