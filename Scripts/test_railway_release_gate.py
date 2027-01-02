@@ -92,6 +92,9 @@ class ReleaseGateContracts(unittest.TestCase):
         values['SUBSCRIPTION_MONGODB_DATABASE'] = 'staging_accounting'
         gate.validate_staging_variables(values, 'staging', 'staging_accounting')
 
+    def test_staging_uses_the_environment_database_name(self):
+        self.assertEqual(gate.CONFIG['stagingIsolation']['mongoDbName'], 'OASISAPI_STAGING')
+
     def test_database_identity_must_match_reviewed_staging_user(self):
         import json
         values = {'OASIS_DNA_JSON': json.dumps({'OASIS': {'StorageProviders': {'MongoDBOASIS': {

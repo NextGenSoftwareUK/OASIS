@@ -1,7 +1,7 @@
 param([switch]$Apply)
 $ErrorActionPreference = 'Stop'
 trap { Write-Error ('Staging isolation failed: ' + $_.Exception.GetType().Name + '. No secrets are included in this diagnostic.') -ErrorAction Continue; exit 1 }
-$appDatabase = 'oasis_staging'
+$appDatabase = 'OASISAPI_STAGING'
 $ledgerDatabase = 'oasis_subscription_accounting_staging'
 $marker = '_staging_isolation'
 
@@ -58,7 +58,7 @@ $client = [MongoDB.Driver.MongoClient]::new($settings)
 $cancel = [Threading.CancellationToken]::None
 
 foreach ($name in @($appDatabase,$ledgerDatabase)) {
-    if ($name -notmatch '^oasis(_subscription_accounting)?_staging$') { throw 'Invalid staging target' }
+    if ($name -notmatch '^(OASISAPI_STAGING|oasis_subscription_accounting_staging)$') { throw 'Invalid staging target' }
     $database = $client.GetDatabase($name, $null)
     $cursor = $database.ListCollectionNames([MongoDB.Driver.ListCollectionNamesOptions]::new(), $cancel)
     $collections = @()
