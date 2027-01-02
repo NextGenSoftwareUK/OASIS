@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
 
         internal static readonly IReadOnlySet<string> AvatarGraphQLRootFields = new HashSet<string>(StringComparer.Ordinal)
         {
-            "placesNearby", "placesPresence", "placesVisits", "observePlace"
+            "placesNearby", "placesPresence", "placesVisits", "observePlace", "updateAvatar"
         };
 
         internal static readonly IReadOnlySet<string> AvatarGrpcMethods = new HashSet<string>(StringComparer.Ordinal)

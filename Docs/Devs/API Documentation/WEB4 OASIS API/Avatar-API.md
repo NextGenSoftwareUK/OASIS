@@ -1066,6 +1066,9 @@ Three public routes (no session or API key needed), on `AvatarAuthController`. g
 
 ## Concurrent changes to an account
 
+GraphQL `updateAvatar` needs a signed-in avatar and changes only its own title, first name and last name (a Wizard may change any
+avatar's). It does not change the email address or username.
+
 A profile update (`update-by-id`, `update-by-email`, `update-by-username`, GraphQL `updateAvatar`, `update-settings`) is applied to a fresh copy of the account, so it cannot undo a newer password, session, key or setting change made by another request. On Mongo, SQLite and Neo4j a save made from an older revision is refused; the server then loads the account again and re-applies the change, up to 3 times. If the account keeps changing, the reply is an error with code `AVATAR_SAVE_CONFLICT` ("The account was changed by another request. Load it again and retry."); the caller retries. Other storage providers do not compare revisions, so there the last writer wins.
 
 ## Data history settings (sealed history and version purge)
