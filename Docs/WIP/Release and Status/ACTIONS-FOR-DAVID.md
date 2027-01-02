@@ -2,6 +2,14 @@
 
 Awaiting DNS and certificate access. Both existing Railway HTTP routes downgrade upstream requests to HTTP/1.1. For standard native clients, provision DNS and trusted TLS for `grpc.dev.api.web4.oasisomniverse.one` and `grpc.dev.api.starnet.oasisomniverse.one` through the domain administrator, or provide an existing HTTP/2 ingress with upstream HTTP/2. Keep keys in the deployment secret store. No secrets in chat. Coordinate DNS targets with the Railway TCP endpoints before switching clients. See [transport setup](../../Devs/API%20Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md).
 
+## HOLONET-467-MAIN-2027-01-01 - Approve merging HoloNET 4.6.7 into the client's main branch (Cosmo (Claude))
+
+Status: waiting on David, 1 January 2027. Not urgent: the packages are already published.
+
+- What: https://github.com/holochain-open-dev/holochain-client-csharp/pull/43 brings `main` up to the published 4.6.7.
+- Why you: `main` needs an approving review, and GitHub does not let the account that opened the PR approve it.
+- Step: tell Cosmo "Yes, admin-merge PR 43", or have another maintainer approve it.
+
 ## SQLITE-VOLUMES-2026-12-28 - Permanent storage for live WEB6 to WEB10 (Tech Lead (Claude))
 
 Status: withdrawn, 28 December 2026. Nothing for David to do; do not ask again.
