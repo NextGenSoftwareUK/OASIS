@@ -62,7 +62,7 @@ jobs:
           for l in open('run.txt',encoding='utf-8',errors='replace'):
               if re.search(r'^ +Failed [A-Z]|(Passed|Failed)! |error (CS|MSB|NU)',l): print(l.strip()[:190])
           sec=lambda t:sum(float(x)*y for x,y in zip(t.split(':'),(3600,60,1)))
-          T=[l.split() for l in open('times.txt')]; C=[(sec(a),float(b)) for a,b in (l.split() for l in open('cpu.txt'))]
+          T=[l.replace(',','.').split() for l in open('times.txt')]; C=[(sec(a),float(b)) for a,b in (l.replace(',','.').split() for l in open('cpu.txt'))]
           d={}
           for a,b,f in T: d.setdefault(f,[]).append(float(b))
           print('cores',os.cpu_count())
