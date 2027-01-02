@@ -5,7 +5,7 @@ name: Telegram native storage
 
 on:
   push:
-    branches: [Development, work/hd-matrix-wiring]
+    branches: [Development, work/hd-matrix-wiring, fix/audit-batch12-telegram-holons]
     paths:
       - '.github/workflows/telegram-native-storage.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.TelegramOASIS/**'
@@ -65,12 +65,14 @@ jobs:
             exit "$status"
           }
           trap cleanup EXIT
-          container="$(docker run -d -p 127.0.0.1:27031:27017 mongo:7)"
+          container="$(docker run -d -p 127.0.0.1:27031:27017 mongo:7 --replSet rs0)"
           for attempt in {1..45}; do
             if docker exec "$container" mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1; then break; fi
             [[ "$attempt" != 45 ]]
             sleep 2
           done
-          export OASIS_TELEGRAM_CONFORMANCE_MONGO="mongodb://127.0.0.1:27031"
-          dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TelegramOASIS.IntegrationTests"             --filter "FullyQualifiedName~TelegramHyperDriveFeatureTests"             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
+          docker exec "$container" mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          docker exec "$container" mongosh --quiet --eval 'for (let i = 0; i < 60 && !db.hello().isWritablePrimary; i++) sleep(1000); if (!db.hello().isWritablePrimary) quit(1)'
+          export OASIS_TELEGRAM_CONFORMANCE_MONGO="mongodb://127.0.0.1:27031/?directConnection=true"
+          dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TelegramOASIS.IntegrationTests"             --filter "FullyQualifiedName~TelegramHyperDriveFeatureTests|FullyQualifiedName~TelegramRecordHolonTests"             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|TelegramOASIS|' "$RUNNER_TEMP/test.log"
