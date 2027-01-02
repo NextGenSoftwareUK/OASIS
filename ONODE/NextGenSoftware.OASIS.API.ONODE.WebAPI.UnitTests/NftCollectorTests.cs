@@ -9,6 +9,8 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
+using Avatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
+
 public sealed class NftCollectorTests
 {
     private static Avatar Caller(AvatarType type) => new() { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(type) };
