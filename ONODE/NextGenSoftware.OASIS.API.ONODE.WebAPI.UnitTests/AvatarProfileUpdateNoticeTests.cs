@@ -49,7 +49,8 @@ public sealed class AvatarProfileUpdateNoticeTests
             : new OASISResult<IAvatar>(value) { IsSaved = true };
         provider.Setup(p => p.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns(Stored);
         provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync(Stored);
-        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>())).Returns(Stored);
+        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>())).Returns((string email, int _) =>
+            email == account.Email ? Stored() : new OASISResult<IAvatar>());
         provider.Setup(p => p.LoadAvatarByEmailAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string email, int _) =>
             email == account.Email ? Stored() : new OASISResult<IAvatar>());
         provider.Setup(p => p.LoadAvatarByUsername(It.IsAny<string>(), It.IsAny<int>())).Returns(Stored);
