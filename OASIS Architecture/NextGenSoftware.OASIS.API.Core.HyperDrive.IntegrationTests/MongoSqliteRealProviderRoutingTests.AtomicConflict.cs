@@ -57,7 +57,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"waitForFailPoint","failCommand"},{"timesEntered",configured["count"].ToInt64()+1},{"maxTimeMS",5000}});
                 await records.UpdateOneAsync(row=>row.HolonId==first.Id,Builders<NativeHolon>.Update.Set(row=>row.Name,"concurrent winner"));
                 var result=await pending;
-                result.IsError.Should().BeTrue();result.IsSaved.Should().BeFalse();result.ErrorCode.Should().Be(StorageLifecycleConflictException.ErrorCode);
+                result.IsError.Should().BeTrue(operation+": "+result.Message+" | first now "+(await records.Find(row=>row.HolonId==first.Id).SingleAsync()).Name);result.IsSaved.Should().BeFalse();result.ErrorCode.Should().Be(StorageLifecycleConflictException.ErrorCode);
                 ContainsMongoWriteConflict(result.Exception).Should().BeTrue("retain the actual native write-conflict cause, including cleanup aggregates");
                 NativeMutationReconciliation.IsRequired(result.Exception).Should().BeFalse("this server-aborted write never reached commit dispatch");
                 (manager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0).Should().Be(sqlBefore);
