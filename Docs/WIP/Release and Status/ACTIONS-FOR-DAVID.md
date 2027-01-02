@@ -340,6 +340,12 @@ Next steps, in this order:
 3. Run a longer memory test overnight (MemTest86 from a USB stick).
 4. If it still crashes or misreads, make a CPU warranty claim with Intel or the PC seller.
 
+Update, 1 January 2027: MemTest found errors on both memory sticks (25 December), and new memory is on order. At least four more blue screens on 31 December. Windows logged file-system damage on C: today and asks for a scan; it logged no errors from the SSD itself. Steps for David:
+1. Back up anything important to another drive or the cloud.
+2. Install Kingston SSD Manager and send the Tech Lead a screenshot of the health page (the SSD is a Kingston NV3, 1 TB).
+3. Run `chkdsk C: /scan` in Command Prompt as administrator and send the result. Do not run `/f` or `/r` until the new memory is fitted.
+4. Fit the new memory, then repair C:. If it still crashes, suspect the CPU and check its warranty.
+
 ## PLAN-LIMITS-2026-12-06 - New plan limits, before production
 
 Status: approved by David and merged to Development in [pull request 547](https://github.com/NextGenSoftwareUK/OASIS/pull/547). Nothing is needed from David at the moment. Karma multiplies daily calls by up to 3x (was 10x). Monthly AI budgets are Bronze $4, Silver $14 and Gold $50 (were $10, $50 and $250).

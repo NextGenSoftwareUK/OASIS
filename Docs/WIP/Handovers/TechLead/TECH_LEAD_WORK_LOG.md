@@ -59,3 +59,13 @@ WEB4 and WEB6 stay on HyperDrive V2; do not switch any service to Legacy, includ
 - Load balancing is off in all 24 DNA copies, matching live. The C# default is still on; it changes with the HyperDrive settings branch.
 - `set_dna_value.py` accepts comma-separated provider lists and can remove a provider (5/5 tests).
 - Open: PR 842 is being joined with Development again; the STARNET store work on `work/lumen-track11` (draft PR 1061) merges after it; HoloNET 0.7.3 packages wait for the client tests and the package check.
+
+### Evening, 1 January 2027 (Tech Lead (Claude))
+
+- PR 842 is merged into Development (`19b760e6b8`) and passed its check on the dev service. It is not live yet.
+- HoloNET 4.6.7 (77 packages) and Libraries 2.0.6 (6 packages) are published; all 83 confirmed on NuGet. The three HoloNET sites are updated and live. PR 1062 moves Development to 4.6.7 and waits for CI. Nothing is released from master until OASIS has been built and tested on 4.6.7.
+- Worktrees: 3 OASIS ones remain (security builder, HyperDrive, and one shared by the test fixes and HoloNET). 22 old ones in the SDK and website repos are gone; their branches are kept. Each removed folder was checked for unsaved work first.
+- Windows Temp cut from 17 GB to 0.3 GB. C: has about 237 GB free. Four empty folders cannot be deleted because of file-system damage.
+- HyperDrive release candidate `d94e4a2cc3` is in its full test run.
+- Daily download snapshots had been skipped since 30 December because of the pause; they are running again.
+- Open: HyperDrive release, maintenance releases for WEB4 to WEB6, leftover test failures on Development, billing speed (written, not tested), deep audit.
