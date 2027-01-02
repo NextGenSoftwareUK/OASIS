@@ -24,6 +24,11 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
             this.UseReflection = useReflection;
         }
 
+        // The ORM reports an empty answer and a failed call as the same error. Reading the record directly tells them
+        // apart, so callers such as sign-up can trust "not found" for an id, username or email.
+        private static bool IsNativeLookup(string fieldName, string fieldValue)
+            => (fieldName == "id" || fieldName == "username" || fieldName == "email") && !string.IsNullOrEmpty(fieldValue);
+
         public async Task<OASISResult<T>> LoadAsync<T>(HcObjectTypeEnum hcObjectType, string fieldName, string fieldValue, string zomeLoadFunctionName = "", int version = 0, Dictionary<string, string> customDataKeyValuePairs = null) where T : IHolonBase
         {
             OASISResult<T> result = new OASISResult<T>();
@@ -52,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
                     if (!string.IsNullOrEmpty(zomeLoadFunctionName))
                         hcObject.ZomeLoadEntryFunction = zomeLoadFunctionName;
 
-                    if (fieldName == "id" && version == 0 && customDataKeyValuePairs == null)
+                    if (IsNativeLookup(fieldName, fieldValue) && version == 0 && customDataKeyValuePairs == null)
                         return await LoadNativeRecordAsync(hcObjectType, fieldName, fieldValue, fieldValue, hcObject, result);
 
                     result = HandleLoadResponse(await hcObject.LoadByCustomFieldAsync(fieldValue, fieldName, customDataKeyValuePairs, UseReflection), hcObjectType, fieldName, fieldValue, hcObject, result, "LoadAsync");
@@ -68,7 +73,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Repositories
 
         public OASISResult<T> Load<T>(HcObjectTypeEnum hcObjectType, string fieldName, string fieldValue, string zomeLoadFunctionName = "", int version = 0, Dictionary<string, string> customDataKeyValuePairs = null) where T : IHolonBase
         {
-            if (fieldName == "id" && version == 0 && customDataKeyValuePairs == null)
+            if (IsNativeLookup(fieldName, fieldValue) && version == 0 && customDataKeyValuePairs == null)
                 return Task.Run(() => LoadAsync<T>(hcObjectType, fieldName, fieldValue, zomeLoadFunctionName))
                     .GetAwaiter().GetResult();
 
