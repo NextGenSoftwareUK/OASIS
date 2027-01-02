@@ -105,3 +105,29 @@ Use the private Delta host build and spool on a locked operator station with che
 Open Sprints → Link Game → ODOOM on an eligible phone and enter the station code within two minutes. The station starts a minute on confirmation. Only direct player monster kills count, once per spawn, up to 4,096. Stay on the map until submission. Leaving early cancels the run. The worker records the result separately from the story. This requires supervision and is unsuitable for public client distribution.
 
 Run both station tests with `python check_station.py path/to/NextGenSoftware.OASIS.API.Core.UnitTests.dll --cc zig cc` using the RoundInterop build described above. Each test has a disposable spool. The sprint test checks wrong-game denial, duplicate spawns, invalid species and the one-minute cutoff.
+
+## One World crystal delivery
+
+Use crystal_host.h only from a trusted dedicated server. The game must authorize the craft, debit inventory and record a durable outgoing delivery in one transaction. Use one writer and one unique record per gate. Pass the private OASIS_RANKED_ROUNDS directory, lowercase dashed gate and guide UUIDs, and the server-authenticated guide identity to ow_send_crystal. Never mount the directory on a player device.
+
+Keep RETRY and QUEUED records for another check. Mark DELIVERED complete. Hold REVIEW for reconciliation without automatically refunding or debiting again. The helper handles transport only. Connecting the game inventory is still required.
+
+For an isolated test, compile with `cc test_crystal.c -o test_crystal` and run these against a fresh empty directory with the Core interop harness.
+
+    test_crystal <directory> queue
+    RoundInterop <directory> --crystal
+    test_crystal <directory> saved
+
+## Park reinforcements
+
+A trusted One World host calls ow_send_beam from beam_host.h after committing the inventory debit, gate, support kind, landing point and unique dispatch UUID together. Use one publisher per dispatch. Keep the same ID across retries. Follow the crystal receipt states above. The private directory must be shared with the receiving worker. Never grant player clients access.
+
+East and North are signed whole metres from the tower centre. Check the approved park boundary on the host. The receiver verifies the guide, recovered gate, park and active tower radius. Supported kinds are Dino, Shield, Armor, Supplies, Guide, Weapon, Ammo PowerUp, AtlanteanCore and SurgeCrystal. Dino, Guide and PowerUp are shared once per tower. Each new Weapon, Shield, Armor, Ammo or Supplies dispatch delivers a separate parcel to the recovered gate keeper. The authenticated keeper reads pickupToken and pickupKind from the park board, then sends CollectParcel with the token as operationId, the tower sessionId and a recent visitId for that park. Repeat the same token after a lost reply. Never substitute a fresh ID. The inventory ledger records the credit before the private park receipt closes. An invalid dispatch needs reconciliation before issuing a new one.
+
+Compile test_beam.c, then run test_beam <empty-directory> queue, RoundInterop <directory> --beam and test_beam <directory> saved. This checks delivery at the level-one edge. The official game server still needs the forge and inventory connection.
+
+An AtlanteanCore or SurgeCrystal arrives uninstalled. Read coreSocket and surgeSocket on the verified park board. Use InstallCore or InstallSurge with the latest revision, unique operation and current visit. The permanent core adds two to beam strength in future Titan rescues. A surge adds four for one encounter that reaches its first ready beam. The park records the winning match before applying the bonus. Replaying its dispatch never rearms a spent surge. A new dispatch can replace a spent surge. Each socket holds at most one delivery.
+
+The native integration test accepts an optional third argument of SurgeCrystal, AtlanteanCore, Ammo or Dino for all three commands. Use a separate empty directory per kind.
+
+The host envelope permits offsets within 490 metres for a level 10 ley-line tower with ten Radius ranks and five active neighbours. Each neighbour adds 5% of purchased reach up to 25%. Round the total extra metres up at half a metre before applying the ley multiplier. Without links the maximum is 220 metres or 440 on a ley line. This is only a transport limit. Check the actual tower radius and park boundary for each landing. A level 1 tower starts at 30 metres. Each activated level and each Radius rank add another 10 metres. Aura and other specialisations do not extend reach.

@@ -161,6 +161,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/inventory/{itemId}/has") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfilePlayerCardByUsername")]
+        public Task<RestOperationResult> AvatarProfilePlayerCardByUsername([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/player-card/{username}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarProfileSearchDirectory")]
         public Task<RestOperationResult> AvatarProfileSearchDirectory([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -311,6 +316,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/Clan/by-name") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("clanMyRoster")]
+        public Task<RestOperationResult> ClanMyRoster([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/Clan/my-roster") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("clanLoad")]
         public Task<RestOperationResult> ClanLoad([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -400,6 +410,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> EggsGetCurrentEggQuestLeaderBoard([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/eggs/get-current-egg-quest-leader-board") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("eggsGetCurrentEggQuests")]
+        public Task<RestOperationResult> EggsGetCurrentEggQuests([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/eggs/get-current-egg-quests") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("eggsGetMyEggs")]
         public Task<RestOperationResult> EggsGetMyEggs([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
@@ -1851,6 +1866,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/inventory/send-to-clan-atomic") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarProfileSyncGameProgression")]
+        public Task<RestOperationResult> AvatarProfileSyncGameProgression([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/progression/sync") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarProfileSearchAvatar")]
         public Task<RestOperationResult> AvatarProfileSearchAvatar([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -2981,6 +3001,21 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestFilesMutation
+    {
+        [GraphQLName("filesUploadFile")]
+        public Task<RestOperationResult> FilesUploadFile([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/files/upload-file") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("filesUpdateFileMetadata")]
+        public Task<RestOperationResult> FilesUpdateFileMetadata([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("PUT", "/api/files/update-file-metadata/{fileId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestGardensMutation
     {
         [GraphQLName("gardensPlant")]
@@ -3058,6 +3093,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestKarmaMutation
     {
+        [GraphQLName("karmaCreditOutdoorActivity")]
+        public Task<RestOperationResult> KarmaCreditOutdoorActivity([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/karma/outdoor-activity/{activity}/{operationId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("karmaSetNegativeKarmaWeighting")]
         public Task<RestOperationResult> KarmaSetNegativeKarmaWeighting([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -3815,16 +3855,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
     }
 
-    [ExtendObjectType(OperationTypeNames.Mutation)]
-    public sealed class RestFilesMutation
-    {
-        [GraphQLName("filesUpdateFileMetadata")]
-        public Task<RestOperationResult> FilesUpdateFileMetadata([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("PUT", "/api/files/update-file-metadata/{fileId}") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-    }
-
     public static class RestGraphQLFields
     {
         public static IRequestExecutorBuilder AddRestOperationFields(this IRequestExecutorBuilder builder)
@@ -3909,6 +3939,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestChatMutation>()
                 .AddTypeExtension<RestCqlV1Mutation>()
                 .AddTypeExtension<RestEggsMutation>()
+                .AddTypeExtension<RestFilesMutation>()
                 .AddTypeExtension<RestGardensMutation>()
                 .AddTypeExtension<RestHerzIdMutation>()
                 .AddTypeExtension<RestHyperDriveSyncMutation>()
@@ -3931,7 +3962,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestWalletMutation>()
                 .AddTypeExtension<RestWalletTokenMutation>()
                 .AddTypeExtension<RestClanMutation>()
-                .AddTypeExtension<RestFilesMutation>()
                 .AddUploadType();
     }
 }

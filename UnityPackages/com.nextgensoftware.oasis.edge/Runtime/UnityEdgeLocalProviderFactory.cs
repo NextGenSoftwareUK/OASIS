@@ -11,6 +11,7 @@ namespace NextGenSoftware.OASIS.Edge.Unity
         public string NetworkSeed { get; set; }
         public string BootstrapUrl { get; set; }
         public string RelayUrl { get; set; }
+        public bool UseSiteNetwork { get; set; }
     }
 
     /// <summary>

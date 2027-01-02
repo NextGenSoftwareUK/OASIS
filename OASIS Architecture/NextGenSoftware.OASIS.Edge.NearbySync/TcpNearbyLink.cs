@@ -51,10 +51,22 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
 
         public async Task<string> ConnectAsync(string host, int port, CancellationToken cancellationToken)
         {
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+            stop.Token.ThrowIfCancellationRequested();
             var client = new TcpClient();
-            await client.ConnectAsync(host, port).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            return Register(client);
+            try
+            {
+                using (stop.Token.Register(client.Dispose))
+                    await client.ConnectAsync(host, port).ConfigureAwait(false);
+                stop.Token.ThrowIfCancellationRequested();
+                return Register(client);
+            }
+            catch
+            {
+                client.Dispose();
+                stop.Token.ThrowIfCancellationRequested();
+                throw;
+            }
         }
 
         private async Task AcceptLoopAsync()

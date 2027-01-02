@@ -2400,7 +2400,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var join = await new CompetitionManager(null, dna, providerManager).JoinTournamentAsync(avatarId, tournament.Id);
         var duplicate = await new CompetitionManager(null, dna, providerManager).JoinTournamentAsync(avatarId, tournament.Id);
         var afterRestart = await new CompetitionManager(null, dna, providerManager)
-            .GetActiveTournamentsAsync(CompetitionType.Karma);
+            .LoadActiveTournamentRecordsAsync(CompetitionType.Karma);
 
         seed.Result.Should().BeSameAs(tournament);
         seed.IsSaved.Should().BeTrue();

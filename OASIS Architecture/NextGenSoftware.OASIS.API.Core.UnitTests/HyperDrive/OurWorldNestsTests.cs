@@ -24,6 +24,28 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed partial class HyperDriveProviderExecutionTests
 {
+    [Fact]
+    public void TitanBeamRequiresLiveTowerAndRechargesAfterRepair()
+    {
+        var now=DateTime.UtcNow;
+        var battle=new HarmonyArenaManager.Match { Mode="Restore", Begun=true, Until=now.AddMinutes(5),
+            BeamSite=Guid.NewGuid(), BeamLevel=1, NextBeamUtc=now, SurgeStone=Guid.NewGuid() };
+        battle.Players.Add(new HarmonyArenaManager.Side());
+        battle.Players.Add(new HarmonyArenaManager.Side());
+        HarmonyArenaManager.CheckBeamHealth(battle,false,now);
+        Assert.Null(battle.NextBeamUtc);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(battle,now.AddMinutes(1),100));
+        Assert.NotEqual(Guid.Empty,battle.SurgeStone);
+        var repair=now.AddMinutes(2);
+        HarmonyArenaManager.CheckBeamHealth(battle,true,repair);
+        var due=repair.AddSeconds(HarmonyArenaManager.VillageDelay(battle));
+        Assert.Equal(due,battle.NextBeamUtc);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(battle,due.AddTicks(-1),100));
+        HarmonyArenaManager.CheckBeamHealth(battle,true,due);
+        Assert.True(HarmonyArenaManager.StarBeam(battle,due,100)>0);
+        Assert.Equal(0,HarmonyArenaManager.StarBeam(battle,due,100));
+    }
+
     [Theory]
     [InlineData(0, true, false, "Tiny", EggRarity.Common, 1)]
     [InlineData(100, false, false, "Small", EggRarity.Uncommon, 1)]
@@ -665,7 +687,9 @@ public sealed partial class HyperDriveProviderExecutionTests
             if(++attempts==1)
             {
                 // A second service commits between the authority read and conditional write.
-                var other=StoredRecordJson.DeserializeStored<Holon>(StoredRecordJson.Serialize(stored.Values.Single()));
+                var catalog=stored.Values.Single(row=>HolonManager.IsSettingsRecordWrittenBySystem(
+                    row,Guid.Empty,"tournaments:EggCollection"));
+                var other=StoredRecordJson.DeserializeStored<Holon>(StoredRecordJson.Serialize(catalog));
                 CompetitionManager.JoinEggEvent(new List<Tournament>{game},game.Id,friend,now);
                 other.MetaData["entries"]=Newtonsoft.Json.JsonConvert.SerializeObject(new[]{game});
                 CosmicConcurrency.SetProviderRevisionId(other,ProviderType.IPFSOASIS,Guid.NewGuid());
@@ -676,8 +700,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         });
         Assert.False(result.IsError,result.Message);
         Assert.Equal(2,attempts);
-        var saved=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
-        Assert.Equal(new[]{friend,actor},saved.Result.Single().Participants.Select(p=>p.AvatarId).ToArray());
+        var saved=await CompetitionManager.ForData(settings).LoadActiveTournamentRecordsAsync(CompetitionType.EggCollection);
+        Assert.False(saved.IsError,saved.Message);
+        Assert.Equal(new[]{friend,actor},saved.Result.Single(t=>t.Id==game.Id).Participants.Select(p=>p.AvatarId).ToArray());
     }
 
     [Fact]
@@ -1491,9 +1516,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Empty(missing.Result);
         async Task<long> StoredEventScore()
         {
-            var live=await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection);
+            var live=await CompetitionManager.ForData(settings).LoadActiveTournamentRecordsAsync(CompetitionType.EggCollection);
             Assert.False(live.IsError,live.Message);
-            return Assert.Single(Assert.Single(live.Result).Participants).Score;
+            // Seasonal tournaments can run alongside the one this player joined.
+            var participant=Assert.Single(live.Result.Single(t=>t.Id==game.Id).Participants);
+            Assert.Equal(avatarId,participant.AvatarId);
+            return participant.Score;
         }
         Assert.Equal(0L,await StoredEventScore());
         // The discovery retry repairs the event and five seasonal boards without another egg.
@@ -1514,7 +1542,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         {
             var cards=await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId);
             Assert.False(cards.IsError,cards.Message);
-            Assert.Equal(score,cards.Result.Single().Score);
+            var card=cards.Result.Single(t=>t.Id==game.Id);
+            Assert.True(card.Joined);
+            Assert.Equal(score,card.Score);
         }
         (await Restart().HatchEggAsync(avatarId,egg.Id)).IsError.Should().BeTrue();
         refuseProjection=true;
@@ -1553,14 +1583,32 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.False(companion.IsActive);
         foreach(var element in new[]{"Earth","Shadow"})
         {
+            // The second outing has the exploration bonus on the very same
+            // provider as the pet. A global/default journey would miss it.
+            if(element=="Shadow")
+            {
+                var bytes=System.Text.Encoding.UTF8.GetBytes(JourneyManager.Kind+":"+avatarId.ToString("D"));
+                var journeyId=new Guid(System.Security.Cryptography.SHA256.HashData(bytes).Take(16).ToArray());
+                var skills=new NextGenSoftware.OGEngine.Shared.WorldJourney{
+                    Chapter=1,Known=new List<string>{"26.0","26.1","26.2","26.3","26.4"}};
+                Assert.True(skills.Valid());
+                var journey=new STARNETHolon(HolonType.Custom){
+                    Id=journeyId,ParentHolonId=avatarId,CreatedByAvatarId=avatarId,IsPublic=false,
+                    CustomHolonType=JourneyManager.Kind,MetaData=new Dictionary<string,object>{
+                        {"payload",Newtonsoft.Json.JsonConvert.SerializeObject(skills)}}};
+                CosmicConcurrency.SetProviderRevisionId(journey,ProviderType.IPFSOASIS,Guid.NewGuid());
+                stored.Add(journeyId,journey);
+            }
             companion.Element=element;
             await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(expeditionEggs));
             var explore=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Explore",Revision=2};
             var outing=await Restart().CareAsync(avatarId,explore);
             Assert.False(outing.IsError,outing.Message);
+            Assert.Equal(companion.Experience+(element=="Shadow"?65:50),outing.Result.Experience);
             Assert.Equal(1,outing.Result.Progress.NatureDays);
             Assert.Equal(element=="Earth" ? 1 : 0,outing.Result.Progress.Crystals);
             var retry=await Restart().CareAsync(avatarId,explore);
+            Assert.Equal(outing.Result.Experience,retry.Result.Experience);
             Assert.Equal(1,retry.Result.Progress.NatureDays);
             Assert.Equal(outing.Result.Progress.Crystals,retry.Result.Progress.Crystals);
             explore.Revision=3;
@@ -1583,7 +1631,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         while(EggsManager.ExpeditionEgg(avatarId,pet.Id,lucky,expeditionEggs,DateTime.UtcNow)==null) lucky=lucky.AddTicks(-1);
         companion.Progress.ReturnUtc=lucky;
         await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(expeditionEggs));
-        async Task<long> EventScore()=>(await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId)).Result.Single().Score;
+        async Task<long> EventScore()=>(await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId)).Result.Single(t=>t.Id==game.Id).Score;
         var before=await EventScore();
         var home=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Return",Revision=2};
         for(int attempt=0;attempt<2;attempt++)

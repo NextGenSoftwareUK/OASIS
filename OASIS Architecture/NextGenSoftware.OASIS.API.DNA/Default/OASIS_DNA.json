@@ -1025,7 +1025,7 @@
       "DefaultStrategy": "Auto",
       "AutoFailoverEnabled": true,
       "AutoReplicationEnabled": true,
-      "AutoLoadBalancingEnabled": true,
+      "AutoLoadBalancingEnabled": false,
       "MaxRetryAttempts": 3,
       "RequestTimeoutMs": 5000,
       "HealthCheckIntervalMs": 30000,

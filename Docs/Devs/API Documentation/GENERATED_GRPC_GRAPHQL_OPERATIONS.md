@@ -1,5 +1,7 @@
 # Generated gRPC and GraphQL operations (WEB4, WEB5, WEB6)
 
+WEB4 and WEB5 require REST, GraphQL and native gRPC on Development. Check generated files, test authorization and payload parity, and verify each deployed protocol independently. A passing schema check alone cannot confirm runtime behavior.
+
 REST operations without a hand-written rpc or GraphQL field get a generated one from
 `Scripts/generate_rest_transport.py`. Do not edit the generated files; re-run the script after changing controllers
 (`--check` fails when they are stale).
@@ -11,10 +13,28 @@ REST operations without a hand-written rpc or GraphQL field get a generated one 
 - An operation runs through the host's own HTTP pipeline (`OASIS Architecture/RestTransport`), so the REST route's
   authorization, validation, rate limits and metering apply. On WEB4 the existing gRPC/GraphQL rule also applies:
   the caller must be a Wizard.
-- Excluded: operations listed with a reason in `Scripts/api_surface_allowlist.json`, and `Files.UploadFile` (its REST action binds a raw body
-  and form values at once).
+- Excluded: operations listed with a reason in `Scripts/api_surface_allowlist.json`.
+- WEB4 `filesUploadFile` and `RestFilesService.UploadFile` use the same JSON byte array encoding as POST /api/files/upload-file. Encode bytes as a base64 string and JSON-serialize that string, including the quotes, for `body` or `body_json`. Pass `fileName`, `contentType` and optional `description` in the query map. This is a unary request. The legacy form metadata parameter cannot accompany a JSON body.
 
-## Enabling
+## Development requirements
+
+WEB4 and WEB5 require REST, GraphQL and gRPC together. Keep `OASIS_REST_TRANSPORT=true` on both Development hosts. Validate generated fields after every rollout. Exercise authenticated reads through all transports and compare their payloads.
+
+The public Railway HTTP proxy forwards HTTP/1.1 upstream. Use a binary gRPC-Web client for unary RPCs there. Native gRPC and client streaming require an end-to-end HTTP/2 listener. Test these separately. An HTTP 426 response fails native verification even if unary gRPC-Web passes.
+
+### Native gRPC deployment
+
+Keep the normal HTTP listener and health check. A dedicated TLS listener can coexist with that listener. Use the following per-service settings with a mounted certificate and a secret password supplied by the deployment environment.
+
+```text
+Kestrel__Endpoints__Grpc__Url=https://0.0.0.0:8443
+Kestrel__Endpoints__Grpc__Protocols=Http2
+Kestrel__Endpoints__Grpc__Certificate__Path=/run/secrets/grpc.pfx
+```
+
+Supply `Kestrel__Endpoints__Grpc__Certificate__Password` from the secret store. Route TCP to 8443 with a DNS name covered by that service’s certificate. Use the assigned external port. The shared dispatcher checks the local Grpc port before forwarding external calls. It accepts TLS HTTP/2 POSTs to registered gRPC methods with application/grpc or application/grpc+proto. REST, GraphQL and gRPC-Web use the normal listener. Reserve a fixed, distinct port for Grpc. Restart the host after changing listener settings. Port zero is only for isolated tests with one TLS listener. Verify certificate renewal, HTTP/2 negotiation and rejection of invalid credentials before distributing the endpoint. Never send bearer tokens over plaintext.
+
+The `GrpcMethodUsesTlsAndHttp2BesideThePlainHttpListener` test uses loopback Kestrel, an isolated certificate trust store and the generated services. Run for WEB4 and WEB5 separately with distinct build output paths. This test uses a stand-in REST handler. Deployment verification still needs authenticated comparisons against the live services.
 
 ## File uploads
 
@@ -27,7 +47,7 @@ multipart/form-data. The route authorizes the caller before the file is read, an
   `GraphQL-preflight: 1` header. The HTTP request limit of the host (30 MB by default) applies, so publish large
   releases over gRPC or REST.
 
-Off by default. Set `OASIS_REST_TRANSPORT=true` on a host to expose the generated operations.
+A host missing the setting does not publish generated operations.
 
 ## Metering
 

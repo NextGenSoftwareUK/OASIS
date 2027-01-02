@@ -401,4 +401,54 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - Not changed: the default version in the DNA, generated hApps, mobile runtimes, embedded packages and the standalone sandbox stay on 0.7.1.
 - Not compiled or tested yet. Open: read the runs, merge Development in, open the two PRs, then delete the measurement branch and the temporary client branches.
 - Later: Development is merged in (58f0b7a2 is the head now). Fork PR 9 conflicted with today's guide change; both paragraphs are kept (ed67ab17) and it can merge again.
-- Test results, late evening: the HoloOASIS routing tests passed 8 of 8 on a real conductor (439b4a7a), including missing emails and usernames and the DID. HoloNET PR 38 with Libraries PR 4 passed 1,775 of 1,775, and 46 of 46 live tests on both Holochain 0.7.0 and 0.7.1. The temporary branch and tag for those runs are deleted. hApp PR 7's first run did not compile because of a test; fixed in 9de55275, new run not read yet. Fork PRs 9 to 12 have no conflicts. Holochain 0.7.3 results are still open.
+- Test results, late evening: the HoloOASIS routing tests passed 8 of 8 on a real conductor (439b4a7a), including missing emails and usernames and the DID. HoloNET PR 38 with Libraries PR 4 passed 1,775 of 1,775, and 46 of 46 live tests on both Holochain 0.7.0 and 0.7.1. The temporary branch and tag for those runs are deleted. hApp PR 7's first run did not compile because of a test; fixed in 9de55275, which passed (24 tests, 12 of them on a real conductor). Fork PRs 9 to 12 have no conflicts. Holochain 0.7.3 results are still open.
+
+## 28 December 2026 - hApp review passed, membership test, Holochain 0.7.3 results (Cosmo (Claude))
+- hApp PR 6 (a3b87c0) and PR 7 (9de55275) passed review and can be merged in the order 3, 6, 7. The review was done by reading only. Nothing is merged yet.
+- Review follow-ups: a new conductor test checks that a player who stops listing leaves the session, and that listing renews membership and brings a player back (`feat/holon-replicas`, 284b0745). Not compiled or run yet: it runs when that branch gets its PR. Sending does not renew membership, because it writes nothing; this is now stated in the hApp and in HyperNET's `PeerRefreshInterval` (606d787b). `Docs/ONET_DOCUMENTATION.md` says what happens to a node that sleeps for more than an hour.
+- HoloNET on Holochain 0.7.3: the full suite passed, 1,775 of 1,775, and the live job passed (run 52437656551).
+- HoloOASIS on 0.7.3: kept state reopened in 2 to 3 seconds with up to 2,000 records (run 52437298969). The 0.7.1 figures to compare with are not in yet (run 52436034168).
+- Open: opening state written by 0.7.1 with 0.7.3 is not proven. The first run failed before reaching the conductor, because two tests shared one process. They now run in separate processes (2c534119), and that run's result is not read yet.
+
+## 28 December 2026 - Holochain 0.7.3 proven, paged replies in the client (Cosmo (Claude))
+- Slow reopening of kept state is measured and fixed by 0.7.3. Same test, offline, seconds to start again after a clean stop / after a kill. The 0.7.1 test read 114 to 188 GB from its 93 MB of state at 2,000 records; 0.7.3 read under 0.4 GB.
+
+| Records | 0.7.1 (run 52436034168) | 0.7.3 (run 52444921885) |
+|---|---|---|
+| 100 | 3 / 3 | 2 / 2 |
+| 500 | 7 / 7 | 2 / 2 |
+| 2,000 | 282 / 448 | 3 / 3 |
+
+- State written by 0.7.1 opens on 0.7.3: that test now passes (run 52444921885). Going back from 0.7.3 to 0.7.1 is not tested, so still treat it as one-way.
+- OASIS `fix/holochain-0.7.3` is ready for its PR (2a9a10fd; the temporary push trigger is removed). The PR waits for a free CI slot.
+- HoloNET client `fix/decode-paged-records` (3fd90dbb, on top of PR 38): `DecodeRecords` reads the records inside a paged reply. Suite 1,777 of 1,777, and 46 of 46 live tests on both 0.7.0 and 0.7.1 (run 52446274315). For the next HoloNET package; HoloOASIS uses it once the bundle is replaced.
+- OASIS PR 891: Solution Integrity fails until STAR ODK PR 74 merges, and also because Core has moved on Development. The Hub test failure is not from that PR and is handed to Gaia on the board.
+- Open: PRs for `fix/holochain-0.7.3` and for hApp `feat/holon-replicas` (284b0745, never compiled); reviews and merges as in the handover. Nothing is published.
+
+## 29 December 2026 - HoloNET 4.6.7 and Libraries 2.0.6 prepared (nothing published)
+
+- **Pull requests:** client PRs 41 (Holochain 0.7.3 conductor) and 42 (records inside paged replies). Merge order: NextGenSoftware-Libraries PR 4, then client PR 38, 41, 42.
+- **Versions:** the HoloNET family goes to 4.6.7 (77 packages from 8 projects, all in step) and the NextGenSoftware libraries to 2.0.6. Release commit: client `release/4.6.7` a022c179a7015cd8f5f8735bd72b808286096644, with ORM 6032c01427d9b34a284cdff0996173955b677902 (the client and source tests below ran on client dde9e2c892f7ea6d964fcdced744292416673814 and ORM 98ace4a408eef21ddc2106caa136fc0c71658d81; since then release notes and the Rust 1.96 fix below changed), Libraries 96b009536777afd019060dbfc99b14b9a7027019.
+- **Compatibility:** five unused settings classes come back marked obsolete, so apps built on 4.6.6 keep working.
+- **Docs:** READMEs and release notes state the supported Holochain versions, and that going back from 0.7.3 to an earlier version is untested.
+- **HoloOASIS 2.0.9 has to wait:** its Holochain reader uses `INativeDataQueryProvider` and `NativeRecordFilter`, which are not in the published OASIS.API.Core 2.0.7. It needs a newer Core package first. Its source is also still on an unmerged branch.
+- **Corrected:** the first client release commit changed the line endings of whole files. It was replaced before anything used it.
+- **Code review:** GO by reading for every release commit, with conditions: tests pass on Holochain 0.7.3, and the ORM's own tests are run. Two release notes were added: rebuild an app to get the new install default, and blocking ORM calls throw the original exception.
+- **Passed:** client tests 52480434951: 1,782/1,782, and 46/46 live tests on each of 0.7.3, 0.7.1 and 0.7.0 (with the published ORM). From full source 52480506544: 1,782/1,782, and 46/46 live on each of 0.7.3, 0.7.1 and 0.7.0.
+- **Found and fixed:** the ORM's own tests 52485619297 failed on all three Holochain versions. Unit tests passed (25/25 on each), but the generated hApp did not build, so the integration tests and harness did not run. Rust 1.96 and later no longer let WebAssembly link with undefined functions by default, and Holochain's host functions are undefined until the zome runs. The ORM generator now adds `-C link-arg=--allow-undefined` to `build.sh`, with a unit test; the two test-hApp scripts got the same flag. The reviewer has been sent the difference.
+- **Passed on the commit before that fix:** build, compare and clean-project check without publishing 52485871639 (all 77 packages).
+- **Both reruns failed** (52495695813 and 52495741382): see 1 January below, which also has the current commits.
+- **Slower on 0.7.3:** tests that uninstall an app or delete a clone cell take about 5 seconds longer than on 0.7.1. Installs, connections and zome calls take about the same time. The likely cause is in Holochain, not HoloNET: from its source, 0.7.3 closes and deletes the DNA's databases before it answers. This is from test timings and reading the source; the wait itself was not measured separately.
+- **Sites prepared, not pushed:** HoloNETSite 4218e0d93cf9aed8687c0851bb328eb63a82fbdf, HoloNETDocsWebsite 8e75dc6a247c42934d21c01988cc2bec8694efdf, HoloNETLearnWebsite 974c4cbaae44cf7ac7ada2b2f7b5c68040f90b98 (local branch `docs/holonet-4.6.7`). They go live only after the packages are published.
+- **Open:** see 1 January below.
+
+## 1 January 2027 - HoloNET 4.6.7: both failed runs fixed, reruns queued (Cosmo (Claude))
+
+- **Current release commits:** client `release/4.6.7` dd70a6e29b01d4c79660d7f21640bc1e420bb3c1, ORM 03eef2485d105bdbb652f0cbc4b7164eb89a5c0a, HDK 5d9d29ddbc2d842b977b0c5053ee8c801e6568d3, HyperNET a58afde733be1beab6e2f5e86612c46696d64917, Manager a219a2267092b6dbce4e3e954f4110579069534c, API bd6d7d07aac85da3b37183ea111c8f6e0ff10814, Libraries 96b009536777afd019060dbfc99b14b9a7027019. Nothing is published.
+- **Passed:** client tests 52496094280, on client b205dc4fffe5d270f5ab8d76f452786db006ae82.
+- **Generated hApps did not compile** (run 52495695813). They fixed the version of `hdk` and `hdi`, but not of the Holochain crates those depend on. Since 0.7.3 came out, Cargo picks newer ones that do not build with that `hdk`. The ORM generator now keeps all eight on hdk's version, with a unit test. This affected anyone generating a new hApp, not only our tests.
+- **Release notes did not match the changelog** (run 52495741382). The changelog had been edited without writing it into the packages. They match again, and `holonet_packages.py check` now reports this at the start instead of at the end of the build.
+- **STAR's hApp templates had the same build faults.** Fixed on STAR ODK PR 74 (d8aca4c4259d439a26189c2c30b4f0aa1f4bb80f), not merged and not run. The matching test in `NativeCodeGenesisTests` still has to be added, when OASIS moves to that commit.
+- **Queued or running (result not known yet):** ORM unit, integration and harness tests 53208809997; build, compare and clean-project check without publishing 53215445984; client tests 53215447356 (holochain-client-csharp).
+- **CI queue:** 180 outdated queued runs on Development were cancelled, each with a newer run of the same workflow queued.
+- **Open:** those results, the reviewer's reading of the changes, and David's approval to publish.

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "WEB4 OASIS API (all routes)",
-    "description": "Every WEB4 OASIS API route (911 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
+    "description": "Every WEB4 OASIS API route (915 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -2479,6 +2479,53 @@
           }
         },
         {
+          "name": "Player Card By Username  [GET /api/avatar/player-card/{username}]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/player-card/{{username}}"
+          }
+        },
+        {
+          "name": "Sync Game Progression  [POST /api/avatar/progression/sync]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/progression/sync",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Remove Karma From Avatar  [POST /api/avatar/remove-karma-from-avatar/{avatarId}]",
           "request": {
             "method": "POST",
@@ -3946,6 +3993,23 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Clan/by-name"
+          }
+        },
+        {
+          "name": "My Roster  [GET /api/Clan/my-roster]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/Clan/my-roster"
           }
         },
         {
@@ -6881,10 +6945,11 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/files/upload-file",
+            "url": "{{web4BaseUrl}}/api/files/upload-file?fileName=sample.txt&contentType=text%2Fplain&description=Sample",
+            "description": "The JSON body is a quoted base64 string. This example stores the text OASIS.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "\"T0FTSVM=\"",
               "options": {
                 "raw": {
                   "language": "json"
@@ -10297,6 +10362,36 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/karma/get-positive-karma-weighting/{{karmaType}}/{{providerType}}/{{setGlobally}}"
+          }
+        },
+        {
+          "name": "Credit Outdoor Activity  [POST /api/karma/outdoor-activity/{activity}/{operationId}]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/karma/outdoor-activity/{{activity}}/{{operationId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

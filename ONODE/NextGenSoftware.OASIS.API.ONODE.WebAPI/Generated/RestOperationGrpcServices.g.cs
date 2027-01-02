@@ -89,6 +89,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/inventory/{itemId}") }, request, context);
         public override Task<RestResponse> AvatarHasItem(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/inventory/{itemId}/has") }, request, context);
+        public override Task<RestResponse> PlayerCardByUsername(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/player-card/{username}") }, request, context);
         public override Task<RestResponse> SearchDirectory(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/search-directory") }, request, context);
         public override Task<RestResponse> GetSharing(RestRequest request, ServerCallContext context)
@@ -113,6 +115,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/inventory/send-to-clan") }, request, context);
         public override Task<RestResponse> SendItemToClanAtomic(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/inventory/send-to-clan-atomic") }, request, context);
+        public override Task<RestResponse> SyncGameProgression(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/progression/sync") }, request, context);
         public override Task<RestResponse> RemoveKarmaFromAvatar(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/remove-karma-from-avatar/{avatarId}"), new("POST", "/api/avatar/remove-karma-from-avatar/{avatarId}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> SearchAvatar(RestRequest request, ServerCallContext context)
@@ -165,6 +169,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan") }, request, context);
         public override Task<RestResponse> LoadByName(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan/by-name") }, request, context);
+        public override Task<RestResponse> MyRoster(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan/my-roster") }, request, context);
         public override Task<RestResponse> Load(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Clan/{clanId:guid}") }, request, context);
         public override Task<RestResponse> GetClanInventory(RestRequest request, ServerCallContext context)
@@ -899,6 +905,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public RestEggsGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
         public override Task<RestResponse> GetCurrentEggQuestLeaderBoard(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/get-current-egg-quest-leader-board") }, request, context);
+        public override Task<RestResponse> GetCurrentEggQuests(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/get-current-egg-quests") }, request, context);
         public override Task<RestResponse> GetMyEggs(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/my-eggs") }, request, context);
         public override Task<RestResponse> Cleanup(RestRequest request, ServerCallContext context)
@@ -933,6 +941,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/files/get-all-files-stored-for-current-logged-in-avatar") }, request, context);
         public override Task<RestResponse> GetFileCountForCurrentLoggedInAvatar(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/files/get-file-count-for-current-logged-in-avatar") }, request, context);
+        public override Task<RestResponse> UploadFile(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/files/upload-file") }, request, context);
         public override Task<RestResponse> UpdateFileMetadata(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/files/update-file-metadata/{fileId}") }, request, context);
     }
@@ -1041,6 +1051,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/karma/get-positive-karma-weighting/{karmaType}"), new("GET", "/api/karma/get-positive-karma-weighting/{karmaType}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> GetWeightings(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/karma/weightings") }, request, context);
+        public override Task<RestResponse> CreditOutdoorActivity(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/karma/outdoor-activity/{activity}/{operationId}") }, request, context);
         public override Task<RestResponse> SetNegativeKarmaWeighting(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/karma/set-negative-karma-weighting/{karmaType}/{weighting}"), new("POST", "/api/karma/set-negative-karma-weighting/{karmaType}/{weighting}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> SetPositiveKarmaWeighting(RestRequest request, ServerCallContext context)

@@ -487,6 +487,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.HyperDrive.HyperDriveHostedProviderAccessor>();
             services.AddHostedService<Services.HyperDrive.OASISInitializationHostedService>();
             services.AddHostedService<NextGenSoftware.OASIS.API.Core.Managers.RankedRoundWorker>();
+            Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<NextGenSoftware.OASIS.API.Core.Managers.TowerWatchWorker>(services, Configuration);
             // Registered on every WEB4, but it does nothing unless that node's DNA has OASIS.Sandbox.Enabled (see SandboxCleanupHostedService).
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Sandbox.SandboxCleanupHostedService>(services, Configuration);
 
@@ -1089,6 +1090,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             });
 
             app.UseRouting();
+            // Preserve gRPC calls through HTTP/1.1 upstream proxies. Native HTTP/2 uses the same services.
+            app.UseGrpcWeb(new global::Microsoft.AspNetCore.Builder.GrpcWebOptions { DefaultEnabled = true });
             //app.UseSession();
 
             // global cors policy — open to any origin so OASIS APIs are pluggable everywhere

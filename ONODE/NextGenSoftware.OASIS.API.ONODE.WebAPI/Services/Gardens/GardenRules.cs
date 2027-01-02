@@ -24,6 +24,13 @@ public static class GardenRules
         collection.Where(e=>e?.Nest!=null && e.AvatarId==actor && e.IsHatched && e.HatchedPets!=null)
             .SelectMany(e=>e.HatchedPets)
             .FirstOrDefault(p=>p!=null && p.IsActive && p.Progress?.ReturnUtc==null)?.Element ?? string.Empty;
+    // A repeated or delayed observation cannot replace water spent after its first delivery.
+    public static bool NewRefill(DateTime observedUtc,long lastTicks,DateTime now)
+    {
+        ValidateObservation(observedUtc,now);
+        return observedUtc.Date==now.Date && observedUtc.Ticks>lastTicks;
+    }
+
     public static int RefillAmount(string companion) => WaterCapacity+(companion=="Water" ? 1 : 0);
     public static int PlantGrowthDays(SeedSpecies species,string companion) =>
         companion=="Nature" ? Math.Max(1,species.GrowthDays-species.GrowthDays/5) : species.GrowthDays;

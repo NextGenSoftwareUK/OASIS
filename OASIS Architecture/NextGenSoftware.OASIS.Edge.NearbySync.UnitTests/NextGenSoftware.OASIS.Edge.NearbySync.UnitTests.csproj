@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><IsPackable>false</IsPackable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);PORTABLE_INTEROP_TEST</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../NextGenSoftware.OASIS.Edge.NearbySync/PortableSigningKey.cs" Link="PortableSigningKey.cs" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />

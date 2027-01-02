@@ -1,6 +1,11 @@
 using System;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+#if NETSTANDARD2_1
+using SigningKey = NextGenSoftware.OASIS.Edge.NearbySync.PortableSigningKey;
+#else
+using SigningKey = System.Security.Cryptography.ECDsa;
+#endif
 
 namespace NextGenSoftware.OASIS.Edge.NearbySync
 {
@@ -11,21 +16,25 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
     /// </summary>
     public sealed class NearbyIdentity : IDisposable
     {
-        private readonly ECDsa _key;
+        private readonly SigningKey _key;
         private readonly ConcurrentDictionary<string, TrustedPeer> _trusted = new ConcurrentDictionary<string, TrustedPeer>();
 
         private sealed class TrustedPeer
         {
-            public ECDsa PublicKey;
+            public SigningKey PublicKey;
             public Guid AvatarId;
         }
 
         /// <summary>Creates a new identity, or restores one from <paramref name="privateKeyPkcs8"/>.</summary>
         public NearbyIdentity(byte[] privateKeyPkcs8 = null)
         {
+#if NETSTANDARD2_1
+            _key = PortableSigningKey.Private(privateKeyPkcs8);
+#else
             _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             if (privateKeyPkcs8 != null)
                 _key.ImportPkcs8PrivateKey(privateKeyPkcs8, out _);
+#endif
             PublicKey = _key.ExportSubjectPublicKeyInfo();
             NodeId = ComputeNodeId(PublicKey);
         }
@@ -50,8 +59,12 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
         {
             if (publicKey == null) throw new ArgumentNullException(nameof(publicKey));
             if (avatarId == Guid.Empty) throw new ArgumentException("An avatar id is required.", nameof(avatarId));
+#if NETSTANDARD2_1
+            var peerKey = PortableSigningKey.Public(publicKey);
+#else
             var peerKey = ECDsa.Create();
             peerKey.ImportSubjectPublicKeyInfo(publicKey, out _);
+#endif
             var nodeId = ComputeNodeId(publicKey);
             _trusted[nodeId] = new TrustedPeer { PublicKey = peerKey, AvatarId = avatarId };
             return nodeId;

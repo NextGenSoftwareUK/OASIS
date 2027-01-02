@@ -41,11 +41,46 @@ namespace NextGenSoftware.OASIS.Edge.Runtime
             catch (FormatException ex) { throw new ArgumentException("The hosted ONODE public key must be base64 encoded.", nameof(base64SubjectPublicKeyInfo), ex); }
         }
 
+#if NETSTANDARD2_1
+        // Unity Mono lacks ECDsa.Create. Keep the server's canonical claims and P1363 format.
+        private bool VerifyPortable(HyperDriveOfflineSessionGrant grant)
+        {
+            if (grant == null || string.IsNullOrWhiteSpace(grant.Signature)) return false;
+            try
+            {
+                var signature = Convert.FromBase64String(grant.Signature);
+                if (signature.Length != 64) return false;
+                var key = Org.BouncyCastle.Security.PublicKeyFactory.CreateKey(_hostPublicKey)
+                    as Org.BouncyCastle.Crypto.Parameters.ECPublicKeyParameters;
+                if (key == null || !Org.BouncyCastle.Asn1.Sec.SecObjectIdentifiers.SecP256r1.Equals(key.PublicKeyParamSet))
+                    return false;
+                var message = System.Text.Encoding.UTF8.GetBytes(HyperDriveOfflineSessionGrantProof.BuildMessage(grant));
+                var verifier = new Org.BouncyCastle.Crypto.Signers.DsaDigestSigner(
+                    new Org.BouncyCastle.Crypto.Signers.ECDsaSigner(),
+                    new Org.BouncyCastle.Crypto.Digests.Sha256Digest(),
+                    Org.BouncyCastle.Crypto.Signers.PlainDsaEncoding.Instance);
+                verifier.Init(false, key);
+                verifier.BlockUpdate(message, 0, message.Length);
+                return verifier.VerifySignature(signature);
+            }
+            catch (Exception ex) when (ex is FormatException || ex is ArgumentException ||
+                ex is System.IO.IOException || ex is InvalidOperationException ||
+                ex is Org.BouncyCastle.Security.SecurityUtilityException || ex is Org.BouncyCastle.Crypto.CryptoException)
+            {
+                return false;
+            }
+        }
+#endif
+
         public Task<OASISResult<bool>> ValidateAsync(HyperDriveOfflineSessionGrant grant,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+#if NETSTANDARD2_1
+            bool valid = VerifyPortable(grant);
+#else
             bool valid = HyperDriveOfflineSessionGrantProof.Verify(grant, _hostPublicKey);
+#endif
             return Task.FromResult(valid
                 ? new OASISResult<bool>(true)
                 : new OASISResult<bool> { IsError = true, ErrorCount = 1,

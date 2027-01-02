@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/GardenRulesTests.cs" Link="Gardens/GardenRulesTests.cs" />
     <Compile Remove="NextGenSoftware.OASIS.API.ONODE.WebAPI.Tests\**" />
     <None Remove="NextGenSoftware.OASIS.API.ONODE.WebAPI.Tests\**" />
   </ItemGroup>

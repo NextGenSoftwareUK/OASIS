@@ -26,6 +26,7 @@ public sealed class AppleBleGattPort : IBleGattPort, IDisposable
     private readonly ConcurrentDictionary<string, CBCentral> _subscribers = new();
     private readonly ConcurrentDictionary<string, int> _maximumValue = new();
     private readonly CentralDelegate _centralDelegate;
+    private readonly RemotePeripheralDelegate _remoteDelegate;
     private readonly PeripheralManagerDelegate _peripheralDelegate;
     private CBCentralManager? _central;
     private CBPeripheralManager? _peripheral;
@@ -35,6 +36,7 @@ public sealed class AppleBleGattPort : IBleGattPort, IDisposable
     public AppleBleGattPort()
     {
         _centralDelegate = new CentralDelegate(this);
+        _remoteDelegate = new RemotePeripheralDelegate(this);
         _peripheralDelegate = new PeripheralManagerDelegate(this);
     }
 
@@ -71,11 +73,16 @@ public sealed class AppleBleGattPort : IBleGattPort, IDisposable
 
     public void Dispose()
     {
+        _readyToNotify?.TrySetCanceled();
         _central?.StopScan();
         foreach (var peripheral in _peripherals.Values) _central?.CancelPeripheralConnection(peripheral);
         _peripheral?.StopAdvertising();
         _central?.Dispose();
         _peripheral?.Dispose();
+        _peripherals.Clear();
+        _remoteRx.Clear();
+        _subscribers.Clear();
+        _maximumValue.Clear();
         _central = null;
         _peripheral = null;
     }
@@ -100,7 +107,7 @@ public sealed class AppleBleGattPort : IBleGattPort, IDisposable
 
         public override void ConnectedPeripheral(CBCentralManager central, CBPeripheral peripheral)
         {
-            peripheral.Delegate = new RemotePeripheralDelegate(port);
+            peripheral.Delegate = port._remoteDelegate;
             peripheral.DiscoverServices(new[] { ServiceId });
         }
 
@@ -136,8 +143,11 @@ public sealed class AppleBleGattPort : IBleGattPort, IDisposable
             }
         }
 
-        public override void UpdatedCharacterteristicValue(CBPeripheral peripheral, CBCharacteristic characteristic, NSError? error) =>
-            port.Raise(peripheral.Identifier.AsString(), characteristic.Value);
+        public override void UpdatedCharacterteristicValue(CBPeripheral peripheral, CBCharacteristic characteristic, NSError? error)
+        {
+            if (error == null && characteristic.UUID.Equals(TxId))
+                port.Raise(peripheral.Identifier.AsString(), characteristic.Value);
+        }
     }
 
     private sealed class PeripheralManagerDelegate(AppleBleGattPort port) : CBPeripheralManagerDelegate

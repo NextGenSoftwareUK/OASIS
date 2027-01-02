@@ -5,6 +5,42 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using static NextGenSoftware.OASIS.API.Core.Managers.CompetitionManager;
 
+if(args.Length is 2 or 3 && args[1]=="--beam")
+{
+    var file=Directory.GetFiles(args[0],"*.beam").Single();
+    var capsule=new CrossTimeManager.Gate{Keeper=Guid.NewGuid(),Guide=Guid.Parse("22222222-2222-4222-8222-222222222222"),
+        Landmark="park",Stage="Bloom",FernRescued=true,GuideAtRescue=true};
+    var tower=new ParkStarTower{PlaceId="park",Level=1};
+    var state=await RankedRoundWorker.ImportBeam(file,mail=>Task.FromResult(CrossTimeManager.Land(tower,capsule,mail)));
+    string kind=args.Length==3?args[2]:"Dino";
+    bool landed=kind switch {
+        "SurgeCrystal" or "AtlanteanCore"=>tower.Stones.Single().Value.Kind==kind && tower.Stones.Single().Value.North==24,
+        "Ammo"=>tower.Cargo.Single().Value.Kind==kind && tower.Cargo.Single().Value.North==24,
+        "Dino"=>tower.Support["Dino"].North==24 && tower.GuardPower==1,
+        _=>false
+    };
+    if(state!="saved" || !landed) throw new Exception("Beam did not land");
+    Console.WriteLine(kind+" landed at the 30 metre limit");
+    return;
+}
+
+if(args.Length==2 && args[1]=="--crystal")
+{
+    var file=Directory.GetFiles(args[0],"*.crystal").Single();
+    var guide=Guid.Parse("22222222-2222-4222-8222-222222222222");
+    var capsule=new CrossTimeManager.Gate{Keeper=Guid.NewGuid(),Guide=guide,Landmark="park",Stage="Buried",
+        FernRescued=true,GuideAtRescue=true};
+    var tower=new ParkStarTower{PlaceId="park"};
+    Task<string> Receive(CrossTimeManager.CrystalDelivery mail)=>Task.FromResult(CrossTimeManager.Deliver(tower,capsule,mail));
+    if(await RankedRoundWorker.ImportCrystal(file,Receive)!="pending" || !File.Exists(file))
+        throw new Exception("Unrecovered crystal was not retained");
+    capsule.Stage="Bloom";
+    if(await RankedRoundWorker.ImportCrystal(file,Receive)!="saved" || tower.Deliveries.Count!=1 ||
+        !File.Exists(file+".saved")) throw new Exception("Crystal delivery failed");
+    Console.WriteLine("One World crystal reached the park once");
+    return;
+}
+
 if(args.Length==2 && args[1]=="--seat")
 {
     var path=Directory.GetFiles(args[0],"*.seat").Single();

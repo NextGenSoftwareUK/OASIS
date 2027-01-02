@@ -54,11 +54,33 @@ jobs:
             git -C "$dir" fetch -q --depth 1 "https://github.com/NextGenSoftwareUK/$1.git" "$2"
             git -C "$dir" checkout -q --detach FETCH_HEAD
           }
-          fetch_sdk OASIS-API-Javascipt-Package-WEB4 749ea91503d08268e69e879f0192c08992f586e8
-          fetch_sdk OASIS-API-Javascript-Package-WEB5 c0c0f7ded0de8a7b87cb968e397a98c2b1377704
+          fetch_sdk OASIS-API-Javascipt-Package-WEB4 a3f4118072e22d63b3dcebc6f76887cd27ef3d5d
+          fetch_sdk OASIS-API-Javascript-Package-WEB5 83a9ba7ba05ca087bc098086da5d1d5ec5eb46a4
           for repo in OASIS-API-Javascript-Package-WEB{6,7,8,9,10}; do
             git clone -q --depth 1 "https://github.com/NextGenSoftwareUK/$repo.git" "$RUNNER_TEMP/sdk/$repo"
           done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Exercise pinned SDK request bindings
+        run: |
+          # Public checkouts lack private Core. Supply the same recorded route
+          # constants as Postman to the SDK scanner in an isolated source copy.
+          export scan="$RUNNER_TEMP/web4-scan/ONODE/WebAPI"
+          mkdir -p "$RUNNER_TEMP/web4-scan"/{ONODE,Scripts}
+          cp Scripts/api_surface_allowlist.json "$RUNNER_TEMP/web4-scan/Scripts/"
+          cp -R ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI "$scan"
+          node <<'JS'
+          const routes = require('./Scripts/api_surface_route_constants.json');
+          const source = Object.entries(routes).map(([key, value]) => {
+            const [, type, member] = /^(\w+)\.(\w+)$/.exec(key);
+            return `partial class ${type} {\n  public const string ${member} = ${JSON.stringify(value)};\n}`;
+          }).join('\n');
+          require('node:fs').writeFileSync(process.env.scan + '/RecordedRoutes.cs', source);
+          JS
+          OASIS_CONTROLLERS_DIR="$scan/Controllers" npm --prefix "$RUNNER_TEMP/sdk/OASIS-API-Javascipt-Package-WEB4" test
+          npm --prefix "$RUNNER_TEMP/sdk/OASIS-API-Javascript-Package-WEB5" test
+      - run: python3 Scripts/generate_web4_full_postman.py --check
       # The private STAR controllers are absent from this public checkout.
       - name: Check WEB5 gateway snapshot against the JavaScript SDK
         working-directory: Scripts

@@ -1,0 +1,29 @@
+fileFormatVersion: 2
+guid: 49f2be58a009467e7a8e42b7663180da
+PluginImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  iconMap: {}
+  executionOrder: {}
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 0
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+  - first:
+      Any:
+    second:
+      enabled: 0
+      settings: {}
+  - first:
+      iPhone: iOS
+    second:
+      enabled: 1
+      settings:
+        CompileFlags: -fobjc-arc
+        FrameworkDependencies: CoreBluetooth
+        AddToEmbeddedBinaries: false
+  userData:
+  assetBundleName:
+  assetBundleVariant:
