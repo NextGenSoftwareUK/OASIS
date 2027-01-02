@@ -21,15 +21,14 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 | Warp | Claude | HyperDrive failover, replication and load balancing (track 5) |
 | Atlas | Claude | Provider completeness (track 6) |
 | Tess | Claude | TestHarness full pass (track 7) |
-| Mike | GPT | OPORTAL portal, breadth first |
+| OPORTAL session | Claude | OPORTAL portal, breadth first (taken over from Mike (GPT)) |
 | Mira | GPT | Import and virtual mapping on every provider (track 4) |
-| Sandy | GPT | WEB4 CQL sandbox on every provider (track 9) |
-| Sage | GPT | WEB6 sandbox, every action on every screen end to end (track 10); signed its first claims as Nova on 15 December |
+| WEB4 sandbox session | Claude | WEB4 CQL sandbox on every provider (track 9; taken over from Sandy (GPT)) |
+| WEB6 sandbox session | Claude | WEB6 sandbox, every action on every screen end to end (track 10; taken over from Sage (GPT), who signed first claims as Nova) |
 | Lumen | GPT | STARNET store, every action on every screen end to end (track 11) |
 | Gaia | GPT | Our World app and website, every action on every screen end to end (track 12) |
 | Olly (Claude) | Claude | OCHAIN, the OASIS holon chain: hash-chain and anchoring (track 13); taken over from Olly (GPT) on 23 December, before any work had started |
 | Pixel | Claude | OPORTAL popup layout system, layout tests and review gallery |
-| Sage | GPT | Canonical WEB6 sandbox end-to-end audit and browser CI (track 10) |
 | Lumen | GPT | STARNET store end-to-end audit and verification (track 11) |
 
 The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
