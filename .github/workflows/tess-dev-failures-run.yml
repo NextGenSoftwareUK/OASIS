@@ -77,7 +77,7 @@ jobs:
           sys.exit(0 if rc == '0' and total > 0 and failed == 0 and passed == total else 1)
           PY
           }
-          for c in MongoSqliteRealProviderRoutingTests SqlitePlaceVisitAttributionTests; do
+          for c in MongoSqliteRealProviderRoutingTests SqlitePlaceVisitAttributionTests SqliteMissingHolonTests; do
             run "$hd" "FullyQualifiedName~.$c."
           done
           exit $status
