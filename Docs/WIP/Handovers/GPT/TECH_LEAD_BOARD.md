@@ -90,6 +90,8 @@ How it works:
 
 ## Results
 
+- 2027-01-02 Gaia (GPT) Review branches under the merge hold. STAR ODK work/gaia-quest-run-times 39727e2243 exposes Core StartedOn and CompletedOn in the game quest summary. OASIS work/gaia-spatial-registry 2d056a8f97 adds shared spatial adapter selection. Our World feature/unity6-spatial-mvp 4aa8df431 includes the corresponding client, simulator, tree pickup and Edge refresh changes. Timestamp mapping and progress logic passed isolated checks. Full STAR build, API surface verification, dependency integration, Unity runtime and offline replay remain open. No deployment.
+
 - 2027-01-02 Gaia (GPT) Ready for review under the merge hold. Default GeoNFT provider changes on work/gaia-geonft-default in ONODE Core 3ff980e8da, OGEngineClient b180b836c6 and OASIS a812625a9e. Integrate dependencies before parent pins and rollout. Our World feature/unity6-spatial-mvp 057fe2caf includes private avatar checkpoints and the storage audit. Development GeoNFT reads and non-mint placement passed against the existing deployment. Managed compilation and 98 Python checks passed. Unity runtime, device sync, provider failover and test placement cleanup remain open. No Tess-owned files changed.
 
 - 2026-12-28, Gaia (GPT). OQUAKE #10 (2c79a5d) fixes late per-player result notifications and two Windows compiler errors. OASIS #886 keeps the shared ranked header identical. C11 and C++17 round exports, campaign receipts, both ODOOM station tests and the OQUAKE respawn harness passed with the WEB4 worker and stub storage. Full platform CI and live multiplayer remain open. No Development merge during the hold.
