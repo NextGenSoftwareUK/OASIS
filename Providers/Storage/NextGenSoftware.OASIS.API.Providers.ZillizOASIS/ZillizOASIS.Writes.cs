@@ -16,6 +16,8 @@ public partial class ZillizOASIS
 
     private async Task UpsertRowsAsync(string collection, IReadOnlyList<Dictionary<string, object>> rows)
     {
+        if (collection == CollHolons && _hasJsonDocument)
+            foreach (var row in rows) row["doc_json"] = System.Text.Json.Nodes.JsonNode.Parse((string)row["doc"])!;
         var expectedIds = rows.Select(row => (string)row["id"]).ToHashSet(StringComparer.Ordinal);
         if (rows.Count == 0 || expectedIds.Count != rows.Count)
             throw new InvalidDataException("Zilliz upsert requires nonempty, unique document identities.");
