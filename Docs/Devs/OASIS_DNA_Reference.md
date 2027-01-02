@@ -1990,7 +1990,6 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OLand.FulfilmentPollSeconds` | number | `10` |
 | `OASIS.OLand.QuoteMinutes` | number | `10` |
 | `OASIS.OLand.CheckoutMinutes` | number | `30` |
-| `OASIS.OLand.MongoDatabase` | string | `"oasis_oland"` |
 | `OASIS.OLand.StripeWebhookSecret` | string | `""` |
 | `OASIS.OLand.PublicApiBaseUrl` | string | `""` |
 | `OASIS.OLand.SuccessUrl` | string | `""` |
