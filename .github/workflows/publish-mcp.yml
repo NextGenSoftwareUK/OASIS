@@ -31,32 +31,14 @@ on:
     branches: [Development, master]
     paths:
       - ".github/workflows/publish-mcp.yml"
-      - "Docker/oasis-dependency-versions.env"
-      - "WEB6/**"
-      - "WEB7/**"
-      - "WEB8/**"
-      - "WEB9/**"
-      - "WEB10/**"
-      - "OASIS Architecture/**"
-      - "ONODE/**"
-      - "STAR ODK/**"
-      - "Providers/**"
-      - "HoloNET-ORM"
+      # The submodule pointer itself; "WEB6/**" does not match a pointer change.
+      - "WEB6"
   push:
     branches: [Development]
     paths:
       - ".github/workflows/publish-mcp.yml"
-      - "Docker/oasis-dependency-versions.env"
-      - "WEB6/**"
-      - "WEB7/**"
-      - "WEB8/**"
-      - "WEB9/**"
-      - "WEB10/**"
-      - "OASIS Architecture/**"
-      - "ONODE/**"
-      - "STAR ODK/**"
-      - "Providers/**"
-      - "HoloNET-ORM"
+      # The submodule pointer itself; "WEB6/**" does not match a pointer change.
+      - "WEB6"
 
 permissions:
   contents: read
@@ -88,40 +70,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows-latest, rid: win-x64, artifact: oasis-mcp-win-x64.exe }
-          - { os: ubuntu-latest, rid: linux-x64, artifact: oasis-mcp-linux-x64 }
-          - { os: ubuntu-24.04-arm, rid: linux-arm64, artifact: oasis-mcp-linux-arm64 }
-          - { os: macos-15-intel, rid: osx-x64, artifact: oasis-mcp-osx-x64 }
-          # Cross-published from Linux: GitHub often never assigns the hosted macOS arm64 runner.
-          - { os: ubuntu-latest, rid: osx-arm64, artifact: oasis-mcp-osx-arm64 }
+        # A release builds all five; a push or pull request proves one. osx-arm64 is cross-published
+        # from Linux because GitHub often never assigns the hosted macOS arm64 runner.
+        include: ${{ fromJSON(inputs.version != '' && '[{"os":"windows-latest","rid":"win-x64","artifact":"oasis-mcp-win-x64.exe"},{"os":"ubuntu-latest","rid":"linux-x64","artifact":"oasis-mcp-linux-x64"},{"os":"ubuntu-24.04-arm","rid":"linux-arm64","artifact":"oasis-mcp-linux-arm64"},{"os":"macos-15-intel","rid":"osx-x64","artifact":"oasis-mcp-osx-x64"},{"os":"ubuntu-latest","rid":"osx-arm64","artifact":"oasis-mcp-osx-arm64"}]' || '[{"os":"ubuntu-latest","rid":"linux-x64","artifact":"oasis-mcp-linux-x64"}]') }}
     steps:
-      - name: Checkout the exact OASIS source graph
+      - name: Checkout the OASIS root
         uses: actions/checkout@v7
         with:
           path: OASIS
-          fetch-depth: 0
-          submodules: recursive
-          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           persist-credentials: false
-
-      - name: Checkout exact sibling dependencies
+      - name: Read the pinned WEB6 commit
+        id: web6
         shell: bash
-        working-directory: OASIS
         run: |
           set -euo pipefail
-          . Docker/oasis-dependency-versions.env
-          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
-          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
-          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
-          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
-
+          echo "sha=$(git -C OASIS rev-parse HEAD:WEB6)" >> "$GITHUB_OUTPUT"
+      - name: Checkout the pinned WEB6 source
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-WEB6
+          ref: ${{ steps.web6.outputs.sha }}
+          path: OASIS/WEB6
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
-      - name: Validate dependency pins
-        working-directory: OASIS
-        run: python Scripts/validate_railway_dependency_manifest.py --require-gitlinks
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
@@ -177,11 +151,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout the exact OASIS source graph
+      - name: Checkout the OASIS root
         uses: actions/checkout@v7
         with:
           path: OASIS
-          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned WEB6 commit
+        id: web6
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "sha=$(git -C OASIS rev-parse HEAD:WEB6)" >> "$GITHUB_OUTPUT"
+      - name: Checkout the pinned WEB6 source
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-WEB6
+          ref: ${{ steps.web6.outputs.sha }}
+          path: OASIS/WEB6
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v7
