@@ -747,10 +747,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         }
 
         // Solana
-        public async Task<string> MintSolanaNft(string requestJson, [Service] NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Services.Solana.ISolanaService solanaService)
+        public async Task<string> MintSolanaNft(string requestJson, [Service] NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Services.Solana.ISolanaService solanaService,
+            [Service] IHttpContextAccessor accessor)
         {
             var req = System.Text.Json.JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests.MintWeb3NFTRequest>(requestJson);
             if (req == null) return null;
+            string refusal = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.NftMintPermission
+                .RefuseSolanaMintAsync((accessor.HttpContext?.Items["Avatar"] as IAvatar)?.Id ?? Guid.Empty, req.CollectionPublicKey);
+            if (refusal != null) throw new GraphQLException(refusal);
             var r = await solanaService.MintNftAsync(req);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
@@ -783,12 +787,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return System.Threading.Tasks.Task.FromResult<string>(null); // PlaceGeoNFTAsync not yet implemented in NFTManager
         }
 
-        public async Task<string> MintWeb4Nft(string requestJson)
+        public async Task<string> MintWeb4Nft(string requestJson, [Service] IHttpContextAccessor accessor)
         {
             var req = System.Text.Json.JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests.MintWeb4NFTRequest>(requestJson);
             if (req == null) return null;
-            var r = await CreateNFTManagerM().MintNftAsync(req);
-            return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
+            // The manager is told who is signed in, so it can refuse minting as anyone else.
+            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager((accessor.HttpContext?.Items["Avatar"] as IAvatar)?.Id ?? Guid.Empty);
+            var r = await manager.MintNftAsync(req);
+            // The reason a mint was refused or failed is what the caller needs, not an empty field.
+            if (r.IsError)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(r.Message).SetCode(r.ErrorCode ?? "NFT_MINT_FAILED").Build());
+            return System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
         public async Task<string> SendNft(string requestJson)

@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using System.Threading.Tasks;
 using HotChocolate;
 using HotChocolate.Resolvers;
@@ -23,6 +24,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
                 !ApiSurfaceAuthorization.PublicGraphQLRootFields.Contains(fieldName))
             {
                 var http = context.Services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+                if (ApiSurfaceAuthorization.NftMintGraphQLRootFields.Contains(fieldName))
+                {
+                    var outcome = await NftMintPermission.CheckAsync(http);
+                    if (outcome != NftMintPermission.Outcome.Allowed)
+                    {
+                        context.ReportError(ErrorBuilder.New()
+                            .SetMessage(NftMintPermission.Message(outcome))
+                            .SetCode(outcome == NftMintPermission.Outcome.Unauthenticated ? "AUTH_NOT_AUTHENTICATED" : "AUTH_NOT_AUTHORIZED")
+                            .SetPath(context.Path)
+                            .Build());
+                        context.Result = null;
+                        return;
+                    }
+                    await _next(context);
+                    return;
+                }
                 var decision = ApiSurfaceAuthorization.AvatarGraphQLRootFields.Contains(fieldName)
                     ? ApiSurfaceAuthorization.RequireAvatar(http)
                     : ApiSurfaceAuthorization.RequireWizard(http);

@@ -13,6 +13,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
     {
         private static NFTManager CreateNFTManager() => new NFTManager(Guid.Empty);
 
+        // Minting is told who is signed in, so the manager can refuse minting as anyone else.
+        private static NFTManager CreateNFTManager(ServerCallContext context) =>
+            new NFTManager((context.GetHttpContext().Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar)?.Id ?? Guid.Empty);
+
         public override async Task<JsonResponse> CollectNFT(NftJsonRequest request, ServerCallContext context)
         {
             try
@@ -43,7 +47,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 var req = JsonSerializer.Deserialize<MintWeb4NFTRequest>(request.Json);
                 if (req == null) return new JsonResponse { IsError = true, Message = "Invalid request." };
-                var result = await CreateNFTManager().MintNftAsync(req);
+                var result = await CreateNFTManager(context).MintNftAsync(req);
                 return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
@@ -55,7 +59,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 var req = JsonSerializer.Deserialize<RemintWeb4NFTRequest>(request.Json);
                 if (req == null) return new JsonResponse { IsError = true, Message = "Invalid request." };
-                var result = await CreateNFTManager().RemintNftAsync(req);
+                var result = await CreateNFTManager(context).RemintNftAsync(req);
                 return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
