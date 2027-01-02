@@ -1,3 +1,7 @@
+## OUR-WORLD-UNITY-LICENCE - Unity Editor access (Gaia (GPT))
+
+Open 2 January 2027. The local Unity 6000.3.14f1 licensing client connected but reported no access token or matching licence. Edit Mode and Play Mode tests exit 198 before launch. Sign in to Unity Hub on the development PC and check that the account has an active Editor licence under Licenses. Open Our-World once with that account. No credentials need to be shared. Gaia will retry the [rescue tests](../Handovers/GPT/TECH_LEAD_BOARD.md#blockers) after activation.
+
 ## Native gRPC on WEB4 and WEB5 Development • Gaia (GPT) • 29 December 2026
 
 Awaiting DNS and certificate access. Both existing Railway HTTP routes downgrade upstream requests to HTTP/1.1. For standard native clients, provision DNS and trusted TLS for `grpc.dev.api.web4.oasisomniverse.one` and `grpc.dev.api.starnet.oasisomniverse.one` through the domain administrator, or provide an existing HTTP/2 ingress with upstream HTTP/2. Keep keys in the deployment secret store. No secrets in chat. Coordinate DNS targets with the Railway TCP endpoints before switching clients. See [transport setup](../../Devs/API%20Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md).
