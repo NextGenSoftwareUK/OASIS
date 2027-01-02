@@ -777,10 +777,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         // NFT
         private static NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager CreateNFTManagerM() => new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(Guid.Empty);
 
-        public async Task<string> CollectNft(string requestJson)
+        public async Task<string> CollectNft(string requestJson, [Service] IHttpContextAccessor accessor)
         {
             var req = System.Text.Json.JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.NFT.Request.CollectGeoNFTRequest>(requestJson);
-            if (req == null) return null;
+            var caller = accessor?.HttpContext?.Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar;
+            if (Helpers.NftCollector.Set(req, caller).IsError) return null;
             var r = await CreateNFTManagerM().CollectNFTAsync(req);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }

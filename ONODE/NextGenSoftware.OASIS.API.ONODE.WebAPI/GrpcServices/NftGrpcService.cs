@@ -23,6 +23,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 var req = JsonSerializer.Deserialize<CollectGeoNFTRequest>(request.Json);
                 if (req == null) return new JsonResponse { IsError = true, Message = "Invalid request." };
+                var collector = Helpers.NftCollector.Set(req, context.GetHttpContext().Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar);
+                if (collector.IsError) return new JsonResponse { IsError = true, Message = collector.Message };
                 var result = await CreateNFTManager().CollectNFTAsync(req);
                 return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
             }
