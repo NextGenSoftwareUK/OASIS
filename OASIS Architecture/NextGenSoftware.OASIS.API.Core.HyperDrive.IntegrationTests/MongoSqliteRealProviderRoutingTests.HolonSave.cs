@@ -86,7 +86,8 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             }
         }
         {
-            // A record that was never stored is still created when the first attempt conflicts.
+            // Import is the multi-record path that re-runs its transaction. A record that was never stored is still
+            // created when the first attempt conflicts.
             var created=new Holon {Id=Guid.NewGuid(),IsActive=true,Name="new record after one conflict"};
             try
             {
@@ -94,7 +95,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                     {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
                     {"data",new BsonDocument {{"failCommands",new BsonArray {"insert"}},{"appName",app},{"errorCode",112},
                         {"errorLabels",new BsonArray {"TransientTransactionError"}}}}});
-                var saved=synchronous ? fault.SaveHolon(created,saveChildren:false):await fault.SaveHolonAsync(created,saveChildren:false);
+                var saved=synchronous ? fault.Import(new IHolon[] {created}):await fault.ImportAsync(new IHolon[] {created});
                 saved.IsError.Should().BeFalse(saved.Message);
                 var fired=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"configureFailPoint","failCommand"},{"mode","off"}});
                 fired["count"].ToInt64().Should().Be(armed["count"].ToInt64()+1,"the insert must have conflicted once");
@@ -104,6 +105,31 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             {
                 await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"configureFailPoint","failCommand"},{"mode","off"}});
                 await records.DeleteManyAsync(row=>row.HolonId==created.Id);
+            }
+        }
+        {
+            // A record removed while an import is being applied is not created again by the next attempt.
+            var removed=new Holon {Id=Guid.NewGuid(),IsActive=true,Name="removed during import"};
+            (await healthy.SaveHolonAsync(removed,saveChildren:false)).IsError.Should().BeFalse();
+            Task<Common.OASISResult<bool>>? importing=null;
+            try
+            {
+                var configured=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
+                    {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
+                    {"data",new BsonDocument {{"failCommands",new BsonArray {"update"}},{"appName",app},{"blockConnection",true},{"blockTimeMS",500}}}});
+                removed.Name="replacement of a removed record";
+                importing=synchronous ? Task.Run(()=>fault.Import(new IHolon[] {removed})):fault.ImportAsync(new IHolon[] {removed});
+                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"waitForFailPoint","failCommand"},{"timesEntered",configured["count"].ToInt64()+1},{"maxTimeMS",5000}});
+                await records.DeleteManyAsync(row=>row.HolonId==removed.Id);
+                var result=await importing;
+                result.IsError.Should().BeTrue();result.ErrorCode.Should().Be(Core.Helpers.StorageLifecycleConflictException.ErrorCode);
+                (await records.CountDocumentsAsync(row=>row.HolonId==removed.Id)).Should().Be(0);
+            }
+            finally
+            {
+                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"configureFailPoint","failCommand"},{"mode","off"}});
+                if(importing!=null) await importing;
+                await records.DeleteManyAsync(row=>row.HolonId==removed.Id);
             }
         }
         foreach(var mutation in new[] {"rename","softDelete","addField","hardDelete"})
