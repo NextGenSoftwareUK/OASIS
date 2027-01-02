@@ -225,7 +225,11 @@ public sealed class ActivityBadgeTests
         var progress=new Dictionary<string,int>();
         var result=KarmaManager.FieldBadges(new[]{Credit("Watered"),Credit("Watered"),Credit("Planted"),Credit("Gave love to")},
             new[]{"spot_"+id,"spot_"+id,"dino_"+id,"spot_bad","_versionStamp"},5,progress).ToArray();
-        Assert.Equal(30,progress.Count);
+        // Six tracks (tower, plant, water, dino, geo, spot) with six goals each.
+        Assert.Equal(36,progress.Count);
+        foreach(var track in new[]{"tower","plant","water","dino","geo","spot"})
+            Assert.Equal(6,progress.Keys.Count(k=>k.StartsWith("field."+track+".",StringComparison.Ordinal)));
+        Assert.Equal(0,progress["field.tower.1"]);
         Assert.Equal(1,progress["field.water.5"]);
         Assert.Equal(1,progress["field.spot.5"]);
         Assert.Equal(1,progress["field.dino.5"]);
