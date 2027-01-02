@@ -50,3 +50,12 @@ WEB4 and WEB6 stay on HyperDrive V2; do not switch any service to Legacy, includ
 - WEB5, second WEB6, second WEB4 and WEB7 to WEB10 releases, in that order.
 - Bring each live release back to master and Development.
 - The GitHub billing payment blocks checks on the private repos.
+
+## 1 January 2027 (Tech Lead (Claude))
+
+- OASIS work resumed. WEB5 `a0cd13c859` is live and healthy; roll back to `18cab08120`.
+- Worktrees cut from 27 to 15, old job folders removed, disk space back to 219 GB free.
+- GitHub queue cut from 299 runs to under 20: checks of pull requests that were already merged were cancelled, with David's yes.
+- Load balancing is off in all 24 DNA copies, matching live. The C# default is still on; it changes with the HyperDrive settings branch.
+- `set_dna_value.py` accepts comma-separated provider lists and can remove a provider (5/5 tests).
+- Open: PR 842 is being joined with Development again; the STARNET store work on `work/lumen-track11` (draft PR 1061) merges after it; HoloNET 0.7.3 packages wait for the client tests and the package check.
