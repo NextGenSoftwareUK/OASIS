@@ -688,9 +688,9 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                         Email = ambiguousPrimary + "@integrity.invalid",
                         VerificationToken = token, ResetToken = token, RefreshTokens = new() { new RefreshToken { Token = token } },
                         AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
-                    (await primaryStore.SaveAvatarAsync(identity)).IsError.Should().BeFalse();
+                    { var primarySaved = await primaryStore.SaveAvatarAsync(identity); primarySaved.IsError.Should().BeFalse(primarySaved.Message); }
                     integrityIds.Add(identity.Id);
-                    if (index == 0) (await secondaryStore.SaveAvatarAsync(identity)).IsError.Should().BeFalse();
+                    if (index == 0) { var secondarySaved = await secondaryStore.SaveAvatarAsync(identity); secondarySaved.IsError.Should().BeFalse(secondarySaved.Message); }
                     var identityDetail = new AvatarDetail { Id = identity.Id, Username = identity.Username, Email = identity.Email, Karma = index + 1 };
                     (await primaryStore.SaveAvatarDetailAsync(identityDetail)).IsError.Should().BeFalse();
                     if (index == 0) (await secondaryStore.SaveAvatarDetailAsync(identityDetail)).IsError.Should().BeFalse();
