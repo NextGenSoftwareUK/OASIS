@@ -1,4 +1,7 @@
 using System.Reflection;
+using System.Text.Json;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.Utilities;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
@@ -12,6 +15,129 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 [Collection("NFT provider registry")]
 public sealed class NFTMintQuantityTests
 {
+    [Fact]
+    public void HederaMintAndDeliveryKeepTheOriginalMemoWithinTheNativeByteLimit()
+    {
+        const ProviderType chain = ProviderType.HashgraphOASIS;
+        var prefix = new string('x', 140);
+        foreach (var input in new[] { null, "", "note", new string('a', 100), new string('é', 50) })
+        {
+            Assert.True(NFTManager.TryBuildMintMemo(chain, input, prefix, out var memo));
+            Assert.Equal(input ?? "", memo);
+        }
+        foreach (var input in new[] { new string('a', 101), new string('é', 50) + "a", "\0", "\ud800" })
+            Assert.False(NFTManager.TryBuildMintMemo(chain, input, prefix, out _));
+        Assert.True(NFTManager.TryBuildMintMemo(ProviderType.EthereumOASIS, "note", prefix, out var original));
+        Assert.Equal(prefix + "note", original);
+    }
+
+    [Fact]
+    public void OnlyAnExplicitPreDispatchCollectionRejectionIsSafeToCorrect()
+    {
+        const ProviderType chain = ProviderType.EthereumOASIS;
+        var response = new Mock<IWeb3NFTTransactionResponse>();
+        var rejected = new OASISResult<IWeb3NFTTransactionResponse>(response.Object)
+        {
+            IsError = true,
+            ErrorCode = "HYPERDRIVE_PAYLOAD_INVALID",
+            Exception = new ArgumentException("The explicit NFT collection does not support ERC-1155.")
+        };
+        Assert.True(NFTManager.IsUnsupportedMintCollection(chain, 0, rejected));
+        Assert.False(NFTManager.IsUnsupportedMintCollection(chain, 1, rejected));
+        Assert.False(NFTManager.IsUnsupportedMintCollection(ProviderType.SolanaOASIS, 0, rejected));
+        rejected.ErrorCode = null;
+        Assert.False(NFTManager.IsUnsupportedMintCollection(chain, 0, rejected));
+        rejected.ErrorCode = "HYPERDRIVE_PAYLOAD_INVALID";
+        response.SetupGet(x => x.TransactionResult).Returns("original");
+        Assert.False(NFTManager.IsUnsupportedMintCollection(chain, 0, rejected));
+    }
+
+    [Theory]
+    [InlineData(NFTOffChainMetaType.IPFS, ProviderType.IPFSOASIS, ProviderType.Default)]
+    [InlineData(NFTOffChainMetaType.Arweave, ProviderType.ArweaveOASIS, ProviderType.Default)]
+    [InlineData(NFTOffChainMetaType.Pinata, ProviderType.PinataOASIS, ProviderType.Default)]
+    [InlineData(NFTOffChainMetaType.OASIS, ProviderType.LocalFileOASIS, ProviderType.LocalFileOASIS)]
+    [InlineData(NFTOffChainMetaType.OASIS, ProviderType.None, ProviderType.Default)]
+    public void ExternalMetadataDoesNotChangeTheMintRecordStore(NFTOffChainMetaType metadata,
+        ProviderType storage, ProviderType expected)
+    {
+        Assert.Equal(expected, NFTManager.MintRecordProvider(metadata, storage));
+    }
+
+    [Theory]
+    [InlineData(ProviderType.EthereumOASIS, NFTStandardType.ERC721)]
+    [InlineData(ProviderType.EthereumOASIS, NFTStandardType.ERC1155)]
+    [InlineData(ProviderType.TRONOASIS, NFTStandardType.TRC721)]
+    [InlineData(ProviderType.SolanaOASIS, NFTStandardType.SPL)]
+    public void GeneratesOwnedMetadataWithAnOptionalImage(ProviderType provider, NFTStandardType standard)
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new MintWeb4NFTRequest
+        {
+            Title = "Owned metadata fixture",
+            Description = "NFT without an optional image",
+            OnChainProvider = new EnumValue<ProviderType>(provider),
+            ImageUrl = null,
+            NumberToMint = 1
+        };
+
+        using var metadata = JsonDocument.Parse(manager.CreateMetaDataJson(request, standard));
+        string titleField = standard == NFTStandardType.SPL ? "name" : "title";
+        Assert.Equal(request.Title, metadata.RootElement.GetProperty(titleField).GetString());
+        Assert.Equal(request.Description, metadata.RootElement.GetProperty("description").GetString());
+        Assert.Equal(JsonValueKind.Null, metadata.RootElement.GetProperty("image").ValueKind);
+    }
+
+    [Fact]
+    public void GeoMintPreservesAnExplicitNativeCollection()
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new NextGenSoftware.OASIS.API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest
+        { CollectionPublicKey = "0x1111111111111111111111111111111111111111" };
+        var convert = typeof(NFTManager).GetMethod("CreateMintWeb4NFTTransactionRequest", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var converted = Assert.IsAssignableFrom<IMintWeb4NFTRequest>(convert.Invoke(manager, new object[] { request }));
+        Assert.Equal(request.CollectionPublicKey, converted.CollectionPublicKey);
+    }
+
+    [Fact]
+    public async Task Erc1155MintWithoutCollectionFailsBeforeProviderAccess()
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new MintWeb4NFTRequest {
+            NumberToMint = 1, MintedByAvatarId = Guid.NewGuid(), SendToAddressAfterMinting = "0x2222222222222222222222222222222222222222",
+            OnChainProvider = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.EthereumOASIS),
+            OffChainProvider = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS),
+            NFTStandardType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.NFTStandardType>(NextGenSoftware.OASIS.API.Core.Enums.NFTStandardType.ERC1155),
+            NFTOffChainMetaType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.NFTOffChainMetaType>(NextGenSoftware.OASIS.API.Core.Enums.NFTOffChainMetaType.OASIS),
+        };
+        var result = await manager.MintNftAsync(request);
+        Assert.True(result.IsError);
+        Assert.Contains("ERC-1155 mint requires an explicit compatible collection contract", result.Message);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.SolanaOASIS, NFTStandardType.SPL, "abcdefghijklmnopqrstuvwxyz1234567", "Metaplex names and symbols")]
+    [InlineData(ProviderType.HashgraphOASIS, NFTStandardType.HederaHTS, "Owned NFT", "native NFT collection token ID")]
+    [InlineData(ProviderType.TRONOASIS, NFTStandardType.TRC721, "Owned NFT", "explicit uint256 token ID")]
+    [InlineData(ProviderType.TRONOASIS, NFTStandardType.ERC721, "Owned NFT", "requires the native TRC721")]
+    public async Task InvalidNativeMintFailsBeforeProviderAccess(ProviderType provider, NFTStandardType standard, string title, string error)
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new MintWeb4NFTRequest
+        {
+            Title = title,
+            NumberToMint = 1,
+            MintedByAvatarId = Guid.NewGuid(),
+            OnChainProvider = new EnumValue<ProviderType>(provider),
+            OffChainProvider = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS),
+            NFTStandardType = new EnumValue<NFTStandardType>(standard),
+            NFTOffChainMetaType = new EnumValue<NFTOffChainMetaType>(NFTOffChainMetaType.OASIS)
+        };
+        var result = await manager.MintNftAsync(request);
+        Assert.True(result.IsError);
+        Assert.Contains(error, result.Message);
+    }
+
     [Fact]
     public async Task InvalidFirstEntryStopsBeforeChangingOrProcessingLaterEntry()
     {

@@ -31,6 +31,10 @@ public class Web3MintReceiptControlledTests
         => await Run(false,false,false,inlineMetadata,explicitCollection,arbitrum:true);
 
     [DataTestMethod,DataRow(false),DataRow(true)]
+    public async Task Erc1155MintRequiresTheExplicitCollectionModelAndNativeUnit(bool arbitrum)
+        => await Run(false,false,false,true,true,arbitrum:arbitrum,erc1155:true);
+
+    [DataTestMethod,DataRow(false),DataRow(true)]
     public async Task OmittedRecipientAndPreparedConfiguredOwnerRemainValid(bool prepared)
         => await Run(false,false,false,true,false,prepared:prepared,omittedRecipient:true);
 
@@ -58,6 +62,18 @@ public class Web3MintReceiptControlledTests
         Assert.IsNull(result.Result);Assert.AreEqual(0,rpc.Requests);Assert.AreEqual(0,rpc.Submissions);
     }
 
+    [TestMethod]
+    public async Task Erc1155MintCannotUseImplicitErc721Collection()
+    {
+        var (_,provider,rpc) = Harness();
+        var result = await provider.MintNFTAsync(new MintWeb3NFTRequest {
+            NFTStandardType = NextGenSoftware.OASIS.API.Core.Enums.NFTStandardType.ERC1155,
+            SendToAddressAfterMinting = "0x2222222222222222222222222222222222222222" });
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID", result.ErrorCode);
+        Assert.AreEqual(0, rpc.Requests);
+    }
+
     private static (Web3CoreOASIS Sdk,Web3CoreOASISBaseProvider Provider,MintRpc Rpc) Harness()
     {
         const string key="1111111111111111111111111111111111111111111111111111111111111111";
@@ -70,8 +86,12 @@ public class Web3MintReceiptControlledTests
         return(sdk,provider,(MintRpc)client);
     }
 
+    [TestMethod]
+    public async Task ZeroEstimatedGasStopsBeforePreparationAndSubmission()
+        => await Run(false, false, false, true, false, prepared: true, zeroEstimate: true);
+
     private static async Task Run(bool noOp,bool transfer,bool unmined,bool? inlineMetadata,bool explicitCollection,
-        bool arbitrum=false,bool prepared=false,bool omittedRecipient=false)
+        bool arbitrum=false,bool prepared=false,bool omittedRecipient=false,bool erc1155=false,bool zeroEstimate=false)
     {
         const string key = "1111111111111111111111111111111111111111111111111111111111111111";
         const string contract = "0x1111111111111111111111111111111111111111";
@@ -91,14 +111,16 @@ public class Web3MintReceiptControlledTests
         var request = new MintWeb3NFTRequest { SendToAddressAfterMinting = omittedRecipient?null!:recipient, MemoText = "original mint",
             CollectionPublicKey=explicitCollection?otherContract:null,StoreNFTMetaDataOnChain=inlineMetadata,
             JSONMetaData="{\"name\":\"Original oak 🌳\"}",JSONMetaDataURL="ipfs://original-metadata",
-            MintedByAvatarId=Guid.NewGuid(),SendToAvatarAfterMintingEmail="private@example.invalid" };
+            MintedByAvatarId=Guid.NewGuid(),SendToAvatarAfterMintingEmail="private@example.invalid",
+            NFTStandardType=erc1155?NextGenSoftware.OASIS.API.Core.Enums.NFTStandardType.ERC1155:null };
         var send = new SendWeb3NFTRequest { TokenAddress = contract, TokenId = ((BigInteger.One << 256)-1).ToString(),
             FromWalletAddress = account.Address, ToWalletAddress = recipient, Amount = 1, MemoText = "original mint", OwnerPrivateKey = key };
         var abi = web3.Eth.GetContract(Web3CoreOASISBaseProviderHelper.Abi, contract);
         rpc.ExpectedData = transfer ? abi.GetFunction("sendNFT").GetData(account.Address,recipient,(BigInteger.One<<256)-1,"None","None",BigInteger.One,"original mint")
             : abi.GetFunction("mint").GetData(recipient, JsonConvert.SerializeObject(new {request.JSONMetaDataURL,JSONMetaData=inlineMetadata==true?request.JSONMetaData:null}));
         rpc.Sender = account.Address; rpc.Contract = target; rpc.Recipient = recipient; rpc.NoOp = noOp;
-        rpc.Transfer = transfer; rpc.Unmined = unmined;
+        rpc.ZeroEstimate = zeroEstimate;
+        rpc.Transfer = transfer; rpc.Unmined = unmined; rpc.Erc1155 = erc1155;
         rpc.BeforeNonce = () => { request.SendToAddressAfterMinting = contract; request.MemoText = "changed after admission";
             request.CollectionPublicKey=contract;request.JSONMetaData="changed";request.JSONMetaDataURL="changed";request.StoreNFTMetaDataOnChain=inlineMetadata!=true;
             send.ToWalletAddress = contract; send.MemoText = "changed after admission"; };
@@ -109,6 +131,15 @@ public class Web3MintReceiptControlledTests
             preparations++;Assert.AreEqual(target,evidence.GetProperty("contract").GetString());
             Assert.AreEqual(rpc.ExpectedData,evidence.GetProperty("calldata").GetString());return Task.CompletedTask;
         }):await Invoke();
+        Assert.AreEqual(1, rpc.Estimates, "Estimate the exact admitted transaction once.");
+        if (zeroEstimate)
+        {
+            Assert.IsTrue(result.IsError);
+            Assert.IsFalse(result.IsSaved);
+            Assert.AreEqual(0, preparations);
+            Assert.AreEqual(0, rpc.Submissions);
+            return;
+        }
         Assert.AreEqual(prepared?1:0,preparations);
         Assert.AreEqual(1, rpc.Submissions, "Exactly one in-memory submission, never a public RPC. " + result.Exception?.ToString() + result.Message);
         if (noOp || unmined)
@@ -124,6 +155,11 @@ public class Web3MintReceiptControlledTests
             Assert.AreEqual(target, result.Result.Web3NFT.NFTTokenAddress);
             Assert.AreEqual("original mint", result.Result.Web3NFT.MemoText);
             Assert.AreEqual(rpc.Hash, result.Result.TransactionResult);
+            if (!transfer)
+            {
+                if (omittedRecipient) Assert.IsTrue(string.IsNullOrEmpty(result.Result.SendNFTTransactionResult));
+                else Assert.AreEqual(rpc.Hash, result.Result.SendNFTTransactionResult, "A verified direct mint is the native delivery receipt.");
+            }
         }
     }
 
@@ -131,8 +167,9 @@ public class Web3MintReceiptControlledTests
     {
         public Action? BeforeNonce;
         public string ExpectedData = "", Sender = "", Contract = "", Recipient = "", Hash = "";
-        public bool NoOp, Transfer, Unmined;
-        public int Submissions,Requests;
+        public bool NoOp, Transfer, Unmined, Erc1155;
+        public int Submissions,Requests,Estimates;
+        public bool ZeroEstimate;
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             if (method!.Name.StartsWith("get_") || method.Name.StartsWith("set_")) return null;
@@ -141,7 +178,18 @@ public class Web3MintReceiptControlledTests
             var request = (RpcRequest)args![0]!; object response;
             switch (request.Method)
             {
+                case "eth_call" when Erc1155:
+                    response = "0x" + new string('0', 63) + "1"; break;
                 case "eth_getTransactionCount": BeforeNonce?.Invoke(); response = "0x0"; break;
+                case "eth_estimateGas":
+                    var call = JObject.FromObject(request.RawParameters[0]);
+                    Assert.AreEqual(Sender, (string?)call["from"], true);
+                    Assert.AreEqual(Contract, (string?)call["to"], true);
+                    Assert.AreEqual(ExpectedData, (string?)call["data"], true);
+                    Assert.IsNull((string?)call["gas"], "The SDK must ask the node without a fixed limit.");
+                    Estimates++;
+                    response = ZeroEstimate ? "0x0" : "0x493e0";
+                    break;
                 case "eth_gasPrice": response = "0x1"; break;
                 // The SDK sizes each contract mutation's gas limit from the node's estimate before signing.
                 case "eth_estimateGas": response = "0x30d40"; break; // 200000: every send now estimates gas before it submits
@@ -156,9 +204,13 @@ public class Web3MintReceiptControlledTests
                     Web3SignedPreparation.Verify(bytes, Hash, 31337, Sender, Contract, ExpectedData.HexToByteArray());
                     Submissions++; response = Hash; break;
                 case "eth_getTransactionReceipt":
-                    response = new { transactionHash = Hash, status = "0x1", blockNumber = Unmined ? null : "0x7", logs = NoOp ? Array.Empty<object>() : new object[] {
-                        new { address = Contract, topics = new[] { "0x" + Nethereum.Util.Sha3Keccack.Current.CalculateHash("Transfer(address,address,uint256)"),
-                            Transfer ? "0x" + Sender.Substring(2).PadLeft(64,'0') : "0x" + new string('0',64), "0x" + Recipient.Substring(2).PadLeft(64,'0'), "0x" + new string('f',64) }, data = "0x" } } }; break;
+                    var topics = Erc1155 ? new[] { "0x" + Nethereum.Util.Sha3Keccack.Current.CalculateHash("TransferSingle(address,address,address,uint256,uint256)"),
+                        "0x" + Sender.Substring(2).PadLeft(64,'0'), "0x" + new string('0',64), "0x" + Recipient.Substring(2).PadLeft(64,'0') }
+                        : new[] { "0x" + Nethereum.Util.Sha3Keccack.Current.CalculateHash("Transfer(address,address,uint256)"),
+                        Transfer ? "0x" + Sender.Substring(2).PadLeft(64,'0') : "0x" + new string('0',64), "0x" + Recipient.Substring(2).PadLeft(64,'0'), "0x" + new string('f',64) };
+                    var data = Erc1155 ? "0x" + new string('f',64) + new string('0',63) + "1" : "0x";
+                    response = new { transactionHash = Hash, status = "0x1", blockNumber = Unmined ? null : "0x7",
+                        logs = NoOp ? Array.Empty<object>() : new object[] { new { address = Contract, topics, data } } }; break;
                 default: throw new InvalidOperationException("Unexpected controlled SDK RPC: " + request.Method);
             }
             var type = method.ReturnType.GetGenericArguments()[0];

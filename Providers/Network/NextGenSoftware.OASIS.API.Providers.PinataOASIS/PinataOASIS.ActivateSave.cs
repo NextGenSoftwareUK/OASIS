@@ -198,24 +198,22 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                     fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
                     content.Add(fileContent, "file", fileName);
 
-                    var response = await _httpClient.PostAsync("/pinning/pinFileToIPFS", content);
-                    var responseContent = await response.Content.ReadAsStringAsync();
-
-                    if (response.IsSuccessStatusCode)
+                    using var response = await _httpClient.PostAsync("/pinning/pinFileToIPFS", content);
+                    var receipt = await PinataService.ReadPinReceiptAsync(response);
+                    if (receipt.IpfsHash != null)
                     {
-                        var pinataResponse = JsonConvert.DeserializeObject<PinataFileResponse>(responseContent);
-                        result.Result = pinataResponse.IpfsHash;
+                        result.Result = receipt.IpfsHash;
                         result.Message = "File uploaded to Pinata successfully";
                     }
                     else
                     {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to upload file to Pinata. Status: {response.StatusCode}, Response: {responseContent}");
+                        OASISErrorHandling.HandleError(ref result, $"Pinata did not confirm the file upload (HTTP {(int)response.StatusCode}).");
                     }
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error uploading file to Pinata. Reason: {e}");
+                OASISErrorHandling.HandleError(ref result, "Pinata did not confirm the file upload.");
             }
 
             return result;
@@ -254,25 +252,23 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                 };
 
                 var jsonContent = JsonConvert.SerializeObject(requestData);
-                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+                using var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-                var response = await _httpClient.PostAsync("/pinning/pinJSONToIPFS", content);
-                var responseContent = await response.Content.ReadAsStringAsync();
-
-                if (response.IsSuccessStatusCode)
+                using var response = await _httpClient.PostAsync("/pinning/pinJSONToIPFS", content);
+                var receipt = await PinataService.ReadPinReceiptAsync(response);
+                if (receipt.IpfsHash != null)
                 {
-                    var pinataResponse = JsonConvert.DeserializeObject<PinataFileResponse>(responseContent);
-                    result.Result = pinataResponse.IpfsHash;
+                    result.Result = receipt.IpfsHash;
                     result.Message = "JSON uploaded to Pinata successfully";
                 }
                 else
                 {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to upload JSON to Pinata. Status: {response.StatusCode}, Response: {responseContent}");
+                    OASISErrorHandling.HandleError(ref result, $"Pinata did not confirm the JSON upload (HTTP {(int)response.StatusCode}).");
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error uploading JSON to Pinata. Reason: {e}");
+                OASISErrorHandling.HandleError(ref result, "Pinata did not confirm the JSON upload.");
             }
 
             return result;
@@ -295,16 +291,16 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                 }
 
                 var url = $"{_gatewayUrl}/ipfs/{ipfsHash}";
-                var response = await _httpClient.GetAsync(url);
+                using var response = await PinataService.ReadGatewayAsync(url);
 
-                if (response.IsSuccessStatusCode)
+                if (PinataService.IsCompleteGatewayResponse(response))
                 {
                     result.Result = await response.Content.ReadAsByteArrayAsync();
                     result.Message = "File downloaded from Pinata successfully";
                 }
                 else
                 {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to download file from Pinata. Status: {response.StatusCode}");
+                    OASISErrorHandling.HandleError(ref result, $"Pinata did not return a complete file. Status: {response.StatusCode}");
                 }
             }
             catch (Exception e)

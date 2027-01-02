@@ -1,0 +1,675 @@
+name: STARNET store real API browser tests
+
+on:
+  push:
+    branches: [work/lumen-track11]
+    paths:
+      - .github/workflows/starnet-store-e2e.yml
+      - Scripts/TestHosts/qualify_web4_full_package.py
+      - Scripts/TestHosts/qualify_web4_combined_startup.py
+      - Scripts/TestHosts/Fixtures/starnet-checks.cjs
+      - Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
+      - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
+      - Scripts/TestHosts/owned_starnet_mint.py
+      - Scripts/TestHosts/owned_starnet_arweave.py
+      - Scripts/TestHosts/Prepare-CosmicArweaveRuntime.cjs
+      - Scripts/TestHosts/owned_starnet_solana.py
+      - Scripts/TestHosts/owned_starnet_sui.py
+      - Scripts/TestHosts/owned_starnet_tron.py
+      - Scripts/TestHosts/owned_starnet_hedera.py
+      - Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/PinataOASIS.ActivateSave.cs
+      - Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/PinataOASIS.LoadOps.cs
+      - Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/PinataGatewayTests.cs
+      - Scripts/TestHosts/owned_starnet_pinata.py
+      - Scripts/TestHosts/test_owned_starnet_native.py
+      - Scripts/TestHosts/check_starnet_contracts.py
+      - Scripts/TestHosts/owned_starnet_stripe.py
+      - Scripts/TestHosts/owned_overpass_proxy.py
+      - Scripts/TestHosts/test_owned_overpass_proxy.py
+      - Scripts/TestHosts/test_owned_starnet_stripe.py
+      - Scripts/TestHosts/Fixtures/StarnetMint/**
+      - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs
+      - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/OAPPRuntimeTargetTests.cs
+      - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerBaseVisibilityTests.cs
+  workflow_dispatch:
+    inputs:
+      starnet_revision:
+        description: Exact STARNET commit SHA
+        required: true
+        type: string
+      current_web4_digest:
+        description: Optional WEB4 image digest built from this exact workflow commit
+        required: false
+        type: string
+      full_matrix:
+        description: Run the full browser and visual matrix
+        type: boolean
+        default: false
+      chromium_push:
+        description: Qualify push registration and delivery through Chromeâ€™s real push service
+        type: boolean
+        default: false
+      plans_checkout:
+        description: Run all six Plans and Checkout cases against Stripe Sandbox on desktop Chromium
+        type: boolean
+        default: false
+      resend_email:
+        description: Qualify signup with Resendâ€™s simulated delivery address
+        type: boolean
+        default: false
+      hedera_mint:
+        description: Qualify the two native HTS mint actions on a dedicated private local consensus runner
+        type: boolean
+        default: false
+      pinata_mint:
+        description: Qualify the two Pinata metadata actions on the dedicated protected test account
+        type: boolean
+        default: false
+
+# Preserve the active functional run and keep only its latest pending push.
+# The earlier full matrix and explicit SHA dispatches run independently.
+concurrency:
+  group: ${{ inputs.resend_email && 'starnet-resend-test-qualification' || github.event_name == 'push' && format('starnet-store-functional-{0}', github.ref) || format('starnet-store-e2e-dispatch-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+  actions: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    # Allow setup, smoke and fixture cleanup around the full visual review.
+    timeout-minutes: ${{ inputs.full_matrix && matrix.native_profile == 'main' && 135 || matrix.native_profile == 'main' && 125 || 105 }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ inputs.pinata_mint && 1 || 3 }}
+      matrix:
+        engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
+        viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
+        native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
+    env:
+      STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'b3e53a58f0739e9177f74f752c1b8e9edd5f0aa1' }}
+      # Build WEB4 image run 52084404572 published this exact source and digest.
+      OASIS_SOURCE: 3afb8b7487d1965baab2dbdf795fed10ab5e6cb8
+      WEB4_DIGEST: sha256:5db58a19b96e20498abf9d101558fbe1ac7bdc6a2ca3640a8110dbedd686a883
+      WEB5_OASIS_SOURCE: 3afb8b7487d1965baab2dbdf795fed10ab5e6cb8
+      STAR_SOURCE: 06bd37ad0f0ab5c08a01587cb86ce70d8db589a6
+      ONODE_CORE_SOURCE: 40cde80eda521d048b20070ae1219383df8a34cf
+      OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
+    steps:
+      - name: Require the dedicated protected Pinata account before starting its fixture
+        if: ${{ matrix.native_profile == 'pinata' }}
+        env:
+          PINATA_TEST_CREDENTIAL: ${{ secrets.STARNET_PINATA_TEST_JWT }}
+        run: |
+          if [ -z "$PINATA_TEST_CREDENTIAL" ]; then
+            echo 'The dedicated STARNET_PINATA_TEST_JWT protected test-account secret is required.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: |
+            Docker
+            Scripts/TestHosts
+            ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
+      - name: Validate immutable checkout and WEB4 package pins
+        id: pins
+        env:
+          CURRENT_WEB4_DIGEST: ${{ inputs.current_web4_digest }}
+          STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
+          STARNET_EMAIL: ${{ inputs.resend_email && 'true' || 'false' }}
+          STARNET_PLANS: ${{ inputs.plans_checkout && 'true' || 'false' }}
+          STARNET_HEDERA_ONLY: ${{ inputs.hedera_mint && 'true' || 'false' }}
+          STARNET_PINATA_ONLY: ${{ inputs.pinata_mint && 'true' || 'false' }}
+          STARNET_FULL_MATRIX: ${{ inputs.full_matrix && 'true' || 'false' }}
+        run: |
+          python3 -B - <<'PY'
+          import os, re
+          assert sum(os.environ[name] == 'true' for name in ('STARNET_PUSH', 'STARNET_EMAIL', 'STARNET_PLANS', 'STARNET_HEDERA_ONLY', 'STARNET_PINATA_ONLY', 'STARNET_FULL_MATRIX')) <= 1, 'Dedicated provider qualifications and full matrix are separate.'
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
+          from pathlib import Path
+          manifest = Path('control/Docker/oasis-dependency-versions.env').read_text()
+          digest = os.environ.get('CURRENT_WEB4_DIGEST')
+          overrides = {}
+          if digest:
+              if not re.fullmatch(r'sha256:[a-f0-9]{64}', digest):
+                  raise SystemExit('Expected a full WEB4 image digest.')
+              overrides.update(OASIS_SOURCE=os.environ['GITHUB_SHA'], WEB5_OASIS_SOURCE=os.environ['GITHUB_SHA'], WEB4_DIGEST=digest)
+          for key, target in [('OASIS_API_CORE_COMMIT', 'OASIS_API_CORE_SOURCE'),
+                              ('OASIS_ONODE_CORE_COMMIT', 'ONODE_CORE_SOURCE'),
+                              ('STAR_ODK_COMMIT', 'STAR_SOURCE')]:
+              pins = re.findall(rf'^{key}=([a-f0-9]{{40}})$', manifest, re.M)
+              if len(pins) != 1:
+                  raise SystemExit(f'Missing or ambiguous control revision for {key}.')
+              if digest:
+                  overrides[target] = pins[0]
+              elif pins[0] != os.environ[target]:
+                  raise SystemExit(f'{key} changed. Build WEB4 for this commit and dispatch with current_web4_digest.')
+          os.environ.update(overrides)
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['WEB5_OASIS_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STAR_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['ONODE_CORE_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_API_CORE_SOURCE'])
+          assert re.fullmatch(r'sha256:[a-f0-9]{64}', os.environ['WEB4_DIGEST'])
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for key, value in overrides.items():
+                  print(f'{key}={value}', file=env)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('starnet=' + os.environ['STARNET_REVISION'], file=output)
+              print('source=' + os.environ['OASIS_SOURCE'], file=output)
+              print('web5=' + os.environ['WEB5_OASIS_SOURCE'], file=output)
+              print('star=' + os.environ['STAR_SOURCE'], file=output)
+              print('onode=' + os.environ['ONODE_CORE_SOURCE'], file=output)
+              print('core=' + os.environ['OASIS_API_CORE_SOURCE'], file=output)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pins.outputs.source }}
+          path: web4-source
+          persist-credentials: false
+          sparse-checkout: |
+            Docker
+            Scripts/TestHosts
+            ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
+            ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers
+            ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/Contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/SdkBridge
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/Contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests
+            Providers/Shared/Contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge
+            Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/SdkBridge
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pins.outputs.web5 }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          submodules: recursive
+          path: OASIS
+          persist-credentials: false
+      - name: Install the owned runner
+        run: |
+          python3 -B - <<'PY'
+          import shutil
+          from pathlib import Path
+          for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
+                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py',
+                       'owned_starnet_arweave.py', 'owned_starnet_solana.py', 'owned_starnet_sui.py', 'owned_starnet_tron.py', 'owned_starnet_hedera.py', 'owned_starnet_pinata.py', 'owned_starnet_stripe.py',
+                       'Prepare-CosmicArweaveRuntime.cjs', 'owned_overpass_proxy.py'):
+              shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
+          for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
+              shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,
+                              Path('OASIS/Scripts/TestHosts/Fixtures') / name)
+          shutil.copytree('control/Scripts/TestHosts/Fixtures/StarnetMint',
+                          'OASIS/Scripts/TestHosts/Fixtures/StarnetMint', dirs_exist_ok=True)
+          for folder in ('Scripts/TestHosts/arweave-local',
+                         'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/SdkBridge',
+                         'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/contracts',
+                         'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/SdkBridge',
+                         'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/Contracts',
+                         'Providers/Shared/Contracts',
+                         'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge'):
+              shutil.copytree(Path('web4-source') / folder, Path('OASIS') / folder, dirs_exist_ok=True)
+          # Use the exact WEB4 provider code and regression fixtures to qualify the native mint contract.
+          # Only this isolated build grants the mint safety tests access to internal receipt construction.
+          tron = Path('OASIS/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS')
+          with (tron / 'StarnetMintTestAccess.cs').open('x', encoding='utf-8') as friend:
+              friend.write('[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests")]\n')
+          for name in (
+              'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NFTMintQuantityTests.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronNativeTransferClient.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TRONOASIS.WithdrawMintNFT.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests/TronNftMintSafetyTests.cs',
+              'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/NftController.cs',
+              'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NftMintOptionValidationTests.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS/EthereumOASIS.WithdrawNFT.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/Contracts/Web3CoreOASIS1155.sol',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmErc721MintReceipt.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/Web3CoreOASIS.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/Web3CoreOASISBaseProvider.Trans.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/EthereumMintOutcomeControlledTests.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/EvmErc721MintReceiptTests.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/Web3MintReceiptControlledTests.cs',
+          ):
+              destination = Path('OASIS') / name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(Path('web4-source') / name, destination)
+          PY
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Require identical WEB4 and STAR dependency revisions
+        run: |
+          python3 -B - <<'PY'
+          import os, re
+          from pathlib import Path
+          for checkout in ('web4-source', 'OASIS'):
+              manifest = Path(checkout, 'Docker/oasis-dependency-versions.env').read_text()
+              for key, expected in [('OASIS_API_CORE_COMMIT', 'OASIS_API_CORE_SOURCE'),
+                                    ('OASIS_ONODE_CORE_COMMIT', 'ONODE_CORE_SOURCE'),
+                                    ('STAR_ODK_COMMIT', 'STAR_SOURCE')]:
+                  pins = re.findall(rf'^{key}=([a-f0-9]{{40}})$', manifest, re.M)
+                  if pins != [os.environ[expected]]:
+                      raise SystemExit(f'{checkout} {key} differs from the browser test dependency.')
+          PY
+      - name: Verify the shipping WEB4 package
+        working-directory: web4-source
+        run: |
+          cp ../control/Scripts/TestHosts/{qualify_web4_full_package,owned_docker_resources}.py Scripts/TestHosts/
+          python3 -B Scripts/TestHosts/qualify_web4_full_package.py \
+            --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full --standard-image
+      - name: Verify WEB5 dependencies
+        id: dependencies
+        run: |
+          test "$(git -C OASIS rev-parse HEAD)" = "$WEB5_OASIS_SOURCE"
+          python3 -B OASIS/Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          python3 -B - <<'PY'
+          import os, re
+          from pathlib import Path
+          manifest = Path('OASIS/Docker/oasis-dependency-versions.env').read_text()
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for key in ('LIBRARIES_COMMIT', 'HOLOCHAIN_COMMIT'):
+                  pins = re.findall(rf'^{key}=([a-f0-9]{{40}})$', manifest, re.M)
+                  assert len(pins) == 1
+                  print(f'{key}={pins[0]}', file=output)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/STARNET
+          ref: ${{ steps.pins.outputs.starnet }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: starnet-source
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        if: inputs.resend_email
+        with:
+          repository: NextGenSoftwareUK/OPORTAL-JS
+          ref: ${{ env.STARNET_PORTAL_SOURCE }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: starnet-verification-portal
+          sparse-checkout: |
+            avatar/verify-email
+            assets/css
+          persist-credentials: false
+      - name: Resolve the WEB4 SDK Git dependency from the lockfile
+        id: sdk
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          data = json.loads(Path('starnet-source/package-lock.json').read_text())
+          resolved = data['packages']['node_modules/@oasisomniverse/web4-api']['resolved']
+          match = re.fullmatch(r'git\+ssh://git@github\.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4\.git#([a-f0-9]{40})', resolved)
+          assert match, 'Expected the locked WEB4 SDK repository and a full revision.'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('revision=' + match[1], file=output)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4
+          ref: ${{ steps.sdk.outputs.revision }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: web4-sdk
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test browser report gates and the owned HTTPS relay
+        run: |
+          node --test control/Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
+          python3 -B control/Scripts/TestHosts/test_owned_overpass_proxy.py
+          node --test control/Scripts/TestHosts/Fixtures/StarnetMint/mint-loopback.test.cjs
+          python3 -B control/Scripts/TestHosts/test_owned_starnet_native.py
+          python3 -B control/Scripts/TestHosts/test_web4_combined_startup.py \
+            StartupProbeTests.test_starnet_plans_isolated_from_mint_and_signup \
+            StartupProbeTests.test_starnet_reserves_extra_browser_time_only_for_full_visual_reviews
+          OASIS_TEST_DNA_ROOT="$GITHUB_WORKSPACE/OASIS" python3 -B control/Scripts/TestHosts/test_owned_starnet_stripe.py
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/STAR-ODK
+          ref: ${{ steps.pins.outputs.star }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS/STAR ODK
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-ONODE-Core
+          ref: ${{ steps.pins.outputs.onode }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.Core
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Core
+          ref: ${{ steps.pins.outputs.core }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core
+          persist-credentials: false
+      - name: Install locked STARNET dependencies and pinned browser engine
+        working-directory: starnet-source
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_0: url.file://${{ github.workspace }}/web4-sdk/.insteadOf
+          GIT_CONFIG_VALUE_0: ssh://git@github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4.git
+          GIT_CONFIG_KEY_1: protocol.file.allow
+          GIT_CONFIG_VALUE_1: always
+        run: |
+          npm ci --no-audit --no-fund --cache "$RUNNER_TEMP/starnet-npm"
+          node --test tests/e2e/*.check.cjs
+          # Playwright installs its Linux dependencies from Ubuntu. Keep an unavailable
+          # unrelated Microsoft SDK repository from aborting Ubuntu's package index refresh.
+          source_backup="$(mktemp -d "$RUNNER_TEMP/starnet-apt.XXXXXX")"
+          restore_sources() {
+            for source in "$source_backup"/*; do
+              [ ! -f "$source" ] || sudo mv -- "$source" /etc/apt/sources.list.d/
+            done
+            rmdir "$source_backup"
+          }
+          trap restore_sources EXIT
+          microsoft_feed='https://packages.microsoft.com/ubuntu/24.04/prod'
+          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            [ -f "$source" ] || continue
+            if grep -Fq "$microsoft_feed" "$source" &&
+              awk -v feed="$microsoft_feed" '/^[[:space:]]*(deb(-src)?[[:space:]]|URIs:)/ && !index($0, feed) { exit 1 }' "$source"; then
+              sudo mv -- "$source" "$source_backup/"
+            fi
+          done
+          ./node_modules/.bin/playwright install --with-deps '${{ matrix.engine }}'
+          if [ '${{ inputs.chromium_push }}' = 'true' ]; then
+            ./node_modules/.bin/playwright install chrome
+          fi
+      - name: Publish the shipping WEB5 entry point
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+          DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+        run: |
+          test "$(git -C 'OASIS/STAR ODK' rev-parse HEAD)" = "$STAR_SOURCE"
+          test "$(git -C 'OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.Core' rev-parse HEAD)" = "$ONODE_CORE_SOURCE"
+          test "$(git -C 'OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core' rev-parse HEAD)" = "$OASIS_API_CORE_SOURCE"
+          dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
+            -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
+            -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Verify STAR catalogue lifecycle storage and ownership
+        id: catalogue_contracts
+        continue-on-error: true
+        if: ${{ !inputs.chromium_push && !inputs.resend_email && !inputs.plans_checkout && matrix.native_profile == 'main' }}
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+          DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+        run: |
+          unit_tests='ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests'
+          cp "control/$unit_tests/"{STARNETManagerOwnershipTests,STARNETManagerBaseVisibilityTests,OAPPRuntimeTargetTests}.cs "OASIS/$unit_tests/"
+          dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
+            -c Release --filter 'FullyQualifiedName~OAPPRuntimeTargetTests|FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests|FullyQualifiedName~NFTMintQuantityTests' \
+            --logger 'trx;LogFileName=catalogue-contracts.trx' \
+            --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+          python3 -B control/Scripts/TestHosts/check_starnet_contracts.py catalogue "$RUNNER_TEMP/starnet-star-contracts/catalogue-contracts.trx"
+      - name: Verify signed Sandbox notifications and native mint contracts
+        id: mint_contracts
+        continue-on-error: true
+        if: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email && !inputs.plans_checkout && matrix.native_profile == 'main' }}
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          status=0
+          dotnet test 'OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj' -c Release \
+            --filter 'FullyQualifiedName~NftMintOptionValidationTests|FullyQualifiedName~SandboxStripeEventTests' \
+            --logger 'trx;LogFileName=web4-contracts.trx' --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          python3 - "$RUNNER_TEMP/starnet-star-contracts/web4-contracts.trx" <<'PY' || status=1
+          import sys, xml.etree.ElementTree as ET
+          results = ET.parse(sys.argv[1]).findall('.//{*}UnitTestResult')
+          cases = [row for row in results if 'SandboxStripeEventTests.' in row.get('testName', '')]
+          if len(cases) != 4 or any(row.get('outcome') != 'Passed' for row in cases):
+              raise SystemExit('All four signed Sandbox rejection cases must run and pass.')
+          print('Signed Sandbox rejection checks passed: 4/4')
+          PY
+          dotnet test 'OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests.csproj' -c Release \
+            --filter 'FullyQualifiedName~EthereumMintOutcomeControlledTests' \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          dotnet test 'OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests.csproj' -c Release \
+            --filter 'FullyQualifiedName~EvmErc721MintReceiptTests|FullyQualifiedName~Web3MintReceiptControlledTests' \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          dotnet test 'OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests.csproj' -c Release \
+            --filter FullyQualifiedName~TronNftMintSafetyTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          exit "$status"
+      - name: Verify STAR Smart Brick write contracts
+        id: star_contracts
+        continue-on-error: true
+        if: ${{ !inputs.chromium_push && !inputs.resend_email && !inputs.plans_checkout && matrix.native_profile == 'main' }}
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          dotnet test 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj' \
+            -c Release --filter 'FullyQualifiedName~SmartBrickCreateContractTests|FullyQualifiedName~StarHolonWriteContractTests|FullyQualifiedName~QuestCreatorContractTests|FullyQualifiedName~ParkTransportContractTests' \
+            --logger 'trx;LogFileName=star-write-contracts.trx' \
+            --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+          python3 -B control/Scripts/TestHosts/check_starnet_contracts.py star "$RUNNER_TEMP/starnet-star-contracts/star-write-contracts.trx"
+      - name: Check Pinata gateway credential isolation
+        if: matrix.native_profile == 'pinata'
+        working-directory: OASIS
+        run: |
+          dotnet test 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests.csproj' \
+            -c Release --filter 'FullyQualifiedName~PinataGatewayTests' \
+            --logger 'trx;LogFileName=gateway.trx' --results-directory "$RUNNER_TEMP/starnet-pinata-contracts" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+          python3 - "$RUNNER_TEMP/starnet-pinata-contracts/gateway.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          from pathlib import Path
+          cases = ET.parse(sys.argv[1]).findall('.//{*}UnitTestResult')
+          suite = Path('Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/PinataGatewayTests.cs')
+          expected = suite.read_text().count('[DataRow(')
+          if expected < 3 or len(cases) < expected or any(case.get('outcome') != 'Passed' for case in cases):
+              raise SystemExit(f'All {expected} Pinata gateway credential and response cases must pass.')
+          print(f'Pinata gateway contracts passed: {len(cases)}')
+          PY
+      - name: Test STARNET with owned shipping services
+        working-directory: OASIS
+        env:
+          OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && 'false' || 'true' }}
+          OASIS_STARTUP_STARNET_EMAIL: ${{ inputs.resend_email && 'true' || 'false' }}
+          OASIS_STARTUP_STARNET_PLANS: ${{ inputs.plans_checkout && 'true' || 'false' }}
+          OASIS_STARTUP_STARNET_HEDERA: ${{ matrix.native_profile == 'hedera' && 'true' || 'false' }}
+          OASIS_STARTUP_STARNET_PINATA: ${{ matrix.native_profile == 'pinata' && 'true' || 'false' }}
+          OASIS_STARNET_PINATA_TEST_GATEWAY: ${{ vars.STARNET_PINATA_TEST_GATEWAY }}
+          OASIS_STARNET_PINATA_TEST_JWT: ${{ matrix.native_profile == 'pinata' && secrets.STARNET_PINATA_TEST_JWT || '' }}
+          OASIS_STARTUP_STARNET_MAIN_NATIVE: ${{ matrix.native_profile == 'main' && !inputs.chromium_push && !inputs.resend_email && !inputs.plans_checkout && 'true' || 'false' }}
+          OASIS_STARNET_RESEND_TEST_KEY: ${{ inputs.resend_email && secrets.STARNET_RESEND_TEST_KEY || '' }}
+          OASIS_STARTUP_STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
+          OASIS_STARNET_STRIPE_TEST_SECRET: ${{ !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' && secrets.STARNET_STRIPE_TEST_SECRET || '' }}
+          OASIS_STARNET_STRIPE_PRICE_IDS: ${{ !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' && secrets.STARNET_STRIPE_TEST_PRICE_IDS || '' }}
+          STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
+          OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
+          OASIS_STARNET_PORTAL_ROOT: ${{ github.workspace }}/starnet-verification-portal
+          OASIS_STARTUP_STARNET_PROJECT: ${{ matrix.engine }}-${{ matrix.viewport }}
+          OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
+        run: |
+          install -D "$GITHUB_WORKSPACE/web4-source/TestResults/Web4FullPackage/acknowledged.json" \
+            TestResults/Web4FullPackage/acknowledged.json
+          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
+      - name: Enforce native regression results after independent browser qualification
+        if: ${{ always() && (steps.catalogue_contracts.outcome == 'failure' || steps.mint_contracts.outcome == 'failure' || steps.star_contracts.outcome == 'failure') }}
+        run: exit 1
+      - name: Summarize STARNET qualification and link the review gallery
+        if: always()
+        env:
+          CHROMIUM_PUSH_ONLY: ${{ inputs.chromium_push && 'true' || 'false' }}
+          RESEND_EMAIL_ONLY: ${{ inputs.resend_email && 'true' || 'false' }}
+          PLANS_ONLY: ${{ inputs.plans_checkout && 'true' || 'false' }}
+          HEDERA_MINT_ONLY: ${{ matrix.native_profile == 'hedera' && 'true' || 'false' }}
+          PINATA_MINT_ONLY: ${{ matrix.native_profile == 'pinata' && 'true' || 'false' }}
+          DESKTOP_FUNCTIONAL: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email && !inputs.plans_checkout && matrix.native_profile == 'main' && 'true' || 'false' }}
+        run: |
+          python3 -B - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import collections, json, os, subprocess, xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          print('### STARNET isolated verification\n')
+          if os.environ['CHROMIUM_PUSH_ONLY'] == 'true':
+              print('- Scope: real Chromium notification subscription, delivery and removal.')
+              push_relay = Path('OASIS/TestResults/Web4CombinedStartup/starnet-push-relay.json')
+              if push_relay.is_file():
+                  relay = json.loads(push_relay.read_text())
+                  print(f"- Owned push relay: {int(relay['connections'])} provider connections, closed={bool(relay['proxyStopped'])}.")
+          if os.environ['PLANS_ONLY'] == 'true' or os.environ['DESKTOP_FUNCTIONAL'] == 'true':
+              webhook = Path('OASIS/TestResults/Web4CombinedStartup/starnet-stripe-webhook.json')
+              if webhook.is_file():
+                  proof = json.loads(webhook.read_text())
+                  completed = int(proof['acceptedEvents'].get('checkout.session.completed', 0))
+                  print(f"- Stripe Sandbox webhook: {completed} completions, {int(proof['rejectedEvents'])} rejections, stopped={bool(proof['stopped'])}.")
+          if os.environ['PINATA_MINT_ONLY'] == 'true':
+              print('- Scope: native Pinata pinning and independent gateway readback for both NFT/GeoNFT actions.')
+              cleanup = Path('OASIS/TestResults/Web4CombinedStartup/starnet-pinata-cleanup.json')
+              if cleanup.is_file():
+                  evidence = json.loads(cleanup.read_text())
+                  print(f"- Pinata owned cleanup: removed={int(evidence['ownedUnpinned'])}, remaining={evidence['ownedRemaining']}, unverified={int(evidence['unverifiedCandidates'])}.")
+          if os.environ['HEDERA_MINT_ONLY'] == 'true':
+              print('- Scope: both native Hedera HTS NFT/GeoNFT mint actions with real private consensus and mirror readback.')
+          if os.environ['PLANS_ONLY'] == 'true':
+              print('- Scope: all six Plans and Checkout cases with isolated WEB4, STAR and Stripe Sandbox.')
+          if os.environ['RESEND_EMAIL_ONLY'] == 'true':
+              print('- Scope: simulated Resend signup verification and actual WEB4 token redemption.')
+              email_relay = Path('OASIS/TestResults/Web4CombinedStartup/starnet-resend-relay.json')
+              if email_relay.is_file():
+                  relay = json.loads(email_relay.read_text())
+                  print(f"- Owned Resend relay: {int(relay['connections'])} provider connections, closed={bool(relay['proxyStopped'])}.")
+          contract_report = Path(os.environ['RUNNER_TEMP']) / 'starnet-star-contracts/star-write-contracts.trx'
+          if contract_report.is_file():
+              contract_results = ET.parse(contract_report).findall('.//{*}UnitTestResult')
+              passed = sum(result.get('outcome') == 'Passed' for result in contract_results)
+              print(f'- STAR write contracts â€” {passed}/{len(contract_results)} passed.')
+              for result in contract_results:
+                  if result.get('outcome') != 'Passed':
+                      # Include only the method name. Parameter values and raw errors stay out of the summary.
+                      test_name = result.get('testName', '').split('(', 1)[0]
+                      if test_name and all(part.isidentifier() for part in test_name.split('.')):
+                          print(f'  - `{test_name}`')
+          elif os.environ['CHROMIUM_PUSH_ONLY'] != 'true' and os.environ['RESEND_EMAIL_ONLY'] != 'true' and os.environ['PLANS_ONLY'] != 'true':
+              print('- STAR write contract report was unavailable.')
+          results = Path('starnet-source/tests/e2e/test-results')
+          browser = results / 'report.json'
+          if browser.is_file():
+              stats = json.loads(browser.read_text())['stats']
+              print(f"- Playwright â€” {int(stats['expected'])} passed, {int(stats['unexpected'])} failed, "
+                    f"{int(stats['skipped'])} skipped, {int(stats['flaky'])} flaky.")
+              if os.environ['DESKTOP_FUNCTIONAL'] == 'true':
+                  tool = Path('starnet-source/tests/e2e/functional-progress.cjs')
+                  if tool.is_file():
+                      result = subprocess.run(['node', str(tool), str(browser)], capture_output=True, text=True, timeout=30)
+                      if result.returncode == 0:
+                          progress = json.loads(result.stdout)
+                          print(f"- Desktop action-screen evidence â€” {int(progress['passed'])}/{int(progress['total'])} mapped groups passed all prerequisites in this report. Separate provider receipts and gallery approval remain required.")
+                      else:
+                          raise SystemExit('Desktop action-screen evidence mapping failed. Inspect the current functional progress tool.')
+                  else:
+                      raise SystemExit('Missing STARNET functional progress tool.')
+          else:
+              print('- Playwright report was unavailable.')
+          for smoke in sorted(results.glob('smoke-star-*.json')):
+              report = json.loads(smoke.read_text())
+              failed = collections.Counter(row['status'] for row in report['rows']
+                                           if not row['ok'] and type(row['status']) is int)
+              print(f"- API smoke â€” {int(report['passed'])}/{int(report['total'])} passed.")
+              if failed:
+                  codes = ', '.join(f'HTTP {code}: {count}' for code, count in sorted(failed.items()))
+                  print(f'  Failed checks by recorded HTTP status â€” {codes}.')
+          print('\n[STARNET screenshot review gallery](https://github.com/NextGenSoftwareUK/STARNET/blob/work/lumen-track11/tests/e2e/gallery/index.html) (available after approval)')
+          PY
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: starnet-result-diagnostics-${{ matrix.engine }}-${{ matrix.viewport }}-${{ matrix.native_profile }}
+          path: |
+            starnet-source/tests/e2e/test-results/*.json
+            web4-source/TestResults/Web4FullPackage/acknowledged.json
+            web4-source/TestResults/Web4FullPackage/cleanup.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-push-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-resend-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-stripe-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-stripe-webhook.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-pinata-cleanup.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-pinata-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-pinata-preflight.json
+            OASIS/TestResults/Web4CombinedStartup/acknowledged.json
+            OASIS/TestResults/Web4CombinedStartup/cleanup.json
+            OASIS/TestResults/Web4CombinedStartup/web4-startup-failure.json
+          retention-days: 30
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: starnet-browser-attachments-${{ matrix.engine }}-${{ matrix.viewport }}-${{ matrix.native_profile }}
+          # The Playwright DOM context may include values from sign-in and signup forms.
+          path: |
+            starnet-source/tests/e2e/test-results/artifacts/
+            !starnet-source/tests/e2e/test-results/artifacts/**/error-context.md
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: Remove owned runner outputs
+        if: always()
+        run: |
+          python3 -B - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          workspace = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          temp = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          for base, names in (
+              (workspace, ('starnet-source', 'starnet-verification-portal', 'OASIS', 'NextGenSoftware-Libraries',
+                           'holochain-client-csharp', 'web4-sdk', 'portal-web5-owned')),
+              (temp, ('starnet-browsers', 'starnet-dotnet', 'starnet-nuget',
+                      'starnet-nuget-http', 'starnet-star-contracts', 'starnet-npm'))
+          ):
+              for name in names:
+                  target = base / name
+                  assert target.resolve() == target and not target.is_symlink()
+                  if target.exists():
+                      shutil.rmtree(target)
+          PY

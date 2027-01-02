@@ -111,6 +111,7 @@ public partial class HashgraphOASIS
                 NFTStandardType = new EnumValue<Core.Enums.NFTStandardType>(Core.Enums.NFTStandardType.HederaHTS),
                 NFTMintedUsingWalletAddress = wallet.WalletAddress, MintedByAvatarId = request.MintedByAvatarId,
                 SendToAddressAfterMinting = recipient,
+                SendToAvatarAfterMintingId = request.SendToAvatarAfterMintingId,
                 Title = request.Title, Description = request.Description, JSONMetaData = request.JSONMetaData,
                 JSONMetaDataURL = request.JSONMetaDataURL, Image = request.Image, ImageUrl = request.ImageUrl,
                 Thumbnail = request.Thumbnail, ThumbnailUrl = request.ThumbnailUrl, Tags = request.Tags,
@@ -165,7 +166,14 @@ public partial class HashgraphOASIS
             nft.MintTransactionHash = mintId;
             return (IWeb3NFT)nft;
         }).ToList();
-        return new Web3NFTTransactionResponse { TransactionResult = mintId, Web3NFT = nfts[0], Web3NFTs = nfts };
+        var response = new Web3NFTTransactionResponse { TransactionResult = mintId, Web3NFT = nfts[0], Web3NFTs = nfts };
+        // The bridge verifies the minting account is the HTS treasury. Consensus
+        // credits it directly. Do not ask NFTManager to transfer its own serials.
+        var treasury = template.NFTMintedUsingWalletAddress;
+        if (!string.IsNullOrWhiteSpace(treasury) && template.SendToAddressAfterMinting == treasury &&
+            mintId.StartsWith(treasury + "@", StringComparison.Ordinal))
+            RecordHederaNftDelivery(response, mintId, treasury);
+        return response;
     }
 
     private static string[] ApplyHederaMintReceipt(IWeb3NFTTransactionResponse response,

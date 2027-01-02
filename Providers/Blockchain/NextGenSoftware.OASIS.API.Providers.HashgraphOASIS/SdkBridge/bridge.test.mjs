@@ -1,7 +1,21 @@
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { execute, tokenUnits, nftTransaction, singleSubmission, nativeFailureStatus, safeSdkFailureCode } from './bridge.mjs';
 import {MaxQueryPaymentExceeded} from '@hiero-ledger/sdk';
+
+test('the CLI distinguishes invalid mint input from a missing signer without exposing request data', () => {
+  for (const [metadata, phase] of [[[], 'payload'], [['private-example'], 'signer']]) {
+    const input = JSON.stringify({action:'nftMint',request:{sender:'0.0.20',recipient:'0.0.20',tokenId:'0.0.30',
+      metadata,privateKey:'private-example',keyType:'der',mintPhase:'spoofed'}});
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('./bridge.mjs', import.meta.url))],
+      {input, encoding:'utf8', timeout:30000, env:{PATH:process.env.PATH}});
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.deepEqual(JSON.parse(result.stderr), {error:'Hedera SDK operation failed',mintPhase:phase});
+  }
+});
 
 test('query payment cap diagnostic accepts only the official SDK exception without forwarding secret text',()=>{
  const error=new MaxQueryPaymentExceeded(Hbar.fromTinybars('135'),Hbar.fromTinybars('123'));

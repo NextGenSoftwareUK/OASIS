@@ -11,6 +11,8 @@
 
 The Chapters API provides chapter management for the STAR ecosystem. It handles story chapters and narrative progression.
 
+Chapter results expose the persisted `QuestStatus` enum as `status`. The read-only `chapterProgressStatus` field contains the display label and subquest progress, such as `Chapter 1/3`.
+
 ## Chapter Management
 
 ### Get All Chapters

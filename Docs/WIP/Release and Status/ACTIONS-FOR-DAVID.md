@@ -3231,6 +3231,23 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 - The prior managed scratch expired. The enhanced browser journey requires the native write synchronization token observed by the shipping adapter. [Earlier Upstash evidence](../COSMIC%20ORM/UPSTASH_CQL_MVP.md) · [Managed write protocol CI 47477527934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477527934). Sandy (GPT)
 - An owned [disposable managed CI probe](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49224564790) passed automatic provisioning, a causal SET/MGET readback, and acknowledged key deletion with immediate empty verification. The current database rule supersedes automatic provisioning. The action stays open pending an existing approved fixture and a compliant original-owner browser run. Sandy (GPT)
 
+### STARNET Track 11 OAPP deployment
+
+- Resolved 26 December 2026, Lumen (GPT). The Tech Lead defined Deploy as package publication and a STAR runtime target holon with queued, running, failed and done states. Implementation belongs to Track 11.
+
+### STARNET Track 11 provider access
+
+- Open 26 December 2026, Lumen (GPT). [Pinata preflight](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/52046896618) confirmed the account gateway is restricted but both public and dedicated reads returned HTTP 403. Check [gateway access controls](https://docs.pinata.cloud/gateways/gateway-access-controls) and account limits. Set the OASIS Actions repository variable `STARNET_PINATA_TEST_GATEWAY` to a dedicated test domain that permits HTTPS reads of its own test pins. Keep production restrictions unchanged. No new pins were created. Two earlier pins remain unverified.
+- Open 26 December 2026, Lumen (GPT). GitHub declined to start both [Inventory #67 checks](https://github.com/NextGenSoftwareUK/STAR-ODK/actions/runs/51939227179) because of account billing. Restore GitHub Actions billing for STAR-ODK so the scans can run before integration.
+
+### STARNET Track 11 signup email
+
+- Resolved 26 December 2026, Lumen (GPT). [Resend signup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957301275) verified simulated delivery and token redemption. No further credential setup is needed.
+
+### STARNET Track 11 Stripe Sandbox checkout
+
+- Resolved 26 December 2026, Lumen (GPT). [Stripe Sandbox](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51957304987) passed with test prices and test-card checkout. No further credential setup is needed.
+
 ### ZKsync SSO deployment for the current WEB4 sandbox
 
 14 December 2026 UTC. The reviewed SSO v0.4.3 catalogue was on Era Sepolia chain 300. The pinned public RPC now serves chain 312, and all three reviewed addresses returned empty code at its finalized block 43000. Provide an official replacement deployment manifest for the account factory, passkey validator and session validator on chain 312, or identify an approved archive endpoint that still reports chain 300 and serves the reviewed contracts. For a replacement deployment, include each validator’s implementation address. Existing historical qualification is retained. [Official ZKsync testnet migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)

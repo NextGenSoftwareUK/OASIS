@@ -2,7 +2,7 @@
 // Runs inside the owned, network-isolated shipping API image. Never outputs credentials or responses.
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 let stage='preparation';
-async function createOwnedAvatar(base,readOwnedVerificationToken){
+async function createOwnedAvatar(base,readOwnedVerificationToken,verifyOwnedAvatar,observeHttp){
  const url=new URL(base);assert.equal(url.hostname,'127.0.0.1');assert.equal(url.protocol,'http:');
  assert.equal(url.pathname,'/');base=url.origin;
  const password='Owned!'+crypto.randomBytes(24).toString('hex');
@@ -15,10 +15,12 @@ async function createOwnedAvatar(base,readOwnedVerificationToken){
   let json;
   try { json=await response.json(); }
   catch(error){
+   observeHttp?.({ stage: label, status: response.status, json: false });
    console.error('PORTAL_STARTUP_HTTP_FACTS:'+JSON.stringify([{path:endpoint.split('?')[0],status:response.status,json:false}]));
    throw error;
   }
   const result=wrapped?json.result:json;
+  observeHttp?.({ stage: label, status: response.status, json: true, acknowledged: result?.isError===false });
   if(response.status!==200||result?.isError!==false){
    let message=String(result?.message||json.message||json.title||'No application acknowledgement');
    for(const value of [password,token,body?.password,body?.confirmPassword,body?.token])
@@ -40,11 +42,15 @@ async function createOwnedAvatar(base,readOwnedVerificationToken){
   username,password,confirmPassword:password,acceptTerms:true,suppressVerificationEmail:true},undefined,true);
  assert.match(avatar?.id||'',/^[0-9a-f-]{36}$/i,'Persisted registration identity');
  // Browser fixtures read the token from their labelled disposable database. Shipping JSON intentionally redacts it.
- const verificationToken=readOwnedVerificationToken?readOwnedVerificationToken(username,avatar.id):avatar.verificationToken;
- assert.equal(typeof verificationToken,'string','Owned verification token');
- assert.ok(verificationToken.length>0,'Verification token present');
- const verified=await call('verification','POST','/api/avatar/verify-email',{token:verificationToken},undefined,true);
- assert.equal(verified,true,'Verification acknowledged');
+ if(verifyOwnedAvatar) {
+  await verifyOwnedAvatar(username, avatar.id);
+ } else {
+  const verificationToken=readOwnedVerificationToken?readOwnedVerificationToken(username,avatar.id):avatar.verificationToken;
+  assert.equal(typeof verificationToken,'string','Owned verification token');
+  assert.ok(verificationToken.length>0,'Verification token present');
+  const verified=await call('verification','POST','/api/avatar/verify-email',{token:verificationToken},undefined,true);
+  assert.equal(verified,true,'Verification acknowledged');
+ }
  return {username,password,avatar,call};
 }
 async function main(){

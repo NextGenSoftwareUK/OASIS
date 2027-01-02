@@ -154,7 +154,7 @@ Delete avatar account.
 ### Mint NFT
 **POST** `/api/nft/mint-nft`
 
-Mint a new NFT using specified providers.
+Mint a new NFT using the selected providers. The authenticated avatar needs an active paid plan or Wizard authorization. Image URL is optional.
 
 **Headers:**
 - `Authorization: Bearer YOUR_JWT_TOKEN`

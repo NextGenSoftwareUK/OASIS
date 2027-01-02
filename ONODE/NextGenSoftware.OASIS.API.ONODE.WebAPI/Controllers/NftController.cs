@@ -17,6 +17,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Response;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Responses;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using System;
@@ -35,6 +36,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class NftController : OASISControllerBase
     {
         NFTManager _NFTManager = null;
+        private readonly ISubscriptionService _subscriptions;
        
         NFTManager NFTManager 
         {
@@ -47,9 +49,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }   
         }
 
-        public NftController()
+        public NftController() : this(null) { }
+
+        [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
+        public NftController(ISubscriptionService subscriptions)
         {
-           
+            _subscriptions = subscriptions;
+        }
+
+        private async Task<bool> HasMintEntitlementAsync()
+        {
+            if (Avatar?.AvatarType?.Value == AvatarType.Wizard) return true;
+            if (AvatarId == Guid.Empty || _subscriptions == null) return false;
+            var record = await _subscriptions.GetSubscriptionAsync(AvatarId.ToString("D"));
+            return record != null && record.IsActiveAt(DateTime.UtcNow) &&
+                record.Status is ("active" or "trialing") &&
+                record.PlanId is ("bronze" or "silver" or "gold" or "enterprise");
         }
 
         [Authorize]
@@ -623,14 +638,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await UpdateWeb4NftAsync(request, providerType);
         }
 
+        private static bool AreGeoCoordinatesValid(double latitude, double longitude) =>
+            double.IsFinite(latitude) && Math.Abs(latitude) <= 90 &&
+            double.IsFinite(longitude) && Math.Abs(longitude) <= 180;
+
         [Authorize]
         [HttpPost]
         [Route("place-geo-nft")]
         public async Task<OASISResult<IWeb4GeoSpatialNFT>> PlaceGeoNFTAsync(Models.NFT.PlaceGeoSpatialNFTRequest request)
         {
             if (request == null || request.OriginalOASISNFTId == Guid.Empty ||
-                double.IsNaN(request.Lat) || double.IsInfinity(request.Lat) || Math.Abs(request.Lat) > 90 ||
-                double.IsNaN(request.Long) || double.IsInfinity(request.Long) || Math.Abs(request.Long) > 180 ||
+                !AreGeoCoordinatesValid(request.Lat, request.Long) ||
                 !GeoNFTCollectionPolicy.AreLimitsValid(request.GlobalSpawnQuantity, request.PlayerSpawnQuantity, request.RespawnDurationInSeconds))
                 return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = "A valid NFT, GPS coordinates and spawn quantities of -1, 0, or a positive value are required." };
 
@@ -683,6 +701,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("mint-and-place-geo-nft")]
         public async Task<OASISResult<IWeb4GeoSpatialNFT>> MintAndPlaceGeoNFTAsync(Models.NFT.MintAndPlaceGeoSpatialNFTRequest request)
         {
+            if (request == null || !AreGeoCoordinatesValid(request.Lat, request.Long) ||
+                !GeoNFTCollectionPolicy.AreLimitsValid(request.GlobalSpawnQuantity, request.PlayerSpawnQuantity, request.RespawnDurationInSeconds))
+                return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = "Valid GPS coordinates and spawn quantities of -1, 0, or a positive value are required." };
+            if (!await HasMintEntitlementAsync())
+                return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." };
+
             ProviderType onChainProvider = ProviderType.None;
             ProviderType offChainProvider = ProviderType.None;
             ProviderType geoNFTMetaDataProvider = ProviderType.None;
@@ -731,6 +755,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest mintRequest = new API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest()
             {
                 MintedByAvatarId = AvatarId,
+                CollectionPublicKey = request.CollectionPublicKey,
                 Title = request.Title,
                 Description = request.Description,
                 Image = request.Image,
@@ -759,8 +784,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 WaitTillNFTSent = request.WaitTillNFTSent,
                 WaitForNFTToSendInSeconds = request.WaitForNFTToSendInSeconds,
                 AttemptToSendEveryXSeconds = request.AttemptToSendEveryXSeconds,
-                Lat = (long)request.Lat,
-                Long = (long)request.Long,
+                Lat = request.Lat,
+                Long = request.Long,
                 AllowOtherPlayersToAlsoCollect = request.AllowOtherPlayersToAlsoCollect,
                 PermSpawn = request.PermSpawn,
                 GlobalSpawnQuantity = request.GlobalSpawnQuantity,

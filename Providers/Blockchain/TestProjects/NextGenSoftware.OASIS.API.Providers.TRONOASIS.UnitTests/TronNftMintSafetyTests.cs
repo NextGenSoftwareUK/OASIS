@@ -9,6 +9,33 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests;
 public sealed class TronNftMintSafetyTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DirectMintRecordsTheSolidifiedTransactionAsDelivery(bool byAvatar)
+    {
+        var minter = Guid.NewGuid();
+        var recipient = byAvatar ? Guid.NewGuid() : Guid.Empty;
+        var nft = new Core.Objects.NFT.Web3NFT();
+        const string address = "fixture-recipient";
+        var hash = new string('a', 64);
+        var build = typeof(TRONOASIS).GetMethod("DirectMintReceipt", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var result = (Core.Interfaces.NFT.Responses.IWeb3NFTTransactionResponse)build.Invoke(null,
+            new object[] { nft, hash, minter, address, recipient })!;
+        Assert.Equal(hash, result.TransactionResult);
+        Assert.Equal(hash, result.SendNFTTransactionResult);
+        Assert.Same(nft, result.Web3NFT);
+        Assert.Same(nft, Assert.Single(result.Web3NFTs));
+        Assert.Equal(hash, nft.MintTransactionHash);
+        Assert.Equal(hash, nft.SendNFTTransactionHash);
+        Assert.Equal(address, nft.SendToAddressAfterMinting);
+        Assert.Equal(recipient, nft.SendToAvatarAfterMintingId);
+        Assert.Equal(minter, nft.MintedByAvatarId);
+        var error = Assert.Throws<TargetInvocationException>(() => build.Invoke(null,
+            new object[] { nft, "incomplete", minter, address, recipient }));
+        Assert.IsType<InvalidOperationException>(error.InnerException);
+    }
+
+    [Theory]
     [InlineData(Core.Enums.ProviderType.EthereumOASIS,false)] [InlineData(Core.Enums.ProviderType.EthereumOASIS,true)]
     [InlineData(Core.Enums.ProviderType.SolanaOASIS,false)] [InlineData(Core.Enums.ProviderType.SolanaOASIS,true)]
     [InlineData(Core.Enums.ProviderType.None,false)] [InlineData(Core.Enums.ProviderType.None,true)]

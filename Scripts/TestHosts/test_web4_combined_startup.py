@@ -7,6 +7,120 @@ import unittest
 
 
 class StartupProbeTests(unittest.TestCase):
+    def test_starnet_web5_request_budget_is_scoped_to_the_owned_dna_copy(self):
+        import json
+        import runpy
+
+        file = Path(__file__).with_name('qualify_web4_combined_startup.py')
+        startup = runpy.run_path(str(file))
+        env = startup['configuration'](file.resolve().parents[2], 'mongodb://owned-mongo:27017',
+                                       'oasis_startup_1_1', starnet=True)
+        web4_rate = json.loads(env['OASIS_DNA_JSON'])['OASIS']['Security']['RateLimiting']
+        web5_rate = startup['starnet_web5_dna'](env)['OASIS']['Security']['RateLimiting']
+        self.assertEqual(web5_rate, {**web4_rate, 'RequestsPerWindow': 1200})
+        self.assertTrue(web5_rate['Enabled'])
+        original = file.resolve().parents[2] / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json'
+        defaults = json.loads(original.read_text(encoding='utf-8-sig'))['OASIS']['Security']['RateLimiting']
+        self.assertEqual(web4_rate, {**defaults, 'RequestsPerWindow': 300})
+        self.assertTrue(web4_rate['Enabled'])
+        self.assertEqual(defaults['RequestsPerWindow'], 100)
+        self.assertEqual(json.loads(env['OASIS_DNA_JSON'])['OASIS']['Security']['RateLimiting'], web4_rate)
+
+    def test_starnet_reserves_extra_browser_time_only_for_full_visual_reviews(self):
+        import runpy
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        for flags, expected in [
+                ({'STARNET_FUNCTIONAL_ONLY': '0'}, [('smoke', 900), ('browser', 5400)]),
+                ({'STARNET_FUNCTIONAL_ONLY': '1'}, [('smoke', 900), ('browser', 4800)]),
+                ({'STARNET_FUNCTIONAL_ONLY': '0', 'OASIS_STARTUP_STARNET_PINATA': 'true'}, [('browser', 600)])]:
+            calls = []
+
+            def runner(command, environment, timeout):
+                calls.append((command[-1], timeout))
+                return subprocess.CompletedProcess(command, 0, '', '')
+
+            probe['run_starnet_checks'](['owned-fixture'], flags, runner=runner)
+            self.assertEqual(calls, expected)
+
+    def test_starnet_qualifies_both_phases_when_smoke_times_out(self):
+        import runpy
+        from subprocess import CompletedProcess
+
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        calls = []
+
+        def runner(command, _, timeout):
+            calls.append((command[-1], timeout))
+            if command[-1] == 'smoke':
+                raise probe['OwnedProcessDeadline']('fixture exceeded its deadline')
+            return CompletedProcess(command, 0, '', '')
+
+        result = probe['run_starnet_checks'](['owned-fixture'], {}, runner=runner)
+        self.assertEqual(calls, [('smoke', 900), ('browser', 4800)])
+        self.assertEqual(result['smoke']['status'], 'timed-out')
+        self.assertEqual(result['browser']['status'], 'passed')
+
+    def test_resend_qualification_runs_only_the_browser_phase(self):
+        import runpy
+        from subprocess import CompletedProcess
+
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        calls = []
+        def runner(command, environment, timeout):
+            calls.append((command[-1], timeout))
+            return CompletedProcess(command, 0, '', '')
+        result = probe['run_starnet_checks'](['owned-fixture'], {'OASIS_STARTUP_STARNET_EMAIL': 'true'}, runner=runner)
+        self.assertEqual(calls, [('browser', 600)])
+        self.assertEqual(result['browser']['status'], 'passed')
+
+    def test_starnet_plans_isolated_from_mint_and_signup(self):
+        import runpy
+        run_checks = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))['run_starnet_checks']
+        calls = []
+        def runner(command, environment, timeout):
+            calls.append((command[-1], timeout))
+            return subprocess.CompletedProcess(command, 0, '', '')
+        plans = {'OASIS_STARTUP_STARNET_PLANS': 'true'}
+        result = run_checks(['owned-fixture'], plans, runner=runner)
+        self.assertEqual(calls, [('browser', 1200)])
+        self.assertEqual(result['browser']['status'], 'passed')
+        for other in ('EMAIL', 'PUSH', 'MINT_SANDBOX', 'PINATA', 'HEDERA'):
+            with self.assertRaises(RuntimeError):
+                run_checks(['owned-fixture'], {**plans, 'OASIS_STARTUP_STARNET_' + other: 'true'}, runner=runner)
+        self.assertEqual(len(calls), 1)
+
+    def test_starnet_starts_without_unconfigured_metered_storage_admission(self):
+        import json
+        import runpy
+        file = Path(__file__).resolve().with_name('qualify_web4_combined_startup.py')
+        configure = runpy.run_path(str(file))['configuration']
+        root = file.parents[2]
+        env = configure(root, 'mongodb://owned-mongo:27017', 'oasis_startup_1_1', starnet=True)
+        self.assertEqual(env['SUBSCRIPTION_USAGE_ENABLED'], 'false')
+        self.assertNotIn('PREPARED_STORAGE_ADMISSION_JSON', env)
+        dna_path = root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json'
+        default_storage = json.loads(dna_path.read_text(encoding='utf-8-sig'))['OASIS']['StorageProviders']
+        configured_storage = json.loads(env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']
+        self.assertEqual(configured_storage['MongoDBOASIS']['DBName'], default_storage['MongoDBOASIS']['DBName'])
+        self.assertEqual(env['SUBSCRIPTION_MONGODB_DATABASE'], configured_storage['MongoDBOASIS']['DBName'])
+        self.assertEqual(env['SUBSCRIPTION_OUTBOX_DATABASE'], configured_storage['MongoDBOASIS']['DBName'])
+        self.assertEqual(configured_storage['MongoDBOASIS']['ConnectionString'], 'mongodb://owned-mongo:27017')
+
+    def test_web4_startup_diagnostic_retains_types_and_frames_without_log_payloads(self):
+        import runpy
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        log = (
+            'Unhandled exception. System.InvalidOperationException: protected message\n'
+            ' ---> MongoDB.Driver.MongoConfigurationException: protected connection\n'
+            '   at NextGenSoftware.OASIS.API.Web.Startup.Configure(String protectedArgument) in /protected/path\n'
+            '   at System.Environment.FailFast(String protectedArgument)\n'
+        )
+        self.assertEqual(probe['startup_failure_summary']({'ExitCode': 134, 'OOMKilled': False}, log), {
+            'exitCode': 134, 'outOfMemory': False,
+            'exceptionTypes': ['System.InvalidOperationException', 'MongoDB.Driver.MongoConfigurationException'],
+            'applicationFrames': ['NextGenSoftware.OASIS.API.Web.Startup.Configure'],
+        })
+
 
     def test_sandbox_browser_configuration_admits_only_owned_stores(self):
         import json

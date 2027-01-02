@@ -714,6 +714,21 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
         private readonly string _apiUrl;
         private readonly string _gatewayUrl;
 
+        // API credentials belong only on the pinning API, never on the metadata gateway.
+        private static readonly HttpClient Gateway = new HttpClient(new HttpClientHandler
+        {
+            UseCookies = false,
+            AllowAutoRedirect = false
+        });
+
+        internal static Task<HttpResponseMessage> ReadGatewayAsync(string url) => Gateway.GetAsync(url);
+
+        // These callers requested a complete IPFS object. A byte range can
+        // still parse as JSON, but cannot establish the contents of a pin.
+        internal static bool IsCompleteGatewayResponse(HttpResponseMessage response) =>
+            response.StatusCode == System.Net.HttpStatusCode.OK &&
+            !response.Content.Headers.Contains("Content-Range");
+
         public PinataService(string apiKey, string secretKey, string jwt = null,
             string apiUrl = "https://api.pinata.cloud", string gatewayUrl = "https://gateway.pinata.cloud")
         {
@@ -751,7 +766,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
         {
             try
             {
-                var response = await _httpClient.GetAsync($"{_gatewayUrl}/ipfs/{hash}");
+                using var response = await ReadGatewayAsync($"{_gatewayUrl}/ipfs/{hash}");
+                if (!IsCompleteGatewayResponse(response)) return string.Empty;
                 return await response.Content.ReadAsStringAsync();
             }
             catch
@@ -760,18 +776,51 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
             }
         }
 
+        // A successful transport alone cannot identify the metadata for a mint.
+        internal static async Task<PinataPinResponse> ReadPinReceiptAsync(HttpResponseMessage response)
+        {
+            if (!IsCompleteGatewayResponse(response))
+                return new PinataPinResponse();
+
+            var body = await response.Content.ReadAsByteArrayAsync();
+            if (response.Content.Headers.ContentLength is long length && length != body.LongLength)
+                return new PinataPinResponse();
+
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(body,
+                    new System.Text.Json.JsonDocumentOptions { AllowDuplicateProperties = false });
+                if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
+                    return new PinataPinResponse();
+                var fields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in document.RootElement.EnumerateObject())
+                    if (!fields.Add(property.Name) || property.Name.Equals("error", StringComparison.OrdinalIgnoreCase))
+                        return new PinataPinResponse();
+
+                var receipt = System.Text.Json.JsonSerializer.Deserialize<PinataPinResponse>(body,
+                    new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                var cid = receipt?.IpfsHash;
+                if (cid == null || cid.Length < 40 || cid.Length > 128 || !cid.All(char.IsAsciiLetterOrDigit))
+                    return new PinataPinResponse();
+                return receipt;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return new PinataPinResponse();
+            }
+        }
+
         public async Task<PinataPinResponse> PinFileAsync(string filePath)
         {
             try
             {
-                var formData = new MultipartFormDataContent();
+                using var formData = new MultipartFormDataContent();
                 var fileContent = new ByteArrayContent(System.IO.File.ReadAllBytes(filePath));
                 fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
                 formData.Add(fileContent, "file", System.IO.Path.GetFileName(filePath));
 
-                var response = await _httpClient.PostAsync($"{_apiUrl}/pinning/pinFileToIPFS", formData);
-                var content = await response.Content.ReadAsStringAsync();
-                return JsonConvert.DeserializeObject<PinataPinResponse>(content);
+                using var response = await _httpClient.PostAsync($"{_apiUrl}/pinning/pinFileToIPFS", formData);
+                return await ReadPinReceiptAsync(response);
             }
             catch
             {
@@ -784,10 +833,9 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
             try
             {
                 var json = JsonConvert.SerializeObject(jsonObject);
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
-                var response = await _httpClient.PostAsync($"{_apiUrl}/pinning/pinJSONToIPFS", content);
-                var responseContent = await response.Content.ReadAsStringAsync();
-                return JsonConvert.DeserializeObject<PinataPinResponse>(responseContent);
+                using var content = new StringContent(json, Encoding.UTF8, "application/json");
+                using var response = await _httpClient.PostAsync($"{_apiUrl}/pinning/pinJSONToIPFS", content);
+                return await ReadPinReceiptAsync(response);
             }
             catch
             {
