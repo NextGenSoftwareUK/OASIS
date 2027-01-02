@@ -439,16 +439,24 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - **Passed on the commit before that fix:** build, compare and clean-project check without publishing 52485871639 (all 77 packages).
 - **Both reruns failed** (52495695813 and 52495741382): see 1 January below, which also has the current commits.
 - **Slower on 0.7.3:** tests that uninstall an app or delete a clone cell take about 5 seconds longer than on 0.7.1. Installs, connections and zome calls take about the same time. The likely cause is in Holochain, not HoloNET: from its source, 0.7.3 closes and deletes the DNA's databases before it answers. This is from test timings and reading the source; the wait itself was not measured separately.
-- **Sites prepared, not pushed:** HoloNETSite 4218e0d93cf9aed8687c0851bb328eb63a82fbdf, HoloNETDocsWebsite 8e75dc6a247c42934d21c01988cc2bec8694efdf, HoloNETLearnWebsite 974c4cbaae44cf7ac7ada2b2f7b5c68040f90b98 (local branch `docs/holonet-4.6.7`). They go live only after the packages are published.
+- **Sites prepared, not pushed:** HoloNETSite 4218e0d93cf9aed8687c0851bb328eb63a82fbdf, HoloNETDocsWebsite 011f9aa0dc4970d6b103900cfc9a39396b1f80cc, HoloNETLearnWebsite 974c4cbaae44cf7ac7ada2b2f7b5c68040f90b98 (local branch `docs/holonet-4.6.7`). They go live only after the packages are published.
 - **Open:** see 1 January below.
 
-## 1 January 2027 - HoloNET 4.6.7: both failed runs fixed, reruns queued (Cosmo (Claude))
+## 1 January 2027 - HoloNET 4.6.7: both failed runs fixed, all checks passed (Cosmo (Claude))
 
-- **Current release commits:** client `release/4.6.7` dd70a6e29b01d4c79660d7f21640bc1e420bb3c1, ORM 03eef2485d105bdbb652f0cbc4b7164eb89a5c0a, HDK 5d9d29ddbc2d842b977b0c5053ee8c801e6568d3, HyperNET a58afde733be1beab6e2f5e86612c46696d64917, Manager a219a2267092b6dbce4e3e954f4110579069534c, API bd6d7d07aac85da3b37183ea111c8f6e0ff10814, Libraries 96b009536777afd019060dbfc99b14b9a7027019. Nothing is published.
+- **Final release commits:** client `release/4.6.7` 3b640c1f50c5b009f87f470c835e2498264512af, ORM 6ce06c0391ff102f089f7cf3a5303de7963e1f0f, HDK 73fced88a005db7ae406022ca7698aea4c0101db, HyperNET 85542bd02c16890bf6990536392e69289b856540, Manager 01f2d3e841d8673efcc021e16ef0580da9b849a4, API 949487605e681a20c07fdde39cec0505669736e9, Libraries 96b009536777afd019060dbfc99b14b9a7027019. Nothing is published yet.
 - **Passed:** client tests 52496094280, on client b205dc4fffe5d270f5ab8d76f452786db006ae82.
 - **Generated hApps did not compile** (run 52495695813). They fixed the version of `hdk` and `hdi`, but not of the Holochain crates those depend on. Since 0.7.3 came out, Cargo picks newer ones that do not build with that `hdk`. The ORM generator now keeps all eight on hdk's version, with a unit test. This affected anyone generating a new hApp, not only our tests.
 - **Release notes did not match the changelog** (run 52495741382). The changelog had been edited without writing it into the packages. They match again, and `holonet_packages.py check` now reports this at the start instead of at the end of the build.
 - **STAR's hApp templates had the same build faults.** Fixed on STAR ODK PR 74 (d8aca4c4259d439a26189c2c30b4f0aa1f4bb80f), not merged and not run. The matching test in `NativeCodeGenesisTests` still has to be added, when OASIS moves to that commit.
-- **Queued or running (result not known yet):** ORM unit, integration and harness tests 53208809997; build, compare and clean-project check without publishing 53215445984; client tests 53215447356 (holochain-client-csharp).
+- **All checks passed** on those commits, except the package check, which ran on the earlier client dd70a6e29b01d4c79660d7f21640bc1e420bb3c1:
+  - ORM 53230103651: unit 25/25, integration 1/1 and the test harness, on each of Holochain 0.7.3, 0.7.1 and 0.7.0.
+  - Client 53230092395 (holochain-client-csharp): 1,782/1,782, and 46/46 live on each of 0.7.3, 0.7.1 and 0.7.0. It uses the published 4.6.2 ORM, API and HyperNET.
+  - Packages 53215445984, without publishing: all 77 built, compared with the published versions, installed in a clean project and run.
+- **Security fix before publishing:** every HoloNET package brought in YamlDotNet 13.7.1, which has a High advisory (GHSA-r5w3-c3gf-w53h) and which HoloNET does not use. It is removed, and the tests no longer report a vulnerable package. The Unity starter now lists the library versions that 4.6.7 needs. That starter was not built.
+- **Package check not repeated** after that change. The publish run builds, compares and installs its own packages in a clean project before it pushes any of them.
+- **Code review:** GO by reading for every code change.
 - **CI queue:** 180 outdated queued runs on Development were cancelled, each with a newer run of the same workflow queued.
-- **Open:** those results, the reviewer's reading of the changes, and David's approval to publish.
+- **After publishing:** the workflow moves the HoloNET, ORM and Libraries pins on OASIS master to this release. OASIS itself has not been built or tested with 4.6.7, so that has to happen before the next WEB4 release from master.
+- **Follow-up:** STAR ODK's OAPP.Console.DLL template still references `YamlDotNet.dll` from an old runtime. Remove that when the template moves to a newer runtime.
+- **Open:** publishing (the Tech Lead does it), then the three sites, then merging the release branches to main.
