@@ -40,9 +40,12 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 (await healthy.SaveAvatarDetailAsync(new AvatarDetail {Id=id,Username=name,Email=name+"@test.local",Karma=11,XP=13})).IsError.Should().BeFalse();
                 (await sqlite.SaveAvatarAsync(Owner("stale SQL profile"))).IsError.Should().BeFalse();
                 (await sqlite.SaveAvatarDetailAsync(new AvatarDetail {Id=id,Username=name,Email=name+"@test.local",Karma=17,XP=19})).IsError.Should().BeFalse();
-                var configured=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
-                    {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
-                    {"data",new BsonDocument {{"failCommands",new BsonArray {soft ? "update":"delete"}},{"appName",app},{"blockConnection",true},{"blockTimeMS",1500}}}});
+                // A single write conflict is now retried by the provider and succeeds, so every attempt has to conflict
+                // for the delete to report one. Nothing may reach SQLite either way.
+                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
+                    {"configureFailPoint","failCommand"},{"mode","alwaysOn"},
+                    {"data",new BsonDocument {{"failCommands",new BsonArray {soft ? "update":"delete"}},{"appName",app},{"errorCode",112},
+                        {"errorLabels",new BsonArray {"TransientTransactionError"}}}}});
                 var before=manager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0;
                 if(variant=="tombstone")
                 {
@@ -54,7 +57,6 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                     var request=new StorageOperationRequest {Operation=detailOnly ? "DeleteAvatarDetail":"DeleteAvatar",AvatarId=id,SoftDelete=soft,PreferredProvider=ProviderType.MongoDBOASIS};
                     pending=synchronous ? Task.Run(()=>router.RouteRequest<bool>(request)):router.RouteRequestAsync<bool>(request);
                 }
-                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"waitForFailPoint","failCommand"},{"timesEntered",configured["count"].ToInt64()+1},{"maxTimeMS",5000}});
                 if(detailOnly) await details.UpdateOneAsync(row=>row.HolonId==id,Builders<NativeDetail>.Update.Set(row=>row.Karma,777));
                 else await avatars.UpdateOneAsync(row=>row.HolonId==id,Builders<NativeAvatar>.Update.Set(row=>row.FirstName,"concurrent winner"));
                 var result=await pending;
