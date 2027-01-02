@@ -87,6 +87,8 @@ How it works:
 
 ## Results
 
+- 2027-01-02 Gaia (GPT) Follow-up on work/gaia-egg-cleanup-time. Same branch on WEB4 JS SDK cb0f4dd6d2, WEB6 MCP d4ac460deb, OGEngineClient 9b4501a9ff, Core 96139d331a and OASIS generated gRPC, GraphQL, Postman and MCP snapshot. Unity feature/unity6-spatial-mvp ddb2275bf queues until midnight UTC. Only the Eggs delta is included. Founders generated drift predates this route and needs independent reconciliation. No pins or rollout during hold.
+
 - 2027-01-02 Gaia (GPT) work/gaia-egg-cleanup-time on Core 96139d331a and OASIS. Review only under merge hold. WEB4 adds POST api/eggs/cleanup/{visitId}/observed/{unixMilliseconds} for same-day retry with recent presence. Core first, then parent pin, generated interfaces, client and deployment verification outstanding. Existing cleanup endpoint unchanged.
 
 - 2026-12-28, Gaia (GPT). OQUAKE #10 (2c79a5d) fixes late per-player result notifications and two Windows compiler errors. OASIS #886 keeps the shared ranked header identical. C11 and C++17 round exports, campaign receipts, both ODOOM station tests and the OQUAKE respawn harness passed with the WEB4 worker and stub storage. Full platform CI and live multiplayer remain open. No Development merge during the hold.

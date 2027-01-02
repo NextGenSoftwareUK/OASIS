@@ -911,6 +911,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/my-eggs") }, request, context);
         public override Task<RestResponse> Cleanup(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/eggs/cleanup/{visitId:guid}") }, request, context);
+        public override Task<RestResponse> CleanupObserved(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/eggs/cleanup/{visitId:guid}/observed/{unixMilliseconds:long}") }, request, context);
         public override Task<RestResponse> DiscoverEgg(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/eggs/discover") }, request, context);
         public override Task<RestResponse> Incubate(RestRequest request, ServerCallContext context)
