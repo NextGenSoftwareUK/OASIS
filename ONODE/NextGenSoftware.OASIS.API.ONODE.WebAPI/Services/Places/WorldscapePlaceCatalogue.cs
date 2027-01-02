@@ -39,10 +39,10 @@ public sealed class WorldscapePlaceCatalogue
 {
     private readonly GeoapifyPlaceSource geoapify;
     private readonly Uri overpassEndpoint;
-    public WorldscapePlaceCatalogue(IConfiguration configuration)
+    public WorldscapePlaceCatalogue(IConfiguration configuration, Services.OurWorld.OurWorldHolonStore store = null)
     {
         if (!string.IsNullOrWhiteSpace(configuration["GEOAPIFY_API_KEY"]))
-            geoapify = new GeoapifyPlaceSource(configuration);
+            geoapify = new GeoapifyPlaceSource(configuration, store ?? Services.OurWorld.OurWorldHolonStore.ForHost());
         overpassEndpoint = ReadOverpassEndpoint(configuration["Worldscape:OverpassEndpoint"]);
     }
 
