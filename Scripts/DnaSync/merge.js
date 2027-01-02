@@ -133,3 +133,16 @@ exports.replace = function replace(text, path, newValue) {
   const body = JSON.stringify(newValue, null, 2).split('\n').join('\n' + indent);
   return text.slice(0, node.start) + body + text.slice(node.end);
 };
+
+// Adds one missing key by dotted path (e.g. OASIS.Email.PasswordResetReturnHosts) with a JSON value, keeping every other
+// byte of the text as it was. A key that already exists is left alone, whatever its value (use replace() to change it).
+// Missing parent sections are created holding only this key.
+exports.add = function add(text, dottedPath, jsonValue) {
+  const names = dottedPath.split('.');
+  if (names.length < 1 || names.some(n => !n)) throw new Error('add: use Dotted.Path.To.Key');
+  let value;
+  try { value = JSON.parse(jsonValue); } catch { throw new Error('add: the value is not valid JSON (value not printed)'); }
+  const template = names.reduceRight((inner, name) => ({ [name]: inner }), value);
+  return exports.merge(text, template, {}, { compact: true, keepSecrets: true });
+};
+
