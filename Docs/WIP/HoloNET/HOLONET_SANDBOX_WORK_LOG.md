@@ -444,7 +444,7 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 
 ## 1 January 2027 - HoloNET 4.6.7: both failed runs fixed, all checks passed (Cosmo (Claude))
 
-- **Final release commits:** client `release/4.6.7` 3b640c1f50c5b009f87f470c835e2498264512af, ORM 6ce06c0391ff102f089f7cf3a5303de7963e1f0f, HDK 73fced88a005db7ae406022ca7698aea4c0101db, HyperNET 85542bd02c16890bf6990536392e69289b856540, Manager 01f2d3e841d8673efcc021e16ef0580da9b849a4, API 949487605e681a20c07fdde39cec0505669736e9, Libraries 96b009536777afd019060dbfc99b14b9a7027019. Nothing is published yet.
+- **Final release commits:** client `release/4.6.7` 3b640c1f50c5b009f87f470c835e2498264512af, ORM 6ce06c0391ff102f089f7cf3a5303de7963e1f0f, HDK 73fced88a005db7ae406022ca7698aea4c0101db, HyperNET 85542bd02c16890bf6990536392e69289b856540, Manager 01f2d3e841d8673efcc021e16ef0580da9b849a4, API 949487605e681a20c07fdde39cec0505669736e9, Libraries 96b009536777afd019060dbfc99b14b9a7027019. Published later the same day, see the next section.
 - **Passed:** client tests 52496094280, on client b205dc4fffe5d270f5ab8d76f452786db006ae82.
 - **Generated hApps did not compile** (run 52495695813). They fixed the version of `hdk` and `hdi`, but not of the Holochain crates those depend on. Since 0.7.3 came out, Cargo picks newer ones that do not build with that `hdk`. The ORM generator now keeps all eight on hdk's version, with a unit test. This affected anyone generating a new hApp, not only our tests.
 - **Release notes did not match the changelog** (run 52495741382). The changelog had been edited without writing it into the packages. They match again, and `holonet_packages.py check` now reports this at the start instead of at the end of the build.
@@ -459,4 +459,15 @@ Files: the signing workflow (expected count becomes 20), CqlHoloOasisDevelopment
 - **CI queue:** 180 outdated queued runs on Development were cancelled, each with a newer run of the same workflow queued.
 - **After publishing:** the workflow moves the HoloNET, ORM and Libraries pins on OASIS master to this release. OASIS itself has not been built or tested with 4.6.7, so that has to happen before the next WEB4 release from master.
 - **Follow-up:** STAR ODK's OAPP.Console.DLL template still references `YamlDotNet.dll` from an old runtime. Remove that when the template moves to a newer runtime.
-- **Open:** publishing (the Tech Lead does it), then the three sites, then merging the release branches to main.
+- **Open at the time:** publishing, the three sites and the merges. All are covered in the next section.
+
+## 1 January 2027 - HoloNET 4.6.7 published, sites live, Development moving to it (Cosmo (Claude))
+
+- **Published:** HoloNET 4.6.7 (77/77 packages) and Libraries 2.0.6 (6/6), by run 53233047409. The same run moved the pins on OASIS master.
+- **Sites live:** https://holonet.oasisomniverse.one/, https://docs.holonet.oasisomniverse.one/ and https://learn.holonet.oasisomniverse.one/. All 20 changed pages pass at 412 px and 1440 px, in Chromium only. Commits on main: HoloNETSite 4218e0d9, HoloNETDocsWebsite 670d525d, HoloNETLearnWebsite 45fd7c86. The last two include a fix for eight pages that scrolled sideways on phones. The same fix is in the client repo (5aa9547b), so the next site build keeps it.
+- **Merged:** Libraries main d02ad111 (PR 4). HoloNET-ORM main 3a200d02 and Development 1a48f31d. HDK main 5e5b8d4c, HyperNET main b00e2b6f, Manager main e0e11b42, API main 7207dabd. Client Development dcee1f77. NextGenSoftwareUK client fork main fa3f295f and Development e057f852, which keep their own security checks.
+- **Not merged:** client main is protected and needs an approving review, https://github.com/holochain-open-dev/holochain-client-csharp/pull/43. It replaces PRs 38, 41 and 42, which can close once it is merged. Branch `release/4.6.7` stays there until then.
+- **Cleaned up:** the release branches in the other repos, three temporary CI branches and the local site branches.
+- **OASIS Development to 4.6.7:** https://github.com/NextGenSoftwareUK/OASIS/pull/1062 moves the Libraries, HoloNET and ORM pins and the ORM gitlink together. It adds a test on a real conductor that the HoloOASIS provider can close and connect again and still read its data. CI is running. It merges only when green and reviewed.
+- **Found and fixed on that branch:** the Core campaign tests were in no solution, so Solution Integrity stopped before the full build on every Development run since then. They are now in `The OASIS.sln`.
+- **Open:** PR 1062 results and review, PR 43 approval, and the exact list of what HoloOASIS 2.0.9 needs from the OASIS.API.Core package.

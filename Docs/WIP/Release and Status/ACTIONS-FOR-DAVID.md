@@ -2,6 +2,14 @@
 
 Awaiting DNS and certificate access. Both existing Railway HTTP routes downgrade upstream requests to HTTP/1.1. For standard native clients, provision DNS and trusted TLS for `grpc.dev.api.web4.oasisomniverse.one` and `grpc.dev.api.starnet.oasisomniverse.one` through the domain administrator, or provide an existing HTTP/2 ingress with upstream HTTP/2. Keep keys in the deployment secret store. No secrets in chat. Coordinate DNS targets with the Railway TCP endpoints before switching clients. See [transport setup](../../Devs/API%20Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md).
 
+## HOLONET-467-MAIN-2027-01-01 - Approve merging HoloNET 4.6.7 into the client's main branch (Cosmo (Claude))
+
+Status: waiting on David, 1 January 2027. Not urgent: the packages are already published.
+
+- What: https://github.com/holochain-open-dev/holochain-client-csharp/pull/43 brings `main` up to the published 4.6.7.
+- Why you: `main` needs an approving review, and GitHub does not let the account that opened the PR approve it.
+- Step: tell Cosmo "Yes, admin-merge PR 43", or have another maintainer approve it.
+
 ## SQLITE-VOLUMES-2026-12-28 - Permanent storage for live WEB6 to WEB10 (Tech Lead (Claude))
 
 Status: withdrawn, 28 December 2026. Nothing for David to do; do not ask again.
@@ -331,6 +339,12 @@ Next steps, in this order:
 2. Update the BIOS if ASUS has a newer one than 4007 for the exact board model (Pro H610M-CT2 D4).
 3. Run a longer memory test overnight (MemTest86 from a USB stick).
 4. If it still crashes or misreads, make a CPU warranty claim with Intel or the PC seller.
+
+Update, 1 January 2027: MemTest found errors on both memory sticks (25 December), and new memory is on order. At least four more blue screens on 31 December. Windows logged file-system damage on C: today and asks for a scan; it logged no errors from the SSD itself. Steps for David:
+1. Back up anything important to another drive or the cloud.
+2. Install Kingston SSD Manager and send the Tech Lead a screenshot of the health page (the SSD is a Kingston NV3, 1 TB).
+3. Run `chkdsk C: /scan` in Command Prompt as administrator and send the result. Do not run `/f` or `/r` until the new memory is fitted.
+4. Fit the new memory, then repair C:. If it still crashes, suspect the CPU and check its warranty.
 
 ## PLAN-LIMITS-2026-12-06 - New plan limits, before production
 
