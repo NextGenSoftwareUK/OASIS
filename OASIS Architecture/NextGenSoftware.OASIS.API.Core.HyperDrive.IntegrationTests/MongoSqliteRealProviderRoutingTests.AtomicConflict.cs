@@ -41,9 +41,13 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 }
                 first.Name="stale replacement";second.Name="candidate second";
                 if(operation=="graph") {first.Children=new List<IHolon>{second};second.ParentHolonId=first.Id;}
-                var configured=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
-                    {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
-                    {"data",new BsonDocument {{"failCommands",new BsonArray {"update"}},{"appName",app},{"blockConnection",true},{"blockTimeMS",1500}}}});
+                // A single write conflict is now retried by the provider and succeeds, so every attempt has to conflict
+                // for the save to report one. Nothing may reach SQLite either way.
+                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
+                    {"configureFailPoint","failCommand"},{"mode","alwaysOn"},
+                    {"data",new BsonDocument {{"failCommands",new BsonArray {"update"}},{"appName",app},{"errorCode",112},
+                        {"errorLabels",new BsonArray {"TransientTransactionError"}}}}});
+                await records.UpdateOneAsync(row=>row.HolonId==first.Id,Builders<NativeHolon>.Update.Set(row=>row.Name,"concurrent winner"));
                 var request=new StorageOperationRequest {Operation=operation=="graph" ? "SaveHolon":operation,
                     Payload=operation=="graph" ? first:new List<IHolon>{first,second},SaveChildren=operation=="graph",ChildrenFromProvider=operation=="graph",PreferredProvider=ProviderType.MongoDBOASIS};
                 async Task<OASISResult<object>> Execute()
@@ -54,8 +58,6 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 }
                 var sqlBefore=manager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0;
                 pending=synchronous ? Task.Run(Execute):Execute();
-                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"waitForFailPoint","failCommand"},{"timesEntered",configured["count"].ToInt64()+1},{"maxTimeMS",5000}});
-                await records.UpdateOneAsync(row=>row.HolonId==first.Id,Builders<NativeHolon>.Update.Set(row=>row.Name,"concurrent winner"));
                 var result=await pending;
                 result.IsError.Should().BeTrue(operation+": "+result.Message+" | first now "+(await records.Find(row=>row.HolonId==first.Id).SingleAsync()).Name);result.IsSaved.Should().BeFalse();result.ErrorCode.Should().Be(StorageLifecycleConflictException.ErrorCode);
                 ContainsMongoWriteConflict(result.Exception).Should().BeTrue("retain the actual native write-conflict cause, including cleanup aggregates");
