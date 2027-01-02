@@ -51,6 +51,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             EggsManager.Instance.CleanupAsync(AvatarId,visitId);
 
         [Authorize]
+        [HttpPost("cleanup/{visitId:guid}/observed/{unixMilliseconds:long}")]
+        public Task<OASISResult<int>> CleanupObserved(Guid visitId, long unixMilliseconds)
+        {
+            if (unixMilliseconds <= 0 || unixMilliseconds > 253402300799999L)
+                return Task.FromResult(new OASISResult<int> { IsError=true, Message="Invalid pickup time." });
+            return EggsManager.Instance.CleanupObservedAsync(AvatarId, visitId,
+                DateTimeOffset.FromUnixTimeMilliseconds(unixMilliseconds));
+        }
+
+        [Authorize]
         [HttpPost("incubate/{eggId:guid}")]
         public Task<OASISResult<Egg>> Incubate(Guid eggId) =>
             EggsManager.Instance.IncubateAsync(AvatarId,eggId);

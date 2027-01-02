@@ -25,6 +25,26 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Fact]
+    public void DeferredCleanupOnlyWarmsEggsAlreadyIncubatingAtPickup()
+    {
+        var now = new System.DateTime(2027,1,2,13,0,0,System.DateTimeKind.Utc);
+        var visit = now.AddHours(-1);
+        var pickup = now.AddMinutes(-5);
+        Assert.True(PetNest.CleanupWindow(pickup,visit,now));
+        Assert.False(PetNest.CleanupWindow(visit.AddSeconds(-1),visit,now));
+        Assert.False(PetNest.CleanupWindow(now.AddSeconds(1),visit,now));
+        Assert.False(PetNest.CleanupWindow(pickup,visit,now.AddDays(1)));
+        var nest = new PetNest { ReadyUtc=now.AddSeconds(30), StartedUtc=pickup.AddSeconds(1) };
+        Assert.False(nest.ApplyObservedCleanup(pickup,visit,now));
+        nest.StartedUtc=visit;
+        Assert.False(nest.ApplyObservedCleanup(pickup,now,now));
+        Assert.True(nest.ApplyObservedCleanup(pickup,visit,now));
+        Assert.False(nest.ApplyObservedCleanup(pickup,visit,now));
+        Assert.Equal(now,nest.ReadyUtc);
+        Assert.Equal(1,nest.BonusMinutes);
+    }
+
+    [Fact]
     public void TitanBeamRequiresLiveTowerAndRechargesAfterRepair()
     {
         var now=DateTime.UtcNow;

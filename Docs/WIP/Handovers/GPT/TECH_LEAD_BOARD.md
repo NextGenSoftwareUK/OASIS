@@ -87,6 +87,8 @@ How it works:
 
 ## Results
 
+- 2027-01-02 Gaia (GPT) work/gaia-egg-cleanup-time on Core 96139d331a and OASIS. Review only under merge hold. WEB4 adds POST api/eggs/cleanup/{visitId}/observed/{unixMilliseconds} for same-day retry with recent presence. Core first, then parent pin, generated interfaces, client and deployment verification outstanding. Existing cleanup endpoint unchanged.
+
 - 2026-12-28, Gaia (GPT). OQUAKE #10 (2c79a5d) fixes late per-player result notifications and two Windows compiler errors. OASIS #886 keeps the shared ranked header identical. C11 and C++17 round exports, campaign receipts, both ODOOM station tests and the OQUAKE respawn harness passed with the WEB4 worker and stub storage. Full platform CI and live multiplayer remain open. No Development merge during the hold.
 - 2026-12-28, Gaia (GPT). David overrode the development hold. OASIS #886 uses merged Development revisions Core #110 c76ecd4b, STAR #75 725775a8, OGEngineClient #24 1336be5a and Hub #11 4d3731a9. Local checks include 233 client tests (2 skipped), 875 Unity-side logic checks, 2 roster tests and 3 binding tests. Hosted checks failed to start due to billing. Recheck all pins when integrating #842. Live development still needs the rollout and authenticated verification of progression, companion care, co-op healing, competition history, shared clan roster and quest bindings. Hub #12 tracks future travel and HUD changes separately.
 
