@@ -61,10 +61,11 @@ jobs:
           core="OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests"
           mongo="Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests"
           i=0
+          status=0
           run() {
             i=$((i+1)); rc=0
             dotnet test "$1" $flags --filter "$2" --blame-hang-timeout 5m --logger trx --results-directory "$logs/r$i" < /dev/null > "$logs/test$i.log" 2>&1 || rc=$?
-            python3 - "$logs/r$i" "$2" "$rc" <<'PY'
+            python3 - "$logs/r$i" "$2" "$rc" <<'PY' || status=1
           import glob, sys, xml.etree.ElementTree as ET
           folder, name, rc = sys.argv[1:]
           passed = failed = total = 0
@@ -72,11 +73,14 @@ jobs:
               for c in ET.parse(path).getroot().iter('{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}Counters'):
                   total += int(c.get('total')); passed += int(c.get('passed')); failed += int(c.get('failed'))
           print(f'{name}: exit {rc}, passed {passed}, failed {failed}, total {total}')
+          # Green only when tests ran and every one of them passed.
+          sys.exit(0 if rc == '0' and total > 0 and failed == 0 and passed == total else 1)
           PY
           }
           for c in MongoSqliteRealProviderRoutingTests SqlitePlaceVisitAttributionTests; do
             run "$hd" "FullyQualifiedName~.$c."
           done
+          exit $status
       - name: Seal logs
         if: always()
         run: |
