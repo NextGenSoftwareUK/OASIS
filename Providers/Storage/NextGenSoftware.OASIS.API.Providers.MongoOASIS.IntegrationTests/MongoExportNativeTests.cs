@@ -49,7 +49,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [InlineData(false,false)] [InlineData(true,false)] [InlineData(true,true)]
     public async Task GameplayMutationsRetainNativeAccountFieldsAndExistingArchive(bool transfer,bool overflow)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -111,7 +111,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [InlineData(0)] [InlineData(1)] [InlineData(2)]
     public async Task PublicReadsRejectMalformedAuditWithoutMutatingStoredRecord(int kind)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -162,7 +162,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [InlineData(false)] [InlineData(true)]
     public async Task ClanTransferPreservesHistoryOrRejectsDeletedTarget(bool deletedTarget)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -233,7 +233,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Trait("Category","OwnedFixtureReconciliation")]
     public async Task ReconcileReviewedHistoricalCollectionFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -262,7 +262,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Trait("Category","OwnedFixtureReconciliation")]
     public async Task InspectPreservedHistoricalCollectionFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -285,7 +285,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Fact][Trait("Category","OwnedFixtureReconciliation")]
     public async Task InspectPreservedDateOrSearchFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -309,7 +309,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Fact][Trait("Category","OwnedFixtureReconciliation")]
     public async Task CleanupVerifiedDateOrSearchFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -334,7 +334,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Fact][Trait("Category","OwnedFixtureReconciliation")]
     public async Task InspectPreservedSearchBatchFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -362,7 +362,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Fact][Trait("Category","OwnedFixtureReconciliation")]
     public async Task CleanupVerifiedSearchBatchFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -393,7 +393,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [MemberData(nameof(HistoricalCollectionCases))]
     public async Task HistoricalCollectionsUseArchivedPredicatesAndIndependentChildren(int kind,bool sync)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -580,7 +580,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [InlineData(true,true,false)] [InlineData(true,true,true)]
     public async Task HistoricalPointReadSelectsRootButKeepsIndependentChildVersion(bool byKey,bool sync,bool providerChildren)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -628,7 +628,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [InlineData(false)] [InlineData(true)]
     public async Task HostedDomainMutationPreservesExistingArchiveAndUnknownFields(bool softDelete)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -683,7 +683,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Trait("Category","OwnedFixtureReconciliation")]
     public async Task ReconcileReviewedHistoricalExportFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -709,7 +709,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [Trait("Category","OwnedFixtureReconciliation")]
     public async Task InspectPreservedHistoricalExportFixture()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -735,7 +735,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [InlineData(3,false)] [InlineData(3,true)]
     public async Task HistoricalExportRetainsPreviouslySavedLogicalVersion(int selector,bool sync)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -801,7 +801,7 @@ public sealed class MongoExportNativeTests(ITestOutputHelper output)
     [InlineData(3,false)] [InlineData(3,true)]
     public async Task CurrentExportsPreserveOwnerAndStoredPayload(int selector,bool sync)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);

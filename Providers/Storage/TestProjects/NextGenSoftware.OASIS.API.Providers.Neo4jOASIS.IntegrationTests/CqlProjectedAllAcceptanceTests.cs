@@ -94,7 +94,7 @@ public sealed partial class CqlProjectedAllAcceptanceTests
         var actor=Guid.NewGuid();var other=Guid.NewGuid();var checks=new List<object>();
         async Task Checkpoint(string stage)=>await File.WriteAllTextAsync(journal,JsonSerializer.Serialize(new{ids,actor,other,stage,states,reviewed,owner=nameof(NativeProjectedAllProtectedScopesCyclesAndPhysicalBudgets)}));
         if(!reviewed)await Checkpoint("before-preflight");
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(uri,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var records=new MongoClient(uri).GetDatabase("cosmic_cql_v1_web4_storage").GetCollection<BsonDocument>("Holon");
         var mongoIds=new BsonDocument("HolonId",new BsonDocument("$in",new BsonArray(textIds)));

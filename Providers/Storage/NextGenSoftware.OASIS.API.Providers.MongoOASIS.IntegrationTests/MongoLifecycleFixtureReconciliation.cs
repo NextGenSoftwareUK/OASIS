@@ -22,7 +22,7 @@ public class MongoLifecycleFixtureReconciliation
     [Fact,Trait("Category","OwnedFixtureReconciliation")]
     public async Task ArchiveExactReviewedTombstonesAndReceiptsBeforeRemoval()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         Assert.Equal("CAE708CA8C2EE5782FB9D216B250492EEAEA0CDA91E078AA69AC7AA8BEB659F6",Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(root,"TestResults/CosmicMongoCurrent/mongo-lifecycle-original-single-contract.trx")))));

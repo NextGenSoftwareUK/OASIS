@@ -19,7 +19,7 @@ internal static class CqlNativeCloudMongoAcceptance
     internal static async Task VerifyAsync(string root, HolonManager manager, AzureCosmosDBOASIS cosmos, Guid[] cosmosIds, Guid actor, bool hosted = false)
     {
         const string database = "cosmic_cql_mongo_cosmos_demo";
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var journal = Path.Combine(root, "LocalState/COSMIC/CosmosCqlCurrent/mongo.pending.json");
         Assert.IsFalse(File.Exists(journal), "Preserve original Mongo fixture; no replay.");
         var client = new MongoClient(uri);

@@ -40,7 +40,7 @@ public sealed partial class CqlAllRetainedFixtureTests
             JsonSerializer.Serialize(new { id, ids = ownedIds, stage, states, owner = mixed ? nameof(NativeAllMixedCycleErrorsKeepTheirChildScope) : nameof(NativeAllCycleErrorsPreserveOwnedFixtureAndCannotBeShortCircuited) }));
         await Checkpoint("before-native-preflight");
 
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var records = new MongoClient(mongoUri).GetDatabase("cosmic_cql_v1_web4_storage").GetCollection<BsonDocument>("Holon");
         var mongoId = new BsonDocument("HolonId", new BsonDocument("$in", new BsonArray(ownedIds)));
         Assert.AreEqual(0L, await records.CountDocumentsAsync(mongoId));

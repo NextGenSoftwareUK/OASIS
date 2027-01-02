@@ -45,7 +45,7 @@ public class Web3RecoveryProcessTests
     {
         if(Environment.GetEnvironmentVariable("OASIS_WEB3_RECOVERY_CHILD")!="1") Assert.Inconclusive("Run only as the bounded reusable real-outbox child fixture.");
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        Assert.IsTrue(uri?.StartsWith("mongodb://127.0.0.1:27029/",StringComparison.Ordinal)==true);
+        Assert.IsTrue(uri?.StartsWith(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri.Split('?')[0],StringComparison.Ordinal)==true);
         var operation=Environment.GetEnvironmentVariable("OASIS_WEB3_RECOVERY_OPERATION")!;
         var store=new MongoUsageOutboxStore(uri,"oasis_web3_prepared_native");
         var retained=await store.GetAsync(operation,default);Assert.IsNotNull(retained);

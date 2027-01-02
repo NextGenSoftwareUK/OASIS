@@ -41,7 +41,7 @@ public sealed partial class CqlV1Web4NativeTests
     private static async Task<NativeFixtureJourneyProof> VerifyMigrationJourneyAsync(IOASISStorageProvider source,
         ProviderType targetAuthority, string work, Dictionary<string, long> timings, List<Guid> owned)
     {
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var sourceAuthority = source.ProviderType.Value;
         Assert.AreNotEqual(sourceAuthority, targetAuthority);

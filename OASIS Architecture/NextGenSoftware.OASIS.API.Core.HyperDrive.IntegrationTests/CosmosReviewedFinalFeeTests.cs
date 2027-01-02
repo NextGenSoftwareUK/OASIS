@@ -58,7 +58,7 @@ public sealed class CosmosReviewedFinalFeeTests(Xunit.Abstractions.ITestOutputHe
         string Hash(string path)=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
         const string oldHash="9B5A15110B0F21FEF8FCA6D2CE215859EEBC8944E9F1F83733CACE90892DEA81";
         Assert.Equal(oldHash,Hash(Path.Combine(root,"replication-pending.json")));
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = NativeMongoEndpoint.Uri;
         Assert.Equal(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(240));var token=deadline.Token;
         var id=Guid.NewGuid();var deployment=await CreateReviewedProviderAsync(id,token);

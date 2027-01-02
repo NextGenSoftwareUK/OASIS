@@ -48,7 +48,7 @@ public class HederaPreparedNativeReadTests
         var indexed=latest.RootElement.GetProperty("transactions")[0].GetProperty("consensus_timestamp").GetString()!;
         Assert.IsTrue(decimal.Parse(indexed,CultureInfo.InvariantCulture)>end);
         using var original=JsonDocument.Parse(File.ReadAllBytes(journal));using var live=JsonDocument.Parse(File.ReadAllBytes(inspection));
-        var database="usage_hedera_native_read";var mongo=new MongoClient("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000");
+        var database="usage_hedera_native_read";var mongo=new MongoClient(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri);
         var collection=mongo.GetDatabase(database).GetCollection<MongoDB.Bson.BsonDocument>("subscription_usage_outbox_v1");
         Assert.AreEqual(1L,await collection.CountDocumentsAsync(MongoDB.Bson.BsonDocument.Parse("{}"),cancellationToken:deadline.Token));
         var archive=Path.Combine(work,routedProfile?"reviewed-routed-configuration-pre-execution-failure.json":nodeProfile?"reviewed-node-inventory-pre-execution-failure.json":"reviewed-pre-execution-read-failure.json");Assert.IsFalse(File.Exists(archive));
@@ -66,7 +66,7 @@ public class HederaPreparedNativeReadTests
     [TestMethod,TestCategory("ReadOnlyReconciliation")]
     public async Task InspectRetainedFailedReadLedgerWithoutSigningOrMutation()
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var root=new DirectoryInfo(AppContext.BaseDirectory);
         while(root!=null&&!File.Exists(Path.Combine(root.FullName,"Scripts/TestHosts/inspect-reusable-hedera-store.mjs")))root=root.Parent;
@@ -116,7 +116,7 @@ public class HederaPreparedNativeReadTests
         const string journalHash="D1ECE5EC7741321656DEFA52C8BD564E020DCED7342B31F4FF521F8CD1E34A81";
         Assert.AreEqual(journalHash,Hash(journal));
         Assert.AreEqual("A8399DD51E00CC60D0A8F22D8E83A0467BA16943084B882E6A94431CA7C22FFC",Hash(Path.Combine(root,"TestResults/SubscriptionUsageCurrent/hedera-native-routed-read-current.trx")));
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var store=new MongoUsageOutboxStore(connection,"usage_hedera_native_read");using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(40));
         var original=await store.GetAsync("222c0b6b-625a-8198-564d-08b7f55ff929",deadline.Token);
@@ -152,7 +152,7 @@ public class HederaPreparedNativeReadTests
         const string originalHash="D1ECE5EC7741321656DEFA52C8BD564E020DCED7342B31F4FF521F8CD1E34A81";
         Assert.AreEqual(originalHash,Hash(journal));
         Assert.AreEqual("A8399DD51E00CC60D0A8F22D8E83A0467BA16943084B882E6A94431CA7C22FFC",Hash(Path.Combine(root.FullName,"TestResults/SubscriptionUsageCurrent/hedera-native-routed-read-current.trx")));
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var store=new MongoUsageOutboxStore(connection,"usage_hedera_native_read");
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(50));var token=deadline.Token;
@@ -219,7 +219,7 @@ public class HederaPreparedNativeReadTests
         =>await RunRetainedNativeRead(true);
     private async Task RunRetainedNativeRead(bool routed)
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         Assert.AreEqual("0.0.10993779",Environment.GetEnvironmentVariable("OASIS_HEDERA_PREPARED_READ_ACCOUNT_ID"));
         var key=Environment.GetEnvironmentVariable("OASIS_HEDERA_PREPARED_READ_PRIVATE_KEY");Assert.IsFalse(string.IsNullOrWhiteSpace(key));

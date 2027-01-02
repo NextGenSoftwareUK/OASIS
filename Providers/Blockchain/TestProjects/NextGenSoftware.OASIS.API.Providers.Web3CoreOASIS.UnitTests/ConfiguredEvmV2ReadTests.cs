@@ -134,11 +134,11 @@ public class ConfiguredEvmV2ReadTests
                 Assert.IsFalse(string.IsNullOrWhiteSpace(source.MongoDatabase));
                 Assert.IsNotNull(source.MongoIds);
                 Assert.IsTrue(source.MongoIds.Length > 0 && source.MongoIds.All(id => id != Guid.Empty));
-                var client = new MongoDB.Driver.MongoClient("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000");
+                var client = new MongoDB.Driver.MongoClient(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri);
                 using var databases = await client.ListDatabaseNamesAsync();
                 var names = await databases.ToListAsync();
                 Assert.IsTrue(names.Contains(source.MongoDatabase), "Select an existing database; do not initialize another.");
-                mongo = new("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000", source.MongoDatabase);
+                mongo = new(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri, source.MongoDatabase);
                 Assert.IsFalse((await mongo.ActivateProviderAsync()).IsError);
                 var full = await EvmV2OwnedWalkthrough.RunWithMongoAsync(manager, mongo, provider, source.Ids,
                     source.MongoIds, source.Ids, source.Actor, Console.Out);

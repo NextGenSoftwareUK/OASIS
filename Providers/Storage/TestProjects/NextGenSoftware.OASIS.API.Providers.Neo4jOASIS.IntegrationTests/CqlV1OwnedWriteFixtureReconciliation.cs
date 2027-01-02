@@ -19,7 +19,7 @@ public sealed partial class CqlV1FixtureReconciliationTests
     public async Task ReviewedOwnedWriteBooleanAssertionPreservesProofBeforeExactCleanup()
     {
         const string hash = "CC64F69E5607C5011DCE0D857F1FF6C3AD9611FA5372594C14A3868E30C87D73";
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         Assert.AreEqual("bolt://127.0.0.1:17687", Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));
         var work = Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_WORK")!);

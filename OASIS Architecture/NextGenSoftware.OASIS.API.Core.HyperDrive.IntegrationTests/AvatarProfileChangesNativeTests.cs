@@ -17,7 +17,7 @@ public sealed class AvatarProfileChangesNativeTests
     [InlineData(true)]
     public async Task ProfileEditsAndClearsPreserveManagedStateOnMongoAndSqlite(bool clearOptionalFields)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = NativeMongoEndpoint.Uri;
         if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
             throw new InvalidOperationException("The owned loopback MongoDB runner is required.");
         var database = "profile_fields_" + Guid.NewGuid().ToString("N");

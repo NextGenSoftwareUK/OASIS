@@ -30,7 +30,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsNull((await provider.LoadHolonAsync(row.Id)).Result);
         var saved=await provider.SaveHolonAsync(row);Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);
         Assert.IsTrue(saved.IsSaved);
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var mongo=new MongoClient(uri);var usageDb="cosmic_set_http_usage_"+Guid.NewGuid().ToString("N");
         using(var names=await mongo.ListDatabaseNamesAsync())Assert.IsFalse((await names.ToListAsync()).Contains(usageDb));
         var outbox=new MongoUsageOutboxStore(uri,usageDb);var initialized=false;var authority=new Authority();

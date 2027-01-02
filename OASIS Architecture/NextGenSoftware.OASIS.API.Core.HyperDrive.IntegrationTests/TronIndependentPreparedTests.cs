@@ -75,7 +75,7 @@ public sealed class TronIndependentPreparedTests(Xunit.Abstractions.ITestOutputH
         var provider=new TRONOASIS(rpcEndpoint:"http://127.0.0.1:9090",nativeTransfers:runtime.NativeTransfers,storageBackend:privateStorage);
         var activated=await provider.ActivateProviderAsync();Assert.False(activated.IsError,activated.Message);
         var backend=(IKeyValueBackend)typeof(TRONOASIS).GetProperty("Backend",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(provider)!;
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = NativeMongoEndpoint.Uri;
         Assert.Equal(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         const string database="usage_tron_independent_prepared";
         var mongo=new MongoClient(connection);using var deadline=new CancellationTokenSource(TimeSpan.FromMinutes(7));var token=deadline.Token;

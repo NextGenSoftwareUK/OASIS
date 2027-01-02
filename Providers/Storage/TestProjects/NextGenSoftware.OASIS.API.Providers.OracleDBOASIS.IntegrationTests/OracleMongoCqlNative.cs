@@ -19,7 +19,7 @@ public sealed partial class OracleCqlNativeTests
     private static async Task VerifyMongoAsync(string root, OracleDBOASIS oracle, Guid[] oracleIds)
     {
         const string database = "cosmic_cql_mongo_oracle_demo";
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var journal = Path.Combine(root, "LocalState/COSMIC/OracleCqlCurrent/mongo.pending.json");
         Assert.IsFalse(File.Exists(journal), "Preserve original Mongo fixture; no replay.");
         var client = new MongoClient(uri);

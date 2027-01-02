@@ -17,7 +17,7 @@ public partial class SolanaIndexedQueryNative
         CosmicChainQueryReadRequirement requirement,Seed seed)
     {
         const string database="cosmic_cql_mongo_solana_demo";
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string coffee="COSMIC native chain coffee";
         var state=Path.Combine(root,"LocalState/COSMIC/MongoSolanaCurrent");Directory.CreateDirectory(state);
         var journal=Path.Combine(state,"fixture.pending.json");

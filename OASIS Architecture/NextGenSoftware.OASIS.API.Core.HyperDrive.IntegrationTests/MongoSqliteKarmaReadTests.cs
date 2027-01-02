@@ -15,7 +15,7 @@ public sealed class MongoSqliteKarmaReadTests
     [Fact]
     public async Task ColdKarmaReadDoesNotPersistSettings()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = NativeMongoEndpoint.Uri;
         if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
             throw new InvalidOperationException("The karma check requires the owned MongoDB runner.");
 

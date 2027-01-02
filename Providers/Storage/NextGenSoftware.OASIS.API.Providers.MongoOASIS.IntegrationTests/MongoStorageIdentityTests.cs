@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests;
 
 public partial class MongoStorageIdentityTests
 {
-    private const string Uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+    private static readonly string Uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
     private const string First = "cosmic_storage_identity_fixture_a";
     private const string Second = "cosmic_storage_identity_fixture_b";
     private const string Ghost = "cosmic_storage_identity_uncreated";

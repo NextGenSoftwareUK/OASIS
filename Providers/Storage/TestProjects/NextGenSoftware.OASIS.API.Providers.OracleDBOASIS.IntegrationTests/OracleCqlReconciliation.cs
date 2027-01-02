@@ -25,14 +25,14 @@ public sealed partial class OracleCqlNativeTests
         Assert.AreEqual(database, mongoIntent.RootElement.GetProperty("database").GetString());
         var actor = mongoIntent.RootElement.GetProperty("actor").GetGuid();
         var mongoIds = mongoIntent.RootElement.GetProperty("ids").EnumerateArray().Select(value => value.GetGuid()).ToArray();
-        var client = new MongoClient("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000");
+        var client = new MongoClient(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri);
         var native = client.GetDatabase(database);
         using (var names = await native.ListCollectionNamesAsync())
             CollectionAssert.AreEquivalent(new[] { "Avatar", "AvatarDetail", "CosmicHolonOutbox", "Holon" }, (await names.ToListAsync()).ToArray());
         foreach (var empty in new[] { "Avatar", "AvatarDetail", "CosmicHolonOutbox" })
             Assert.AreEqual(0L, await native.GetCollection<BsonDocument>(empty).CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
         var mongo = new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS(
-            "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000", database);
+            global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri, database);
         Assert.IsFalse((await mongo.ActivateProviderAsync()).IsError);
         try
         {

@@ -29,7 +29,7 @@ public class Web3OwnedCqlMongoNativeTests
         var ids = intent.RootElement.GetProperty("ids").EnumerateArray().Select(x => x.GetGuid()).ToArray();
         Assert.AreEqual(2, ids.Length);
         var mongo = new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS(
-            "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000", database);
+            global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri, database);
         Assert.IsFalse((await mongo.ActivateProviderAsync()).IsError);
         try
         {
@@ -72,7 +72,7 @@ public class Web3OwnedCqlMongoNativeTests
         if (Environment.GetEnvironmentVariable("OASIS_EVM_V2_MONGO") != "1")
             Assert.Fail("Explicit retained paired environment required. Set the opt-in and run the NativeEngineFixture category.");
 
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database = "cosmic_cql_mongo_arbitrum_demo";
         var root = Environment.GetEnvironmentVariable("OASIS_EVM_V2_WORKTREE")
             ?? throw new InvalidOperationException("Select this worktree explicitly.");

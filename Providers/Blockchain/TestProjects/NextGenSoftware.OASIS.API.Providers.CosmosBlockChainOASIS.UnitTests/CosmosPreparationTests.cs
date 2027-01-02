@@ -270,7 +270,7 @@ public class CosmosPreparationTests
             """);
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(15));
         using var child=Process.Start(start) ?? throw new InvalidOperationException("Cannot start retained Cosmos signing SDK.");
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"),"Owned reusable Mongo required; never use ambient27017.");
         const string database="usage_cosmos_signed_test";
         var mongo=new MongoDB.Driver.MongoClient(connection);

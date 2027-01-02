@@ -20,7 +20,7 @@ public sealed partial class CosmicConditionalWriteTests
     [Theory,InlineData(false),InlineData(true)]
     public async Task NativeSaveLifecyclePreservesExactTombstoneAndOriginalActor(bool history)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var name=history?"cosmic_lifecycle_history_fixture":"cosmic_lifecycle_summary_fixture";var client=new MongoClient(uri);
         using var names=await client.ListDatabaseNamesAsync();Assert.DoesNotContain(name,await names.ToListAsync());

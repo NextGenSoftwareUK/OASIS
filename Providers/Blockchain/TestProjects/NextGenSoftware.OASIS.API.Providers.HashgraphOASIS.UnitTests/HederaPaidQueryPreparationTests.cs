@@ -11,7 +11,7 @@ public partial class HederaPreparationTests
     [DataRow("fileRead")] [DataRow("transfer")]
     public async Task ProcessSuccessWithoutOwnedQueryCompletionCannotClaimTrackedSuccess(string action)
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var database="usage_hedera_query_process_"+Guid.NewGuid().ToString("N");var mongo=new MongoDB.Driver.MongoClient(connection);
         var previous=Environment.GetEnvironmentVariable("OASIS_HEDERA_SDK_BRIDGE");
@@ -36,7 +36,7 @@ public partial class HederaPreparationTests
     [TestMethod]
     public async Task ActualBridgeFileReadOwnsPaidSdkGrpcRequestAndCompletesDurableQueryStream()
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var bridge=Environment.GetEnvironmentVariable("OASIS_HEDERA_SDK_BRIDGE")!;
         var start=new ProcessStartInfo("node"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,
@@ -97,7 +97,7 @@ public partial class HederaPreparationTests
     [DataRow(false)] [DataRow(true)]
     public async Task SelectedSdkQueryPaymentsPersistThroughRealPipeAndOwnedMongoBeforeTransport(bool aggregateBudget)
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var bridge=Environment.GetEnvironmentVariable("OASIS_HEDERA_SDK_BRIDGE")!;
         var module=Path.Combine(AppContext.BaseDirectory,"HederaSdkBridge","prepared-submission.mjs");

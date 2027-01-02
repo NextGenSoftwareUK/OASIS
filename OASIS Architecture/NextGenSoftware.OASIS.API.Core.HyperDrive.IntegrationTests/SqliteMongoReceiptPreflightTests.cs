@@ -23,7 +23,7 @@ public class SqliteMongoReceiptPreflightTests
     [InlineData(true)]
     public async Task NativeSqliteMongoPreflightDetectsIndependentTargetEditsAndHardDelete(bool editTarget)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1"))) root = root.Parent;

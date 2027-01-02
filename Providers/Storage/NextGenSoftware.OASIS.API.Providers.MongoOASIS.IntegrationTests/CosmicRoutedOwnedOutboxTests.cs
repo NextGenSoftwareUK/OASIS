@@ -62,7 +62,7 @@ public sealed partial class CosmicConditionalWriteTests
     {
         await Task.Run(async () =>
         {
-            const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+            var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
             const string name = "cosmic_routed_owned_outbox_fixture";
             Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
             var root = new DirectoryInfo(AppContext.BaseDirectory);

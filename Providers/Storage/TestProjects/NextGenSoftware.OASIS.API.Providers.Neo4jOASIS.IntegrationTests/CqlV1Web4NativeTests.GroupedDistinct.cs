@@ -43,7 +43,7 @@ public sealed partial class CqlV1Web4NativeTests
                 || !System.Text.RegularExpressions.Regex.IsMatch(nativeJourneySuffix,@"^-[a-z0-9-]+\.json$")))
             throw new ArgumentException("A bounded owned journey suffix and callback must be supplied together.");
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var authority = Enum.Parse<ProviderType>(providerName);
         var database = "cosmic_distinct_" + Guid.NewGuid().ToString("N");

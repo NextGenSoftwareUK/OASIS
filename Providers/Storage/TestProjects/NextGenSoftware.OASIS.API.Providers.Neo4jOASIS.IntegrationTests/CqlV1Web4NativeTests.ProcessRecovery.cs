@@ -22,7 +22,7 @@ public sealed partial class CqlV1Web4NativeTests
         var work = Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_WORK")!);
         var intentPath = Path.Combine(work, "cosmic-restart-intent.json");
         var intent = JsonSerializer.Deserialize<RestartIntent>(await File.ReadAllTextAsync(intentPath))!;
-        const string mongo = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongo = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(mongo, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         Assert.AreEqual("bolt://127.0.0.1:17687", Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));
         Assert.AreEqual(Path.Combine(work, "cql-v1-web4.sqlite"), intent.Sqlite);

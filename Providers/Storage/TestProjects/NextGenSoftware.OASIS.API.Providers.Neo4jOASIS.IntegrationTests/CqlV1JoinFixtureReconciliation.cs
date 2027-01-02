@@ -19,7 +19,7 @@ public sealed partial class CqlV1FixtureReconciliationTests
     public async Task ReviewedJoinFixtureReproducesNativeProofBeforeExactReconciliation()
     {
         const string hash = "1F3BF279BA101AFaEFD38A7C2037DC6F9943ED247A4A5D780C787E8B6861A4B9";
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(uri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var work = Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_WORK")!;
         var bytes = await File.ReadAllBytesAsync(Path.Combine(work, "cql-v1-web4-fixture.json"));

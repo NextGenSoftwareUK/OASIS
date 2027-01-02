@@ -26,7 +26,7 @@ public class TronMongoCqlNativeTests
     public async Task NativeTronMongoFederationRunsSdkAndHttpWithProviderProvenance()
     {
 
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database = "cosmic_cql_mongo_tron_demo";
         Assert.Equal(mongoUri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var state = Environment.GetEnvironmentVariable("OASIS_TRON_CQL_STATE")!;

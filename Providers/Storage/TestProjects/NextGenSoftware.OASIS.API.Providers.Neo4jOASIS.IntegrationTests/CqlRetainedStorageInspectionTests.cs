@@ -136,7 +136,7 @@ public sealed class CqlRetainedStorageInspectionTests
             var hash = SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { "WEB4", actorId, (hasOperation ? operation : key).GetString()! })));
             usageKeys[new Guid(hash.AsSpan(0, 16)).ToString("D")] = actorId;
         }
-        var client = new MongoClient("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000");
+        var client = new MongoClient(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri);
         using var databases = await client.ListDatabaseNamesAsync();
         var databaseNames = await databases.ToListAsync();
         Assert.IsTrue(databaseNames.Contains("cosmic_cql_v1_web4_storage"));

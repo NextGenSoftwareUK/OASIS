@@ -64,7 +64,7 @@ public sealed partial class CqlV1Web4NativeTests
         IOASISStorageProvider source, string work, string database, MongoClient? client,
         Dictionary<string,long> timings, List<Guid> owned, bool initialize = false)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         Assert.AreEqual(uri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var ownedDatabase = "cosmic_distinct_" + Guid.NewGuid().ToString("N");

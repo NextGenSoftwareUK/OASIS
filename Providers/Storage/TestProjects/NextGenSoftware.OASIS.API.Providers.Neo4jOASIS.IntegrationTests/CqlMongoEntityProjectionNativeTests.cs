@@ -15,7 +15,7 @@ public sealed partial class CqlProjectedAllAcceptanceTests
     {
         var rootPath=Environment.GetEnvironmentVariable("OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT")
             ?? throw new InvalidOperationException("Use the explicit Mongo entity-projection runner.");
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database="cosmic_cql_entity_projection_v1";
         var state=Path.Combine(rootPath,"LocalState/COSMIC/MongoEntityProjectionCurrent");
         Directory.CreateDirectory(state);

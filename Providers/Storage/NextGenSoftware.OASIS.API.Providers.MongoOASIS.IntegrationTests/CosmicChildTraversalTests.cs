@@ -19,7 +19,7 @@ public class CosmicChildTraversalTests
     [InlineData(false, false)] [InlineData(false, true)] [InlineData(true, false)] [InlineData(true, true)]
     public async Task ParentDepthAndRecursionAgreeForEmbeddedAndNativeChildren(bool synchronous, bool byKey)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../.."));
         var leasePath = Path.Combine(workspace, "TestResults/SubscriptionUsageCurrent/cosmic-child-environment.lock");

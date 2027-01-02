@@ -15,7 +15,7 @@ public class RetainedWeb3OutboxInspectionTests
     public async Task InspectOriginalSqlitePrecommitFaultWithoutMutation()
     {
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        Assert.IsTrue(uri?.StartsWith("mongodb://127.0.0.1:27029/",StringComparison.Ordinal)==true,"Retained loopback replica required.");
+        Assert.IsTrue(uri?.StartsWith(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri.Split('?')[0],StringComparison.Ordinal)==true,"Retained loopback replica required.");
         var settings=MongoClientSettings.FromConnectionString(uri);settings.ReadConcern=ReadConcern.Majority;settings.ReadPreference=ReadPreference.Primary;settings.ServerSelectionTimeout=TimeSpan.FromSeconds(15);
         var client=new MongoClient(settings);const string database="oasis_web3_prepared_native";
         Assert.IsTrue((await (await client.ListDatabaseNamesAsync()).ToListAsync()).Contains(database));
