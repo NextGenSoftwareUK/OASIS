@@ -29,6 +29,9 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             var raw=records.Database.GetCollection<BsonDocument>(records.CollectionNamespace.CollectionName);
             var copy=await raw.Find(new BsonDocument("HolonId",legacy.Id.ToString())).FirstOrDefaultAsync()
                 ?? await raw.Find(Builders<BsonDocument>.Filter.Eq("HolonId",new BsonBinaryData(legacy.Id,GuidRepresentation.Standard))).FirstAsync();
+            // MongoDB now enforces one record per public identity. Remove that index from this owned database only, to
+            // stand for rows written before it existed.
+            await raw.Indexes.DropOneAsync("ux_holon_public_identity_canonical");
             copy["_id"]=ObjectId.GenerateNewId();await raw.InsertOneAsync(copy);
 
             var unscoped=synchronous ? mongo.LoadAllHolons(loadChildren:false):await mongo.LoadAllHolonsAsync(loadChildren:false);
