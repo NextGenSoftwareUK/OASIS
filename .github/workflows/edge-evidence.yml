@@ -1,4 +1,4 @@
-name: Temporary - read the HoloNET conductor log of an Edge run
+name: Temporary - time the HoloNET setup requests
 on:
   push:
     branches: [ci/edge-evidence-467]
@@ -6,35 +6,68 @@ permissions:
   contents: read
   actions: read
 jobs:
-  read:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env: { GH_TOKEN: '${{ github.token }}' }
+  time:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [old, new]
+        rep: [1, 2]
+        include:
+          - { which: old, client: 277eef43a8bbb4edfe81a1ff91ada3f6a4acaeed, libs: e91f10635c5c79e484b06322a6c0c60d392a46ce }
+          - { which: new, client: 3b640c1f50c5b009f87f470c835e2498264512af, libs: 96b0095367 }
     steps:
-      - run: |
-          for a in 18456129707 18464755094; do
-            echo "=== artifact $a"; gh api repos/${{ github.repository }}/actions/artifacts/$a/zip > a.zip
-            rm -rf a; mkdir a; unzip -q a.zip -d a || true
-            find a -name '*.log' -size +0 -printf '%s %P\n' | head -12
-            python3 - <<'P'
-          import glob,re,xml.etree.ElementTree as E
-          for f in glob.glob('a/**/holonet-app-auth*.trx',recursive=True):
-              r=[(x.get('duration'),x.get('outcome'),x.get('startTime')[11:19],x.get('testName').split('.')[-1][:60]) for x in E.parse(f).iter() if x.tag.endswith('UnitTestResult')]
-              for t in sorted(r,reverse=True)[:14]: print(*t)
-              for x in E.parse(f).iter():
-                  if x.tag.endswith('UnitTestResult') and x.get('outcome')=='Failed':
-                      m=re.findall(r'did not answer \w+ within \d+',E.tostring(x,'unicode')); print('FAIL',x.get('testName').split('.')[-1][:50],set(m))
-          for f in glob.glob('a/**/conductor.std*.log',recursive=True):
-              L=[re.sub(r'\x1b\[[0-9;]*m','',l.rstrip()) for l in open(f,errors='replace')]
-              print('--',f.split('/')[-1],len(L)); c={}
-              for l in L:
-                  k=re.sub(r'[0-9a-f]{6,}|\d+','#',re.sub(r'^\S+Z\s+','',l))[:150]; c[k]=c.get(k,0)+1
-              for k,n in sorted(c.items(),key=lambda x:-x[1])[:14]: print(n,k)
-              T=[(l[:19],l) for l in L if re.match(r'\d{4}-\d\d-\d\dT',l)]
-              import datetime as d; p=None
-              for t,l in T:
-                  q=d.datetime.fromisoformat(t)
-                  if p and (q-p).total_seconds()>20: print('GAP',(q-p).total_seconds(),l[:170])
-                  p=q
-          P
-          done
+      - uses: actions/checkout@v7
+        with: { path: OASIS, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { repository: NextGenSoftwareUK/NextGenSoftware-Libraries, path: NextGenSoftware-Libraries, fetch-depth: 0, token: '${{ secrets.PRIVATE_SUBMODULE_PAT }}', persist-credentials: false }
+      - run: git -C NextGenSoftware-Libraries checkout -q --detach ${{ matrix.libs }}
+      - uses: actions/checkout@v7
+        with: { repository: holochain-open-dev/holochain-client-csharp, ref: '${{ matrix.client }}', path: holochain-client-csharp, submodules: recursive, token: '${{ secrets.PRIVATE_SUBMODULE_PAT }}', persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { repository: NextGenSoftwareUK/HoloNET-Manager, ref: 6bdf028f476ff3e2199e22105890ab09e539fecf, path: holochain-client-csharp/HoloNET-Manager, token: '${{ secrets.PRIVATE_SUBMODULE_PAT }}', persist-credentials: false, sparse-checkout-cone-mode: false, sparse-checkout: NextGenSoftware.Holochain.HoloNET.Manager/OASIS_hAPP/oasis.happ }
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: '10.0.x' }
+      - uses: actions/download-artifact@v7
+        with: { name: verified-holooasis-happ, path: happ, run-id: '53262396490', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v7
+        with: { name: verified-holonet-generated-fixture, path: OASIS/artifacts/holonet-generated-fixture/package, run-id: '53262396490', github-token: '${{ github.token }}' }
+      - name: Add timing only
+        shell: python
+        run: |
+          import glob,json
+          p=[f for f in glob.glob('holochain-client-csharp/NextGenSoftware.Holochain.HoloNET.Client/**/HoloNETClientAdmin - Requests.cs',recursive=True)]
+          assert len(p)==1; s=open(p[0],encoding='utf-8-sig').read(); k='Task<T> returnValue = _taskCompletionCallBack[id].Task;'
+          i=s.rindex(k)+len(k)
+          s=s[:i]+' { var t0 = System.DateTime.UtcNow; var fn = holochainConductorFunctionName; _ = returnValue.ContinueWith(_ => { lock (typeof(HoloNETClientAdmin)) System.IO.File.AppendAllText(System.Environment.GetEnvironmentVariable("ADMIN_TIMES"), $"{t0:HH:mm:ss.fff} {(System.DateTime.UtcNow - t0).TotalSeconds:F2} {fn}\\n"); }); }'+s[i:]
+          open(p[0],'w',encoding='utf-8-sig').write(s)
+          if '${{ matrix.which }}'=='new':
+              n='holochain-client-csharp/NextGenSoftware.Holochain.HoloNET.Client/Data/Config/NetworkConfig.cs'; t=open(n,encoding='utf-8-sig').read(); o='RequestTimeoutS { get; set; } = 60;'; assert t.count(o)==1
+              open(n,'w',encoding='utf-8-sig').write(t.replace(o,o.replace('60','900')))
+          m='OASIS/artifacts/holonet-generated-fixture/package/manifest.json'; j=json.load(open(m,encoding='utf-8-sig')); j['sourceCommit']='${{ matrix.client }}'; json.dump(j,open(m,'w'))
+      - name: Run the live tests
+        shell: pwsh
+        run: |
+          $env:ADMIN_TIMES = "$pwd/times.txt"; $cpu = "$pwd/cpu.txt"; New-Item -ItemType Directory results | Out-Null
+          $sampler = Start-Job { param($f) while ($true) { $p = @(Get-Process holochain -ErrorAction SilentlyContinue); if ($p) { "{0:HH:mm:ss.fff} {1:F1}" -f [DateTime]::UtcNow, ($p | Measure-Object CPU -Sum).Sum | Add-Content $f }; Start-Sleep 2 } } -ArgumentList $cpu
+          $happ = (Get-ChildItem happ -Recurse -Filter oasis.happ)[0].FullName
+          try { ./OASIS/Scripts/test_holonet_live_release.ps1 -Project holochain-client-csharp/NextGenSoftware.Holochain.HoloNET.Client.Tests/NextGenSoftware.Holochain.HoloNET.Client.Tests.csproj -Happ $happ -ResultsDirectory "$pwd/results" *> run.txt } catch { "STOPPED: $($_.Exception.Message)" }
+          Stop-Job $sampler; exit 0
+      - name: Report
+        if: always()
+        shell: python
+        run: |
+          import re,os
+          for l in open('run.txt',encoding='utf-8',errors='replace'):
+              if re.search(r'^ +Failed [A-Z]|(Passed|Failed)! |error (CS|MSB|NU)',l): print(l.strip()[:190])
+          sec=lambda t:sum(float(x)*y for x,y in zip(t.split(':'),(3600,60,1)))
+          T=[l.split() for l in open('times.txt')]; C=[(sec(a),float(b)) for a,b in (l.split() for l in open('cpu.txt'))]
+          d={}
+          for a,b,f in T: d.setdefault(f,[]).append(float(b))
+          print('cores',os.cpu_count())
+          for f,v in sorted(d.items(),key=lambda x:-max(x[1])): v.sort(); print(f'REQ {f} n={len(v)} median={v[len(v)//2]} max={v[-1]}')
+          for a,b,f in T:
+              if float(b)>15:
+                  s=sec(a); w=[c for t,c in C if s<=t<=s+float(b)]
+                  print('SLOW',a,b,f,'conductor CPU seconds',round(w[-1]-w[0],1) if w else '?')
