@@ -43,9 +43,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     return concrete.Complete(new OASISResult<IHolon>
                     {
                         IsLoaded = false,
-                        IsError = false,
+                        IsError = true,
                         ErrorCode = OASISResultErrorCodes.RecordNotFound,
-                        Message = "No Holon Found"
+                        Message = "Holon not found."
                     });
                 return concrete.Complete(new OASISResult<IHolon>
                 {
@@ -84,9 +84,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     return concrete.Complete(new OASISResult<IHolon>
                     {
                         IsLoaded = false,
-                        IsError = false,
+                        IsError = true,
                         ErrorCode = OASISResultErrorCodes.RecordNotFound,
-                        Message = "No Holon Found"
+                        Message = "Holon not found."
                     });
                 return concrete.Complete(new OASISResult<IHolon>
                 {
@@ -128,9 +128,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = holonEntities != null,
-                    IsError = false,
+                    IsError = holonEntities == null,
                     ErrorCode = holonEntities == null ? OASISResultErrorCodes.RecordNotFound : null,
-                    Message = holonEntities == null ? "No Holon Found" : "Holon Loaded successfully",
+                    Message = holonEntities == null ? "Holon not found." : "Holon Loaded successfully",
                     Result = holonEntities
                 });
             }
@@ -161,9 +161,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = holonEntity != null,
-                    IsError = false,
+                    IsError = holonEntity == null,
                     ErrorCode = holonEntity == null ? OASISResultErrorCodes.RecordNotFound : null,
-                    Message = holonEntity == null ? "No Holon Found" : "Holon Loaded successfully",
+                    Message = holonEntity == null ? "Holon not found." : "Holon Loaded successfully",
                     Result = holonEntity
                 });
             }
