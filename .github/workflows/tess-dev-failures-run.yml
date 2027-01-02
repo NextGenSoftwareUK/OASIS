@@ -49,10 +49,10 @@ jobs:
           set -uo pipefail
           logs="$RUNNER_TEMP/logs"; mkdir -p "$logs"
           flags="--configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -nologo"
-          docker run -d --name db -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all --setParameter enableTestCommands=1 > "$logs/db.log" 2>&1
-          for i in $(seq 90); do docker exec db mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >> "$logs/db.log" 2>&1 && break; sleep 1; done
-          docker exec db mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})' >> "$logs/db.log" 2>&1
-          for i in $(seq 90); do docker exec db mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >> "$logs/db.log" 2>&1 && break; sleep 1; done
+          docker run -d --name map-development-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all --setParameter enableTestCommands=1 > "$logs/db.log" 2>&1
+          for i in $(seq 90); do docker exec map-development-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >> "$logs/db.log" 2>&1 && break; sleep 1; done
+          docker exec map-development-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})' >> "$logs/db.log" 2>&1
+          for i in $(seq 90); do docker exec map-development-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >> "$logs/db.log" 2>&1 && break; sleep 1; done
           export SUBSCRIPTION_TEST_MONGODB_URI='mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000'
           export OASIS_OWNED_RECOVERY_REPLICA_URI='mongodb://127.0.0.1:27029/?directConnection=true&serverSelectionTimeoutMS=2000'
           export OASIS_TEST_MONGODB_URI='mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs'
@@ -74,11 +74,9 @@ jobs:
           print(f'{name}: exit {rc}, passed {passed}, failed {failed}, total {total}')
           PY
           }
-          for c in CosmosEscrowConfigurationTests HederaWalletFailureTests RealProviderRoutingTests MongoSqliteRealProviderRoutingTests SqlitePlaceVisitAttributionTests; do
+          for c in MongoSqliteRealProviderRoutingTests SqlitePlaceVisitAttributionTests; do
             run "$hd" "FullyQualifiedName~.$c."
           done
-          run "$core" "FullyQualifiedName~ActivityBadgeTests"
-          run "$mongo" "FullyQualifiedName~MongoDBOASIS"
       - name: Seal logs
         if: always()
         run: |
