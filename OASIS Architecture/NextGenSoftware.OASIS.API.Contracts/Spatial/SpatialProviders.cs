@@ -27,13 +27,34 @@ namespace NextGenSoftware.OASIS.API.Contracts.Spatial
         IEnumerable<IOASISSpatialProvider> Candidates(TLoader loader, IOASISSpatialProvider fallback)
         {
             foreach (var factory in factories)
-                yield return factory(loader);
+            {
+                IOASISSpatialProvider adapter;
+                try { adapter = factory(loader); }
+                catch (Exception error) when (SpatialProviders.ProbeUnavailable(error)) { continue; }
+                yield return adapter;
+            }
             yield return fallback;
         }
     }
 
     public static class SpatialProviders
     {
+        // Optional native modules may be absent or their session may be shutting down.
+        internal static bool ProbeUnavailable(Exception error) =>
+            error is NotSupportedException || error is InvalidOperationException ||
+            error is DllNotFoundException || error is EntryPointNotFoundException;
+
+        public static bool Supports(IOASISSpatialProvider provider, SpatialMode mode,
+            SpatialFeature required, bool online)
+        {
+            try
+            {
+                return provider != null && provider.Mode == mode && provider.Available &&
+                    (provider.Capabilities(online) & required) == required;
+            }
+            catch (Exception error) when (ProbeUnavailable(error)) { return false; }
+        }
+
         // Keep registration order as fallback. A preference cannot override required features.
         public static T Select<T>(IEnumerable<T> providers, SpatialMode mode, SpatialFeature required,
             bool online, string preferred = null) where T : class, IOASISSpatialProvider
@@ -41,11 +62,14 @@ namespace NextGenSoftware.OASIS.API.Contracts.Spatial
             T fallback = null;
             foreach (var candidate in providers)
             {
-                if (candidate == null || candidate.Mode != mode || !candidate.Available) continue;
-                if ((candidate.Capabilities(online) & required) != required) continue;
-                if (string.IsNullOrEmpty(preferred) ||
-                    string.Equals(candidate.Id, preferred, StringComparison.OrdinalIgnoreCase))
-                    return candidate;
+                if (!Supports(candidate, mode, required, online)) continue;
+                if (string.IsNullOrEmpty(preferred)) return candidate;
+                try
+                {
+                    if (string.Equals(candidate.Id, preferred, StringComparison.OrdinalIgnoreCase))
+                        return candidate;
+                }
+                catch (Exception error) when (ProbeUnavailable(error)) { continue; }
                 if (fallback == null) fallback = candidate;
             }
             return fallback;
