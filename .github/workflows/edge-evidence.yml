@@ -1,0 +1,40 @@
+name: Temporary - read the HoloNET conductor log of an Edge run
+on:
+  push:
+    branches: [ci/edge-evidence-467]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - run: |
+          for a in 18456129707 18464755094; do
+            echo "=== artifact $a"; gh api repos/${{ github.repository }}/actions/artifacts/$a/zip > a.zip
+            rm -rf a; mkdir a; unzip -q a.zip -d a || true
+            find a -name '*.log' -size +0 -printf '%s %P\n' | head -12
+            python3 - <<'P'
+          import glob,re,xml.etree.ElementTree as E
+          for f in glob.glob('a/**/holonet-app-auth*.trx',recursive=True):
+              r=[(x.get('duration'),x.get('outcome'),x.get('startTime')[11:19],x.get('testName').split('.')[-1][:60]) for x in E.parse(f).iter() if x.tag.endswith('UnitTestResult')]
+              for t in sorted(r,reverse=True)[:14]: print(*t)
+              for x in E.parse(f).iter():
+                  if x.tag.endswith('UnitTestResult') and x.get('outcome')=='Failed':
+                      m=re.findall(r'did not answer \w+ within \d+',E.tostring(x,'unicode')); print('FAIL',x.get('testName').split('.')[-1][:50],set(m))
+          for f in glob.glob('a/**/conductor.std*.log',recursive=True):
+              L=[re.sub(r'\x1b\[[0-9;]*m','',l.rstrip()) for l in open(f,errors='replace')]
+              print('--',f.split('/')[-1],len(L)); c={}
+              for l in L:
+                  k=re.sub(r'[0-9a-f]{6,}|\d+','#',re.sub(r'^\S+Z\s+','',l))[:150]; c[k]=c.get(k,0)+1
+              for k,n in sorted(c.items(),key=lambda x:-x[1])[:14]: print(n,k)
+              T=[(l[:19],l) for l in L if re.match(r'\d{4}-\d\d-\d\dT',l)]
+              import datetime as d; p=None
+              for t,l in T:
+                  q=d.datetime.fromisoformat(t)
+                  if p and (q-p).total_seconds()>20: print('GAP',(q-p).total_seconds(),l[:170])
+                  p=q
+          P
+          done
