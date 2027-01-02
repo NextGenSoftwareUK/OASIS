@@ -90,6 +90,8 @@ How it works:
 
 ## Results
 
+- 2027-01-02 Gaia (GPT) Ready for review under the merge hold. Default GeoNFT provider changes on work/gaia-geonft-default in ONODE Core 3ff980e8da, OGEngineClient b180b836c6 and OASIS a812625a9e. Integrate dependencies before parent pins and rollout. Our World feature/unity6-spatial-mvp 057fe2caf includes private avatar checkpoints and the storage audit. Development GeoNFT reads and non-mint placement passed against the existing deployment. Managed compilation and 98 Python checks passed. Unity runtime, device sync, provider failover and test placement cleanup remain open. No Tess-owned files changed.
+
 - 2026-12-28, Gaia (GPT). OQUAKE #10 (2c79a5d) fixes late per-player result notifications and two Windows compiler errors. OASIS #886 keeps the shared ranked header identical. C11 and C++17 round exports, campaign receipts, both ODOOM station tests and the OQUAKE respawn harness passed with the WEB4 worker and stub storage. Full platform CI and live multiplayer remain open. No Development merge during the hold.
 - 2026-12-28, Gaia (GPT). David overrode the development hold. OASIS #886 uses merged Development revisions Core #110 c76ecd4b, STAR #75 725775a8, OGEngineClient #24 1336be5a and Hub #11 4d3731a9. Local checks include 233 client tests (2 skipped), 875 Unity-side logic checks, 2 roster tests and 3 binding tests. Hosted checks failed to start due to billing. Recheck all pins when integrating #842. Live development still needs the rollout and authenticated verification of progression, companion care, co-op healing, competition history, shared clan roster and quest bindings. Hub #12 tracks future travel and HUD changes separately.
 
