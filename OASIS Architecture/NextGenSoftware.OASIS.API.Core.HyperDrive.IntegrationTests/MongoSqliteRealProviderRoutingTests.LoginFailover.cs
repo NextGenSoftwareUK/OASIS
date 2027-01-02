@@ -70,9 +70,10 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             pauseAttempted = true;
             await LoginFixtureDockerAsync("pause", "map-development-mongo");
             var first = await avatars.AuthenticateAsync("login-" + actor.ToString("N"), password, "127.0.0.1");
-            Assert.True(first.IsError);
-            Assert.Contains("timed out", first.Message, StringComparison.OrdinalIgnoreCase);
-            // Allow the real bounded primary attempt and fallback to complete inside the next request.
+            // The login deadline is shared between the configured stores, so the first request already reaches SQLite.
+            Assert.False(first.IsError, first.Message);
+            Assert.StartsWith("oasis-r1.SQLLiteDBOASIS.", first.Result.RefreshToken);
+            // A later request must still use the fallback: one primary deadline must not suppress it.
             // This changes only this isolated runtime DNA, never a tracked/deployed setting.
             dna.OASIS.StorageProviders.AvatarLoginTimeoutSeconds = 12;
             var second = await avatars.AuthenticateAsync("login-" + actor.ToString("N"), password, "127.0.0.1");

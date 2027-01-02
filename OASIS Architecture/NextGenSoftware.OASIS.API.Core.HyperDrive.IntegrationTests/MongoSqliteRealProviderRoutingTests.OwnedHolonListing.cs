@@ -21,6 +21,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
         var mine=new Holon {Id=Guid.NewGuid(),IsActive=true,HolonType=HolonType.Holon,Name="owner scoped listing"};
         var legacy=new Holon {Id=Guid.NewGuid(),IsActive=true,HolonType=HolonType.Holon,Name="legacy duplicate identity"};
         var ids=new[] {mine.Id,legacy.Id};
+        BsonDocument? dropped=null;
         try
         {
             foreach(var node in new[] {mine,legacy}) (await mongo.SaveHolonAsync(node,saveChildren:false)).IsError.Should().BeFalse();
@@ -29,6 +30,10 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             var raw=records.Database.GetCollection<BsonDocument>(records.CollectionNamespace.CollectionName);
             var copy=await raw.Find(new BsonDocument("HolonId",legacy.Id.ToString())).FirstOrDefaultAsync()
                 ?? await raw.Find(Builders<BsonDocument>.Filter.Eq("HolonId",new BsonBinaryData(legacy.Id,GuidRepresentation.Standard))).FirstAsync();
+            // MongoDB now enforces one record per public identity. Remove that index from this owned database only, to
+            // stand for rows written before it existed.
+            dropped=(await (await raw.Indexes.ListAsync()).ToListAsync()).Single(index=>index["name"]=="ux_holon_public_identity_canonical");
+            await raw.Indexes.DropOneAsync("ux_holon_public_identity_canonical");
             copy["_id"]=ObjectId.GenerateNewId();await raw.InsertOneAsync(copy);
 
             var unscoped=synchronous ? mongo.LoadAllHolons(loadChildren:false):await mongo.LoadAllHolonsAsync(loadChildren:false);
@@ -45,6 +50,16 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             routed.IsError.Should().BeFalse(routed.Exception?.ToString() ?? routed.Message);
             routed.Result.Select(holon=>holon.Id).Should().Equal(mine.Id);
         }
-        finally {await records.DeleteManyAsync(row=>ids.Contains(row.HolonId));}
+        finally
+        {
+            await records.DeleteManyAsync(row=>ids.Contains(row.HolonId));
+            // The index belongs to the shared fixture database: put it back for the checks that follow.
+            if(dropped!=null)
+            {
+                dropped.Remove("v");dropped.Remove("ns");
+                await records.Database.RunCommandAsync<BsonDocument>(new BsonDocument {
+                    {"createIndexes",records.CollectionNamespace.CollectionName},{"indexes",new BsonArray {dropped}}});
+            }
+        }
     }
 }

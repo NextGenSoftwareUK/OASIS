@@ -33,8 +33,10 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
         Assert.NotNull(workspace);
         var directory = Path.GetFullPath(Path.Combine(workspace!.FullName, "TestResults/HyperDriveMongoSqliteCurrent")); Directory.CreateDirectory(directory);
         using var lease = File.Open(Path.Combine(directory, "environment.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        var path = Path.GetFullPath(Path.Combine(directory, "replica-cross-provider-current.db"));
-        const string databaseName = "cosmic_cross_provider_fixture";
+        // One database and file per case: a failed case keeps its data for inspection without failing the others.
+        var fixture = (synchronous ? "sync" : "async") + (mongoSource ? "_from_mongo" : "_from_sqlite");
+        var path = Path.GetFullPath(Path.Combine(directory, "replica-cross-provider-" + fixture + ".db"));
+        var databaseName = "cosmic_cross_provider_" + fixture;
         var client = new MongoClient(uri); using var cursor = await client.ListDatabaseNamesAsync();
         Assert.DoesNotContain(databaseName, await cursor.ToListAsync()); Assert.False(File.Exists(path));
         var database = client.GetDatabase(databaseName); await database.CreateCollectionAsync("CosmicOwnedFixture");
@@ -95,6 +97,12 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             var result = synchronous ? reader.LoadHolon(id, loadChildren: children) : await reader.LoadHolonAsync(id, loadChildren: children);
             Assert.False(result.IsError, result.Message + result.Exception); return result.Result;
         }
+        async Task Missing(IOASISStorageProvider reader, Guid id)
+        {
+            var result = synchronous ? reader.LoadHolon(id, loadChildren: false) : await reader.LoadHolonAsync(id, loadChildren: false);
+            Assert.True(result.IsError, result.Message); Assert.Equal(OASISResultErrorCodes.RecordNotFound, result.ErrorCode);
+            Assert.Null(result.Exception); Assert.Null(result.Result);
+        }
         void VerifyActual((IHolon Value, Guid Operation) item, IHolon read, ProviderType authority, bool children)
         {
             var intent = Delivery(item, children);
@@ -148,7 +156,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             var deleted = await Apply(hardRequest); Assert.False(deleted.IsError, deleted.Message + deleted.Exception); Assert.True(deleted.IsDeleted);
             Assert.Equal(hard.Value.VersionId, Ack(await Apply(hardRequest)).VersionId);
             Assert.Equal(first.Value.VersionId, Ack(await Apply(firstRequest)).VersionId);
-            Assert.Null(await Fresh(targetRead, first.Value.Id, false));
+            await Missing(targetRead, first.Value.Id);
             Assert.Equal("COSMIC_REPLICA_LINEAGE_CONFLICT", (await Apply(new CommittedHolonReplicaRequest(Guid.NewGuid(), sourceId, sourceType, actor,
                 ConditionalHolonOperation.Save, new[] { first.Value }, saveChildren: true))).ErrorCode);
             complete = true;
