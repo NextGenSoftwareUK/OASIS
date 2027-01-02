@@ -256,6 +256,20 @@ public sealed class OLandCommerceService
     {
         var order = await OwnedOrder(actor, id, token);
         if (order.State != "paid") throw Error("OLAND_PAYMENT_REQUIRED", "Verified payment is required before NFT issuance.");
+        // A refund or dispute this store has not seen yet must stop the mint. If Stripe cannot answer, the call fails and the
+        // order waits: nothing is minted on an unchecked payment.
+        if (order.PaymentMethod == "stripe" && order.MintState == "not_started")
+        {
+            var payment = await payments.VerifyStripe(order, token);
+            if (payment.Status is "refunded" or "disputed")
+            {
+                if (!await store.Reverse(id, "paid", payment.Status, payment.Status == "refunded", token))
+                    await ApplyReversalBeforeGrant(id, payment.Status, token);
+                return await store.Get(id, token);
+            }
+            if (payment.Status != "paid" || payment.PaymentIdentity != order.PaymentIdentity)
+                throw Error("OLAND_PAYMENT_REQUIRED", "Verified payment is required before NFT issuance.");
+        }
         if (await store.BeginMint(id, token))
         {
             // One durable submission claim. A timeout/crash stays unresolved; it never blindly mints twice.

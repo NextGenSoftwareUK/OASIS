@@ -45,7 +45,7 @@ public sealed class OurWorldHolonStore
 {
     public const string KindKey = "kind";
     public const int DefaultAttempts = 16;
-    private readonly Lazy<Context> context;
+    private readonly Func<Context> context;
 
     private sealed record Context(HolonManager Manager, ICosmicQueryStorageProvider Provider, Guid Actor, CosmicQueryReadAccess Access);
 
@@ -57,11 +57,13 @@ public sealed class OurWorldHolonStore
         if (actor == Guid.Empty) throw new ArgumentException("A system account identity is required.", nameof(actor));
         var access = CosmicQueryReadAccess.OwnerOrPublic(actor);
         if (access.IsError) throw new InvalidOperationException(access.Message);
-        context = new Lazy<Context>(() => new Context(manager, provider, actor, access.Result));
+        var fixedContext = new Context(manager, provider, actor, access.Result);
+        context = () => fixedContext;
     }
 
     /// <summary>The running host: HyperDrive V2 manager over the registry's current storage provider, owned by the OASIS system account.
-    /// Resolved on first use so a mis-configured host fails the feature call with a clear error, not application start-up.</summary>
+    /// Resolved for every unit of work, so it follows the host to another storage provider, and a mis-configured host fails the
+    /// feature call with a clear error, not application start-up.</summary>
     public static OurWorldHolonStore ForHost() => new(() =>
     {
         var dna = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA;
@@ -77,12 +79,12 @@ public sealed class OurWorldHolonStore
         return new Context(new HolonManager(null, dna, registry), provider, actor, access.Result);
     });
 
-    private OurWorldHolonStore(Func<Context> create) { context = new Lazy<Context>(create, LazyThreadSafetyMode.ExecutionAndPublication); }
+    private OurWorldHolonStore(Func<Context> create) { context = create; }
 
-    public Guid Actor => context.Value.Actor;
-    public HolonManager Manager => context.Value.Manager;
+    public Guid Actor => context().Actor;
+    public HolonManager Manager => context().Manager;
     /// <summary>The pinned native authority every read and write of this store addresses.</summary>
-    public NextGenSoftware.OASIS.API.Core.Enums.ProviderType Authority => context.Value.Provider.QueryProviderType;
+    public NextGenSoftware.OASIS.API.Core.Enums.ProviderType Authority => context().Provider.QueryProviderType;
 
     /// <summary>A stable holon identity for a natural key, so every replica addresses the same record.</summary>
     public static Guid IdFor(string kind, string key)
@@ -95,15 +97,18 @@ public sealed class OurWorldHolonStore
     }
 
     public Holon NewRecord(string kind, Guid id)
-        => new() { Id = id, Name = kind + ":" + id.ToString("D"), CreatedByAvatarId = Actor, IsActive = true, IsPublic = false, IsNewHolon = true,
+        => NewRecord(kind, id, Actor);
+
+    private static Holon NewRecord(string kind, Guid id, Guid actor)
+        => new() { Id = id, Name = kind + ":" + id.ToString("D"), CreatedByAvatarId = actor, IsActive = true, IsPublic = false, IsNewHolon = true,
             CreatedDate = DateTime.UtcNow, MetaData = new Dictionary<string, object> { [KindKey] = kind } };
 
     public HolonUnit Begin(IEnumerable<UniqueKeyRule> uniqueKeys = null)
     {
-        var c = context.Value;
+        var c = context();
         var created = CosmicSession.Create(c.Manager, c.Provider, c.Access);
         if (created.IsError) throw new HolonStoreException(created.ErrorCode, created.Message, created.Exception);
-        var unit = new HolonUnit(this, created.Result);
+        var unit = new HolonUnit(this, created.Result, c.Actor);
         if (uniqueKeys != null)
             foreach (var rule in uniqueKeys)
             {
@@ -139,22 +144,23 @@ public sealed class OurWorldHolonStore
     public sealed class HolonUnit : IDisposable
     {
         private readonly OurWorldHolonStore owner;
+        private readonly Guid actor;
         private readonly Dictionary<Guid, Guid?> creates = new();
         internal CosmicSession Session { get; }
         public bool HasChanges { get; private set; }
-        internal HolonUnit(OurWorldHolonStore owner, CosmicSession session) { this.owner = owner; Session = session; }
+        internal HolonUnit(OurWorldHolonStore owner, CosmicSession session, Guid actor) { this.owner = owner; Session = session; this.actor = actor; }
 
         public CosmicSession Raw => Session;
-        public Holon New(string kind, Guid id) => owner.NewRecord(kind, id);
+        public Holon New(string kind, Guid id) => NewRecord(kind, id, actor);
 
-        /// <summary>Loads and tracks one record, or null when it does not exist or is another kind.</summary>
+        /// <summary>Loads and tracks one record, or null when it does not exist, is another kind or was not created by the system account.</summary>
         public async Task<Holon> Find(Guid id, string kind, CancellationToken token = default)
         {
             var found = await Session.FindAsync<Holon>(id, token);
             if (found.IsError)
                 throw new HolonStoreException(found.ErrorCode, found.Message, found.Exception);
             var record = found.Result;
-            return record != null && record.IsLoadedKind(kind) ? record : null;
+            return record != null && record.CreatedByAvatarId == actor && record.IsLoadedKind(kind) ? record : null;
         }
 
         /// <summary>Stages a new record. The commit is create-only: an existing record with this identity is a conflict, never an overwrite.</summary>
@@ -187,7 +193,9 @@ public sealed class OurWorldHolonStore
         {
             var root = Session.Linq<Holon>(track ? CosmicQueryTrackingMode.Tracking : CosmicQueryTrackingMode.NoTracking, maximum);
             if (root.IsError) throw new HolonStoreException(root.ErrorCode, root.Message, root.Exception);
-            var rows = await root.Result.Where(filter).ToCosmicListAsync(token);
+            // Anyone can save a public holon that looks like one of these records; only the system account's own count.
+            var system = actor;
+            var rows = await root.Result.Where(filter).Where(row => row.CreatedByAvatarId == system).ToCosmicListAsync(token);
             if (rows.IsError) throw new HolonStoreException(rows.ErrorCode, rows.Message, rows.Exception);
             return rows.Result;
         }

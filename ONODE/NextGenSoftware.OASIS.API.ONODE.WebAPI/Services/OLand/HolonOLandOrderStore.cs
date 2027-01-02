@@ -11,7 +11,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OLand;
 
 /// <summary>
 /// OLAND orders, one-metre parcel claims, open-order claims and payment receipts, all held as holons. Claims and receipts have
-/// identities derived from what they claim, and are created only if absent, so a parcel has at most one claimant, an avatar at
+/// identities derived from what they claim, are created only if absent and are marked free rather than deleted, so a parcel has at most one claimant, an avatar at
 /// most one unpaid order and a payment pays for one order only. Each step of a purchase commits as one unit of work with
 /// revision checks. Nothing deletes a paid or unresolved payment reservation on a timer.
 /// </summary>
@@ -27,6 +27,18 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
     private static Guid ClaimHolonId(string parcelId) => OurWorldHolonStore.IdFor(ClaimKind, parcelId);
     private static Guid ReceiptHolonId(string paymentIdentity) => OurWorldHolonStore.IdFor(ReceiptKind, paymentIdentity);
     private static Guid OpenHolonId(string avatar) => OurWorldHolonStore.IdFor(OpenKind, avatar);
+    private static bool IsFree(Holon claim) => claim.Bool("Free");
+    private static Holon NewClaim(OurWorldHolonStore.HolonUnit unit, string kind, Guid id)
+    {
+        var claim = unit.New(kind, id);
+        claim.Set(HolonRevisionHistory.MetadataKey, HolonRevisionHistory.CurrentOnly);
+        return claim;
+    }
+    private static void Free(OurWorldHolonStore.HolonUnit unit, Holon claim)
+    {
+        claim.Set("Free", true);
+        unit.Update(claim);
+    }
     private static OLandCommerceException Conflict(string message) => new("OLAND_CONFLICT", message);
 
     private static OLandOrder ToOrder(Holon holon)
@@ -57,12 +69,12 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
     private static async Task CloseOpenOrder(OurWorldHolonStore.HolonUnit unit, OLandOrder order, CancellationToken token)
     {
         var open = await unit.Find(OpenHolonId(order.AvatarId), OpenKind, token);
-        if (open != null && open.Str("OrderId") == order.Id) unit.Remove(open);
+        if (open != null && !IsFree(open) && open.Str("OrderId") == order.Id) Free(unit, open);
     }
 
     private static async Task<List<Holon>> ClaimsOfOrder(OurWorldHolonStore.HolonUnit unit, string orderId, CancellationToken token, bool track = false)
         => (await unit.Query(row => CosmicQueryMetadata.Value<string>(row, OurWorldHolonStore.KindKey) == ClaimKind
-            && CosmicQueryMetadata.Value<string>(row, nameof(OLandParcelClaim.OrderId)) == orderId, token, track: track)).ToList();
+            && CosmicQueryMetadata.Value<string>(row, nameof(OLandParcelClaim.OrderId)) == orderId, token, track: track)).Where(c => !IsFree(c)).ToList();
 
     public async Task<List<OLandOrder>> List(string avatar, string beforeOrderId, int limit, CancellationToken token)
     {
@@ -113,7 +125,7 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
     public async Task<Dictionary<string, OLandParcelClaim>> Claims(IReadOnlyList<string> parcels, CancellationToken token)
     {
         using var unit = store.Begin();
-        return (await ClaimRows(unit, parcels, token, false)).ToDictionary(row => row.Str(nameof(OLandParcelClaim.Id)), ToClaim);
+        return (await ClaimRows(unit, parcels, token, false)).Where(row => !IsFree(row)).ToDictionary(row => row.Str(nameof(OLandParcelClaim.Id)), ToClaim);
     }
 
     private static async Task<List<Holon>> ClaimRows(OurWorldHolonStore.HolonUnit unit, IEnumerable<string> parcels, CancellationToken token, bool track)
@@ -174,17 +186,18 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
                 {
                     if (!current.TryGetValue(parcel, out var claimHolon))
                     {
-                        var created = unit.New(ClaimKind, ClaimHolonId(parcel));
+                        var created = NewClaim(unit, ClaimKind, ClaimHolonId(parcel));
                         WriteClaim(created, new OLandParcelClaim { Id = parcel, OrderId = order.Id, AvatarId = order.AvatarId });
                         unit.Add(created);
                         continue;
                     }
                     var claim = ToClaim(claimHolon);
                     // A claim of an expired, unpaid quote passes to the new order in place (its unique key stays held, one claimant).
-                    if (claim.Owned || !released.Contains(claim.OrderId))
+                    if (!IsFree(claimHolon) && (claim.Owned || !released.Contains(claim.OrderId)))
                         throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
                     var tracked = await unit.Find(claimHolon.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
-                    claim.OrderId = order.Id; claim.AvatarId = order.AvatarId;
+                    claim.OrderId = order.Id; claim.AvatarId = order.AvatarId; claim.Owned = false;
+                    tracked.MetaData.Remove("Free");
                     WriteClaim(tracked, claim);
                     unit.Update(tracked);
                 }
@@ -192,20 +205,21 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
                 foreach (string expired in released)
                     foreach (var stale in await ClaimsOfOrder(unit, expired, token, track: false))
                         if (!stale.Bool(nameof(OLandParcelClaim.Owned)) && !takenOver.Contains(stale.Str(nameof(OLandParcelClaim.Id))))
-                            unit.Remove(await unit.Find(stale.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order."));
+                            Free(unit, await unit.Find(stale.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order."));
 
                 var open = await unit.Find(OpenHolonId(order.AvatarId), OpenKind, token);
                 if (open == null)
                 {
-                    open = unit.New(OpenKind, OpenHolonId(order.AvatarId));
+                    open = NewClaim(unit, OpenKind, OpenHolonId(order.AvatarId));
                     open.Set("OrderId", order.Id);
                     unit.Add(open);
                 }
                 else
                 {
-                    if (!released.Contains(open.Str("OrderId")))
+                    if (!IsFree(open) && !released.Contains(open.Str("OrderId")))
                         throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
                     open.Set("OrderId", order.Id);
+                    open.MetaData.Remove("Free");
                     unit.Update(open);
                 }
 
@@ -317,7 +331,7 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
             unit.Update(holon);
             await CloseOpenOrder(unit, order, token);
             foreach (var claim in await ClaimsOfOrder(unit, id, token, track: true))
-                if (!claim.Bool(nameof(OLandParcelClaim.Owned))) unit.Remove(claim);
+                if (!claim.Bool(nameof(OLandParcelClaim.Owned))) Free(unit, claim);
             await unit.Commit(token);
             return true;
         }, token);
@@ -339,7 +353,7 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
             if (release)
             {
                 await CloseOpenOrder(unit, order, token);
-                foreach (var claim in await ClaimsOfOrder(unit, id, token, track: true)) unit.Remove(claim);
+                foreach (var claim in await ClaimsOfOrder(unit, id, token, track: true)) Free(unit, claim);
             }
             await unit.Commit(token);
             return true;
