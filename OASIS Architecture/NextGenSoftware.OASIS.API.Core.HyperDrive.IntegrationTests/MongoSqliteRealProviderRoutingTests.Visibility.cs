@@ -45,6 +45,16 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
                 old.VersionId.Should().BeEmpty();old.PreviousVersionId.Should().BeEmpty();old.CustomHolonType.Should().BeNull();
             }
             var version=Guid.NewGuid();var previous=Guid.NewGuid();
+            // An account save that names a predecessor is only admitted as the direct successor of the stored
+            // revision, so give both account records that revision first.
+            foreach(var account in new NextGenSoftware.OASIS.API.Core.Interfaces.IHolonBase[] {avatar,detail})
+            {
+                account.VersionId=previous;account.PreviousVersionId=Guid.Empty;
+            }
+            var seededAvatar=await sqlite.SaveAvatarAsync(avatar);seededAvatar.IsError.Should().BeFalse(seededAvatar.Message);
+            var seededDetail=await sqlite.SaveAvatarDetailAsync(detail);seededDetail.IsError.Should().BeFalse(seededDetail.Message);
+            avatar.Version=(await sqlite.LoadAvatarAsync(id)).Result.Version+1;
+            detail.Version=(await sqlite.LoadAvatarDetailAsync(id)).Result.Version+1;
             foreach(var visible in new[] {true,false})
             {
                 avatar.IsPublic=visible;detail.IsPublic=visible;holon.IsPublic=visible;

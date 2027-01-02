@@ -38,7 +38,7 @@ public sealed class SqlitePlaceVisitAttributionTests
 
             PlaceVisitRecord Place(string app) => new()
             {
-                PlaceId = "osm:node:123", Name = "SQLite Venue", Category = "Yoga", Latitude = 21, Longitude = -86, OApp = app
+                PlaceId = "osm:node:123", Name = "SQLite Venue", Category = "Museum", Latitude = 21, Longitude = -86, OApp = app
             };
             var manager = new KarmaManager(provider, dna, providers);
             var firstId = Guid.NewGuid();
