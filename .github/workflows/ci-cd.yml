@@ -23,6 +23,7 @@ concurrency:
 env:
   DOTNET_VERSION: '10.0.x'
   NODE_VERSION: '24.x'
+  UNIT_TESTS_HERE: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' || github.base_ref == 'main' }}
 
 jobs:
   qdrant-native-cql:
@@ -776,8 +777,14 @@ jobs:
     - name: Build
       run: dotnet build "OASIS/ONODE/${{ matrix.project }}/${{ matrix.project }}.csproj" --no-restore
     
+    # These projects are also run, same filter and configuration, by Code coverage (.github/workflows/coverage.yml).
+    # They run here only where this pipeline can publish or coverage does not run: master, main and manual runs.
+    - name: Unit tests run in Code coverage
+      if: env.UNIT_TESTS_HERE != 'true'
+      run: echo "::notice::Built only. The unit tests of this project run in the Code coverage workflow, which must pass."
+
     - name: Test
-      if: matrix.test != ''
+      if: matrix.test != '' && env.UNIT_TESTS_HERE == 'true'
       run: dotnet test "OASIS/ONODE/${{ matrix.test }}" --configuration Release --verbosity normal
 
   # Build and Test STAR ODK Projects
@@ -844,8 +851,14 @@ jobs:
     - name: Build
       run: dotnet build "OASIS/STAR ODK/${{ matrix.project }}/${{ matrix.project_file }}" --no-restore
     
+    # These projects are also run, same filter and configuration, by Code coverage (.github/workflows/coverage.yml).
+    # They run here only where this pipeline can publish or coverage does not run: master, main and manual runs.
+    - name: Unit tests run in Code coverage
+      if: env.UNIT_TESTS_HERE != 'true'
+      run: echo "::notice::Built only. The unit tests of this project run in the Code coverage workflow, which must pass."
+
     - name: Test
-      if: matrix.test != ''
+      if: matrix.test != '' && env.UNIT_TESTS_HERE == 'true'
       run: dotnet test "OASIS/STAR ODK/${{ matrix.test }}" --configuration Release --verbosity normal
 
   # OASIS Omniverse: game-side Hub bridge (OGEngineClient) and Hub runtime logic tests
