@@ -1,0 +1,23 @@
+name: No new direct MongoDB clients
+
+# All data is held as holons (AGENTS.md, "Only three databases").
+on:
+  pull_request:
+  push:
+    branches: [Development, master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: No product code outside the MongoDB provider starts opening its own client
+        run: python3 Scripts/check_direct_mongo_clients.py
