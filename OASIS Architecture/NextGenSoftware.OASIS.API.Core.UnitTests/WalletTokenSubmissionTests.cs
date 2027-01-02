@@ -71,7 +71,7 @@ public sealed class WalletTokenSubmissionTests
     public async Task LockPreservesAvatarAndSignerWithoutResubmittingReadbackFailure(bool asynchronous)
     {
         var provider = new Mock<IOASISBlockchainStorageProvider>();
-        provider.As<IOASISIdBoundTokenEscrowProvider>();
+        provider.As<IOASISSuppliedKeyTokenLockProvider>(); provider.As<IOASISIdBoundTokenEscrowProvider>();
         provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.HashgraphOASIS));
         var request = new LockWeb4TokenRequest
         {

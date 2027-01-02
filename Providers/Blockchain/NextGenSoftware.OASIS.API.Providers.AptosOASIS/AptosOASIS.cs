@@ -48,7 +48,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
         public bool Success { get; set; }
         public string TransactionResult { get; set; }
     }
-    public partial class AptosOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IDisposable
+    public partial class AptosOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISNodeSignedTokenLockProvider, IOASISSmartContractProvider, IOASISNFTProvider, IDisposable
     {
         private readonly HttpClient _httpClient;
         private readonly string _rpcEndpoint;
