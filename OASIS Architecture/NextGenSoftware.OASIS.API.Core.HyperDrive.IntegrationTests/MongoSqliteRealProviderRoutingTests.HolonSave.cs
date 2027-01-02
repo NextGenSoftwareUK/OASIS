@@ -90,12 +90,14 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             var created=new Holon {Id=Guid.NewGuid(),IsActive=true,Name="new record after one conflict"};
             try
             {
-                await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
+                var armed=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
                     {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
-                    {"data",new BsonDocument {{"failCommands",new BsonArray {"update"}},{"appName",app},{"errorCode",112},
+                    {"data",new BsonDocument {{"failCommands",new BsonArray {"insert"}},{"appName",app},{"errorCode",112},
                         {"errorLabels",new BsonArray {"TransientTransactionError"}}}}});
                 var saved=synchronous ? fault.SaveHolon(created,saveChildren:false):await fault.SaveHolonAsync(created,saveChildren:false);
                 saved.IsError.Should().BeFalse(saved.Message);
+                var fired=await admin.RunCommandAsync<BsonDocument>(new BsonDocument {{"configureFailPoint","failCommand"},{"mode","off"}});
+                fired["count"].ToInt64().Should().Be(armed["count"].ToInt64()+1,"the insert must have conflicted once");
                 (await records.CountDocumentsAsync(row=>row.HolonId==created.Id)).Should().Be(1);
             }
             finally
